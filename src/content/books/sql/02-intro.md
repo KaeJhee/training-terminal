@@ -542,9 +542,9 @@ reject: SELECT COUNT(*) FROM claims;
 reject: SELECT * FROM claims WHERE claimant = 'Captain Moss';
 reject: SELECT COUNT(*) FROM claims WHERE clerk_id = 1;
 expect: 2
-coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]) => That does not count yet. The task asks how many.
-coach: [Ff][Ee][Ee] => One of his claims has no fee, so count the rows.
-coach: '(?!Captain Moss')[^']*' => Copy the name letter for letter: Captain Moss.
+coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]\s*\() => That does not count yet. The task asks how many.
+coach: [Tt]\s*\(\s*(\w+\.)?[Ff][Ee][Ee] => One of his claims has no fee, so count the rows.
+coach: claimant\s*(=+|[Ii][Nn]\s*\(|[Ll][Ii][Kk][Ee])\s*'(?!Captain Moss') => Copy the name letter for letter: Captain Moss.
 coach: ^(?![\s\S]*claimant) => It counts, but not the captain's claims. His name is in claimant.
 coach: , => Show only the number.
 miss: Count the rows of claims in which claimant is 'Captain Moss'.

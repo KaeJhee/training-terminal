@@ -111,9 +111,9 @@ accept: WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY stat
 reject: WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE n >= (SELECT m FROM mean);
 expect: 1 | 5
 coach: [Ll][Ee][Ff][Tt] => Tolling Halt sent nothing, so it does not count here.
-coach: >= => More, so without the equals sign.
-coach: ^(?![\s\S]*[<>]) => Compare n with the average.
-coach: n\s*< => Those have fewer. Turn the sign round.
+coach: \bn\s*>=|<=\s*(piles\.)?n\b => More, so without the equals sign.
+coach: ^(?![\s\S]*[<>!]) => Compare n with the average.
+coach: \bn\s*<(?!>) => Those have fewer. Turn the sign round.
 miss: Show station_id, then n. The n should be above the m from mean.
 hint: (SELECT m FROM mean) is one value.
 ```
@@ -343,7 +343,7 @@ expect:
   Ines Varga
 coach: [Tt]\s+b\.name => That shows the boss. Show k.
 coach: k\.name\s*= => In b stand the bosses. Test that one.
-coach: '(?!Odile Plum')[^']*' => Letter for letter: Odile Plum.
+coach: name\s*(=+|[Ii][Nn]\s*\(|[Ll][Ii][Kk][Ee])\s*'(?!Odile Plum') => Letter for letter: Odile Plum.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => Wilf works for Bram. Test the name of the boss.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.
 miss: k is the clerk, b is the boss. Show one, test the other.
@@ -462,18 +462,19 @@ key:
   FROM clerks k;
 accept: SELECT k.name, SUM(c.fee) FROM clerks k LEFT JOIN claims c ON c.clerk_id = k.id GROUP BY k.id;
 reject: SELECT k.name, SUM(c.fee) FROM clerks k JOIN claims c ON c.clerk_id = k.id GROUP BY k.id HAVING SUM(c.fee) > 0;
+reject: SELECT SUM(c.fee) AS total, k.name FROM clerks k LEFT JOIN claims c ON c.clerk_id = k.id GROUP BY k.id;
 reject: SELECT k.name, (SELECT SUM(c.fee) FROM claims c WHERE c.id = k.id) FROM clerks k;
 expect:
   Odile Plum | 21
   Bram Tully | 4
   Ines Varga | 1
   Wilf Oakes | NULL
-coach: ^(?![\s\S]*([Ss][Uu][Mm]|[Tt][Oo][Tt][Aa][Ll])) => The fees are missing.
+coach: ^(?![\s\S]*([Ss][Uu][Mm]|[Tt][Oo][Tt][Aa][Ll])\s*\() => The fees are missing.
 coach: c\.id\s*=|=\s*c\.id\b => That numbers the claim, not the clerk.
 coach: ^(?![\s\S]*clerk_id) => Everybody took all of it? Tie claims to clerks.
-coach: [Cc][Oo][Aa][Ll]|[Ii][Ff][Nn][Uu]|[Tt][Oo][Tt][Aa][Ll] => Leave Wilf's gap empty.
+coach: [Cc][Oo][Aa][Ll]|[Ii][Ff][Nn][Uu]|[Tt][Oo][Tt][Aa][Ll]\s*\( => Leave Wilf's gap empty.
 coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => With a join, group by clerk.
-coach: [Ff][Ee][Ee]\)?\s*([<>]|[Ii][Ss]\s) => That test has lost Wilf.
+coach: ^(?![\s\S]*\(\s*[Ss][Ee][Ll])[\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Hh][Aa][Vv])[\s\S]*[Ff][Ee][Ee]\)?\s*([<>]|[Ii][Ss]\s+[Nn][Oo][Tt]) => That test has lost Wilf.
 miss: First the name, then the sum over that clerk's own claims.
 ```
 
@@ -731,11 +732,11 @@ expect:
   right glove | 2 | 18
   Umbrella | 9 | 11
 coach: ^(?![\s\S]*station_id) => Keep station 3 only.
-coach: ^(?![\s\S]*([Ss][Uu][Mm]|[Tt][Oo][Tt][Aa][Ll])) => The sum of the others is missing.
-coach: ^(?=[\s\S]*[Ss][Uu][Mm])(?![\s\S]*([Oo][Vv][Ee][Rr]|\(\s*[Ss][Ee][Ll]|[Gg][Rr][Oo][Uu][Pp])) => Without OVER, all rows are pressed into one.
+coach: ^(?![\s\S]*([Ss][Uu][Mm]|[Tt][Oo][Tt][Aa][Ll])\s*\() => The sum of the others is missing.
+coach: ^(?=[\s\S]*[Ss][Uu][Mm]\s*\()(?![\s\S]*([Oo][Vv][Ee][Rr]|\(\s*[Ss][Ee][Ll]|[Gg][Rr][Oo][Uu][Pp])) => Without OVER, all rows are pressed into one.
 coach: worth\s*-\s*[Ss][Uu][Mm] => The other way round: the whole, minus its own.
-coach: ^(?![\s\S]*-\s*(\w+\.)?worth) => A find is not one of the others.
-miss: Thing, worth, and the whole sum minus its own worth.
+coach: ^(?![\s\S]*(-\s*(\w+\.)?worth|<>|!=)) => A find is not one of the others.
+miss: Thing, worth, and the sum of station 3 minus its own worth.
 ```
 
 You can now set a row beside its neighbour, put it into a group, or hold it against the whole. Try <<qid:sql_mas_05>> and <<qid:sql_mas_09>>.
@@ -830,7 +831,7 @@ accept: SELECT COUNT(*) FILTER (WHERE colour = 'red') AS red, COUNT(*) FILTER (W
 reject: SELECT SUM(colour = 'green') AS green, SUM(colour = 'red') AS red FROM finds;
 expect: 4 | 2
 coach: [Gg][Rr][Oo][Uu][Pp] => With piles you get a line for each colour. This wants one line.
-coach: 'green'[\s\S]*'red' => Red comes first.
+coach: ^(?![\s\S]*\b[Ii][Nn]\s*\()[\s\S]*'green'[\s\S]*'red' => Red comes first.
 miss: Two sums with a comma between them, one for each colour.
 ```
 
@@ -1060,7 +1061,7 @@ expect:
   hat
   sock
 coach: ^(?![\s\S]*'hat') => There is no 'hat' in the INSERT yet.
-coach: ^(?![\s\S]*[Oo][Rr][Dd][Ee][Rr]) => All three are there. Now sort them.
+coach: ^(?![\s\S]*[Oo][Rr][Dd][Ee][Rr]) => Nothing sorts the names yet.
 coach: [Bb][Yy]\s+(?!(shelf\.)?(thing|THING|1)\b) => Sort by the column thing.
 coach: [Bb][Yy]\s+\S+\s+[Dd][Ee][Ss][Cc] => Leave out the DESC.
 coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+(\*|days|\w+\s*,) => Show only the name.
@@ -1137,7 +1138,7 @@ reject: DELETE FROM finds WHERE thing LIKE '%glove'; SELECT COUNT(*), SUM(worth)
 reject: DELETE FROM finds WHERE thing = 'left glove'; SELECT COUNT(*), SUM(worth) FROM finds;
 expect: 10 | 363
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => Not even the tuba is left. Say which rows.
-coach: (glove'|\d)\s+[Aa][Nn][Dd]\s+(thing|id)\b => No find is both at once. That needs an OR.
+coach: =\s*('\w+ glove'\s+[Aa][Nn][Dd]\s+thing|\d+\s+[Aa][Nn][Dd]\s+id)\s*= => No find is both at once. That needs an OR.
 coach: ^(?![\s\S]*(glove|\bid\b|worth\s*=)) => The gnome is red too, and so is an umbrella.
 coach: ^(?![\s\S]*([Rr]ed|\bid\b|worth\s*=)) => One of the gloves is blue. It is not hers.
 coach: ^(?![\s\S]*[Ss][Uu][Mm]) => Add up the worth that is left, too.
@@ -1396,7 +1397,7 @@ key:
 reject: SELECT JSON_OBJECT('worth', worth, 'thing', thing) FROM finds WHERE id = 9;
 reject: SELECT JSON_OBJECT('thing', 'thing', 'worth', 'worth') FROM finds WHERE id = 9;
 expect: {"thing":"garden gnome","worth":15}
-coach: ^(?![\s\S]*[Jj][Ss][Oo][Nn]_) => Those are two columns. Put them into JSON_OBJECT( ).
+coach: ^(?![\s\S]*[Jj][Ss][Oo][Nn]_) => The label is one text. Put both columns into JSON_OBJECT( ).
 coach: '\s*,\s*'(thing|worth)'\s*[,)] => The names take quote marks, the columns do not.
 miss: One JSON_OBJECT: a name in quote marks, a comma, the column.
 ```
@@ -1535,6 +1536,6 @@ This was the last page. You came in by the front door, and now you know the way 
 
 There is more: how to divide facts among tables, who may read what, how a program talks to a database. You will meet it when you need it, and you know enough to follow.
 
-At home you can use the same database for free. SQLite comes from sqlite.org, for Windows, Mac and Linux. A Mac has it already: open Terminal and type `sqlite3 office.db`. What you make there stays in that file.
+At home you can use the same database for free. SQLite comes from sqlite.org, for Windows, Mac and Linux. A Mac has it already: open Terminal and type `sqlite3 office.db`. For Windows and Linux, fetch the sqlite-tools there, unpack them, and open a terminal in that folder. On Windows, type `.\sqlite3 office.db`, and on Linux `./sqlite3 office.db`. What you make there stays in that file.
 
 The office opens again tomorrow. Somebody is sure to lose something. And the parrot still will not say whose it is.

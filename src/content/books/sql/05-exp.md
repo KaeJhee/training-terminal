@@ -89,7 +89,7 @@ expect:
   Umbrella
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 coach: [Dd][Ii][Ss][Tt] => Each umbrella is a find of its own. Show them all.
-coach: [Cc][Oo][Aa][Ll]|[Nn][Uu][Ll][Ll] => That lets the parrot in, and nobody knows its worth.
+coach: ([Cc][Oo][Aa][Ll]|[Ii][Ff][Nn][Uu])[^()]*\([^()]*\)\s*<(?!>)|[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => That lets the parrot in, and nobody knows its worth.
 coach: worth\s*>|\)\s*<=?\s*worth => Those are the dear ones. Turn the sign round.
 miss: worth < and then, in brackets, a whole query for the average.
 hint: SQLite takes no AVG in a test on single rows. Put a query of its own in the brackets.
@@ -325,7 +325,7 @@ accept: SELECT name FROM clerks WHERE id IN (SELECT clerk_id FROM claims WHERE f
 reject: SELECT k.name FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c.id = k.id AND c.fee > 5);
 expect: Odile Plum
 coach: ^(?![\s\S]*clerk_id) => It never asks whose claim it is.
-coach: [Nn][Oo][Tt]\s => Those are the others.
+coach: [Nn][Oo][Tt]\s+([Ee][Xx]|[Ii][Nn]\b) => Those are the others.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.
 miss: Two tests inside: the claim is of this clerk, and its fee is above 5.
 hint: The clerk of a claim is c.clerk_id. The clerk outside is k.id.
@@ -405,7 +405,7 @@ expect:
 coach: \(\s*0\s*, => The 0 stands first and is not NULL, so it wins each time.
 coach: ^(?![\s\S]*(station_id|name)) => That is every station. Keep Mirrow only.
 coach: ^(?![\s\S]*(worth|\*)) => Show the worth too.
-coach: ^(?![\s\S]*[Cc][Oo][Aa][Ll]) => The parrot still has a gap.
+coach: ^(?![\s\S]*([Cc][Oo][Aa][Ll]|[Ii][Ff][Nn]|[Cc][Aa][Ss][Ee]|[Nn][Oo][Tt]\s)) => The parrot still has a gap.
 miss: The thing, a comma, then COALESCE with the worth and its spare.
 ```
 
@@ -502,10 +502,10 @@ expect:
   2 | 1
   3 | 0
   4 | 1
-coach: claims\s+[Ww][Hh][Ee][Rr][Ee] => WHERE drops the claim of clerk 3 before the count.
+coach: claims\s+(\w+\s+)?[Ww][Hh][Ee][Rr][Ee]\s+(\w+\.)?fee\s+[Ii][Ss]\s+[Nn][Uu] => WHERE drops the claim of clerk 3 before the count.
 coach: [Ff][Ee][Ee]\s*=\s*[Nn][Uu][Ll][Ll] => A test with = never says yes to NULL. Write IS NULL.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*[Cc][Aa][Ss][Ee][\s\S]*[Ee][Ll][Ss][Ee] => COUNT counts the 0 too. Take SUM.
-coach: ^(?![\s\S]*[Ee][Ll][Ss][Ee])[\s\S]*[Tt][Hh][Ee][Nn] => Clerk 3 has only NULL to add up. Say ELSE 0.
+coach: ^(?![\s\S]*[Ee][Ll][Ss][Ee])[\s\S]*[Mm]\s*\(\s*[Cc][Aa][Ss][Ee] => Clerk 3 has only NULL to add up. Say ELSE 0.
 miss: Two columns: clerk_id, and a count with FILTER or a SUM over a CASE.
 ```
 
@@ -759,28 +759,30 @@ answer: 2
 why: WHERE is still choosing the rows. There is nothing to look at yet.
 ```
 
-```widget cell id=best-of-fennel
-title: The bargain of Fennel Road
-task: Show the thing and worth of each find from station 3, and in a third column the lowest worth there.
+```widget cell id=pell-bargain
+title: The bargain of Pell Bridge
+task: Show the thing and worth of each find from station 2, and in a third column the lowest worth there.
 code:
   SELECT thing, worth, MIN(worth)
   FROM finds
-  WHERE station_id = 3;
+  WHERE station_id = 2;
 key:
   SELECT thing, worth,
     MIN(worth) OVER () AS lowest
   FROM finds
-  WHERE station_id = 3;
+  WHERE station_id = 2;
 reject: SELECT thing, worth, MIN(worth) OVER () FROM finds;
-reject: SELECT thing, worth, MIN(worth) OVER (ORDER BY found_on, id) FROM finds WHERE station_id = 3;
+reject: SELECT thing, worth, MIN(worth) OVER (ORDER BY found_on, id) FROM finds WHERE station_id = 2;
+reject: SELECT thing, worth, (SELECT MIN(worth) FROM finds) FROM finds WHERE station_id = 2;
 expect:
-  umbrella | 9 | 2
-  right glove | 2 | 2
-  Umbrella | 9 | 2
-coach: [Mm][Aa][Xx] => That is the highest worth. The task asks for the lowest.
+  tuba | 240 | 15
+  garden gnome | 15 | 15
+  suitcase | 40 | 15
+coach: [Mm][Aa][Xx]\s*\( => That is the highest worth. The task asks for the lowest.
 coach: ^(?=[\s\S]*[Mm][Ii][Nn]\s*\()(?![\s\S]*([Oo][Vv][Ee][Rr]|\(\s*[Ss][Ee][Ll]|[Gg][Rr][Oo][Uu][Pp])) => MIN alone makes one row of them all. Open a window.
 coach: \(\s*[Oo][Rr][Dd][Ee][Rr] => With an order inside, a row does not see all the others.
 coach: ^(?![\s\S]*station_id) => Now it looks at all stations.
+coach: \(\s*[Ss][Ee][Ll][^()]*\([^()]*\)\s*[Ff][Rr][Oo][Mm]\s+finds\s*\) => The inner query looks at every station.
 miss: Three columns: thing, worth, and the MIN with OVER ().
 ```
 
@@ -888,7 +890,7 @@ expect:
 coach: ^(?![\s\S]*(station_id|name)) => That is every station. Keep station 3.
 coach: [Rr][Oo][Ww]_ => Nobody shares a place there. Take the one from sport.
 coach: [Dd][Ee][Nn][Ss][Ee] => No gap there. The glove should come third.
-coach: ^(?=[\s\S]*[Bb][Yy])(?![\s\S]*[Dd][Ee][Ss][Cc]) => The cheapest is first now. Turn the order round.
+coach: ^(?=[\s\S]*[Bb][Yy]\s+(\w+\.)?worth)(?![\s\S]*[Dd][Ee][Ss][Cc]) => The cheapest is first now. Turn the order round.
 miss: Thing first, then RANK, with the worth going down.
 ```
 
@@ -1160,8 +1162,8 @@ expect:
   4 | 1
   3 | 3
   2 | 4
-coach: [Mm][Ii][Nn] => MIN is the first day of a pile. You want the latest.
-coach: ^(?![\s\S]*[Mm][Aa][Xx]) => A pile can have several days. Say which one counts.
+coach: [Mm][Ii][Nn]\s*\( => MIN is the first day of a pile. You want the latest.
+coach: ^(?![\s\S]*[Mm][Aa][Xx]\s*\() => A pile can have several days. Say which one counts.
 coach: ^(?![\s\S]*[Dd][Ee][Ss][Cc]) => The most recent day should come first.
 coach: [Dd][Ee][Nn][Ss][Ee]|[Rr][Oo][Ww]_ => RANK shares a place and leaves a gap.
 miss: The clerk first. Then RANK, by the MAX of the day, going down.

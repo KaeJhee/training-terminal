@@ -308,7 +308,12 @@
   "SELECT COUNT(*), claimant FROM claims WHERE claimant = 'Captain Moss';": "Show only the number.",
   "SELECT COUNT * FROM claims WHERE claimant = 'Captain Moss';": "near \"FROM\": syntax error",
   "SELECT COUNT(*) FROM clerks WHERE name = 'Captain Moss';": "It counts, but not the captain's claims. His name is in claimant.",
-  "SELECT COUNT(*) FROM claims WHERE claimant <> 'Captain Moss';": "Count the rows of claims in which claimant is 'Captain Moss'."
+  "SELECT COUNT(*) FROM claims WHERE claimant <> 'Captain Moss';": "Count the rows of claims in which claimant is 'Captain Moss'.",
+  "SELECT COUNT(*) AS 'n' FROM claims;": "It counts, but not the captain's claims. His name is in claimant.",
+  "SELECT COUNT(*) FROM claims WHERE claimant IN ('Capt Moss');": "Copy the name letter for letter: Captain Moss.",
+  "SELECT COUNT(c.fee) FROM claims c WHERE claimant = 'Captain Moss';": "One of his claims has no fee, so count the rows.",
+  "SELECT claimant AS count FROM claims WHERE claimant = 'Captain Moss';": "That does not count yet. The task asks how many.",
+  "SELECT COUNT(*) FROM claims WHERE fee = 1;": "It counts, but not the captain's claims. His name is in claimant."
  },
  "ama.and-or/green-umbrella": {
   "SELECT id, station_id FROM finds WHERE thing = 'umbrella' AND colour = 'green';": "Yes",
@@ -364,13 +369,19 @@
   "SELECT thing FROM finds WHERE found_on AFTER '2026-03-06';": "near \"AFTER\": syntax error",
   "SELECT thing FROM finds WHERE found_on BETWEEN '2026-03-06' AND '2026-03-08';": "BETWEEN keeps both ends, so the 6th itself is in.",
   "SELECT found_on FROM finds WHERE found_on > '2026-03-06';": "Only the thing, please.",
-  "SELECT thing FROM finds WHERE NOT found_on < '2026-03-06';": "Test found_on with > and a day like '2026-03-06'.",
-  "SELECT thing FROM finds WHERE found_on <> '2026-03-06';": "That keeps every day but the 6th, the earlier ones too.",
-  "SELECT thing FROM finds WHERE found_on != '2026-03-06';": "That keeps every day but the 6th, the earlier ones too.",
+  "SELECT thing FROM finds WHERE NOT found_on < '2026-03-06';": "Leave NOT out. One comparison will do.",
+  "SELECT thing FROM finds WHERE found_on <> '2026-03-06';": "That keeps the earlier days too.",
+  "SELECT thing FROM finds WHERE found_on != '2026-03-06';": "That keeps the earlier days too.",
   "SELECT thing FROM finds WHERE '2026-03-06' <= found_on;": "That lets the 6th itself in.",
   "SELECT thing FROM finds WHERE '2026-03-06' > found_on;": "That looks back in time.",
   "SELECT thing FROM finds WHERE found_on <= '2026-03-06';": "That looks back in time.",
-  "SELECT thing FROM finds WHERE found_on > '2026-03-05';": "Test found_on with > and a day like '2026-03-06'."
+  "SELECT thing FROM finds WHERE found_on > '2026-03-05';": "Test found_on with > and a day like '2026-03-06'.",
+  "SELECT thing FROM finds WHERE '2026-03-06' <> found_on;": "That keeps the earlier days too.",
+  "SELECT thing FROM finds WHERE '2026-03-06' != found_on;": "That keeps the earlier days too.",
+  "SELECT thing FROM finds WHERE '2026-03-06' >= found_on;": "That looks back in time.",
+  "SELECT thing FROM finds WHERE NOT found_on = '2026-03-06';": "Leave NOT out. One comparison will do.",
+  "SELECT thing FROM finds WHERE found_on NOT BETWEEN '2026-03-06' AND '2026-03-07';": "Leave NOT out. One comparison will do.",
+  "SELECT thing FROM finds WHERE NOT found_on >= '2026-03-06';": "Leave NOT out. One comparison will do."
  },
  "ama.ranges/blue-or-white": {
   "SELECT thing FROM finds WHERE colour IN ('blue', 'white');": "Yes",
@@ -399,7 +410,11 @@
   "SELECT thing FROM finds WHERE colour = 'blue' AND colour = 'white';": "Two texts in the brackets, with a comma between them.",
   "SELECT thing, colour FROM finds WHERE colour IN ('blue', 'white');": "Only the thing, please.",
   "SELECT thing FROM finds WHERE colour = ('blue', 'white');": "row value misused",
-  "SELECT colour, thing FROM finds WHERE colour IN ('blue', 'white');": "Only the thing, please."
+  "SELECT colour, thing FROM finds WHERE colour IN ('blue', 'white');": "Only the thing, please.",
+  "SELECT thing FROM finds WHERE NOT colour IN ('blue', 'white');": "That shows the other colours.",
+  "SELECT thing FROM finds WHERE colour IS NOT NULL;": "Two texts in the brackets, with a comma between them.",
+  "SELECT thing FROM finds WHERE colour IN ('blue', 'White');": "Small letters, as in the table.",
+  "SELECT thing FROM finds WHERE colour IN ('blue, White');": "Each colour needs its own quote marks."
  },
  "ama.patterns/not-a-mister": {
   "SELECT claimant FROM claims WHERE claimant LIKE 'M%' AND claimant NOT LIKE 'Mr %';": "Yes",
@@ -484,7 +499,9 @@
   "SELECT colour || ' ' || thing FROM finds WHERE station_id = 9;": "colour, two bars, a space in quote marks, two bars, thing.",
   "SELECT colour AND thing FROM finds WHERE id = 9;": "colour, two bars, a space in quote marks, two bars, thing.",
   "SELECT UPPER(colour) || ' ' || thing FROM finds WHERE id = 9;": "colour, two bars, a space in quote marks, two bars, thing.",
-  "SELECT 'colour ' || thing FROM finds WHERE id = 9;": "In quote marks, colour is only a word."
+  "SELECT 'colour ' || thing FROM finds WHERE id = 9;": "In quote marks, colour is only a word.",
+  "SELECT CONCAT(colour, thing) FROM finds WHERE id = 9;": "colour, two bars, a space in quote marks, two bars, thing.",
+  "SELECT colour, thing FROM finds WHERE id = 9;": "Those are two columns. The label is one text."
  },
  "ama.aggregates/mirrow-shelf": {
   "SELECT SUM(worth) FROM finds WHERE station_id = 1;": "Yes",
@@ -513,7 +530,9 @@
   "SELECT SUM(DISTINCT worth) FROM finds WHERE station_id = 1;": "SUM around worth, and the test for station 1.",
   "SELECT SUM(worth), station_id FROM finds WHERE station_id = 1;": "Show one number only.",
   "SELECT thing, SUM(worth) FROM finds WHERE station_id = 1;": "Show one number only.",
-  "SELECT station_id, SUM(worth) FROM finds WHERE station_id = 1;": "Show one number only."
+  "SELECT station_id, SUM(worth) FROM finds WHERE station_id = 1;": "Show one number only.",
+  "SELECT worth AS sum FROM finds WHERE station_id = 1;": "Which tool adds up?",
+  "SELECT SUM(worth) AS count FROM finds;": "That is the sum of all finds."
  },
  "ama.limit/third-and-fourth": {
   "SELECT thing FROM finds ORDER BY worth DESC LIMIT 2 OFFSET 2;": "Yes",
@@ -572,7 +591,10 @@
   "SELECT name, CASE WHEN platforms >= 2 'busy' ELSE 'quiet' END AS mood FROM stations;": "near \"'busy'\": syntax error",
   "SELECT name, platforms >= 2 FROM stations;": "Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.",
   "SELECT name, CASE WHEN platforms < 2 THEN 'busy' ELSE 'quiet' END AS mood FROM stations;": "Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.",
-  "SELECT CASE WHEN platforms >= 2 THEN 'busy' ELSE 'quiet' END, name FROM stations;": "The name goes first, then the label."
+  "SELECT CASE WHEN platforms >= 2 THEN 'busy' ELSE 'quiet' END, name FROM stations;": "The name goes first, then the label.",
+  "SELECT name, CASE WHEN platforms > 20 THEN 'busy' ELSE 'quiet' END FROM stations;": "Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.",
+  "SELECT name, CASE WHEN platforms > 2 THEN 'busy' ELSE 'quiet' END AS Busy FROM stations;": "That leaves out the 2 itself.",
+  "SELECT name, CASE WHEN platforms >= 2 THEN 'Busy' ELSE 'quiet' END FROM stations;": "Letter for letter: busy, quiet."
  },
  "int.keys/station-four": {
   "SELECT name FROM stations WHERE id = 4;": "Yes",
@@ -620,15 +642,17 @@
   "SELECT finds.thing FROM finds JOIN stations ON stations.station_id = finds.id WHERE stations.platforms = 1;": "no such column: stations.station_id",
   "SELECT finds.thing FROM finds JOIN stations ON stations.id = station WHERE stations.platforms = 1;": "no such column: station",
   "SELECT finds.thing FROM finds JOIN stations ON id = station_id WHERE stations.platforms = 1;": "ambiguous column name: id",
-  "SELECT finds.thing FROM finds JOIN stations WHERE stations.platforms = 1;": "Which column of finds holds a station?",
-  "SELECT finds.thing FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.platforms = 2;": "Which column of finds holds a station?",
+  "SELECT finds.thing FROM finds JOIN stations WHERE stations.platforms = 1;": "Check two things: the columns behind ON, and the test for 1 platform.",
+  "SELECT finds.thing FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.platforms = 2;": "Check two things: the columns behind ON, and the test for 1 platform.",
   "SELECT stations.name FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.platforms = 1;": "Only the thing, please.",
   "SELECT * FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.platforms = 1;": "Only the thing, please.",
   "SELECT finds.thing FROM finds WHERE stations.platforms = 1;": "no such column: stations.platforms",
-  "SELECT finds.thing FROM finds JOIN stations ON stations.name = finds.station_id WHERE stations.platforms = 1;": "Which column of finds holds a station?",
+  "SELECT finds.thing FROM finds JOIN stations ON stations.name = finds.station_id WHERE stations.platforms = 1;": "Check two things: the columns behind ON, and the test for 1 platform.",
   "SELECT finds.thing, stations.name FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.platforms = 1;": "Only the thing, please.",
-  "SELECT finds.thing FROM finds JOIN stations ON stations.platforms = finds.station_id WHERE stations.platforms = 1;": "Which column of finds holds a station?",
-  "SELECT 1, finds.thing FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.platforms = 1;": "Only the thing, please."
+  "SELECT finds.thing FROM finds JOIN stations ON stations.platforms = finds.station_id WHERE stations.platforms = 1;": "Check two things: the columns behind ON, and the test for 1 platform.",
+  "SELECT 1, finds.thing FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.platforms = 1;": "Only the thing, please.",
+  "SELECT finds.thing FROM finds JOIN stations ON stations.id = finds.station_id WHERE stations.id = 2;": "Check two things: the columns behind ON, and the test for 1 platform.",
+  "SELECT finds.thing FROM finds JOIN stations ON stations.id = finds.id WHERE stations.id = 2;": "finds.id numbers the finds, not the stations."
  },
  "int.three-tables/claimed-from-mirrow": {
   "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow';": "Yes",
@@ -649,13 +673,20 @@
   "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = Mirrow;": "no such column: Mirrow",
   "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE f.name = 'Mirrow';": "no such column: f.name",
   "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Pell Bridge';": "Letter for letter: Mirrow.",
-  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.id = 'Mirrow';": "Keep the chain as it was, and add a test on s.name.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.id = 'Mirrow';": "Keep the chain as it was, and add one test, on s.name.",
   "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id; WHERE s.name = 'Mirrow';": "near \"WHERE\": syntax error",
   "SELECT f.thing, c.claimant FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow';": "Only the thing, please.",
   "SELECT * FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow';": "Only the thing, please.",
-  "SELECT thing FROM finds WHERE station_id = 1;": "Keep the chain as it was, and add a test on s.name.",
-  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow';": "Keep the chain as it was, and add a test on s.name.",
-  "SELECT s.name FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow';": "Only the thing, please."
+  "SELECT thing FROM finds WHERE station_id = 1;": "Keep the chain as it was, and add one test, on s.name.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow';": "Keep the chain as it was, and add one test, on s.name.",
+  "SELECT s.name FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow';": "Only the thing, please.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE s.name = 'Mirrow' AND c.claimant = 'Mr Finch';": "Keep the chain as it was, and add one test, on s.name.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE name = 'Mirow';": "Letter for letter: Mirrow.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations ON stations.id = f.station_id WHERE stations.name IN ('mirrow');": "Letter for letter: Mirrow.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id JOIN clerks k ON k.id = c.clerk_id WHERE s.name = 'Mirrow' AND k.name = 'Bram Tully';": "Keep the chain as it was, and add one test, on s.name.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.id JOIN stations s ON s.id = f.station_id;": "Keep the chain as it was, and add one test, on s.name.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id;": "Those are the claimed things of all stations.",
+  "SELECT f.thing FROM claims c JOIN finds f ON f.id = c.find_id JOIN stations s ON s.id = f.station_id WHERE c.claimant = 'Mr Finch';": "Keep the chain as it was, and add one test, on s.name."
  },
  "int.groups/how-often": {
   "SELECT claimant, COUNT(*) FROM claims GROUP BY claimant;": "Yes",
@@ -684,7 +715,9 @@
   "SELECT claimant, SUM(fee) FROM claims GROUP BY claimant;": "The number of claims is missing.",
   "SELECT DISTINCT claimant, COUNT(*) FROM claims;": "Without piles, the whole table is one pile.",
   "SELECT claimant, COUNT(*) FROM claims GROUP BY claimant, id;": "One pile for each claimant.",
-  "SELECT claimant, COUNT(*), 1 FROM claims GROUP BY claimant;": "One pile for each claimant. Show the claimant, then the number of claims."
+  "SELECT claimant, COUNT(*), 1 FROM claims GROUP BY claimant;": "One pile for each claimant. Show the claimant, then the number of claims.",
+  "SELECT claimant, COUNT(*) OVER (PARTITION BY claimant) FROM claims;": "One pile for each claimant. Show the claimant, then the number of claims.",
+  "SELECT claimant, id AS count FROM claims GROUP BY claimant;": "The number of claims is missing."
  },
  "int.having/quiet-days": {
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) < 2;": "Yes",
@@ -704,7 +737,7 @@
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on WHERE COUNT(*) < 2;": "near \"WHERE\": syntax error",
   "SELECT found_on, COUNT(*) FROM finds HAVING COUNT(*) < 2 GROUP BY found_on;": "near \"GROUP\": syntax error",
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING < 2;": "near \"<\": syntax error",
-  "SELECT found_on FROM finds GROUP BY found_on HAVING COUNT(*) < 2;": "Show the number of finds too.",
+  "SELECT found_on FROM finds GROUP BY found_on HAVING COUNT(*) < 2;": "Show the day and the number.",
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING found_on < 2;": "Show the day and the count. Test the count behind GROUP BY.",
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) < 1;": "Show the day and the count. Test the count behind GROUP BY.",
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) <= 2;": "That lets the 2 in.",
@@ -713,7 +746,13 @@
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on ORDER BY COUNT(*) LIMIT 1;": "Nothing tests the piles yet.",
   "SELECT found_on, COUNT(*) FROM finds WHERE found_on < 2 GROUP BY found_on;": "WHERE tests rows. Here a pile is tested.",
   "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) < 3;": "That lets the 2 in.",
-  "SELECT COUNT(*), found_on FROM finds GROUP BY found_on HAVING COUNT(*) < 2;": "The day comes first, then the number."
+  "SELECT COUNT(*), found_on FROM finds GROUP BY found_on HAVING COUNT(*) < 2;": "The day comes first, then the number.",
+  "SELECT COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) < 2;": "Show the day and the number.",
+  "SELECT found_on, n FROM (SELECT found_on, COUNT(*) AS n FROM finds GROUP BY found_on) WHERE n <= 2;": "Show the day and the count. Test the count behind GROUP BY.",
+  "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) > 0;": "Show the day and the count. Test the count behind GROUP BY.",
+  "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) >= 1;": "Show the day and the count. Test the count behind GROUP BY.",
+  "SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) > 1;": "That finds the busy days.",
+  "SELECT found_on, COUNT(*) FROM finds WHERE worth < 2 GROUP BY found_on;": "WHERE tests rows. Here a pile is tested."
  },
  "int.left-join/nothing-found": {
   "SELECT st.name FROM stations st LEFT JOIN finds f ON f.station_id = st.id WHERE f.id IS NULL;": "Yes",
@@ -743,7 +782,10 @@
   "SELECT st.name FROM stations st LEFT JOIN finds f ON f.id = st.id WHERE f.id IS NULL;": "f.id numbers the finds. The station is in station_id.",
   "SELECT stations.name FROM stations st LEFT JOIN finds f ON f.station_id = st.id WHERE f.id IS NULL;": "no such column: stations.name",
   "SELECT st.name FROM stations st LEFT JOIN finds f ON f.station_id = st.id WHERE f.id = 0;": "Keep every station, then ask where f.id is empty.",
-  "SELECT * FROM stations st LEFT JOIN finds f ON f.station_id = st.id WHERE f.id IS NULL;": "Only the name, please."
+  "SELECT * FROM stations st LEFT JOIN finds f ON f.station_id = st.id WHERE f.id IS NULL;": "Only the name, please.",
+  "SELECT id FROM stations EXCEPT SELECT station_id FROM finds;": "Only the name, please.",
+  "SELECT st.name, f.worth FROM stations st LEFT JOIN finds f ON f.station_id = st.id WHERE f.id IS NULL;": "Only the name, please.",
+  "SELECT name FROM stations;": "Those are all rows."
  },
  "int.order-of-work/average-worth-each": {
   "SELECT station_id, ROUND(AVG(worth), 1) FROM finds GROUP BY station_id ORDER BY station_id DESC;": "Yes",
@@ -796,7 +838,12 @@
   "SELECT thing FROM finds WHERE worth < (SELECT MIN(worth) FROM finds);": "worth < and then, in brackets, a whole query for the average.",
   "SELECT thing FROM finds;": "worth < and then, in brackets, a whole query for the average.",
   "SELECT thing FROM finds HAVING worth < AVG(worth);": "HAVING clause on a non-aggregate query",
-  "SELECT DISTINCT thing FROM finds WHERE worth < (SELECT AVG(worth) FROM finds);": "Each umbrella is a find of its own. Show them all."
+  "SELECT DISTINCT thing FROM finds WHERE worth < (SELECT AVG(worth) FROM finds);": "Each umbrella is a find of its own. Show them all.",
+  "SELECT thing FROM finds WHERE worth IS NOT NULL AND worth > (SELECT AVG(worth) FROM finds);": "Those are the dear ones. Turn the sign round.",
+  "SELECT thing FROM finds WHERE COALESCE(worth, 0) > (SELECT AVG(worth) FROM finds);": "worth < and then, in brackets, a whole query for the average.",
+  "SELECT thing FROM finds WHERE COALESCE(worth, 0) < (SELECT AVG(worth) FROM finds);": "That lets the parrot in, and nobody knows its worth.",
+  "SELECT thing FROM finds WHERE worth < (SELECT AVG(worth) FROM finds) OR worth IS NULL;": "That lets the parrot in, and nobody knows its worth.",
+  "SELECT thing FROM finds WHERE worth <> (SELECT AVG(worth) FROM finds);": "worth < and then, in brackets, a whole query for the average."
  },
  "exp.derived-tables/claims-each": {
   "SELECT AVG(n) AS mean,\n       MAX(n) AS most\nFROM (\n  SELECT COUNT(*) AS n\n  FROM claims\n  GROUP BY clerk_id) AS piles;": "Yes",
@@ -845,7 +892,9 @@
   "SELECT k.name FROM clerks k WHERE c.fee > 5;": "no such column: c.fee",
   "SELECT k.name FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c.clerk = k.id AND c.fee > 5);": "no such column: c.clerk",
   "SELECT k.name FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE clerk_id = id AND fee > 5);": "Two tests inside: the claim is of this clerk, and its fee is above 5.",
-  "SELECT * FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c.clerk_id = k.id AND c.fee > 5);": "Only the name, please."
+  "SELECT * FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c.clerk_id = k.id AND c.fee > 5);": "Only the name, please.",
+  "SELECT k.name FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c.clerk_id = k.id AND c.fee IS NOT NULL);": "Two tests inside: the claim is of this clerk, and its fee is above 5.",
+  "SELECT name FROM clerks WHERE id NOT IN (SELECT clerk_id FROM claims WHERE fee > 5);": "Those are the others."
  },
  "exp.coalesce/mirrow-prices": {
   "SELECT thing, COALESCE(worth, 0)\nFROM finds\nWHERE station_id = 1;": "Yes",
@@ -871,7 +920,10 @@
   "SELECT thing, COALESCE(worth, 0) FROM finds WHERE station_id = 2;": "The thing, a comma, then COALESCE with the worth and its spare.",
   "SELECT thing COALESCE(worth, 0) FROM finds WHERE station_id = 1;": "near \"(\": syntax error",
   "SELECT thing, worth OR 0 FROM finds WHERE station_id = 1;": "The parrot still has a gap.",
-  "SELECT thing FROM finds WHERE station_id = 1;": "Show the worth too."
+  "SELECT thing FROM finds WHERE station_id = 1;": "Show the worth too.",
+  "SELECT IFNULL(worth, 0), thing FROM finds WHERE station_id = 1;": "The thing, a comma, then COALESCE with the worth and its spare.",
+  "SELECT CASE WHEN worth IS NULL THEN 0 ELSE worth END, thing FROM finds WHERE station_id = 1;": "The thing, a comma, then COALESCE with the worth and its spare.",
+  "SELECT thing, worth FROM finds WHERE station_id = 1 AND worth IS NOT NULL;": "The thing, a comma, then COALESCE with the worth and its spare."
  },
  "exp.conditional-counting/no-fee": {
   "SELECT clerk_id, COUNT(*)\n  FILTER (WHERE fee IS NULL)\n  AS free\nFROM claims\nGROUP BY clerk_id;": "Yes",
@@ -895,7 +947,14 @@
   "SELECT clerk_id, COUNT(*) FILTER (WHERE fee IS NULL) FROM claims;": "Two columns: clerk_id, and a count with FILTER or a SUM over a CASE.",
   "SELECT clerk_id, COUNT(*) FILTER (fee IS NULL) FROM claims GROUP BY clerk_id;": "near \"fee\": syntax error",
   "SELECT clerk_id, COUNT(fee) FROM claims GROUP BY clerk_id;": "Two columns: clerk_id, and a count with FILTER or a SUM over a CASE.",
-  "SELECT clerk_id, COUNT(CASE WHEN fee IS NULL THEN 1 ELSE 0 END) FROM claims GROUP BY clerk_id;": "COUNT counts the 0 too. Take SUM."
+  "SELECT clerk_id, COUNT(CASE WHEN fee IS NULL THEN 1 ELSE 0 END) FROM claims GROUP BY clerk_id;": "COUNT counts the 0 too. Take SUM.",
+  "SELECT k.name, (SELECT COUNT(*) FROM claims WHERE clerk_id = k.id AND fee IS NULL) FROM clerks k;": "Two columns: clerk_id, and a count with FILTER or a SUM over a CASE.",
+  "SELECT COUNT(CASE WHEN fee IS NULL THEN 1 END), clerk_id FROM claims GROUP BY clerk_id;": "Two columns: clerk_id, and a count with FILTER or a SUM over a CASE.",
+  "SELECT clerk_id, COUNT(*) FROM claims WHERE fee IS NULL GROUP BY clerk_id;": "WHERE drops the claim of clerk 3 before the count.",
+  "SELECT clerk_id, COUNT(*) FROM claims WHERE fee = NULL GROUP BY clerk_id;": "A test with = never says yes to NULL. Write IS NULL.",
+  "SELECT clerk_id, SUM(CASE WHEN fee IS NULL THEN 1 END) FROM claims GROUP BY clerk_id;": "Clerk 3 has only NULL to add up. Say ELSE 0.",
+  "SELECT clerk_id, COUNT(*) FROM claims WHERE claims.fee IS NULL GROUP BY clerk_id;": "WHERE drops the claim of clerk 3 before the count.",
+  "SELECT c.clerk_id, COUNT(*) FROM claims c WHERE c.fee IS NULL GROUP BY c.clerk_id;": "WHERE drops the claim of clerk 3 before the count."
  },
  "exp.union/unclaimed": {
   "SELECT id FROM finds\nEXCEPT\nSELECT find_id FROM claims;": "Yes",
@@ -922,32 +981,38 @@
   "SELECT id FROM finds UNION ALL SELECT find_id FROM claims;": "That adds the claimed ones. Take them away.",
   "SELECT id FROM finds MINUS SELECT find_id FROM claims;": "near \"SELECT\": syntax error"
  },
- "exp.windows/best-of-fennel": {
-  "SELECT thing, worth,\n  MIN(worth) OVER () AS best\nFROM finds\nWHERE station_id = 3;": "Yes",
-  "select thing, worth,\n  min(worth) over () as best\nfrom finds\nwhere station_id = 3;": "Yes",
-  "SELECT thing, worth,\n  MIN(worth) OVER () AS best\nFROM finds\nWHERE station_id = 3": "Yes",
-  "SELECT thing, worth, MIN(worth) OVER () AS best FROM finds WHERE station_id = 3;": "Yes",
-  "-- mine\nSELECT thing, worth,\n  MIN(worth) OVER () AS best\nFROM finds\nWHERE station_id = 3;": "Yes",
-  "SELECT thing, worth, MIN(worth) OVER () FROM finds WHERE station_id = 3;": "Yes",
-  "SELECT thing, worth, (SELECT MIN(worth) FROM finds WHERE station_id = 3) AS best FROM finds WHERE station_id = 3;": "Yes",
-  "SELECT f.thing, f.worth, MIN(f.worth) OVER () AS top FROM finds f WHERE f.station_id = 3;": "Yes",
-  "SELECT thing, worth, MIN(worth) OVER (PARTITION BY station_id) AS best FROM finds WHERE station_id = 3;": "Yes",
-  "SELECT thing, worth, MIN(worth) OVER ( ) AS best FROM finds WHERE station_id = 3 ORDER BY id;": "Yes",
-  "SELECT thing, worth, MIN(worth) OVER w AS best FROM finds WHERE station_id = 3 WINDOW w AS ();": "Yes",
-  "SELECT thing, worth, MIN(worth) FROM finds WHERE station_id = 3;": "MIN alone makes one row of them all. Open a window.",
+ "exp.windows/pell-bargain": {
+  "SELECT thing, worth,\n  MIN(worth) OVER () AS best\nFROM finds\nWHERE station_id = 2;": "Yes",
+  "select thing, worth,\n  min(worth) over () as best\nfrom finds\nwhere station_id = 2;": "Yes",
+  "SELECT thing, worth,\n  MIN(worth) OVER () AS best\nFROM finds\nWHERE station_id = 2": "Yes",
+  "SELECT thing, worth, MIN(worth) OVER () AS best FROM finds WHERE station_id = 2;": "Yes",
+  "-- mine\nSELECT thing, worth,\n  MIN(worth) OVER () AS best\nFROM finds\nWHERE station_id = 2;": "Yes",
+  "SELECT thing, worth, MIN(worth) OVER () FROM finds WHERE station_id = 2;": "Yes",
+  "SELECT thing, worth, (SELECT MIN(worth) FROM finds WHERE station_id = 2) AS best FROM finds WHERE station_id = 2;": "Yes",
+  "SELECT f.thing, f.worth, MIN(f.worth) OVER () AS top FROM finds f WHERE f.station_id = 2;": "Yes",
+  "SELECT thing, worth, MIN(worth) OVER (PARTITION BY station_id) AS best FROM finds WHERE station_id = 2;": "Yes",
+  "SELECT thing, worth, MIN(worth) OVER ( ) AS best FROM finds WHERE station_id = 2 ORDER BY id;": "Yes",
+  "SELECT thing, worth, MIN(worth) OVER w AS best FROM finds WHERE station_id = 2 WINDOW w AS ();": "Yes",
+  "SELECT thing, worth, MIN(worth) FROM finds WHERE station_id = 2;": "MIN alone makes one row of them all. Open a window.",
   "SELECT thing, worth, MIN(worth) OVER () FROM finds;": "Now it looks at all stations.",
-  "SELECT thing, worth, MIN(worth) OVER (ORDER BY worth) FROM finds WHERE station_id = 3;": "Yes",
-  "SELECT thing, MIN(worth) OVER () FROM finds WHERE station_id = 3;": "Three columns: thing, worth, and the MIN with OVER ().",
-  "SELECT thing, worth, MIN(worth) OVER FROM finds WHERE station_id = 3;": "Three columns: thing, worth, and the MIN with OVER ().",
-  "SELECT thing, worth, MAX(worth) OVER () FROM finds WHERE station_id = 3;": "That is the highest worth. The task asks for the lowest.",
-  "SELECT thing, worth, OVER () MIN(worth) FROM finds WHERE station_id = 3;": "near \"(\": syntax error",
-  "SELECT thing, worth, worth OVER () FROM finds WHERE station_id = 3;": "near \"(\": syntax error",
-  "SELECT thing, worth, MIN() OVER () FROM finds WHERE station_id = 3;": "MIN() may not be used as a window function",
-  "SELECT thing, worth, MIN(worth) OVER () FROM finds WHERE station_id = 2;": "Three columns: thing, worth, and the MIN with OVER ().",
-  "SELECT MIN(worth) OVER (), thing, worth FROM finds WHERE station_id = 3;": "Three columns: thing, worth, and the MIN with OVER ().",
-  "SELECT thing, worth, MIN(worth) OVER () FROM finds WHERE station_id = 'Fennel Road';": "Three columns: thing, worth, and the MIN with OVER ().",
-  "SELECT thing, worth, MAX(worth) OVER () AS best FROM finds WHERE station_id = 3;": "That is the highest worth. The task asks for the lowest.",
-  "SELECT thing, worth FROM finds WHERE station_id = 3;": "Three columns: thing, worth, and the MIN with OVER ()."
+  "SELECT thing, worth, MIN(worth) OVER (ORDER BY worth) FROM finds WHERE station_id = 2;": "Yes",
+  "SELECT thing, MIN(worth) OVER () FROM finds WHERE station_id = 2;": "Three columns: thing, worth, and the MIN with OVER ().",
+  "SELECT thing, worth, MIN(worth) OVER FROM finds WHERE station_id = 2;": "Three columns: thing, worth, and the MIN with OVER ().",
+  "SELECT thing, worth, MAX(worth) OVER () FROM finds WHERE station_id = 2;": "That is the highest worth. The task asks for the lowest.",
+  "SELECT thing, worth, OVER () MIN(worth) FROM finds WHERE station_id = 2;": "near \"(\": syntax error",
+  "SELECT thing, worth, worth OVER () FROM finds WHERE station_id = 2;": "near \"(\": syntax error",
+  "SELECT thing, worth, MIN() OVER () FROM finds WHERE station_id = 2;": "MIN() may not be used as a window function",
+  "SELECT thing, worth, MIN(worth) OVER () FROM finds WHERE station_id = 3;": "Three columns: thing, worth, and the MIN with OVER ().",
+  "SELECT MIN(worth) OVER (), thing, worth FROM finds WHERE station_id = 2;": "Three columns: thing, worth, and the MIN with OVER ().",
+  "SELECT thing, worth, MIN(worth) OVER () FROM finds WHERE station_id = 'Pell Bridge';": "Three columns: thing, worth, and the MIN with OVER ().",
+  "SELECT thing, worth, MAX(worth) OVER () AS best FROM finds WHERE station_id = 2;": "That is the highest worth. The task asks for the lowest.",
+  "SELECT thing, worth FROM finds WHERE station_id = 2;": "Three columns: thing, worth, and the MIN with OVER ().",
+  "SELECT thing, worth, (SELECT MIN(worth) FROM finds) FROM finds WHERE station_id = 2;": "The inner query looks at every station.",
+  "SELECT thing, worth, (SELECT MIN(worth) FROM finds) AS low FROM finds;": "Now it looks at all stations.",
+  "SELECT thing, worth, (SELECT MIN(worth) FROM finds WHERE station_id = 2) FROM finds WHERE station_id = 2;": "Yes",
+  "SELECT (SELECT MIN(worth) FROM finds WHERE station_id = 2), thing FROM finds WHERE station_id = 2;": "Three columns: thing, worth, and the MIN with OVER ().",
+  "SELECT thing, worth, MIN(worth) OVER (ORDER BY found_on) FROM finds WHERE station_id = 2;": "With an order inside, a row does not see all the others.",
+  "SELECT thing, worth, MIN(worth) OVER (PARTITION BY station_id) FROM finds;": "Three columns: thing, worth, and the MIN with OVER ()."
  },
  "exp.ranking/dearest-place": {
   "SELECT thing, RANK() OVER\n  (ORDER BY worth DESC) AS place\nFROM finds\nWHERE station_id = 3;": "Yes",
@@ -972,7 +1037,8 @@
   "SELECT thing, RANK() FROM finds WHERE station_id = 3 ORDER BY worth DESC;": "misuse of window function RANK()",
   "SELECT thing, RANK() OVER (worth DESC) FROM finds WHERE station_id = 3;": "near \"DESC\": syntax error",
   "SELECT RANK() OVER (ORDER BY worth DESC), thing FROM finds WHERE station_id = 3;": "Thing first, then RANK, with the worth going down.",
-  "SELECT thing, worth FROM finds WHERE station_id = 3 ORDER BY worth DESC;": "Thing first, then RANK, with the worth going down."
+  "SELECT thing, worth FROM finds WHERE station_id = 3 ORDER BY worth DESC;": "Thing first, then RANK, with the worth going down.",
+  "SELECT thing, RANK() OVER (PARTITION BY station_id) FROM finds WHERE station_id = 3;": "Thing first, then RANK, with the worth going down."
  },
  "exp.partitions/second-each": {
   "SELECT station_id, thing\nFROM (\n  SELECT station_id, thing,\n    ROW_NUMBER() OVER (\n      PARTITION BY station_id\n      ORDER BY found_on\n    ) AS num\n  FROM finds) AS seconds\nWHERE num = 2;": "Yes",
@@ -1020,7 +1086,8 @@
   "SELECT clerk_id, MAX(claimed_on), RANK() OVER (ORDER BY MAX(claimed_on) DESC) AS place FROM claims GROUP BY clerk_id;": "The clerk first. Then RANK, by the MAX of the day, going down.",
   "SELECT clerk_id, MAX(claimed_on) AS m, RANK() OVER (ORDER BY m DESC) AS place FROM claims GROUP BY clerk_id;": "no such column: m",
   "SELECT clerk_id, RANK() OVER (ORDER BY MAX(claimed_on DESC)) AS place FROM claims GROUP BY clerk_id;": "near \"DESC\": syntax error",
-  "SELECT clerk_id, RANK() OVER (ORDER BY claimed_on DESC) AS place FROM claims;": "A pile can have several days. Say which one counts."
+  "SELECT clerk_id, RANK() OVER (ORDER BY claimed_on DESC) AS place FROM claims;": "A pile can have several days. Say which one counts.",
+  "SELECT clerk_id AS min, RANK() OVER (ORDER BY claimed_on) FROM claims GROUP BY clerk_id;": "A pile can have several days. Say which one counts."
  },
  "mas.cte/above-the-mean": {
   "WITH piles AS (\n  SELECT station_id,\n    COUNT(*) AS n\n  FROM finds\n  GROUP BY station_id),\nmean AS (\n  SELECT AVG(n) AS m FROM piles)\nSELECT station_id, n\nFROM piles\nWHERE n > (SELECT m FROM mean);": "Yes",
@@ -1044,7 +1111,11 @@
   "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE n > SELECT m FROM mean;": "near \"SELECT\": syntax error",
   "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles, mean;": "Compare n with the average.",
   "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), WITH mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE n > (SELECT m FROM mean);": "near \"mean\": syntax error",
-  "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT n, station_id FROM piles WHERE n > (SELECT m FROM mean);": "Show station_id, then n. The n should be above the m from mean."
+  "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT n, station_id FROM piles WHERE n > (SELECT m FROM mean);": "Show station_id, then n. The n should be above the m from mean.",
+  "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE n <> (SELECT m FROM mean);": "Show station_id, then n. The n should be above the m from mean.",
+  "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE n != (SELECT m FROM mean);": "Show station_id, then n. The n should be above the m from mean.",
+  "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE (SELECT m FROM mean) >= n;": "Show station_id, then n. The n should be above the m from mean.",
+  "WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE (SELECT m FROM mean) <= n;": "More, so without the equals sign."
  },
  "mas.self-join/odiles-people": {
   "SELECT k.name FROM clerks k\nJOIN clerks b\n  ON b.id = k.boss_id\nWHERE b.name = 'Odile Plum';": "Yes",
@@ -1069,7 +1140,9 @@
   "SELECT k.name FROM clerks k JOIN clerks b ON k.id = b.boss_id WHERE b.name = 'Odile Plum';": "k is the clerk, b is the boss. Show one, test the other.",
   "SELECT k.name FROM clerks k JOIN clerks b WHERE b.name = 'Odile Plum';": "k is the clerk, b is the boss. Show one, test the other.",
   "SELECT k.name FROM clerks k JOIN clerks b ON b.id = k.boss_id WHERE b.name = Odile Plum;": "near \"Plum\": syntax error",
-  "SELECT k.name FROM clerks k JOIN clerks b ON b.id = k.boss_id WHERE boss = 'Odile Plum';": "no such column: boss"
+  "SELECT k.name FROM clerks k JOIN clerks b ON b.id = k.boss_id WHERE boss = 'Odile Plum';": "no such column: boss",
+  "SELECT k.name FROM clerks k JOIN clerks b ON b.id = k.boss_id WHERE b.name = 'Odile Plum' AND k.name <> 'Bram Tully';": "k is the clerk, b is the boss. Show one, test the other.",
+  "SELECT k.name FROM clerks k JOIN clerks b ON b.id = k.boss_id WHERE b.name LIKE 'Odile';": "Letter for letter: Odile Plum."
  },
  "mas.row-subqueries/fees-each": {
   "SELECT k.name,\n  (SELECT SUM(c.fee)\n   FROM claims c\n   WHERE c.clerk_id = k.id\n  ) AS fees\nFROM clerks k;": "Yes",
@@ -1095,7 +1168,16 @@
   "SELECT k.name, (SELECT SUM(c.fee) FROM claims c GROUP BY c.clerk_id) FROM clerks k;": "First the name, then the sum over that clerk's own claims.",
   "SELECT k.name, SUM(c.fee) FROM clerks k, claims c WHERE c.clerk_id = k.id;": "First the name, then the sum over that clerk's own claims.",
   "SELECT k.name FROM clerks k;": "The fees are missing.",
-  "SELECT (SELECT SUM(c.fee) FROM claims c WHERE c.clerk_id = k.id) AS fees, k.name FROM clerks k;": "First the name, then the sum over that clerk's own claims."
+  "SELECT (SELECT SUM(c.fee) FROM claims c WHERE c.clerk_id = k.id) AS fees, k.name FROM clerks k;": "First the name, then the sum over that clerk's own claims.",
+  "SELECT (SELECT SUM(c.fee) FROM claims c WHERE c.clerk_id = k.id) AS total, k.name FROM clerks k;": "First the name, then the sum over that clerk's own claims.",
+  "SELECT k.name, SUM(c.fee) AS total FROM clerks k JOIN claims c ON c.clerk_id = k.id;": "With a join, group by clerk.",
+  "SELECT k.name, SUM(c.fee) AS total FROM clerks k LEFT JOIN claims c ON c.clerk_id = k.id;": "With a join, group by clerk.",
+  "SELECT k.name, SUM(c.fee) AS total FROM clerks k JOIN claims c ON c.clerk_id = k.id GROUP BY k.id;": "Yes",
+  "SELECT k.name, SUM(c.fee) FROM clerks k LEFT JOIN claims c ON c.clerk_id = k.id GROUP BY k.id HAVING SUM(c.fee) > 0;": "That test has lost Wilf.",
+  "SELECT k.name, SUM(c.fee) FROM clerks k LEFT JOIN claims c ON c.clerk_id = k.id WHERE c.fee IS NOT NULL GROUP BY k.id;": "That test has lost Wilf.",
+  "SELECT k.name, (SELECT TOTAL(c.fee) FROM claims c WHERE c.clerk_id = k.id) FROM clerks k;": "Leave Wilf's gap empty.",
+  "SELECT k.name, (SELECT c.fee FROM claims c WHERE c.clerk_id = k.id) AS total FROM clerks k;": "The fees are missing.",
+  "SELECT (SELECT SUM(c.fee) FROM claims c WHERE c.clerk_id = k.id AND c.fee IS NOT NULL), k.name FROM clerks k;": "First the name, then the sum over that clerk's own claims."
  },
  "mas.running/take-a-number": {
   "SELECT claimant, COUNT(*) OVER\n  (ORDER BY claimed_on, id) AS num\nFROM claims;": "Yes",
@@ -1139,16 +1221,19 @@
   "SELECT thing, worth, SUM(worth) OVER () AS others FROM finds WHERE station_id = 3;": "A find is not one of the others.",
   "SELECT thing, worth, SUM(worth) - worth AS others FROM finds WHERE station_id = 3;": "Without OVER, all rows are pressed into one.",
   "SELECT thing, worth, worth - SUM(worth) OVER () FROM finds WHERE station_id = 3;": "The other way round: the whole, minus its own.",
-  "SELECT thing, worth, SUM(worth - worth) OVER () FROM finds WHERE station_id = 3;": "Thing, worth, and the whole sum minus its own worth.",
+  "SELECT thing, worth, SUM(worth - worth) OVER () FROM finds WHERE station_id = 3;": "Thing, worth, and the sum of station 3 minus its own worth.",
   "SELECT thing, worth, SUM(worth) - worth OVER () FROM finds WHERE station_id = 3;": "near \"(\": syntax error",
-  "SELECT thing, SUM(worth) OVER () - worth FROM finds WHERE station_id = 3;": "Thing, worth, and the whole sum minus its own worth.",
+  "SELECT thing, SUM(worth) OVER () - worth FROM finds WHERE station_id = 3;": "Thing, worth, and the sum of station 3 minus its own worth.",
   "SELECT thing, worth, SUM(worth) OVER () - worth FROM finds;": "Keep station 3 only.",
-  "SELECT thing, worth, SUM(worth) OVER (ORDER BY id) - worth FROM finds WHERE station_id = 3;": "Thing, worth, and the whole sum minus its own worth.",
+  "SELECT thing, worth, SUM(worth) OVER (ORDER BY id) - worth FROM finds WHERE station_id = 3;": "Thing, worth, and the sum of station 3 minus its own worth.",
   "SELECT thing, worth, SUM(worth) OVER - worth FROM finds WHERE station_id = 3;": "near \"-\": syntax error",
   "SELECT thing, worth, COUNT(*) OVER () - worth FROM finds WHERE station_id = 3;": "The sum of the others is missing.",
   "SELECT thing, worth, SUM(worth) OVER () AS s, s - worth FROM finds WHERE station_id = 3;": "no such column: s",
-  "SELECT thing, worth, SUM(worth) OVER () - worth FROM finds WHERE station_id = 2;": "Thing, worth, and the whole sum minus its own worth.",
-  "SELECT thing, worth FROM finds WHERE station_id = 3;": "The sum of the others is missing."
+  "SELECT thing, worth, SUM(worth) OVER () - worth FROM finds WHERE station_id = 2;": "Thing, worth, and the sum of station 3 minus its own worth.",
+  "SELECT thing, worth FROM finds WHERE station_id = 3;": "The sum of the others is missing.",
+  "SELECT thing, worth, (SELECT SUM(worth) FROM finds) - worth FROM finds WHERE station_id = 3;": "Thing, worth, and the sum of station 3 minus its own worth.",
+  "SELECT thing, (SELECT SUM(o.worth) FROM finds o WHERE o.station_id = 3 AND o.id <> f.id) FROM finds f WHERE f.station_id = 3;": "Thing, worth, and the sum of station 3 minus its own worth.",
+  "SELECT thing, worth, worth AS sum FROM finds WHERE station_id = 3;": "The sum of the others is missing."
  },
  "mas.pivot/red-and-green": {
   "SELECT\n  SUM(CASE WHEN colour = 'red'\n      THEN 1 ELSE 0 END) AS red,\n  SUM(CASE WHEN colour = 'green'\n      THEN 1 ELSE 0 END) AS green\nFROM finds;": "Yes",
@@ -1173,7 +1258,10 @@
   "SELECT SUM(colour = 'red') SUM(colour = 'green') FROM finds;": "near \"(\": syntax error",
   "SELECT COUNT(*) FROM finds WHERE colour = 'red'; SELECT COUNT(*) FROM finds WHERE colour = 'green';": "Two sums with a comma between them, one for each colour.",
   "SELECT colour = 'red', colour = 'green' FROM finds;": "Two sums with a comma between them, one for each colour.",
-  "SELECT SUM(CASE WHEN colour = 'red' THEN 1 ELSE 0), SUM(CASE WHEN colour = 'green' THEN 1 ELSE 0) FROM finds;": "near \")\": syntax error"
+  "SELECT SUM(CASE WHEN colour = 'red' THEN 1 ELSE 0), SUM(CASE WHEN colour = 'green' THEN 1 ELSE 0) FROM finds;": "near \")\": syntax error",
+  "SELECT COUNT(*) FROM finds WHERE colour IN ('green', 'red');": "Two sums with a comma between them, one for each colour.",
+  "SELECT SUM(colour = 'green'), SUM(colour = 'red') FROM finds;": "Red comes first.",
+  "SELECT SUM(colour = 'green'), SUM(colour = 'red') FROM finds WHERE colour IN ('red', 'green');": "Two sums with a comma between them, one for each colour."
  },
  "mas.creating/third-thing": {
   "CREATE TABLE shelf (\n  thing TEXT NOT NULL,\n  days INTEGER);\nINSERT INTO shelf VALUES\n  ('gnome', 20), ('sock', 40),\n  ('hat', 12);\nSELECT thing FROM shelf\nORDER BY thing;": "Yes",
@@ -1187,7 +1275,7 @@
   "CREATE TABLE shelf (thing TEXT, days INTEGER); INSERT INTO shelf (days, thing) VALUES (20, 'gnome'), (40, 'sock'), (12, 'hat'); SELECT thing FROM shelf ORDER BY thing;": "Yes",
   "CREATE TABLE shelf (thing TEXT NOT NULL, days INT); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('hat', 12); SELECT shelf.thing FROM shelf ORDER BY shelf.thing;": "Yes",
   "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40); SELECT thing FROM shelf ORDER BY thing;": "There is no 'hat' in the INSERT yet.",
-  "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('hat', 12); SELECT thing FROM shelf;": "All three are there. Now sort them.",
+  "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('hat', 12); SELECT thing FROM shelf;": "Nothing sorts the names yet.",
   "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('hat', 12); SELECT thing FROM shelf ORDER BY thing DESC;": "Leave out the DESC.",
   "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('hat'); SELECT thing FROM shelf ORDER BY thing;": "all VALUES must have the same number of terms",
   "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), (hat, 12); SELECT thing FROM shelf ORDER BY thing;": "no such column: hat",
@@ -1198,7 +1286,8 @@
   "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('Hat', 12); SELECT thing FROM shelf ORDER BY thing;": "There is no 'hat' in the INSERT yet.",
   "SELECT thing FROM shelf ORDER BY thing;": "no such table: shelf",
   "INSERT INTO shelf VALUES ('hat', 12); SELECT thing FROM shelf ORDER BY thing;": "no such table: shelf",
-  "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('hat', 12); SELECT thing, days FROM shelf ORDER BY thing;": "Show only the name."
+  "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40), ('hat', 12); SELECT thing, days FROM shelf ORDER BY thing;": "Show only the name.",
+  "CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('hat', 12); SELECT thing FROM shelf;": "Nothing sorts the names yet."
  },
  "mas.changing/pair-goes-home": {
   "DELETE FROM finds\nWHERE thing LIKE '%glove'\n  AND colour = 'red';\nSELECT COUNT(*), SUM(worth) FROM finds;": "Yes",
@@ -1227,7 +1316,9 @@
   "DELETE FROM finds WHERE id = 3 AND id = 6; SELECT COUNT(*), SUM(worth) FROM finds;": "No find is both at once. That needs an OR.",
   "DELETE FROM finds SELECT COUNT(*), SUM(worth) FROM finds;": "near \"SELECT\": syntax error",
   "DELETE FROM finds WHERE thing LIKE '%glove' AND colour = 'red'; SELECT COUNT(*) FROM finds;": "Add up the worth that is left, too.",
-  "DELETE FROM finds WHERE thing LIKE '%glove' AND colour = 'red'; SELECT SUM(worth), COUNT(*) FROM finds;": "Two tests in the DELETE: a glove, and red. Then show the count, and the sum of the worth."
+  "DELETE FROM finds WHERE thing LIKE '%glove' AND colour = 'red'; SELECT SUM(worth), COUNT(*) FROM finds;": "Two tests in the DELETE: a glove, and red. Then show the count, and the sum of the worth.",
+  "DELETE FROM finds WHERE thing LIKE '%glove' AND id = 3; SELECT COUNT(*), SUM(worth) FROM finds;": "Two tests in the DELETE: a glove, and red. Then show the count, and the sum of the worth.",
+  "DELETE FROM finds WHERE thing LIKE '%left glove' AND thing LIKE '%right glove'; SELECT COUNT(*), SUM(worth) FROM finds;": "One of the gloves is blue. It is not hers."
  },
  "mas.upsert/nine-platforms": {
   "INSERT INTO stations\nVALUES (1, 'Mirrow', 9)\nON CONFLICT (id)\nDO UPDATE SET\n  platforms = excluded.platforms\nRETURNING id, name, platforms;": "Yes",
@@ -1265,7 +1356,7 @@
   "SELECT json_object('thing', thing, 'worth', worth) FROM finds WHERE thing = 'garden gnome';": "Yes",
   "SELECT '{\"thing\":\"' || thing || '\",\"worth\":' || worth || '}' FROM finds WHERE id = 9;": "Yes",
   "SELECT JSON(JSON_OBJECT('thing', thing, 'worth', worth)) FROM finds WHERE id = 9;": "Yes",
-  "SELECT thing, worth FROM finds WHERE id = 9;": "Those are two columns. Put them into JSON_OBJECT( ).",
+  "SELECT thing, worth FROM finds WHERE id = 9;": "The label is one text. Put both columns into JSON_OBJECT( ).",
   "SELECT JSON_OBJECT('worth', worth, 'thing', thing) FROM finds WHERE id = 9;": "One JSON_OBJECT: a name in quote marks, a comma, the column.",
   "SELECT JSON_OBJECT('thing', 'thing', 'worth', 'worth') FROM finds WHERE id = 9;": "The names take quote marks, the columns do not.",
   "SELECT JSON_OBJECT(thing, worth) FROM finds WHERE id = 9;": "One JSON_OBJECT: a name in quote marks, a comma, the column.",
@@ -1276,6 +1367,8 @@
   "SELECT JSON_OBJECT('thing', thing, 'worth', worth) FROM finds;": "One JSON_OBJECT: a name in quote marks, a comma, the column.",
   "SELECT JSON_OBJECT('name', thing, 'worth', worth) FROM finds WHERE id = 9;": "One JSON_OBJECT: a name in quote marks, a comma, the column.",
   "SELECT JSON_OBJECT('thing': thing, 'worth': worth) FROM finds WHERE id = 9;": "unrecognized token: \":\"",
-  "SELECT JSON_OBJECT('thing', thing, 'worth', '15') FROM finds WHERE id = 9;": "One JSON_OBJECT: a name in quote marks, a comma, the column."
+  "SELECT JSON_OBJECT('thing', thing, 'worth', '15') FROM finds WHERE id = 9;": "One JSON_OBJECT: a name in quote marks, a comma, the column.",
+  "SELECT thing FROM finds WHERE id = 9;": "The label is one text. Put both columns into JSON_OBJECT( ).",
+  "SELECT thing || worth FROM finds WHERE id = 9;": "The label is one text. Put both columns into JSON_OBJECT( )."
  }
 }

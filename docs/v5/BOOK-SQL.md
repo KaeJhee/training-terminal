@@ -6,7 +6,7 @@ This file holds only what differs from [BOOK-CPP.md](BOOK-CPP.md). Voice, sectio
 
 | id | Difference | Instead of |
 |---|---|---|
-| SB1 | Prose target 13,280 words, a chapter 10% and a section 20% either way (B2, B10). | 14,000 to 20,000 |
+| SB1 | Prose target 13,300 words, a chapter 10% and a section 20% either way (B2, B10). | 14,000 to 20,000 |
 | SB2 | **A cell runs.** The button says RUN and the answer is real. The welcome page says so in one sentence. A cell compares rows (section 7). No sentence may say "recorded from a compiler". | cells that are read, with recorded output |
 | SB3 | Every cell starts from fresh tables. A reader who deletes all finds gets them back at the next RUN. `mas.changing` says so, and it is why the reader may break things. | nothing to break |
 | SB4 | The diagram is the table: rows fade, find a partner, walk to a pile. Boxes and arrows only where a table cannot show it. | boxes, arrows, stacks |
@@ -20,7 +20,7 @@ This file holds only what differs from [BOOK-CPP.md](BOOK-CPP.md). Voice, sectio
 
 How to read the tables: BOOK-CPP.md section 3. *Concepts* have their one home there. *Questions* come after everything they need, checked in section order and not only by tier. In the checkpoint, the right answer stands in brackets.
 
-58 sections (52 and 6 recaps), 114 concepts (76 there today and 38 new), 85 glossary entries, 13,130 words in sections and recaps + 150 on the welcome page = **13,280**. Planned widgets: 45 scenes, 7 anatomies, 49 predicts, 27 spots and at least 50 cells to run, and a checkpoint in every section but the recaps.
+58 sections (52 and 6 recaps), 114 concepts (76 there today and 38 new), 85 glossary entries, 13,150 words in sections and recaps + 150 on the welcome page = **13,300**. Planned widgets: 45 scenes, 7 anatomies, 49 predicts, 27 spots and at least 50 cells to run, and a checkpoint in every section but the recaps.
 
 The welcome page (150 words): what a database is for, the office of section 6, the promise that nothing can break, and the RUN button.
 
@@ -103,7 +103,7 @@ A query inside a query, and a column that can see the other rows.
 | 5.10 | `exp.ranking-groups`<br>Ranking the piles | Rank piles by what they add up to. | window-over-groups | 180 | scene `piles-then-places` (3 steps, `table`): group first, number after; block: people by their first visit; cell: clerks by their latest claim | `sql_exp_01`, `sql_exp_05` | choose: which works first, `GROUP BY` or the window (`GROUP BY`); choose: what one row is by then (a pile); predict: the ranks for sums 9, 4, 4 (1, 2, 2) |
 | 5.11 | `exp.recap`<br>Recap | Recall the chapter on one screen. | none new | 90 | none | the ten `sql_exp_*` questions | none |
 
-### Chapter 6: Master (`mas`, 3,000 words)
+### Chapter 6: Master (`mas`, 3,020 words)
 
 Queries built from named steps, rows that lead to rows, and at last the ways to change what is stored.
 
@@ -122,7 +122,7 @@ Queries built from named steps, rows that lead to rows, and at last the ways to 
 | 6.11 | `mas.upsert`<br>Rules at the door | Let the table refuse bad rows, and add or change in one go. | constraint, upsert, returning | 210 | a block with `error=`: a row without its platforms, and what SQLite says (`NOT NULL constraint failed: stations.platforms`); block: the tally of gloves after the second insert (2), with `tally.n + excluded.n`, because PostgreSQL finds a bare `n` ambiguous; anatomy `upsert-pieces`: Wilf gets a new boss; cell: station 1, Mirrow, gets 9 platforms, whether it exists or not (`ON CONFLICT (id)`: the names of `stations` have no `UNIQUE` rule, so `(name)` is refused, and the text says so) | none | choose: who checks a `NOT NULL` rule (the table, on every insert and update); choose: what `excluded.n` is (the value of the row that was refused); choose: what `RETURNING` shows (the rows that were touched) |
 | 6.12 | `mas.json`<br>Labels inside one box | Store a small list in one place, build one and read one. | json-value | 200 | scene `box-in-a-box` (3 steps, `table`, `tile`): the numbers of Mr Finch's three claims become one list, `[1,3,5]`; predict: `->>` and `->` on the same label (tuba, and "tuba" with its quotes); cell: a label for the gnome with `JSON_OBJECT` | none | choose: how SQLite keeps it (as text); choose: what `->>` gives for a label that is not there (NULL); choose: when a table is better (when you want to search or join on the parts) |
 | 6.13 | `mas.indexes`<br>How the answer is found | Read whether SQLite walks through a table or looks things up. | index, query-plan | 200 | scene `card-index` (4 steps, `table`): walking past the rows, then a sorted list that leads to one; the plan with the index is a free cell (as a block it is wider than a phone); the plan has four columns, such as `3`, `0`, `61` and the sentence; the text says that only the last one matters here; spot (`because: wrong result`, `output:` is the plan of the repaired query): the function around the column, which makes it scan again | none | choose: the word in the plan before and after the index (`SCAN`, `SEARCH`); choose: does it change the answer? (no, only the way there); choose: what an index costs (room, and work on every change) |
-| 6.14 | `mas.recap`<br>Recap | Recall the chapter on one screen (all 13 sections, two links in a line), say where SQLite is to be had at home (Windows, Mac, Linux), and say goodbye to the office. | none new | 200 | none | the ten `sql_mas_*` questions | none |
+| 6.14 | `mas.recap`<br>Recap | Recall the chapter on one screen (all 13 sections, two links in a line), say where SQLite is to be had at home and how to start it (Windows, Mac, Linux), and say goodbye to the office. | none new | 220 | none | the ten `sql_mas_*` questions | none |
 
 ## 3. Every question has a home
 

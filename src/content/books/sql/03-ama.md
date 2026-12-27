@@ -254,10 +254,11 @@ expect:
   suitcase
   Umbrella
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
+coach: [Nn][Oo][Tt]\s => Leave NOT out. One comparison will do.
 coach: (>|<|=)\s*2026 => Without quote marks this is a sum.
-coach: (<>|!=)\s*'2026-03-06' => That keeps every day but the 6th, the earlier ones too.
+coach: (<>|!=)\s*('2026-03-06'|found_on) => That keeps the earlier days too.
 coach: [Bb][Ee][Tt][Ww][Ee][Ee][Nn]\s+'2026-03-06' => BETWEEN keeps both ends, so the 6th itself is in.
-coach: ^(?![\s\S]*[Nn][Oo][Tt])[\s\S]*(found_on\s*<(?!>)|>=?\s*found_on) => That looks back in time.
+coach: found_on\s*<(?!>)|'\s*>=?\s*found_on => That looks back in time.
 coach: >=\s*'2026-03-06'|'2026-03-06'\s*<= => That lets the 6th itself in.
 coach: =\s*'2026-03-06' => That is the 6th itself.
 miss: Test found_on with > and a day like '2026-03-06'.
@@ -295,9 +296,9 @@ expect:
   false teeth
   left glove
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
-coach: Blue|White|BLUE|WHITE => Small letters, as in the table.
+coach: '\s*(Blue|White|BLUE|WHITE) => Small letters, as in the table.
 coach: '\s*\w+\s*,\s*\w+\s*' => Each colour needs its own quote marks.
-coach: [Nn][Oo][Tt] => That shows the other colours.
+coach: [Nn][Oo][Tt]\s+(colour\s+)?[Ii][Nn]\b => That shows the other colours.
 miss: Two texts in the brackets, with a comma between them.
 ```
 
@@ -663,7 +664,7 @@ expect: red garden gnome
 coach: '\s*colour => In quote marks, colour is only a word.
 coach: \+ => In SQLite, plus is for numbers. Two bars join texts.
 coach: colour\s*\|\|\s*thing => They stick together. Hang a space between them.
-coach: colour\s*, => Those are two columns. The label is one text.
+coach: [Tt]\s+colour\s*, => Those are two columns. The label is one text.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That labels everything. We need find 9.
 miss: colour, two bars, a space in quote marks, two bars, thing.
 ```
@@ -723,7 +724,7 @@ A test in `WHERE` goes first, as with `COUNT(*)`. Only the rows that pass are pr
 
 ### They step over the empty places
 
-Three claims have no fee yet. An aggregate over `fee` does not trip over them. It leaves them out. Only `COUNT(*)` takes them along, because it counts rows and not values. For a sum, that makes no difference. For an average it does, because the sum is shared by the values that are there, and not by the rows.
+Three claims have no fee yet. An aggregate over `fee` does not trip over them. It leaves them out. Only `COUNT(*)` takes them along, because it counts rows and not values. For a sum, leaving them out makes no difference. For an average it does, because the sum is shared by the values that are there, and not by the rows.
 
 ```widget scene id=press
 title: Three claims, two fees
@@ -803,8 +804,8 @@ reject: SELECT SUM(worth) FROM finds;
 reject: SELECT COUNT(worth) FROM finds WHERE station_id = 1;
 reject: SELECT MAX(worth) FROM finds WHERE station_id = 1;
 expect: 17
-coach: [Cc][Oo][Uu][Nn][Tt] => That says how many, not how much.
-coach: ^(?![\s\S]*(SUM|sum|Sum)) => Which tool adds up?
+coach: [Cc][Oo][Uu][Nn][Tt]\s*\( => That says how many, not how much.
+coach: ^(?![\s\S]*(SUM|sum|Sum)\s*\() => Which tool adds up?
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That is the sum of all finds.
 coach: [Ww][Hh][Ee][Rr][Ee]\s+id\b => id is the number of the find.
 coach: , => Show one number only.
@@ -1037,9 +1038,9 @@ expect:
   Fennel Road | busy
   Crab End | quiet
   Tolling Halt | quiet
-coach: >\s*2 => That leaves out the 2 itself.
+coach: >\s*2\b => That leaves out the 2 itself.
 coach: ^(?=[\s\S]*[Cc][Aa][Ss][Ee])(?![\s\S]*[Ee][Ll][Ss][Ee]) => Without ELSE, the others get NULL.
-coach: (Busy|Quiet|BUSY|QUIET) => Letter for letter: busy, quiet.
+coach: '(Busy|Quiet|BUSY|QUIET) => Letter for letter: busy, quiet.
 coach: ,\s*(stations\.)?name\b => The name goes first, then the label.
 miss: Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.
 ```

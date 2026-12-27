@@ -228,9 +228,9 @@ reject: SELECT finds.thing FROM finds JOIN stations ON stations.id = finds.stati
 reject: SELECT finds.thing FROM finds JOIN stations ON stations.id = finds.id WHERE stations.platforms = 1;
 expect: false teeth
 coach: finds\.id\s*=|=\s*finds\.id\b => finds.id numbers the finds, not the stations.
-coach: ^(?![\s\S]*platforms) => Those are the finds of all stations.
+coach: ^(?![\s\S]*(platforms|[Ww][Hh][Ee][Rr][Ee])) => Those are the finds of all stations.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
-miss: Which column of finds holds a station?
+miss: Check two things: the columns behind ON, and the test for 1 platform.
 ```
 
 You can now lay two tables side by side. <<qid:sql_int_01>> asks for it.
@@ -353,10 +353,10 @@ expect:
   parrot
   umbrella
 coach: [Dd][Ii][Ss][Tt] => Once for each claim, please.
-coach: ^(?=[\s\S]*claims)(?![\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Aa][Nn][Dd])) => Those are the claimed things of all stations.
-coach: '(?!Mirrow')[^']*' => Letter for letter: Mirrow.
+coach: ^(?=[\s\S]*find_id)(?![\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Aa][Nn][Dd])) => Those are the claimed things of all stations.
+coach: [\s(]([Ss]\w*\.)?name\s*(=+|[Ii][Nn]\s*\(|[Ll][Ii][Kk][Ee])\s*'(?!Mirrow') => Letter for letter: Mirrow.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
-miss: Keep the chain as it was, and add a test on s.name.
+miss: Keep the chain as it was, and add one test, on s.name.
 ```
 
 You can now walk from table to table. <<qid:sql_int_09>> needs three of them.
@@ -513,10 +513,10 @@ expect:
   Mr Finch | 3
   Mrs Quince | 1
   Reverend Dole | 1
-coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without piles, the whole table is one pile.
+coach: ^(?![\s\S]*([Gg][Rr][Oo][Uu][Pp]|[Oo][Vv][Ee][Rr])) => Without piles, the whole table is one pile.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\([^)]*(fee|find_id) => That skips the claims where this column is empty.
 coach: \)\s*,\s*claimant => Both are there. The claimant comes first.
-coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]) => The number of claims is missing.
+coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]\s*\() => The number of claims is missing.
 miss: One pile for each claimant. Show the claimant, then the number of claims.
 ```
 
@@ -640,11 +640,11 @@ reject: SELECT found_on, COUNT(*) FROM finds GROUP BY found_on HAVING COUNT(*) >
 expect:
   2026-03-05 | 1
   2026-03-08 | 1
-coach: [Ww][Hh][Ee][Rr][Ee] => WHERE tests rows. Here a pile is tested.
-coach: ^(?![\s\S]*[Nn][Oo][Tt])[\s\S]*\)\s*>=?\s*\d => That finds the busy days.
-coach: \)\s*(<=\s*2|<\s*3) => That lets the 2 in.
-coach: ^(?![\s\S]*,) => Show the number of finds too.
-coach: ^(?![\s\S]*[Hh][Aa][Vv]) => Nothing tests the piles yet.
+coach: ^(?![\s\S]*\(\s*[Ss][Ee][Ll])[\s\S]*[Ww][Hh][Ee][Rr][Ee] => WHERE tests rows. Here a pile is tested.
+coach: ^(?![\s\S]*[Nn][Oo][Tt])[\s\S]*\)\s*(>\s*[1-9]|>=\s*[2-9]) => That finds the busy days.
+coach: \)\s*(<=\s*2|<\s*3)\b => That lets the 2 in.
+coach: ^(?![\s\S]*,) => Show the day and the number.
+coach: ^(?![\s\S]*([Hh][Aa][Vv]|\(\s*[Ss][Ee][Ll])) => Nothing tests the piles yet.
 coach: \)\s*(AS\s+\w+\s*)?,\s*found_on => The day comes first, then the number.
 miss: Show the day and the count. Test the count behind GROUP BY.
 ```
@@ -670,7 +670,7 @@ predict: Mr Finch came three times, Captain Moss twice, the others once. What co
 
 ## Rows without a partner {#int.left-join}
 
-There is a report to write: the three small stations, and what was found there. In Tolling Halt nobody ever loses anything. A plain `JOIN` would leave it out, and the stationmaster would write a letter.
+There is a report to write: stations 3 to 5, and what was found there. In Tolling Halt nobody ever loses anything. A plain `JOIN` would leave it out, and the stationmaster would write a letter.
 
 ```sql body id=small-report
 SELECT st.name, f.thing
@@ -775,9 +775,9 @@ reject: SELECT st.name FROM stations st LEFT JOIN finds f ON f.station_id = st.i
 expect: Tolling Halt
 coach: =\s*[Nn][Uu][Ll][Ll] => No row gets a yes from that. Ask with IS.
 coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*([Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Ff][Uu][Ll][Ll])) => A plain JOIN has already dropped it.
-coach: worth => That brings Mirrow too, because of the parrot. Ask for f.id.
+coach: worth\s+[Ii][Ss]\s+[Nn][Uu] => That brings Mirrow too, because of the parrot. Ask for f.id.
 coach: f\.id\s*=\s*st\.id|st\.id\s*=\s*f\.id => f.id numbers the finds. The station is in station_id.
-coach: ^(?![\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Hh][Aa][Vv])) => Those are all rows.
+coach: ^(?![\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Hh][Aa][Vv]|[Ee][Xx][Cc])) => Those are all rows.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.
 miss: Keep every station, then ask where f.id is empty.
 ```

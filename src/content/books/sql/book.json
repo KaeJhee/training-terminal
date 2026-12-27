@@ -88,7 +88,7 @@
         {"id": "mas.upsert", "title": "Rules at the door", "words": 210, "for": []},
         {"id": "mas.json", "title": "Labels inside one box", "words": 200, "for": []},
         {"id": "mas.indexes", "title": "How the answer is found", "words": 200, "for": []},
-        {"id": "mas.recap", "title": "Recap", "words": 200, "for": []}
+        {"id": "mas.recap", "title": "Recap", "words": 220, "for": []}
       ]
     }
   ]
