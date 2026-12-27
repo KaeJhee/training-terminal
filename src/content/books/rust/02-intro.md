@@ -1420,6 +1420,8 @@ accept: let crew: i32 = match wind { 0 => 1, 1 | 2 | 3 | 4 | 5 => 2, _ => 4 };
 accept: let crew: i32 = match wind { 1..=5 => 2, 0 => 1, _ => 4 };
 accept: let crew: i32 = match wind { 0 => 1, 1..6 => 2, _ => 4 };
 accept: let crew: i32 = match wind { 0 => { 1 } 1..=5 => { 2 } _ => { 4 } };
+accept: let crew: i32 = match wind { 0 => 1, 1..=5 => 2, other => 4 };
+accept: let crew: i32 = match wind { 0 => 1, 1..=5 => 2, n => 4 };
 coach: ^\s*match\b => Start with the box: let crew =
 coach: =\s*if\b => Here, take a match.
 coach: match\s*\( => It runs, but Rust warns about the brackets.

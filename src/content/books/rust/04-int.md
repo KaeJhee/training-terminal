@@ -322,7 +322,7 @@ fixed: show(&pots);
 
 ### Any row will do
 
-There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place in the bay. It walks through all places of the row, and keeps the best value so far. It works like the running total, only with an `if` and without a sum.
+There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place in the bay. It walks through all places of the row, and keeps the best value so far. It works like the running total of chapter 2, only with an `if` and without a sum.
 
 ```rust item id=deepest
 fn deepest(row: &[f64]) -> f64 {
@@ -852,9 +852,11 @@ reject: let is_deep = m > limit; => structure mismatch
 reject: let is_deep = (m: f64) m > limit; => structure mismatch
 reject: let is_deep = |m: f64| limit; => structure mismatch
 reject: let is_deep = |m: f64| m > limit => missing `;`
+reject: let is_deep: bool = |m: f64| m > limit; => holds a closure
 coach: \|\s*\(|=\s*\(\s*\| => Rust warns about the outer brackets.
 coach: ^\s*(fn|is_deep)\b => Start with the box: let is_deep =
 coach: \bmut\b => Leave out mut.
+coach: is_deep\s*: => A closure has no type to write there.
 coach: =\s*(move\s*)?\(\s*m => A closure has bars, no brackets: |m: f64|
 coach: is_deep\s*=\s*m\b => What goes in stands between two bars first.
 coach: m\s*<\s*limit|limit\s*>\s*m => That is true in shallow water.

@@ -76,11 +76,14 @@ key:
       Box::new(12.5);
 accept: let anchor: Box<f64> = Box::new(12.5_f64);
 accept: let anchor: Box<f64> = Box::new(12.5f64);
+accept: let anchor: Box<f64> = Box::new(12.50);
 reject: let anchor: Box<f64> = 12.5; => structure mismatch
 coach: =\s*12\.5 => The value goes in through Box::new( )
-coach: Box\.new => It belongs to the type, so two colons: Box::new
-coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
-coach: [^;\s]\s*$ => The mark at the end is missing.
+coach: Box[.:]new => It belongs to the type, so two colons: Box::new
+coach: ^\s*anchor\b => Start with let.
+coach: \(\s*("|12\s*[,)]) => A number with its point: 12.5
+coach: ^\s*let\s+mut\b => Leave out mut.
+coach: [^;\s]\s*$ => The ; at the end is missing.
 miss: let, the name, a colon, the type, and then Box::new with the value.
 hint: Look at how the boat went in.
 ```
@@ -199,7 +202,7 @@ step: The row holds two tickets, S and G. Behind them lie two types.
   row row S G
   heap S Siren wails=2 new
   heap G Gull fish=3 new
-step: The first round. The ticket leads to a siren, so its own methods run.
+step: The first round. The ticket leads to a siren: its own methods run.
   row row S!read G
   heap S Siren wails=2 read
   heap G Gull fish=3
@@ -239,13 +242,19 @@ accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| 9 > w);
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| w <= 8);
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(move |w| w < 9);
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(move |w: i32| w < 9);
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| !(w >= 9));
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| -> bool { w < 9 });
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| if w < 9 { true } else { false });
 closure: i32
 reject: let rule: Box<dyn Fn(i32) -> bool> = |w| w < 9; => structure mismatch
 coach: =\s*\|\s*w => The note goes into the shed: Box::new( )
 coach: Box<\s*Fn => The word dyn stands in front of the trait.
-coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
-coach: [^;\s]\s*$ => The mark at the end is missing.
-miss: The type is in the task. After the = comes Box::new with the closure in it.
+coach: dyn\s+fn => A capital letter: Fn
+coach: new\s*\(\s*(w|fn)\b => A closure has bars: |w|
+coach: w\s*(>|<=)\s*9 => Less than 9.
+coach: ^\s*let\s+mut\b => Leave out mut.
+coach: [^;\s]\s*$ => The ; at the end is missing.
+miss: The type is in the task. After the = comes Box::new with the closure.
 hint: Look at toll. Yours answers with a question.
 ```
 
@@ -253,7 +262,7 @@ You can now keep different types in one row, notes too. That is <<qid:rs_mas_03>
 
 ```checkpoint
 choose: `x` is a `Box<dyn Loud>`. When is it settled which `call` runs?
-  ( ) While the compiler works | It cannot know what will be in there.
+  ( ) While the compiler works | It cannot know what is in there.
   (x) While the program runs | Yes. That is the dyn.
   ( ) Never, all of them run | Only one does.
 fill: Which word is missing?
@@ -360,8 +369,11 @@ accept: let mine = std::rc::Rc::clone(&chart);
 reject: let mine = Rc::clone(chart); => structure mismatch
 coach: clone\s*\(\s*chart => It only looks at the chart: &chart
 coach: Rc::new => That builds a second shed. You want a second key.
-coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
-coach: [^;\s]\s*$ => The mark at the end is missing.
+coach: chart\s*\.\s*clone => That works too. Here, write Rc::clone.
+coach: =\s*&?\s*chart\s*;?\s*$ => That makes no second key.
+coach: Rc\s*\. => Two colons: Rc::clone
+coach: ^\s*let\s+mut\b => Leave out mut.
+coach: [^;\s]\s*$ => The ; at the end is missing.
 miss: let mine = and then the call. In the brackets stands a loan of chart.
 hint: Odd got his key in the same way.
 ```
@@ -646,16 +658,25 @@ given:
 task: You are inside an async function. Call read_depth, wait for its answer, and bind a variable named depth to it.
 ctx: fn page()
 key:
-  let depth =
+  let depth: f64 =
       read_depth().await;
-accept: let later = read_depth(); let depth = later.await;
-accept: let future = read_depth(); let depth = future.await;
+accept: let later = read_depth(); let depth: f64 = later.await;
+accept: let future = read_depth(); let depth: f64 = future.await;
+accept: let f = read_depth(); let depth: f64 = f.await;
+accept: let fut = read_depth(); let depth: f64 = fut.await;
+accept: let d = read_depth(); let depth: f64 = d.await;
 reject: let depth = read_depth(); => structure mismatch
 reject: let depth = await read_depth(); => structure mismatch
+reject: let depth: i32 = read_depth().await; => should be `f64`
 coach: await\s+read_depth => In Rust it stands behind the call, with a dot.
 coach: =\s*read_depth\(\)\s*;?\s*$ => So far you have a future. What gets the answer out?
-coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
-coach: [^;\s}]\s*$ => The mark at the end is missing.
+coach: ^\s*(depth|read_depth)\b => A new box starts with let.
+coach: read_depth\s*\. => The call needs its brackets: read_depth()
+coach: await\s*\( => await takes no brackets.
+coach: \)\s*await => A dot goes in front of await.
+coach: :\s*[iu]\d => The answer is an f64.
+coach: ^\s*let\s+mut\b => Leave out mut.
+coach: [^;\s}]\s*$ => The ; at the end is missing.
 miss: let, the name, the call, a dot and the word that waits.
 hint: The word stands behind the call.
 says: 3.5 metres. Off she goes.
@@ -721,7 +742,7 @@ title: An address without a promise
 step: A number in its box.
   line: 1
   box depth f64 3.5 new
-step: A bare address. Making it is safe, because nobody has gone there.
+step: A bare address. Making it is safe: nobody has gone there.
   line: 2
   box depth f64 3.5
   label at -> depth new
@@ -766,13 +787,16 @@ key: let m = unsafe { *at };
 accept: let m; unsafe { m = *at; }
 accept: let m: f64; unsafe { m = *at; }
 accept: let m = unsafe { at.read() };
+accept: let m = unsafe { std::ptr::read(at) };
 reject: let m = *at; => structure mismatch
 coach: unsafe\s*\{\s*let\s+m\b => Then m is gone at the brace. Put the let in front.
 coach: ^\s*let\s+m\s*=\s*\*\s*at => Nobody has checked this plank. Say that you did.
-coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
-coach: [^;\s]\s*$ => The mark at the end is missing.
-miss: let m = and then the block. In its braces stands the star with at.
-hint: A block can stand on the right of the = sign.
+coach: ^\s*let\s+mut\b => Leave out mut.
+coach: [^;\s]\s*$ => The ; at the end is missing.
+coach: unsafe\s*[*(] => The block has braces.
+coach: at\s*;\s*\} => That ; eats the value.
+miss: let m =, then the block. In its braces: the star and at.
+hint: A block can stand on the right of the =.
 ```
 
 You can now make a raw pointer and read behind it, on your word. <<qid:rs_mas_06>> asks for both.
@@ -978,12 +1002,18 @@ accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| (n * p) + 1).
 accept: let bill: i32 = many.iter().zip(price.iter()).map(|(&n, &p)| n * p + 1).sum();
 accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| *n * *p + 1).sum();
 accept: let bill: i32 = many.iter().zip(&price).map(|(n, p)| n * p + 1).sum();
+accept: let bill: i32 = many.iter().zip(price).map(|(n, p)| n * p + 1).sum();
 accept: let bill: i32 = price.iter().zip(many.iter()).map(|(p, n)| n * p + 1).sum();
 reject: let bill: i32 = many.iter().zip(price.iter()).map(|n, p| n * p + 1).sum(); => structure mismatch
 coach: \|\s*n\s*,\s*p\s*\| => One pair comes in, so it needs brackets.
 coach: let\s+bill\s*= => sum has to know the type: let bill: i32
-coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
-coach: [^;\s]\s*$ => The mark at the end is missing.
+coach: many\s*\.\s*zip => A row has no zip. First comes iter().
+coach: \(\s*p\s*\+\s*1 => That is a bag for each thing.
+coach: p\s*\)\s*\.\s*sum => And the 1 for each bag?
+coach: f64|1\.0 => All these numbers are whole.
+coach: count|collect => Add it up with sum.
+coach: ^\s*let\s+mut\b => Leave out mut.
+coach: [^;\s]\s*$ => The ; at the end is missing.
 miss: iter, zip, map with the pair, and sum at the end.
 hint: The four steps are iter, zip, map and sum.
 says: 24 coins, bags included.

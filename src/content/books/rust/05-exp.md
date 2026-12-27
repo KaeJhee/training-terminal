@@ -97,6 +97,15 @@ coach: ^\s*let\b => This is the drawing. No let yet.
 coach: \b(depth|lit)\s*= => A colon goes between a name and its type.
 coach: \b(f64|bool)\s*; => A comma ends a field, not a semicolon.
 coach: \{\s*(pub\s+)?lit\b => depth comes first here, then lit.
+coach: ^\s*(class|[Bb]uoy)\b => Start with the word struct.
+coach: struct\s+buoy => A capital letter: Buoy
+coach: Buoy\s*[:=(] => Right behind the name comes the brace.
+coach: \{\s*let\b => A field takes no let.
+coach: \b(f64|bool)\s+(depth|lit)\s*[,}] => The name comes first: depth: f64
+coach: f64\s+(pub\s+)?lit => A comma goes between the fields.
+coach: \{\s*depth\s*, => Each field needs its type.
+coach: :\s*(\d|true|false) => The types go here. Values come later.
+coach: \b(f32|boolean|int|i32|float)\b => The types are f64 and bool.
 coach: \{[^}]*$ => Close the { with a }
 miss: Fill this in: struct Name { field: type, field: type }
 hint: Look at the drawing of the boat.
@@ -290,6 +299,12 @@ accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= 
 reject: impl Tank { fn burn(&self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres -= litres; true } } => structure mismatch
 coach: \(\s*(&\s*)?self\b => It changes the tank: &mut self
 coach: ^\s*fn\b => The method stands in impl Tank { }
+coach: \bif\s+litres\s*<\s*litres => The field is self.litres.
+coach: self\s*\.\s*litres\s*<=\s*litres => Exactly enough will do: <
+coach: \b(True|False)\b => Small letters: true, false
+coach: f64\s*\)\s*\{ => Announce the bool with ->
+coach: \+= => Take them out, with -=
+coach: -=\s*litres\s*;\s*\}\s*\}\s*$ => Now hand back true.
 miss: Ask first, with an if. Then take the litres out, and hand back true.
 hint: The field is self.litres. The parameter is litres.
 ```
@@ -596,6 +611,15 @@ accept: impl Loud for Foghorn { fn times(&self) -> i32 { return 3; } fn call(&se
 reject: impl Foghorn for Loud { fn call(&self) -> String { String::from("ooo") } fn times(&self) -> i32 { 3 } } => structure mismatch
 coach: impl\s+Foghorn => The trait comes first: impl Loud for Foghorn
 coach: \{\s*"ooo"\s*\} => That text is a &str, and call promised a String.
+coach: ^\s*trait\b => The trait is there already. Start with impl.
+coach: ^(?![\s\S]*\btimes\b) => And times? It returns 3.
+coach: ^(?![\s\S]*\bcall\b) => And call? It returns the text.
+coach: println => Hand the text back instead.
+coach: [{}]\s*(call|times)\s*\( => Each method starts with fn.
+coach: fn\s+\w+\s*\(\s*\) => A method needs its &self.
+coach: "ooo"\s*\)\s*; => That ; throws the text away.
+coach: "(?!ooo")[^"]*" => Letter for letter: ooo
+coach: \{\s*1\s*\} => Here, times returns 3.
 miss: impl Trait for Type, and in the braces a body for each method.
 hint: Look at the gull. Then replace the ready answer too.
 says: Three times, and the windows rattle.
@@ -739,6 +763,7 @@ key:
 accept: fn keep_left<R, L>(left: L, right: R) -> L { left }
 reject: fn keep_left<T>(left: T, right: T) -> T { left } => structure mismatch
 coach: keep_left\s*\( => Announce the types first: keep_left<L, R>
+coach: \{\s*left\s*; => That ; throws it away.
 miss: The name, <L, R>, the two parameters, an arrow and L.
 hint: Several open types have commas between them.
 says: An oar and a trombone. You keep the oar.
@@ -878,6 +903,13 @@ accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { ret
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { let ok = size <= room; ok }
 reject: fn fits<T>(size: T, room: T) -> bool { size <= room } => structure mismatch
 coach: fits\s*<\s*T\s*> => Say what T has to be able to do: T: PartialOrd
+coach: fits\s*\( => Announce T first: fits<T: PartialOrd>
+coach: <\s*T\s*= => A colon goes behind T.
+coach: T\s*:\s*Copy\s*> => Comparing needs PartialOrd.
+coach: =< => At most is written <=
+coach: T\s*\)\s*\{ => Announce the bool with ->
+coach: <=\s*room\s*; => That ; throws the answer away.
+coach: size\s*<\s*room => Exactly as big fits too.
 miss: The name, the bound in < >, two parameters, -> bool, and the question.
 hint: At most is written with two signs.
 says: The boat is in the shed, and the door shuts.
@@ -1010,6 +1042,18 @@ key:
   }
 reject: struct Chart { depths: &Vec<f64> } => structure mismatch
 coach: Chart\s*\{ => The mark stands behind the name too: Chart<'a>
+coach: &\s*a\b|<\s*a\s*> => The mark has a tick: 'a
+coach: 'a\s*& => The & goes first: &'a
+coach: 'static => That is for the whole program. Take 'a.
+coach: '(?!a\b)\w => The task calls it 'a.
+coach: \bmut\b => It only looks. Leave out mut.
+coach: :\s*Vec => A loan needs its &.
+coach: &\s*Vec => The & needs its 'a.
+coach: \bdepth\b => Letter for letter: depths
+coach: \[\s*f64 => That is a slice. Take Vec<f64>.
+coach: Vec\s*([,}]|<\s*i) => It holds f64 values: Vec<f64>
+coach: f64\s*>\s*; => No ; behind a field.
+coach: \{[^}]*$ => Close the { with a }
 miss: The name with <'a>, and a field whose & has the 'a right behind it.
 hint: Look at Entry. Yours lends out a row.
 ```
@@ -1319,7 +1363,9 @@ accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 =
 accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; let all = n * 2; Ok(all) }
 reject: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse(); Ok(n * 2) } => structure mismatch
 coach: parse\s*\(\s*\)\s*; => parse hands you a Result. Open it with a ?
-miss: The head with its Result, a line with parse and ?, and an Ok at the end.
+coach: unwrap => That stops the program. Take ?
+coach: i32\s*,\s*ParseIntError => Write its whole path.
+miss: A head with its Result, a line with parse and ?, then Ok.
 hint: Look at two_days. Yours has one slip.
 ```
 
