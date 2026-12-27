@@ -409,7 +409,7 @@ If somebody records a run on a real GPU later, the text may say so, with the car
 
 ## 8. Cell keys and tight shapes, measured
 
-One file, so that it can be compiled as it stands. **It is laid out as the book writes it:** two blanks for each level, and no line of a key or a shape longer than 34 characters. (The heads named `_q` and the empty kernels that a launch needs are not in the book.) Note `int skip`: on one line it has 35 characters, so the most frequent sum of the book always takes two.
+One file, so that it can be compiled as it stands. **It is laid out as the book writes it:** two blanks for each level, and no line of a key or a shape longer than 34 characters. (The heads named `_q`, what stands between their braces two blanks too far right, and the empty kernels that a launch needs are not in the book.) Note `int skip`: on one line it has 35 characters, so the most frequent sum of the book always takes two.
 
 Each key under `// KEY` was graded right by CudaEngine as its own question, fails without its last sign, passes **no** question of the `cuda`, `hip` and `cpp` banks and not `cuda_beg_10`, and stays under the near-copy bar together with its given lines. Highest score among the cells: 0.846 (`a-clean-start`). The `shape` parts are the wording to use where a section teaches something close to a question. None of the names is reserved.
 
@@ -832,8 +832,9 @@ __global__ void postmark(
 // ama.several-rows: shape b8
 namespace b8 {
 __global__ void what_is_left(
-  const int* paid, const int* price,
-  int* left, int count) {
+    const int* paid,
+    const int* price,
+    int* left, int count) {
   int skip =
       blockIdx.x * blockDim.x;
   int mine = skip + threadIdx.x;
@@ -860,10 +861,13 @@ void night() {
   int bytes = 100 * sizeof(int);
   int* d_mail;
   cudaMalloc(&d_mail, bytes);
-  cudaMemcpy(d_mail, h_mail, bytes,
+  cudaMemcpy(
+      d_mail, h_mail, bytes,
       cudaMemcpyHostToDevice);
-  postmark<<<3, 40>>>(d_mail, 100);
-  cudaMemcpy(h_mail, d_mail, bytes,
+  postmark<<<3, 40>>>(
+      d_mail, 100);
+  cudaMemcpy(
+      h_mail, d_mail, bytes,
       cudaMemcpyDeviceToHost);
   cudaFree(d_mail);
   std::cout << h_mail[99] << '\n';

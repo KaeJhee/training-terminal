@@ -386,7 +386,7 @@ The gate is `tests/book_gate.py --book hip`; its rules are in BOOK-CPP.md 9.1. F
 
 ### 7.3 The calls that the question bank does not cover
 
-This block holds each call and signature that the plan needs and no question has, laid out as the book writes it: two blanks for each level, at most 34 characters in a line. Heads named `_q` are not in the book. The headers and `HIP_CHECK` of the gate stand in front of it.
+This block holds each call and signature that the plan needs and no question has, laid out as the book writes it: two blanks for each level, at most 34 characters in a line. Code that calls the runtime stands in the book as a `body`, two blanks further left than here. The headers and `HIP_CHECK` of the gate stand in front of it.
 
 ```hip item probe id=calls
 #include <hip/hip_cooperative_groups.h>
@@ -413,7 +413,8 @@ __global__ void fade_all(
     float* shade, int n) {
   int before =
       blockIdx.x * blockDim.x;
-  int my_card = before + threadIdx.x;
+  int my_card =
+      before + threadIdx.x;
   if (my_card < n) {
     shade[my_card] =
         half_of(shade[my_card]);
@@ -440,11 +441,14 @@ __global__ void bench_talk(
   int all_dry = __all_sync(
       __activemask(), v < 1.0f);
   int metres = place % 10;
-  int long_way = __reduce_max_sync(
-      ~0ull, metres);
-  cg::thread_block_tile<32> friends =
-      cg::tiled_partition<32>(
-          cg::this_thread_block());
+  int long_way =
+      __reduce_max_sync(
+          ~0ull, metres);
+  auto stand =
+      cg::this_thread_block();
+  cg::thread_block_tile<32>
+      friends =
+      cg::tiled_partition<32>(stand);
   out[place] = next_card + first
       + all_dry + long_way
       + friends.thread_rank();
@@ -479,7 +483,8 @@ void day_at_the_ground(
       hipStreamCreate(&drums));
   HIP_CHECK(hipMemcpyAsync(
       h_loud, d_shade, bytes,
-      hipMemcpyDeviceToHost, drums));
+      hipMemcpyDeviceToHost,
+      drums));
   HIP_CHECK(
       hipStreamSynchronize(drums));
   HIP_CHECK(
@@ -503,7 +508,8 @@ __global__ void sign_card(
     int* cards) {
   int before =
       blockIdx.x * blockDim.x;
-  int my_card = before + threadIdx.x;
+  int my_card =
+      before + threadIdx.x;
   cards[my_card] = my_card;
 }
 
@@ -618,9 +624,11 @@ int main() {
 __global__ void ask(int* wet) {
   int before =
       blockIdx.x * blockDim.x;
-  int my_card = before + threadIdx.x;
+  int my_card =
+      before + threadIdx.x;
   int yes = __any_sync(
-      __activemask(), my_card == 14);
+      __activemask(),
+      my_card == 14);
   if (threadIdx.x == 0) {
     wet[blockIdx.x] = yes != 0;
   }
@@ -645,12 +653,14 @@ int main() {
 `mas.scan`, a wave with 8 lanes that each hold 1; the far rounds change nothing here, and the text says so. (Close to `hip_mas_08`: the writer checks it with the leak test, and renames or cuts it if it is refused.)
 
 ```hip program probe id=scan-line
-__global__ void add_up(int* sums) {
+__global__ void add_up(
+    int* sums) {
   int sum = 1;
   int place = threadIdx.x;
-  for (int far = 1; far < warpSize;
-       far *= 2) {
-    int below = __shfl_up(sum, far);
+  for (int far = 1;
+       far < warpSize; far *= 2) {
+    int below =
+        __shfl_up(sum, far);
     if (place >= far) {
       sum += below;
     }
@@ -678,7 +688,8 @@ int main() {
 `int.hipify`, the good version of the spot with `% 32`. The threads of this block do not wait for each other, so 64 of them are no trouble:
 
 ```hip program probe id=lane-of-40
-__global__ void seat_no(int* lane) {
+__global__ void seat_no(
+    int* lane) {
   int place = threadIdx.x;
   lane[place] = place % warpSize;
 }

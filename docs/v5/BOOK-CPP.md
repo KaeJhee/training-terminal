@@ -961,6 +961,22 @@ The files, fences, widgets and rules are those of sections 2 to 8. These points 
 
 The fixture books, two sections per track in `tests/fixtures/book/books/<track>` and `glossary/<track>`, show every kind once. `node tests/lib/book_site.mjs --serve 8790 --all` opens them in a browser, and `--content src/content` the real drafts.
 
+### 9.3 The seven worlds
+
+A reader who opens a second book should be somewhere else. No two books share a place, a name or an animal, and a writer takes no word from another row. The plan of each book has its world in full; where a table here and a plan disagree, change both.
+
+| Book | World | People | Animal | Words that are taken |
+|---|---|---|---|---|
+| C++ | a small bakery (B12) | the baker and the customers, without names | none | bread, loaves, trays, ovens, orders |
+| Python | the cloakroom of a small theatre | Mrs Thimble, Pip, Mr Bellows, Maud, Olive, Hugo, Ravi, Ingrid, Tomas | Monty, a tortoise | tags, numbered hooks, claim tickets, umbrellas on a hook |
+| SQL | the lost property office of the Mirrow line, a small railway | Odile Plum, Bram Tully, Ines Varga, Wilf Oakes, Mr Finch, Captain Moss, Ada Lund | a parrot that two people claim | stations, finds, claims, the counter and the slip |
+| JavaScript | the Grand Pigeon, a hotel by the sea | Mabel, Igor, Theo, Mrs Pettigrew | Semicolon, a cat | rooms, corridors, drawers, the breakfast slip, the lift |
+| Rust | Pinch, a small harbour | Marit, Odd, Juno, Tamsin | Gustav, a gull | boats, moorings, crab pots, tides, signal flags |
+| CUDA | a sorting hall for post, at night | Mrs Quill, Barnaby, Ida, Mr Penhaligon | Parcel, a dog | letters, stamps, sacks, chutes, teams of sorters |
+| HIP | Ditchwater Rovers, a football ground | Mrs Okonkwo, Bernard, Young Tim | none; there is a robot | fans, cards, stands, scarves, the tea hut, the whistle |
+
+The lessons and the exams have a garage and the beginner glossary a kitchen: no book uses those either. Two pictures are shared on purpose: a warp is a *bench of 32* in the CUDA book and a wave is a *bench of 64* in the HIP book.
+
 ## 10. Writing chunks
 
 **Before W1:** the reader's markdown parser, `--dump-book`, `tests/book_gate.py` (B50) and the book part of `answer_leak.mjs` (B30-B34) are merged and green on the two samples from section 5. They are the chunk "Book tools" in README section 4. Without them a writer cannot prove anything.

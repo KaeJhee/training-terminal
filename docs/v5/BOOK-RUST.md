@@ -1089,7 +1089,7 @@ reading
 
 ### 6.8 Where it runs
 
-`tests/book_gate.py --book rust`, in the CI job `rust`, after the question gate. Without a local rustc: `--godbolt --cache DIR`, as `tests/beginner_gate.py` does it (compiler id `r1990`, `GodboltRust`). It sends committed book code only. @RUN@ (The message about a missing `!` is worded differently in different versions, so its phrase is only the name.)
+`tests/book_gate.py --book rust`, in the CI job `rust`, after the question gate. Without a local rustc: `--godbolt --cache DIR`, as `tests/beginner_gate.py` does it (compiler id `r1990`, `GodboltRust`). It sends committed book code only. On 27 December 2026 all 51 programs of 6.5 to 6.7, as committed, did what this file says, on rustc 1.99.0. (The message about a missing `!` is worded differently in different versions, so its phrase is only the name.)
 
 ### 6.9 Diagrams
 
