@@ -302,7 +302,7 @@ For writers and for the technical review (B51, item 8). I read each right-hand s
 | 35 | `T: 'static` means that the value lives until the end | it means that the value holds no loan that could run out. An owned `String` passes | Rust by Example, "Static" |
 | 36 | generics make a program slower | one real function is made for each type while compiling. The price is compile time and a larger program | book 10.1 |
 | 37 | a trait is a class that you inherit from | a trait is a list of what a type promises: methods, and sometimes a type (`type Item`); it holds no fields. A default method is only a ready-made answer | book 10.2 |
-| 38 | `dyn` and generics are two spellings of the same thing | with `dyn`, the method is found while the program runs; with generics, while it is compiled. A row of mixed types needs `dyn` | book 18.2 |
+| 38 | `dyn` and generics are two spellings of the same thing | with `dyn`, the method is found while the program runs; with generics, while it is compiled. A row of mixed types takes `dyn`, or an enum if all the kinds are known | book 18.2 |
 | 39 | a `Box` makes a value faster | it only puts it on the heap, one step further away | book 15.1 |
 | 40 | `Arc` makes a value safe to change from several threads | it makes the shared ownership safe. To change the value, put a `Mutex` inside | std Arc |
 | 41 | Rust has no race conditions | safe Rust has no **data** races. Things can still happen in the wrong order, and two threads can wait for each other for ever | nomicon races, book 16.3 |
