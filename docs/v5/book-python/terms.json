@@ -1,0 +1,245 @@
+{
+ "beg.program": {
+  "program": [],
+  "run-order": [],
+  "interpreter": []
+ },
+ "beg.printing": {
+  "print": [],
+  "string-literal": ["quote-kinds"],
+  "line-end": []
+ },
+ "beg.variables": {
+  "variable": [],
+  "initialisation": [],
+  "name": [],
+  "variable-use": [],
+  "task-words": ["task-given @ intro.calls"],
+  "keyword": []
+ },
+ "beg.changing": {
+  "assignment": ["compound-assignment"],
+  "comment": []
+ },
+ "beg.math": {
+  "arithmetic-operator": [],
+  "division": [],
+  "precedence": ["parentheses"],
+  "expression": []
+ },
+ "beg.types": {
+  "number": [],
+  "float": ["float-rounding @ int.formatting"],
+  "text-vs-number": [],
+  "type": ["isinstance @ mas.recursion"]
+ },
+ "beg.decisions": {
+  "condition": ["truthiness @ intro.branches"],
+  "comparison": ["equality", "chained-comparison @ intro.branches"],
+  "if-statement": ["else-branch", "elif @ intro.branches"],
+  "indentation": []
+ },
+ "beg.errors": {
+  "error-message": ["traceback"],
+  "syntax-error": [],
+  "exception": []
+ },
+ "intro.lists": {
+  "list": ["list-store", "empty-list @ ama.methods"],
+  "index": ["negative-index", "out-of-range"]
+ },
+ "intro.calls": {
+  "function-call": [],
+  "argument": [],
+  "return-value": ["missing-return @ ama.functions"],
+  "length": []
+ },
+ "intro.dicts": {
+  "dict": ["dict-lookup", "dict-store", "dict-items @ int.dict-comprehensions"],
+  "missing-key": []
+ },
+ "intro.text": {
+  "concatenation": [],
+  "newline": []
+ },
+ "intro.conversions": {
+  "type-conversion": []
+ },
+ "intro.division": {
+  "floor-division": [],
+  "remainder": []
+ },
+ "intro.truth": {
+  "bool": ["comparison-result"],
+  "none-value": []
+ },
+ "intro.branches": {
+  "logical-operators": []
+ },
+ "ama.for": {
+  "for-loop": [],
+  "iterable": [],
+  "range": [],
+  "off-by-one": [],
+  "running-total": []
+ },
+ "ama.methods": {
+  "dot-operator": [],
+  "list-append": [],
+  "list-count": [],
+  "in-place": []
+ },
+ "ama.while": {
+  "while-loop": ["loop-counter"],
+  "endless-loop": [],
+  "break": []
+ },
+ "ama.sharing": {
+  "alias": ["passing-objects @ ama.frames"],
+  "mutable": [],
+  "list-copy": [],
+  "identity": []
+ },
+ "ama.functions": {
+  "function": [],
+  "parameter": []
+ },
+ "ama.frames": {
+  "local-name": [],
+  "call-stack": []
+ },
+ "ama.tuples": {
+  "tuple": [],
+  "unpacking": []
+ },
+ "ama.fstrings": {
+  "f-string": []
+ },
+ "ama.strings": {
+  "string-split": [],
+  "string-join": [],
+  "slice": [],
+  "string-methods": [],
+  "immutable": []
+ },
+ "ama.totals": {
+  "sum": [],
+  "sorted": ["reverse-sort"],
+  "keyword-argument": [],
+  "min-max": []
+ },
+ "ama.zip": {
+  "zip": [],
+  "lazy-iterator": ["list-call"]
+ },
+ "int.comprehensions": {
+  "list-comprehension": ["comprehension-filter"]
+ },
+ "int.dict-comprehensions": {
+  "dict-comprehension": [],
+  "power": []
+ },
+ "int.records": {
+  "list-of-dicts": [],
+  "generator-expression": []
+ },
+ "int.defaults": {
+  "default-argument": ["mutable-default"]
+ },
+ "int.lambdas": {
+  "lambda": [],
+  "function-as-value": [],
+  "conditional-expression": []
+ },
+ "int.map-filter": {
+  "map": [],
+  "filter": []
+ },
+ "int.sort-key": {
+  "sort-key": [],
+  "stable-sort": []
+ },
+ "int.dict-tools": {
+  "membership": [],
+  "dict-get": [],
+  "dict-merge": []
+ },
+ "int.sets": {
+  "set": [],
+  "set-intersection": ["set-operations"],
+  "hashable": []
+ },
+ "int.formatting": {
+  "format-spec": [],
+  "round": []
+ },
+ "exp.classes": {
+  "class": [],
+  "instance": [],
+  "attribute": [],
+  "constructor": [],
+  "self": []
+ },
+ "exp.methods": {
+  "method": []
+ },
+ "exp.display": {
+  "dunder-method": [],
+  "repr": []
+ },
+ "exp.properties": {
+  "property": [],
+  "static-method": []
+ },
+ "exp.inheritance": {
+  "inheritance": [],
+  "override": [],
+  "super": []
+ },
+ "exp.exceptions": {
+  "try-except": [],
+  "raise": []
+ },
+ "exp.counter": {
+  "import": [],
+  "module": [],
+  "counter": []
+ },
+ "exp.grouping": {
+  "defaultdict": []
+ },
+ "exp.enumerate": {
+  "enumerate": []
+ },
+ "mas.recursion": {
+  "recursion": [],
+  "base-case": []
+ },
+ "mas.memo": {
+  "memoisation": [],
+  "module-level": []
+ },
+ "mas.generators": {
+  "generator": [],
+  "next-value": []
+ },
+ "mas.closures": {
+  "closure": [],
+  "nonlocal": []
+ },
+ "mas.star-arguments": {
+  "star-arguments": []
+ },
+ "mas.decorators": {
+  "decorator": [],
+  "wraps": []
+ },
+ "mas.reduce": {
+  "reduce": []
+ },
+ "mas.small-classes": {
+  "namedtuple": [],
+  "dataclass": [],
+  "annotation": []
+ }
+}
