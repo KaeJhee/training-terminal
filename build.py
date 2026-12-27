@@ -4602,6 +4602,7 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
     core = [q for q in _QID_RE.findall(question_bank(template)) if q.startswith(BEG_PREFIX[track] + "_")]
     book = lint_book(track, home / "books" / track, core_ids=list(dict.fromkeys(core)), errors=errors, notices=[])
     if book:
+        book["final"] = book["final"] and home == content_dir      # with a borrowed plan it is a sample of a book
         titles = {**book_titles(src), **book_titles(content_dir)}      # a book links to the others too
         out = read_book(track, book, content_dir, Links(titles), concepts={},
                         valid_qids=extract_valid_qids(template) | beginner_item_ids(src), errors=errors, notices=[], fallback=src)

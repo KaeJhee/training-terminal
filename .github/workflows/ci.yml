@@ -152,7 +152,7 @@ jobs:
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
             node tests/answer_keys.mjs http://127.0.0.1:8765/
 
-      - name: The same answer keys and the page rows in Firefox (its workers differ from Chrome's)
+      - name: The same answer keys, the page rows and the ways in and out of a book in Firefox (its workers and clicks differ from Chrome's)
         shell: bash
         run: |
           set +e
@@ -161,7 +161,9 @@ jobs:
           keys=${PIPESTATUS[0]}
           node tests/page_rows.mjs http://127.0.0.1:8765/ 2>&1 | tee -a /tmp/firefox.out
           rows=${PIPESTATUS[0]}
-          if [ "$keys" -ne 0 ] || [ "$rows" -ne 0 ]; then
+          node tests/reader.mjs T1 T3 T4 T5 SHIPPED 2>&1 | tee -a /tmp/firefox.out
+          book=${PIPESTATUS[0]}
+          if [ "$keys" -ne 0 ] || [ "$rows" -ne 0 ] || [ "$book" -ne 0 ]; then
             { grep -A4 '^FAIL' /tmp/firefox.out || tail -25 /tmp/firefox.out; } | head -60 | sed 's/^/::error title=firefox::/'
             exit 1
           fi

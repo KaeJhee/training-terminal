@@ -3,6 +3,7 @@
 C++ tier) and nothing else, for the browser tests: see fixtureBundle in beg_seed.mjs.
 A lint error is printed to stderr and exits 1. Writes only to a temporary folder."""
 import importlib.util
+import json
 import re
 import shutil
 import sys
@@ -25,6 +26,8 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copyfile(FIXTURE / "concepts.json", content / "concepts.json")
     # The titles of the sections only: the text of a book needs its glossary, and no test here reads it.
     shutil.copytree(REPO / "src" / "content" / "books", content / "books", ignore=shutil.ignore_patterns("*.md"))
+    for plan in content.glob("books/*/book.json"):      # without its text no book can be `final`
+        plan.write_text(json.dumps({**json.loads(plan.read_text(encoding="utf-8")), "final": False}), encoding="utf-8")
     # Not in `ready`: the fixture's exam has 12 items, not the pool of 36.
     (content / "beginner" / "index.json").write_text('{"v": 1, "ready": [], "open": []}', encoding="utf-8")
     bundle, _, _ = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template),

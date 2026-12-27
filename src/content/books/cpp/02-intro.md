@@ -62,7 +62,7 @@ std::cout << salt;
 
 That f is a [[literal-suffix|literal suffix]]. Without it, 2.5 is a `double`.
 
-You may also meet `1e-3`. It is [[scientific-notation|scientific notation]], for very small and very large numbers: 1 with the point moved three places to the left: 0.001. `1e3` moves it to the right, which makes 1000.
+You may also meet `1e-3`, [[scientific-notation|scientific notation]] for very small and very large numbers. It is 1 with the point moved three places to the left: 0.001. `1e3` moves it to the right, which makes 1000.
 
 ```widget predict id=one-of-three
 title: Three lines at the door

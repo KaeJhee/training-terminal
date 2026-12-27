@@ -13066,7 +13066,7 @@
         if (!a || this.layer || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
         // A link of the reader that has just crashed on it opens nothing.
-        if (!a.closest('.reader')) this.open(this.read(a.hash) || this.more(), e.detail ? null : a);
+        if (!a.closest('.reader')) this.open(this.read(a.hash) || this.more(), e.detail && e.pointerType !== '' ? null : a);   // Firefox counts Enter on a link as a click, but names no pointer
       });
       ['pointerover', 'focusin'].forEach((ev) => document.addEventListener(ev, (e) => {
         if (link(e) && !this.layer && e.pointerType !== 'touch' && !(navigator.connection || {}).saveData) this.load(this.more()).catch(() => 0);
@@ -16668,7 +16668,9 @@
       const add = (line, desc, group, extra) => items.push(Object.assign({ line, label: line, desc, group }, extra || {}));
       const mode = app.mode;
       const track = app.state.getActiveTrack();
-      BookHost.palette(add);
+      // Over the book its rows lead; else the first row stays Check, Run or `start`.
+      const book = () => BookHost.layer || BookHost.palette(add);
+      if (BookHost.layer) BookHost.palette(add);
       if (mode === 'TRACK' && app._scratch) {
         // v4.2 scratch: runs only; the rest leaves scratch first.
         const st = app._scratch.track;
@@ -16682,6 +16684,7 @@
           SCHEMA_INFO.tables.forEach((t) => add('describe ' + t.name, 'Columns, types and constraints of ' + t.name, 'sql'));
           SCHEMA_INFO.tables.forEach((t) => add('peek ' + t.name, 'First 5 rows of ' + t.name, 'sql'));
         }
+        book();
         add('schema', 'SQL database schema overview', 'scratch');
         add('debrief', 'Summary of this session', 'practice');
         add('stats', 'Your stats per track and tier', 'learn');
@@ -16691,6 +16694,7 @@
         add('clear', 'Clear the screen', 'scratch');
       } else if (mode === 'TRACK' && app._beg) {
         if (BeginnerFlow.palette(app, add)) return items;
+        book();
         add('settings', 'Motion, theme, glow, font size, screen reader', 'track');
         add('help', 'The keys and words of this tier', 'track');
         add('clear', 'Clear the screen', 'track');
@@ -16711,6 +16715,7 @@
         TIER_ORDER.slice(0, TIER_ORDER.indexOf(app.state.getCurrentTier(track))).forEach((t) => add('concepts ' + t, `The ${TIER_LABELS[t]} lesson`, 'track'));
         add('cheatsheet', 'Open the quick reference (REF)', 'track');
         add('examples', 'Walk through worked examples for this tier', 'track');
+        book();
         if (app.exState) {
           add('next', 'Next example', 'track');
           add('back', 'Previous example', 'track');
@@ -16744,6 +16749,7 @@
       } else if (mode === 'IDLE') {
         TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, this._palLock(t) || 'Begin or resume the ' + t + ' track', 'tracks'));
         this._palBeg((line, desc) => add(line, desc, 'tracks'));
+        book();
         add('help', 'Show the command list', 'general');
         add('status', 'Current track, rank and progress', 'general');
         add('schema', 'SQL training database schema', 'general');

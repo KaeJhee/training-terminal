@@ -4307,7 +4307,7 @@ if (!process.env.SKIP_PYTHON) {
     if (Achievements.registry.length !== 27) fails.push('registry has ' + Achievements.registry.length + ' achievements (want 27)');
     app.ui.renderAll(app);
     const lis = document.querySelectorAll('#achv-list li');
-    const shown = g.BEG_TRACKS.length ? 23 : 21;   // the tier's two only with a tier
+    const shown = 21 + (g.BEG_TRACKS.length ? 2 : 0) + (g.BookHost.on() ? 4 : 0);   // the tier's two only with a tier, the book's four only with a book
     if (lis.length !== shown) fails.push('panel rows ' + lis.length);
     const chip = (document.getElementById('achv-chip') || {}).textContent;
     if (chip !== '0/' + shown) fails.push('achievements chip ' + JSON.stringify(chip));
@@ -7886,12 +7886,13 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     for (const bad of ['{', { v: 2, b: { cpp: { s: 'x' } }, t: { cpp: terms(30) } }, { v: 1, b: [], t: 'x' }, { v: 1, b: { cpp: 7 }, t: { cpp: 7 } }]) {
       put(bad, 'ghost.book.v1'); put(bad, 'ghost.gloss.v1'); eq(fails, 'broken records ' + JSON.stringify(bad).slice(0, 30), got(), []);
     }
-    // Listed: the tier's two while a tier is on, the book's four once earned.
+    // Listed: the tier's two while a tier is on, the book's four while a book is, or once earned.
     fresh(); app.ui.renderAll(app);
     const panel = (k) => { const rows = [...document.querySelectorAll('#achv-list .achv-l')].map((x) => x.textContent); return [rows.length, rows.slice(-k), document.getElementById('achv-chip').textContent]; };
-    eq(fails, 'panel', panel(2), [23, ['Tested out', 'From zero'], '0/23']);
+    const book_ = window.__ghost.BookHost.on();
+    eq(fails, 'panel', panel(book_ ? 6 : 2), book_ ? [27, ['Tested out', 'From zero', 'First page', 'Chapter done', 'Bookworm', 'Lexicon'], '0/27'] : [23, ['Tested out', 'From zero'], '0/23']);
     A.award('lexicon', { quiet: true }); app.ui.renderAll(app);
-    eq(fails, 'panel with an earned one', panel(1), [24, ['Lexicon'], '1/24']);
+    eq(fails, 'panel with an earned one', panel(1), book_ ? [27, ['Lexicon'], '1/27'] : [24, ['Lexicon'], '1/24']);
     fresh();
     return fails;
   }));
@@ -8018,7 +8019,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const p = await openPage(ctx);
       const r = await p.evaluate(() => {
         const g = window.__ghost, code = g.app.state.exportCode();
-        return { state: g.begState(g.app.state, 'cpp'), code, dec: g.ShareCode.decode(code).beg, earned: g.Achievements.has('basic_training'), listed: g.Achievements.list().map((d) => d.id) };
+        return { state: g.begState(g.app.state, 'cpp'), code, dec: g.ShareCode.decode(code).beg, earned: g.Achievements.has('basic_training'), listed: g.Achievements.list().map((d) => d.id), books: g.BookHost.on() ? 4 : 0 };
       });
       await p.close();
       return r;
@@ -8029,6 +8030,12 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await ctxOff.addInitScript((v) => { try { localStorage.setItem('ghost.beg.v1', v); } catch (_) {} }, seed);
     await ctxOff.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, []) }));
     const off = await look(ctxOff);
+    // The same page before any book is out: the book's four are not listed, the rest is the same.
+    const ctxNone = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    await ctxNone.addInitScript((v) => { try { localStorage.setItem('ghost.beg.v1', v); } catch (_) {} }, seed);
+    await ctxNone.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, ['sql', 'cpp', 'cuda'], []) }));
+    const none = await look(ctxNone); await ctxNone.close();
+    if (none.books || none.state !== 'done' || !none.earned || none.code !== on.code || none.listed.length !== 23 || none.listed.includes('first_page')) fails.push('no book: ' + JSON.stringify(none));
     // Finished chapters need the question index, which loads after the boot check.
     await pG.evaluate(() => { window.__b.fresh(); localStorage.setItem('ghost.book.v1', JSON.stringify({ v: 1, b: { cpp: { s: 'beg.program', c: window.BEGINNER_BUNDLE.books.cpp.sections.map((x) => x[0]) } } })); });
     const pBook = await openPage();
@@ -8036,10 +8043,10 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await pBook.waitForTimeout(100);
     const book = await pBook.evaluate(() => [['first_page', 'chapter_done', 'bookworm'].map((id) => window.__ghost.Achievements.has(id)), document.getElementById('achv-chip').textContent, document.getElementById('sr-live').textContent]);
     await pBook.close();
-    if (JSON.stringify(book) !== '[[true,true,true],"3/26",""]') fails.push('book achievements at boot: ' + JSON.stringify(book));
+    if (JSON.stringify(book) !== `[[true,true,true],"3/${on.books ? 27 : 26}",""]`) fails.push('book achievements at boot: ' + JSON.stringify(book));
     await ctxOff.close();
-    if (on.state !== 'done' || !on.earned || on.listed.length !== 23) fails.push('tier on: ' + JSON.stringify(on));
-    if (off.state !== 'off' || !off.earned || off.code !== on.code || off.listed.length !== 22 || !off.listed.includes('basic_training')) fails.push('tier off: ' + JSON.stringify(off));
+    if (on.state !== 'done' || !on.earned || on.listed.length !== 23 + on.books) fails.push('tier on: ' + JSON.stringify(on));
+    if (off.state !== 'off' || !off.earned || off.code !== on.code || off.listed.length !== 22 + off.books || !off.listed.includes('basic_training')) fails.push('tier off: ' + JSON.stringify(off));
     if (JSON.stringify(off.dec) !== '{"cpp":{"d":[1,2,3,4,5,6,7,8,9,10]}}') fails.push('decoded: ' + JSON.stringify(off.dec));
     report('v5.0 E79, E101: a boot adds what is proven; with the tier switched off, progress, share code and the earned achievement stay', fails);
   }

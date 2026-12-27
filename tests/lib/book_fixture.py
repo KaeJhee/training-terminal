@@ -41,6 +41,9 @@ with tempfile.TemporaryDirectory() as tmp:
         for home in (SRC, texts):
             for f in (home / part / "cpp").glob("*.json" if home == SRC != texts else "*"):
                 shutil.copyfile(f, content / part / "cpp" / f.name)
+    if texts == FIXTURES / "book":      # two sections of the book, however far the real one is
+        plan = content / "books" / "cpp" / "book.json"
+        plan.write_text(json.dumps({**json.loads(plan.read_text(encoding="utf-8")), "final": False}), encoding="utf-8")
     others = [t for t in build.TRACKS if t != "cpp" and (texts / "books" / t / "book.json").is_file()] if args.all or texts != FIXTURES / "book" else []
     for part in ("books", "glossary"):
         for t in others:

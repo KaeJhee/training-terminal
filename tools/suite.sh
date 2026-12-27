@@ -138,6 +138,7 @@ firefox() {
   sleep 2
   run node tests/answer_keys.mjs http://127.0.0.1:$P2/
   run node tests/page_rows.mjs http://127.0.0.1:$P2/
+  run node tests/reader.mjs T1 T3 T4 T5 SHIPPED
   stop
 }
 has_firefox() { node -e 'require(process.env.PLAYWRIGHT_MODULE).firefox.launch().then((b) => b.close(), () => process.exit(1))' >/dev/null 2>&1; }

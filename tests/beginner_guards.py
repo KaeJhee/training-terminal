@@ -8,7 +8,8 @@ Works on one throwaway copy of the working tree under .tmp/beginner_guards/ (git
 ignores it); nothing in the checkout is changed. `python build.py` runs there with
 the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
 
-  shipped    the tree as it is: lints clean, BEG_TRACKS is what index.json says.
+  shipped    the tree as it is: lints clean, BEG_TRACKS is what index.json says, BOOKS_ON the books
+             that are `final`; the other cases run with no book open.
   fixture    LEARNING.md's ten items, four pages and twelve exam items pass every
              lint but E77.3, which needs the full pool of 36; with a pool of 36
              made here they pass all.
@@ -96,6 +97,19 @@ def make_tree() -> None:
         if (REPO / rel).is_file() and not rel.startswith("docs/"):
             (TREE / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / rel, TREE / rel)
+
+
+def close_books() -> list[str]:
+    """No book of the copy is `final` from here on; returns the tracks whose book was. The cases about a
+    book that is not out keep their meaning, whatever is out in the checkout."""
+    was = []
+    for f in sorted((TREE / CONTENT / "books").glob("*/book.json")):
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        if doc["final"]:
+            was.append(f.parent.name)
+            doc["final"] = False
+            write_json(f.relative_to(TREE), doc)
+    return was
 
 
 def install(items: dict, exam: dict, *, ready: bool = True, opened: bool = False, concepts: bool = True) -> None:
@@ -819,6 +833,13 @@ def main() -> int:
         index = json.loads(read(CONTENT / "beginner" / "index.json"))
         shipped = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html")).group(1))
         check(code == 0 and shipped == index["open"], f"shipped: lints clean, BEG_TRACKS is {index['open']}", out)
+        # E79, B62: `final` alone opens a book. The page differs in that list and in hashes, nothing else.
+        bare = lambda s: re.sub(r"'sha256-[^']+'|/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/|/\*@BOOKS_ON\*/.*?/\*@END_BOOKS_ON\*/", "", s)
+        books_on = lambda s: json.loads(re.search(r"/\*@BOOKS_ON\*/(.*?)/\*@END_BOOKS_ON\*/", s).group(1))
+        page, out_now = read("index.html"), close_books()
+        code, out = build()
+        check(code == 0 and books_on(page) == out_now and books_on(read("index.html")) == [] and bare(page) == bare(read("index.html")),
+              f"B62, E79: BOOKS_ON is {out_now}; without `final` it is empty and the page is the same but for hashes", out)
         shipped_cases()
         redteam_cases()
         fixture_cases()
