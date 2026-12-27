@@ -80,7 +80,7 @@ Who owns a value, who may borrow it, and how to work on a whole row.
 | 4.2 | `int.copies`<br>Small things copy themselves | Predict whether `let b = a;` moves or copies, and ask for a copy when you need one. | copy-trait, clone | 270 | scene `two-ways` (4 steps, `stack`, `heap`): a number is copied, a String is moved; predict: both numbers after `b += 1`; spot: a String used after it was given away; cell: `let spare = list.clone();` | `rs_exp_05`, `rs_exp_07` | choose: which of four types copy themselves (`i32`, `f64`, `bool`; not `String`); predict: a number passed to a function; choose: what `clone` does (makes a second value, when you ask) |
 | 4.3 | `int.borrowing`<br>Lend it to read | Lend a row to a function that only looks, and keep it. | shared-borrow, borrow-parameter, slice-type, array | 340 | scene `loan` (4 steps, `label`, `row`): the function's name is a tag on your row, the tag goes, the row stays; anatomy: `fn deepest(row: &[f64]) -> f64 {`; predict: `deepest(&[2.5, 4.0])`, a row of fixed length, met here for the first time; spot: the call without its `&` (E0308); cell: `fn is_long(log: &Vec<f64>) -> bool { log.len() > 9 }` | **`rs_int_01`**, `rs_int_04`, `rs_exp_04` | choose: who owns the row during a loan (you do); fill: the sign in the call (`&`); choose: why take `&[f64]` (rows, arrays and parts of them all fit) |
 | 4.4 | `int.exclusive`<br>Lend it to change | Lend a row to a function that changes it, write `&mut` in the parameter and in the call, and say why `pots.push(6)` needs neither (slip 52). | exclusive-borrow | 290 | scene `one-brush` (4 steps, `label`, `row`): the painter holds the only tag and changes the row; spot: a `push` through a plain `&` (E0596); predict: the row after the call; cell: `fn drop_first(log: &mut Vec<f64>) { log.remove(0); }` | **`rs_int_02`**, `rs_exp_08` | choose: the three places when your own function changes the row (`let mut`, the parameter, the call); predict: a row changed by a function; spot: the call that says `&` and should say `&mut` |
-| 4.5 | `int.borrow-rules`<br>Many readers or one writer | Say why Rust refuses a loan, and end the other loan sooner. | borrow-rule, loan-end | 290 | scene `chart` (5 steps, `label`, `row`): two readers share a chart, a writer waits, the last read ends the loans, the writer starts; block with `error=` E0502, then the same lines in a better order; predict: does it compile when the last read comes first? | `rs_int_08`, `rs_exp_04` | choose: which mix is allowed (many `&`, or one `&mut`); choose: when a loan ends (after its last use); spot: the write between two reads |
+| 4.5 | `int.borrow-rules`<br>Many readers or one writer | Say why Rust refuses a loan, and end the other loan sooner. | borrow-rule, loan-end | 290 | scene `chart` (5 steps, `label`, `row`): two readers share a chart, a writer waits, the last read ends the loans, the writer starts; block with `error=` E0502, then the same lines in a better order; predict: what the lines show when the last read comes first (an answer in the words of the screen, because the gate runs it); | `rs_int_08`, `rs_exp_04` | choose: which mix is allowed (many `&`, or one `&mut`); choose: when a loan ends (after its last use); spot: the write between two reads |
 | 4.6 | `int.closures`<br>Instructions on a note | Write a closure, let it use the names around it, give it what it needs with `move`, and hand one to `.map` on an `Option`. | closure, capture, move-closure, option-map | 380 | anatomy: `let add_toll = \|fare\| fare + 2;`; scene `note` (4 steps, `object`, `label`): the closure holds a loan, with `move` it holds the thing itself; predict: a closure that uses a box beside it; predict: `.map` on `Some(3)` and on `None`; spot: a row used after a `move` closure took it; cell: `let is_deep = \|m: f64\| m > limit;` | **`rs_int_08`**, `rs_int_10`, `rs_mas_08` | choose: what stands between the bars (what goes in); predict: `Some(4).map(\|n\| n + 1)` with `{:?}`; choose: when `move` is needed (the closure outlives the boxes around it) |
 | 4.7 | `int.iterators`<br>Walking the row | Walk along a row with `.iter()`, finish with `sum` or `count`, and name the type of the result. | iterator, lazy-iterator, iter-consumer, output-annotation, into-iter | 300 | scene `walk` (5 steps, `row`, `label`): the walker hands out one value after another, then `None`; predict: `count` and `sum` on one row; spot: a `sum` that nobody gave a type (E0283); cell: `let kilos: f64 = catch.iter().sum();` | **`rs_int_03`**, `rs_int_07` | choose: which step does the work (the last one); predict: a sum; choose: what `for x in row` does to `row` (takes it; write `&row` to keep it) |
 | 4.8 | `int.map`<br>The same change for each | Turn a row into a new row, and take the `&` off a borrowed value. | iter-map, closure-reference, dereference | 300 | scene `stamp` (4 steps, two `row` parts): each value passes under the closure into a new row; predict: old and new row; block with `warn=`: a `map` that nobody collects ("unused `Map` that must be used"); cell: `let ropes: Vec<f64> = depths.iter().map(\|m\| m + 0.5).collect();` | **`rs_int_04`**, **`rs_int_06`**, **`rs_int_10`**, `rs_mas_10` | predict: a `map` that subtracts 1; choose: what `.iter()` hands to the closure (a reference, not the value); fill: the last step that makes a row (`collect`) |
@@ -439,6 +439,8 @@ A cell is graded by `RustEngine`, as the questions are, and the output comes fro
 - `300 as u8` is refused as well (the literal does not fit). Put the 300 in a box first.
 - `if (wind > 8)` is a warning (`unused_parens`), so with `-D warnings` it breaks a block.
 - `2.0` prints as `2`. Use `{:?}`, or a number such as 2.5, unless that is the point.
+- What a value prints when `main` itself ends comes after the gate's own end mark, and the output is refused. Put a value whose `drop` prints between braces of its own.
+- A phrase is compared with `number message`, and the message starts right behind the number: `E0277 Ord` finds nothing when other words stand between them. Then leave the number out.
 - An `f64` sum can print `0.30000000000000004`. Stay with halves and quarters: `3.5 * 3.28` and `10.0 * 1.944` both print a tail.
 - `sort` does not work on `f64`; rows of numbers with a point are sorted nowhere in the book.
 - A phone shows **34** characters (B80), and the browser test refuses more. Chains stand one step a line; the head of a function breaks behind its first round bracket. 6.6 shows each long piece as the book writes it.
@@ -455,7 +457,7 @@ depth = 4;
 println!("{}", depth);
 ```
 
-```rust probe id=no-bang error="E0423 `println`"
+```rust probe id=no-bang error="`println`"
 println("tide");
 ```
 
@@ -679,7 +681,7 @@ let next = at.add(1);
 pub extern "C" fn knots(ms: f64) -> f64 { ms * 1.944 }
 ```
 
-```rust probe id=no-order error="E0277 Ord` is not satisfied"
+```rust probe id=no-order error="Ord` is not satisfied"
 let tides = vec![2.5, 4.0];
 println!("{:?}", tides.into_iter().max());
 ```
@@ -741,7 +743,10 @@ impl Drop for Bell {
 }
 let _ = Bell;
 println!("next");
-let _kept = Bell;
+{
+    let _kept = Bell;
+    println!("kept");
+}
 let lock = std::sync::Mutex::new(7);
 let guard = lock.lock().unwrap();
 println!("{}", *guard);
@@ -756,11 +761,12 @@ println!("{} {}", "\u{e9}".len(), "e\u{301}".len());
 ```output
 gone
 next
+kept
+gone
 7
 true
 2
 2 3
-gone
 ```
 
 Two threads and one lock (6.4), joined before anything is printed:
@@ -1083,7 +1089,7 @@ reading
 
 ### 6.8 Where it runs
 
-`tests/book_gate.py --book rust`, in the CI job `rust`, after the question gate. Without a local rustc: `--godbolt --cache DIR`, as `tests/beginner_gate.py` does it (compiler id `r1990`, `GodboltRust`). It sends committed book code only. @RUN@ (E0423 is worded differently in different versions, so its phrase is only the name.)
+`tests/book_gate.py --book rust`, in the CI job `rust`, after the question gate. Without a local rustc: `--godbolt --cache DIR`, as `tests/beginner_gate.py` does it (compiler id `r1990`, `GodboltRust`). It sends committed book code only. @RUN@ (The message about a missing `!` is worded differently in different versions, so its phrase is only the name.)
 
 ### 6.9 Diagrams
 
