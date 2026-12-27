@@ -231,8 +231,9 @@ section: intro.functions
 def: A box in the round brackets of a function, always written with its type. The caller fills it. The value that the caller puts in is called the argument.
 kind: item
 example:
-  fn sugar(cups: i32) -> i32 {
-      cups * 2
+  fn eggs(cakes: i32, pies: i32)
+      -> i32 {
+      cakes * 3 + pies
   }
 see: function, function-call, annotation
 
@@ -334,7 +335,7 @@ id: exhaustive-match
 term: exhaustive match
 also: exhaustive, every case, non-exhaustive
 section: intro.match
-def: A match that covers every possible value. Rust insists on it. If a case is missing, the compiler refuses the program and names one that you forgot.
+def: A match that covers every possible value. Rust insists on it. If a case is missing, the compiler refuses the program and says what you forgot.
 example:
   match 3 {
       0 => println!("no buns"),

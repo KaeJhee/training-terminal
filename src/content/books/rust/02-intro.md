@@ -335,7 +335,7 @@ fill: The lamp and the horn must both work.
     let ready = lamp [[1]] horn;
   blank: && | the sign
   wrong: || => That is content with one of them.
-  wrong: & => Nearly. Write it twice.
+  wrong: & => Rust takes that too, but people write it twice.
   why: && wants both sides to be true.
 choose: `let n = if wet { 1 } else { "one" };` is refused. Why?
   (x) The two roads give different types | Yes, and a box has only one.
@@ -1044,7 +1044,7 @@ option: 28
   why: The order counts. The 1 goes to crabs.
 ```
 
-The names in a call do not matter to the function. Only the order counts. So `fare(guests)` works too, if `guests` is an `i32`. In the function, that number is called `people`. A sailor may be "captain" on board and "Dad" at home.
+The names in a call do not matter to the function. What counts is the order. So `fare(guests)` works too, if `guests` is an `i32`. In the function, that number is called `people`. A sailor may be "captain" on board and "Dad" at home.
 
 ```widget cell id=small-change
 title: Give change
@@ -1117,15 +1117,15 @@ fill: What is missing behind the colon?
 
 ## The semicolon that eats the answer {#intro.unit}
 
-Two signs apart, and this would be a good function:
+One sign less, and this would be a good function:
 
 ```rust item id=eaten error="E0308 mismatched types"
 fn feet(metres: i32) -> i32 {
-    metres * 3;
+    metres * 10 / 3;
 }
 ```
 
-The `;` eats the answer. Rust still works it out. Then it [[lost-value|throws the result away]], and the function comes to its end with empty hands. But it had promised an `i32`, so the compiler refuses. Take the `;` out, and all is well.
+The `;` eats the answer. Rust works it out, [[lost-value|throws the result away]], and comes to the end with empty hands. But an `i32` was promised, so the compiler refuses. It points at the promise, and its help says: remove this semicolon.
 
 So look at the end of the braces. Is there a value without a `;`? Then that is the answer. Otherwise there is none.
 
@@ -1258,6 +1258,7 @@ spot: Which line throws the answer away?
   answer: 3
   why: The answer takes no ; at the end.
   why 2: This line makes a box, so it needs its ;
+  because: stops elsewhere
   fixed: part + 1
 choose: What does a function without `->` hand back?
   ( ) 0 | Nobody promised a number.
@@ -1363,7 +1364,7 @@ match flags {
 }
 ```
 
-The compiler refuses, and it names a number that you forgot. A `match` has to be [[exhaustive-match|exhaustive]], which means that it covers every possible value. Rust checks this before the program runs, so you need not wait for the third flag. That can feel strict. But the day somebody hoists three flags is a bad day to find a gap.
+The compiler refuses, and it says which numbers you forgot. A `match` has to be [[exhaustive-match|exhaustive]], which means that it covers every possible value. Rust checks this before the program runs, so you need not wait for the third flag. That can feel strict. But the day somebody hoists three flags is a bad day to find a gap.
 
 ### A match that gives a value
 
