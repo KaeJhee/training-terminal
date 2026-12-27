@@ -4604,14 +4604,16 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
     # E84: the section of each question, so the page can name it before a book is opened.
     for t, book in books.items():
         of = dict(book["of"])
+        # The concept map of C++ names its book places. A track whose map names none has them in terms.json.
+        mapped = any(p.get("kind") == "book" for e in concepts.get(t, {}).values() for p in e.get("taught", []))
         for it in bundle["tracks"].get(t, {}).get("items", []) if t in concepts else []:
             first = it["concepts"][0]
             places = concepts[t].get(first, {}).get("taught", [])
-            ref = next((p.get("ref") for p in places if p.get("kind") == "book"), None) or texts[t]["homes"].get(first)
+            ref = next((p.get("ref") for p in places if p.get("kind") == "book"), None) or (None if mapped else texts[t]["homes"].get(first))
             if ref in book["ids"]:
                 of[it["id"]] = ref
             else:
-                BegLint(f"beginner/{t}", t in ready and book["final"], errors, notices)(
+                BegLint(f"beginner/{t}", t in ready and (mapped or book["final"]), errors, notices)(
                     "E84", it["id"], f"its first concept {first!r} has no section in the book")
         bundle["books"][t] = {"title": book["title"], "sections": book["sections"], "of": of}
         check_size(f"question index of the {t} book (E84)", compact_json(bundle["books"][t]).encode("ascii"),

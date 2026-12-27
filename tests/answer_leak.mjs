@@ -109,7 +109,7 @@ import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
 import { loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
 import { langFor } from './lib/book_langs.mjs';
-import { bookPieces, gradingUnits, bookNearCopies, reservedNames, reservedInBook, promptLeaks } from './lib/book_leak.mjs';
+import { bookPieces, endless, gradingUnits, bookNearCopies, reservedNames, reservedInBook, promptLeaks } from './lib/book_leak.mjs';
 import { codesOf, examCopies, textsOf } from './lib/exam_copies.mjs';
 import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './lib/near_copy.mjs';
 
@@ -671,12 +671,30 @@ function jsParses(code) {
   try { new AsyncFunction(code); return true; } catch (_) { return false; }
 }
 
+/** The question calls or reads a name of its answer that `code` and the setup never mention, or the screen without
+ *  `console`, so it fails without a run. A book has thousands of pieces, and each run takes a worker of its own. */
+const JS_READS = new Map();
+function jsCannotPass(code, q) {
+  const all = code + '\n' + (q.setup || ''), a = q.assertion || {}, has = (text, name) => (text.match(/[\w$]+/g) || []).includes(name);
+  if (/\b(?:globalThis|eval|Function|self|this|window|Object|Reflect)\b|\\u/.test(code)) return false;
+  if (a.type === 'stdout') return !!String(a.value).trim() && !has(all, 'console');
+  if (!q.id) return false;
+  if (!JS_READS.has(q.id)) {
+    const file = path.join(ROOT, 'tests', 'js_solutions.json'), key = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8'))[q.id] : '';
+    const read = String(a.call || a.expression || a.name || '');
+    JS_READS.set(q.id, langFor('javascript').declared(key || '').map((d) => d.name).filter((n) => has(read, n)));
+  }
+  const names = JS_READS.get(q.id);
+  return names.length > 0 && !names.some((n) => has(all, n));
+}
+
 async function makeJsGrader() {
   const boot = loadJsBoot();
   const page = loadJsPageGrader();
   return {
     prefilter: (code) => jsParses(code),
     async grade(code, q) {
+      if (jsCannotPass(code, q)) return { ok: false, detail: 'never mentions what the question reads' };
       const r = await gradeJs(boot, page, code, q);
       if (!r.ok) return r;
       for (const h of hiddenChecks('javascript', q)) {
@@ -1410,13 +1428,12 @@ async function checkBook(track, dir) {
   if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d, track)))) return { ...at, skipped: 'no such book here' };
   if (!py) return { ...at, skipped: 'no python3 to run build.py --dump-book' };
   const r = spawnSync(py, ['build.py', '--dump-book', track, '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (/\bno book for \w+\s*$/.test(r.stderr || '')) return { ...at, skipped: 'no book.json: this book is not planned yet' };
   if (!r.stdout || r.status === 2) return { ...at, harnessError: `build.py --dump-book ${track}: ` + (r.stderr || 'no output').trim().slice(0, 400) };
   const E = langFor(track, loadPatternEngines(TEMPLATE_TEXT)[{ cuda: 'CudaEngine', hip: 'HipEngine' }[track] || 'CppEngine']);
   const dump = JSON.parse(r.stdout), pieces = bookPieces(E, dump);
   if (!pieces.codes.length && !pieces.texts.length) return { ...at, skipped: 'nothing written yet' };
-  // A loop without a way out never ends, so it answers nothing; the graders would wait for it once per question.
-  const endless = (code) => /^\s*(?:while\s+(?:True|1)\s*:|while\s*\((?:true|1)\)|for\s*\(;;\))/m.test(code) && !/\b(?:break|return|yield|raise|throw|await|exit)\b/.test(code);
-  const units = gradingUnits(E, pieces.codes).filter((u) => !endless(u.code));
+  const units = gradingUnits(E, pieces.codes.filter((c) => !endless(c.code))).filter((u) => !endless(u.code));
   const bank = questionsFor(track).map(({ q }) => q);
   const tier = path.join(CONTENT, 'beginner', track);
   const load = (f) => (fs.existsSync(path.join(tier, f)) ? JSON.parse(fs.readFileSync(path.join(tier, f), 'utf8')).items : []);

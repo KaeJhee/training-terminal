@@ -326,7 +326,7 @@ def run_all(tmp):
           "if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}" in hip_job
           and hip_job.count('if: ${{ !cancelled() }}') == 2)
     check('v2 n6 annotations escape %', hip_job.count('gsub(/%/, "%25"') >= 4
-          and hip_job.count("sed 's/%/%25/g;") == 3)
+          and hip_job.count("sed 's/%/%25/g;") == 5)
 
     if FAILS:
         print('gate self-test: %d of %d checks FAILED' % (len(FAILS), CASES))

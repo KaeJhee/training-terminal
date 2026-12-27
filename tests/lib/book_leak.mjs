@@ -27,6 +27,10 @@ function textsOf(d) {
   return out;
 }
 
+/** A loop without a way out never ends, so it answers nothing; a grader would wait for it once per question. */
+export const endless = (code) => /^\s*(?:while\s+(?:True|1)\s*:|while\s*\((?:true|1)\)|for\s*\(;;\))/m.test(code) &&
+  !/\b(?:break|return|yield|raise|throw|await|exit)\b/.test(code);
+
 /** { codes: [{ where, line, scope, code, whole, quoted }], texts: [{ where, line, text }] } of a dump.
  *  `whole` marks a piece that B31, B32 and B34 read line by line; the others join such pieces.
  *  `quoted` is a `text` fence or an output: prose that may hold code. */
@@ -52,7 +56,7 @@ export function bookPieces(E, dump) {
   }
   for (const t of dump.texts) quote({ where: file('books', t.file), line: t.line, section: t.section }, 'text fence', t.text);
   for (const sid of new Set(dump.blocks.map((b) => b.section))) {
-    const bs = dump.blocks.filter((b) => b.section === sid);
+    const bs = dump.blocks.filter((b) => b.section === sid && !endless(b.code));
     if (bs.length > 1) add({ where: file('books', bs[0].file), line: bs[0].line, section: sid }, 'the blocks of the section joined', bs.map((b) => b.code).join('\n'), false);
   }
   for (const w of dump.widgets) {
