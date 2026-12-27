@@ -803,6 +803,9 @@ def main() -> int:
         for f in (bg.TREE / bg.CONTENT / part / "cpp").glob("*.md"):
             f.unlink()
         (bg.TREE / "books" / f"{part.removesuffix('s')}-cpp.json").unlink(missing_ok=True)
+    for t in OTHERS:                        # nor with the chapters of the other six, which are being written
+        for f in (*(bg.TREE / bg.CONTENT / "books" / t).glob("*.md"), bg.TREE / "books" / f"book-{t}.json"):
+            f.unlink(missing_ok=True)
     try:
         parser_cases()
         shipped_cases()
