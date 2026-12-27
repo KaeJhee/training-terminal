@@ -233,7 +233,7 @@ why: No number is at least 9 and at most 2.
 
 ### Why it works for days
 
-The days in our tables are text. SQL compares two texts from the left, sign by sign, and the first difference decides. In `2026-03-05` the year stands first, then the month, then the day, each with all its digits. So the earlier day is always the smaller text as well. That is why a [[iso-date|date in this form]] works with `BETWEEN`, with `>` and in `ORDER BY`.
+The days in our tables are text. SQL compares two texts from the left, one character at a time, and the first difference decides. In `2026-03-05` the year stands first, then the month, then the day, each with all its digits. So the earlier day is always the smaller text as well. That is why a [[iso-date|date in this form]] works with `BETWEEN`, with `>` and in `ORDER BY`.
 
 Write the day first, and it breaks. Then `05-03-2026` comes behind `04-12-2026`, although March is over long before December.
 
@@ -356,7 +356,7 @@ piece: %' | the rest | Anything, or nothing. Mrs Quince fits.
 
 You choose where the gaps go. `'left%'` starts with left, `'%love%'` has love somewhere in it. That is how you find love in a lost property office.
 
-The usual slip is to write a pattern, and `=` in front of it. `thing = '%glove'` is a good query. It looks for a thing that begins with a percent sign, and there is none on the shelf.
+The usual mistake is to write a pattern, and `=` in front of it. `thing = '%glove'` is a good query. It looks for a thing that begins with a percent sign, and there is none on the shelf.
 
 ```widget predict id=starts-with-m
 title: M is for...
@@ -874,7 +874,7 @@ So the two belong together. `LIMIT` without `ORDER BY` gives you some three rows
 `OFFSET` skips rows before the cutting begins. `LIMIT 3 OFFSET 3` skips three and shows the next three, like page two of a list.
 
 ```widget cell id=third-and-fourth
-title: The silver and bronze are gone
+title: Gold and silver are gone
 task: Show the thing of the third and the fourth dearest find.
 code:
   SELECT thing FROM finds

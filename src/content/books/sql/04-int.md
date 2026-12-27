@@ -180,7 +180,7 @@ The other way round, a row without a partner is not in the answer at all. Half o
 
 ```widget predict id=claims-and-finds
 title: Everybody and their find
-prompt: There are 8 claims. Mrs Quince lost her patience, so hers has NULL in find_id. The others hold the number of a find. How many rows come back?
+prompt: There are 8 claims. The one of Mrs Quince has NULL in find_id. The others hold the number of a find. How many rows come back?
 code:
   SELECT claims.claimant FROM claims
   JOIN finds
@@ -835,7 +835,7 @@ clerk_id | mean
 
 `ORDER BY` can sort piles, too, and an [[order-by|aggregate may stand in it]]. It need not be one that you show. Odile and Bram both took three claims, so `clerk_id` settles the tie.
 
-Wilf took one claim, from Mrs Quince, and nobody has yet put a price on lost patience.
+Wilf took one claim, and nobody has written down a fee for it. With no value at all, the average is NULL.
 
 ### The whole line
 

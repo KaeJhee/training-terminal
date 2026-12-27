@@ -74,7 +74,7 @@ id: unknown-value
 term: unknown
 also: unknown value, neither yes nor no, third answer
 section: ama.null
-def: What a test says when a value in it is NULL: neither yes nor no. WHERE keeps only a clear yes, so the row is left out. NOT in front does not change that.
+def: What a test such as = says when a value in it is NULL: neither yes nor no. WHERE keeps only a clear yes, so the row is left out. NOT in front does not change that.
 example:
   SELECT thing FROM finds
   WHERE NOT worth > 30;
@@ -146,7 +146,7 @@ id: truth-value
 term: truth value
 also: truth values, yes or no as a number
 section: ama.case
-def: What a test gives when you look at it as a value. SQLite writes 1 for yes and 0 for no, PostgreSQL true and false. With NULL in it, the test gives NULL.
+def: What a test gives when you look at it as a value. SQLite writes 1 for yes and 0 for no, PostgreSQL true and false. With NULL in it, a test such as > gives NULL.
 example:
   SELECT name, platforms > 1
   FROM stations;

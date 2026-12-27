@@ -128,7 +128,7 @@ suitcase     | 40
 garden gnome | 15
 ```
 
-[[order-by|ORDER BY]] sorts the answer by a column. It comes last, behind the test. Nothing moves on the shelves. Only your answer is in order.
+[[order-by|ORDER BY]] sorts the answer by a column. It stands behind the test. Nothing moves on the shelves. Only your answer is in order.
 
 `DESC` is short for descending, which means going down: from high to low. Without it the answer goes up, from low to high. You may write `ASC` for that, short for ascending. Few people bother.
 
@@ -228,7 +228,7 @@ spot: SQLite stops at one of these lines. Which one?
     ORDER BY worth
     WHERE station_id = 2;
   answer: 3
-  why: The test comes too late. ORDER BY goes last.
+  why: The test comes too late. ORDER BY goes behind it.
 ```
 
 ## More, less, and not the same {#intro.comparing}

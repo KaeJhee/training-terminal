@@ -129,7 +129,7 @@ id: partition-by
 term: PARTITION BY
 also: top per group
 section: exp.partitions
-def: Splits the rows of a window into groups, and each window sees its own group only. No row is folded away. Number the rows this way, keep the ones outside, and you have the top of each group.
+def: Splits the rows of a window into groups, and each window sees its own group only. Every row stays. Number the rows this way, keep the ones outside, and you have the top of each group.
 example:
   SELECT id, COUNT(*) OVER
     (PARTITION BY mechanic_id)

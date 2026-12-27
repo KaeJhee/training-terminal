@@ -646,7 +646,7 @@ CREATE TABLE shelf (
   thing TEXT NOT NULL,
   days INTEGER);
 INSERT INTO shelf VALUES
-  ('tuba', 6), ('sock', 40);
+  ('gnome', 20), ('sock', 40);
 SELECT thing FROM shelf
 WHERE days > 30;
 -- => sock

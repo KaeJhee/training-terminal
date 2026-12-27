@@ -425,7 +425,7 @@ choose: Does `COALESCE` change the table?
 
 ## Counting with CASE {#exp.conditional-counting}
 
-Ines wants one line for each station: how many finds there are, and how many of them are red. It is for the statistics, she says. She also has a red coat, and one glove.
+Ines wants one line for each station: how many finds there are, and how many of them are red. It is for the statistics, she says. She also has a red coat, and cold hands.
 
 You could test for red in `WHERE`. But then all other finds are gone before anything is counted, and the first number is lost. So keep every row, and hand each one a ticket. On it stands a 1 if the find is red, and a 0 if it is not. Then add up the tickets.
 
@@ -678,7 +678,7 @@ Every row is still there. `OVER` turns the count into a [[window-function|window
 
 What it can see is up to you. You say it in the brackets behind `OVER`. Empty brackets mean: all rows of this answer. The test in `WHERE` has done its work by then, so there are three of them, and not twelve.
 
-`SUM`, `AVG`, `MIN` and `MAX` can look out of a window too. Without `OVER`, they fold the rows into one. With it, they leave them alone.
+`SUM`, `AVG`, `MIN` and `MAX` can look out of a window too. Without `OVER`, they press the rows into one. With it, they leave them alone.
 
 ### Only what came before
 
@@ -935,7 +935,7 @@ st | thing        | nr
 
 [[partition-by|PARTITION BY]] splits the rows into groups, the pages, and each row looks at its own group only. For station 3 the count begins at 1 again. In the brackets, `PARTITION BY` comes first and the order after it. Leave the first one out, and all the stations have to share a single page.
 
-It sounds like `GROUP BY`, but look at the answer. No row has been folded away. All six are still there.
+It sounds like `GROUP BY`, but look at the answer. No pile has been pressed into one row. All six finds are still there.
 
 It works for the other [[window-function|window functions]] too. `COUNT(*) OVER (PARTITION BY station_id)` writes beside each find how many its own station has.
 

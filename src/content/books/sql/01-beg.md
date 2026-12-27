@@ -326,7 +326,7 @@ option: tuba
 
 People sometimes worry that the other rows are gone now. They are not. A query like this one only looks. The tuba is still on its shelf, and it takes up most of it. Ask without the test, and there it is again.
 
-There is one slip that nearly everybody makes here. When you add a test to a query, the semicolon has to move. It belongs at the very end, behind the test. If it stays behind `finds`, the query is over before the test begins, and SQL has no idea what to do with the rest.
+There is one mistake that nearly everybody makes here. When you add a test to a query, the semicolon has to move. It belongs at the very end, behind the test. If it stays behind `finds`, the query is over before the test begins, and SQL has no idea what to do with the rest.
 
 ```widget cell id=pell-bridge
 title: Pell Bridge calls too
@@ -396,6 +396,8 @@ Umbrella
 A [[number]] stands in a query as it is: `WHERE worth = 9`. Text needs a single quote mark on each side: `'red'`. Programmers call that a [[string-literal|string]], as if the letters hung on a thread. The marks say where the text begins and ends. They are not part of it.
 
 Why bother with them? Because a query is made of words too. The names of columns stand there bare. If a value stood there bare as well, SQL could not tell one from the other. In fact, it does not even try. A bare word is a name.
+
+The database behind this page is called SQLite. Leave the marks out, and it goes looking for a column.
 
 ```widget spot id=bare-red
 title: Red what?

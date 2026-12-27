@@ -52,7 +52,7 @@ id: from
 term: FROM
 also: which table
 section: beg.asking
-def: The keyword that says where to look. After it comes the name of the table. It always stands after SELECT and the column.
+def: The keyword that says where to look. After it comes the name of the table. In a query it stands after SELECT and the column.
 example:
   SELECT make FROM vehicles;
 see: select, table, clause-order

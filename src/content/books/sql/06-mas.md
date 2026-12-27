@@ -195,7 +195,7 @@ One side may also be a single row, such as a step that holds one average. Then n
 
 ### By accident
 
-Most cross joins in this world happen by mistake. Somebody forgets the `ON`. PostgreSQL refuses a plain [[join]] without one. SQLite shrugs, and pairs everything.
+Most cross joins in this world happen by mistake. Somebody forgets the `ON`, as you read in <<sec:sql:int.join>>. PostgreSQL refuses a plain [[join]] without one. SQLite shrugs, and pairs everything.
 
 ```widget spot id=lost-on
 title: Four clerks for one claim
@@ -246,7 +246,7 @@ choose: What does SQLite do with a `JOIN` that has no `ON`?
 
 ## One table, twice {#mas.self-join}
 
-Remember the red coat of Ines, and the one glove? A red left glove came in from Mirrow. A day later, a red right glove came in from Fennel Road. Could they be a pair?
+Remember Ines, with the red coat and the cold hands? A red left glove came in from Mirrow. A day later, a red right glove came in from Fennel Road. Could they be a pair?
 
 Both stand in the same table. To set a row beside another row, you need the table twice. So write it twice, and give each copy a short name for its role:
 
@@ -704,7 +704,7 @@ expect:
   umbrella | 9 | 11
   right glove | 2 | 18
   Umbrella | 9 | 11
-coach: ^(?![\s\S]*[Oo][Vv][Ee][Rr]) => Without OVER, all rows fold into one.
+coach: ^(?![\s\S]*[Oo][Vv][Ee][Rr]) => Without OVER, all rows are pressed into one.
 coach: worth\s*-\s*[Ss][Uu][Mm] => The other way round: the whole, minus its own.
 coach: ^(?![\s\S]*-\s*(\w+\.)?worth) => A find is not one of the others.
 miss: The sum over all, minus the worth of this one.
@@ -856,9 +856,9 @@ code:
   SELECT n FROM down;
 piece: WITH RECURSIVE down(n) AS ( | the name | This step may read itself.
 piece: SELECT 10 | the start | The first row. It comes once.
-piece: UNION ALL | the pile | New rows go under the old ones.
+piece: UNION ALL | the stack | New rows go under the old ones.
 piece: SELECT n - 3 FROM down | the step | Makes a new row from the last one.
-piece: WHERE n > 1) | the stop | No row passes, no new row.
+piece: WHERE n > 1) | the brake | No row passes, no new row.
 piece: SELECT n FROM down; | the question | It sees all rows that were made.
 ```
 
@@ -964,7 +964,7 @@ CREATE TABLE shelf (
   thing TEXT NOT NULL,
   days INTEGER);
 INSERT INTO shelf VALUES
-  ('tuba', 6), ('sock', 40);
+  ('gnome', 20), ('sock', 40);
 SELECT thing FROM shelf
 WHERE days > 30;
 ```
@@ -983,10 +983,10 @@ step: A new table has columns, and not a single row.
   table shelf thing days
 step: The first row goes in.
   table shelf thing days
-    tuba 6 new
+    gnome 20 new
 step: And the second: one sock, forty days.
   table shelf thing days
-    tuba 6
+    gnome 20
     sock 40 new
 ```
 
@@ -1013,22 +1013,22 @@ code:
     thing TEXT NOT NULL,
     days INTEGER);
   INSERT INTO shelf VALUES
-    ('tuba', 6), ('sock', 40);
+    ('gnome', 20), ('sock', 40);
   SELECT thing FROM shelf;
 key:
   CREATE TABLE shelf (
     thing TEXT NOT NULL,
     days INTEGER);
   INSERT INTO shelf VALUES
-    ('tuba', 6), ('sock', 40),
+    ('gnome', 20), ('sock', 40),
     ('hat', 12);
   SELECT thing FROM shelf
   ORDER BY thing;
-reject: CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('tuba', 6), ('sock', 40); SELECT thing FROM shelf ORDER BY thing;
+reject: CREATE TABLE shelf (thing TEXT NOT NULL, days INTEGER); INSERT INTO shelf VALUES ('gnome', 20), ('sock', 40); SELECT thing FROM shelf ORDER BY thing;
 expect:
+  gnome
   hat
   sock
-  tuba
 coach: ^(?![\s\S]*'hat') => There is no 'hat' in the INSERT yet.
 coach: ^(?![\s\S]*[Oo][Rr][Dd][Ee][Rr]) => All three are there. Now sort them.
 miss: One more row in the INSERT, and an ORDER BY at the end.
@@ -1164,7 +1164,7 @@ INSERT INTO stations (id, name)
 VALUES (6, 'Low Marsh');
 ```
 
-How many platforms? The table has a rule about that, and the row is turned away. Such a rule is a [[constraint]]. `NOT NULL` wants a value. `UNIQUE` wants a value that no other row has. A `PRIMARY KEY` is unique too, and says which row is which. You write the rules once, when you make the table, and then it checks every new row by itself. It is a doorman who never goes home.
+How many platforms? The table has a rule about that, and the row is turned away. Such a rule is a [[constraint]]. `NOT NULL` wants a value. `UNIQUE` wants a value that no other row has. A `PRIMARY KEY` is unique too, and says which row is which. You write the rules once, when you make the table, and then it checks every new or changed row by itself. It is a doorman who never goes home.
 
 ### Add it, or change it
 
@@ -1307,12 +1307,12 @@ To get something out, use an arrow and the name. `->>` gives you the value itsel
 title: Short arrow, long arrow
 prompt: What comes back?
 code:
-  WITH slip AS (
+  WITH tag AS (
     SELECT '{"thing":"tuba"}'
       AS label)
   SELECT label -> 'thing',
          label ->> 'thing'
-  FROM slip;
+  FROM tag;
 option: tuba | tuba
   why: One of the two keeps the quotes.
 option: "tuba" | tuba (x)
@@ -1456,6 +1456,8 @@ choose: What does an index cost?
 ```
 
 ## Recap {#mas.recap}
+
+One chapter ago, an index was a finger.
 
 - `WITH` names a step: <<sec:sql:mas.cte>>.
 - A self-join reads one table twice: <<sec:sql:mas.self-join>>.
