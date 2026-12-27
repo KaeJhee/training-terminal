@@ -16,10 +16,8 @@ also: hipStreamNonBlocking, hipStreamCreateWithFlags
 section: exp.null-stream
 def: A stream that does not wait for [[null-stream|stream 0]], and stream 0 does not wait for it. The work inside it still runs in order.
 example:
-  hipStream_t songs;
-  HIP_CHECK(
-      hipStreamCreateWithFlags(&songs,
-      hipStreamNonBlocking));
+  unsigned int kind =
+      hipStreamNonBlocking;
 see: null-stream, stream
 
 id: event
@@ -165,7 +163,7 @@ also: pitched memory, hipMallocPitch
 section: exp.pitch
 def: The way from the start of one row of a picture to the start of the next, in bytes. It can be longer than the row. `hipMallocPitch` chooses it and tells you.
 example:
-  float* d_wall; size_t pitch;
+  float* d_wall; size_t to_next;
   HIP_CHECK(hipMallocPitch(
-      &d_wall, &pitch, 400, 50));
+      &d_wall, &to_next, 400, 50));
 see: byte, out-address

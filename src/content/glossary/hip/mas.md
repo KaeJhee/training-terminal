@@ -180,8 +180,8 @@ section: mas.hand-port
 def: A vote asks only the lanes that get to it. Behind an `if` some may be missing. So vote first, and let one lane act on the answer afterwards.
 kind: item
 example:
-  __device__ void ask(int ok) {
-    auto m = __ballot(ok);
+  __device__ void ask(int yes) {
+    auto m = __ballot(yes);
     if (threadIdx.x == 0) { m = 0; }
   }
 see: hand-port, leader-lane

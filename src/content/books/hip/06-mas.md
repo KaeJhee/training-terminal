@@ -58,7 +58,7 @@ step: 40 plus that. Five cups, 40 to 44, and nobody has the same.
 ```
 
 ```widget spot id=nobody-told
-prompt: Four of five lanes get cup 0, 1, 2 and so on. Which line is wrong?
+prompt: Four of the five lanes get the cups 1 to 4, sold long ago. Which line is wrong?
 given:
   int lane_no = 0, first = 0;
   int before_me = 0;
@@ -91,7 +91,7 @@ predict: The start is 100. Three thirsty lanes sit below me. This is my cup.
   why: 100, 101 and 102 are for the three before me.
 choose: Who knows the start before the shuffle?
   ( ) Every lane | They all have a 0 there, but one.
-  (x) Only the lane that did the atomic | Yes. The old number came back to it alone.
+  (x) Only the one that did the atomic | Yes. The old number came back to it alone.
   ( ) Nobody | One lane went and asked.
 ```
 
@@ -110,10 +110,10 @@ __global__ void add_up(
   int sum = ends[place];
   for (int far = 1;
        far < warpSize; far *= 2) {
-    int below =
+    int theirs =
         __shfl_up(sum, far);
     if (place >= far) {
-      sum += below;
+      sum += theirs;
     }
   }
   ends[place] = sum;
@@ -143,7 +143,7 @@ Here each piece is one metre long, so you can see how far each lane has got:
 
 ```widget scene id=growing-reach
 title: Eight pieces of one metre
-step: Everybody knows only the own piece.
+step: Everybody knows only their own piece.
   row sum 1 1 1 1 1 1 1 1
 step: Distance 1. Add what the neighbour below has. Lane 0 has none.
   row sum 1 2!new 2!new 2!new 2!new 2!new 2!new 2!new
@@ -164,10 +164,11 @@ code:
       int* ends) {
     int place = threadIdx.x;
     int sum = 1;
-    for (int far = 1;
-      far < warpSize; far *= 2) {
+    int far = 1;
+    while (far < warpSize) {
       int b = __shfl_up(sum, far);
       sum += b;
+      far *= 2;
     }
     ends[place] = sum;
   }
@@ -298,9 +299,9 @@ choose: Three colours are worn on a bench. How many different masks does `__matc
 fill: Which lanes have the same scarf as I have?
   given: int scarf = 2;
   code:
-    unsigned long long friends =
+    int friends = __popcll(
         [[1]](
-            __activemask(), scarf);
+            __activemask(), scarf));
   blank: __match_any_sync | the call
   wrong: __ballot_sync => That asks yes or no, not which number.
   wrong: __reduce_add_sync => That one adds up.
@@ -316,9 +317,9 @@ A kernel can have blanks as well. Leave out a type or a number, and fill it in a
 ```hip item id=two-blanks
 template <typename T, int Rows>
 __global__ void fade_rows(
-    T* shade) {
+    T* shade, T light) {
   if (threadIdx.x < Rows) {
-    shade[threadIdx.x] /= 2;
+    shade[threadIdx.x] *= light;
   }
 }
 ```
@@ -355,7 +356,7 @@ hipLaunchKernelGGL(
     HIP_KERNEL_NAME(
         fade_rows<float, 4>),
     dim3(9), dim3(256), 0, 0,
-    d_shade);
+    d_shade, 0.5f);
 ```
 
 The short way, with `<<<` and `>>>`, is no macro. There, the comma is safe.
@@ -605,10 +606,10 @@ title: Two squares, side by side
 step: Sides of 32. There is a lot of white left.
   meter whiteboard 8192/65536
 step: Sides of 64. Half of it is used.
-  meter whiteboard 32768/65536 write
+  meter whiteboard 32768/65536
 step: Sides of 96. That would be 73728 bytes. The launch fails.
-  meter whiteboard 65536/65536 write
-  tile "still missing" "8192 bytes" new
+  meter whiteboard 65536/65536
+  tile "still missing" "8192 bytes"
 ```
 
 The compiler cannot warn you, because it does not know the number. The launch is refused, and the kernel never runs. The note from <<sec:hip:intro.waiting>> says `hipErrorInvalidValue`. So ask after such a launch:
@@ -659,7 +660,7 @@ You know from <<sec:hip:int.hipify>> what it leaves behind. The rest of the port
 ```widget scene id=inspection
 title: Five fingers on one kernel
 step: Eight f are 32 ones. Half the bench has no place in this mask.
-  expr __ballot_sync({0xffffffff}, ok)
+  expr __ballot_sync({0xffffffff}, fine)
 step: The answer has 64 bits. This box has 32.
   expr {unsigned int} on_list = ...
 step: This one counts 32 bits and drops the rest.
@@ -667,7 +668,7 @@ step: This one counts 32 bits and drops the rest.
 step: This is the remainder after 32. Lane 32 becomes a second lane 0.
   expr threadIdx.x & {31}
 step: In here one lane is left, so it votes alone.
-  expr if (lane_no == 0) {__ballot(ok)}
+  expr if (lane_no == 0) {__ballot(fine)}
 ```
 
 `x & 31` is a quick way to write `x % 32`. That works for 32 because it is a power of two. Here is the kernel when you are done:
@@ -726,19 +727,19 @@ choose: Which of these does the compiler say nothing about?
   ( ) `warpSize` in code for the host | It does not exist there.
 spot: This always counts 1 or 0. Which line is to blame?
   given:
-    int ok = 1, lane_no = 0;
+    int fine = 1, lane_no = 0;
     int* d_count = nullptr;
   code:
     bool first = lane_no == 0;
     unsigned long long m = 0;
-    if (first) m = __ballot(ok);
+    if (first) m = __ballot(fine);
     int heads = __popcll(m);
     if (first)
       atomicAdd(d_count, heads);
   answer: 3
   why: Behind the if, lane 0 is alone. Nobody else is asked.
   because: danger
-  fixed: m = __ballot(ok);
+  fixed: m = __ballot(fine);
 choose: Which type holds the result of a ballot?
   ( ) `int` | It has 32 bits here.
   ( ) `unsigned int` | It loses the upper half of the bench.
@@ -778,12 +779,12 @@ What ends in [[system-scope|_system]] counts for the host too. Plain `__threadfe
 title: Nobody whistles too early
 step: The threads write their results. The office watches the flag.
   lane "thread 0" "writes"
-  lane "thread 1" "still writes" wait
+  lane "thread 1" "still writes"
   box flag int 0
   lane office "flag is 0"
 step: Thread 0 calls its fence. Its own result is safe. Thread 1 is not so far.
   lane "thread 0" "fence"
-  lane "thread 1" "still writes" wait
+  lane "thread 1" "still writes"
   box flag int 0
   lane office "flag is 0"
 step: Thread 0 waits at the barrier.

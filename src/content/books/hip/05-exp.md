@@ -477,9 +477,10 @@ __global__ void take_a_stool(
   int mine = drum[lane_no];
   unsigned long long chosen =
       __ballot(mine);
-  unsigned long long below =
+  unsigned long long earlier =
       chosen & __lanemask_lt();
-  int before_me = __popcll(below);
+  int before_me =
+      __popcll(earlier);
   if (mine) {
     stools[before_me] = lane_no;
   }
@@ -524,9 +525,9 @@ step: Lane 4 gets a mask of everybody below it.
 step: Both together. Lanes 1 and 3 are left.
   row chosen 0 1 0 1 1 0 1 0
   row lower 1 1 1 1 0 0 0 0
-  row below 0 1!new 0 1!new 0 0 0 0
+  row earlier 0 1!new 0 1!new 0 0 0 0
 step: Two before me. So lane 4 has rank 2, the third stool.
-  row below 0 1!read 0 1!read 0 0 0 0
+  row earlier 0 1!read 0 1!read 0 0 0 0
   row ranks _ 0 _ 1 2!new _ 3 _
 ```
 
@@ -558,9 +559,9 @@ choose: What does `__lanemask_lt()` hold for lane 0?
   ( ) 1 | That would be lane 0 itself.
   ( ) All the other lanes | They are above it.
 fill: Count the drummers in the mask.
-  given: unsigned long long below = 10;
+  given: unsigned long long earlier = 10;
   code:
-    int before_me = [[1]](below);
+    int before_me = [[1]](earlier);
   blank: __popcll | the call
   wrong: __popc => That one looks at 32 bits only.
   why: It counts the ones in all 64 bits.
@@ -717,22 +718,23 @@ A GPU likes its pictures that way. It can often read a row faster when the row s
 
 ```hip body id=on-the-wall
 float* d_wall = nullptr;
-size_t pitch = 0;
+size_t to_next = 0;
 size_t in_row =
     100 * sizeof(float);
 HIP_CHECK(hipMallocPitch(
-    &d_wall, &pitch, in_row, 50));
+    &d_wall, &to_next,
+    in_row, 50));
 HIP_CHECK(hipFree(d_wall));
 ```
 
-You say how many bytes are in a row, and how many rows there are, here 50. The call fills in your pointer, and the pitch. That is the way from the start of one row to the start of the next, in bytes. HIP chooses it, so do not guess.
+You say how many bytes are in a row, and how many rows there are, here 50. The call fills in your pointer, and `to_next`, the pitch. That is the way from the start of one row to the start of the next, in bytes. HIP chooses it, so do not guess.
 
 ```widget scene id=air-in-rows
 title: A row of 100 floats
 step: 100 floats are 400 bytes.
   meter row 400/400
 step: Say HIP makes the row 512 bytes long. The last 112 stay empty.
-  meter row 400/512 write
+  meter row 400/512
 step: So row 1 starts at byte 512, and not at 400.
   meter row 400/512
   tile "row 0" "starts at 0"
@@ -759,8 +761,9 @@ A `float*` walks in steps of 4 bytes, and the pitch counts single bytes. So walk
 
 ```hip item id=walk-to-row
 __global__ void fade_row(
-    char* d_wall, size_t pitch) {
-  char* row = d_wall + 3 * pitch;
+    char* d_wall,
+    size_t to_next) {
+  char* row = d_wall + 3 * to_next;
   float* shade = (float*)row;
   if (threadIdx.x < 100) {
     shade[threadIdx.x] *= 0.5f;
@@ -772,11 +775,11 @@ __global__ void fade_row(
 prompt: Each row should hold 100 floats. Which line asks for too little?
 given:
   float* d_wall = nullptr;
-  size_t pitch = 0;
+  size_t to_next = 0;
 code:
   HIP_CHECK(hipMallocPitch(
       &d_wall,
-      &pitch,
+      &to_next,
       100,
       50));
 answer: 4
