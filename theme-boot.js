@@ -42,5 +42,8 @@
   var fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
   fonts.href = 'vendor/fonts/fonts.css';
+  // Safari also waits for a stylesheet that a script adds, unless it is for another medium.
+  fonts.media = 'print';
+  fonts.onload = function () { fonts.media = 'all'; };
   document.head.appendChild(fonts);
 })();

@@ -394,6 +394,7 @@ function showValue(v) {
     if (seen.indexOf(x) !== -1) return '[Circular]';
     const listy = isArray(x) || (ArrayBufferIsView(x) && typeof x.length === 'number');
     if (depth > 4) return listy ? '[…]' : '{…}';
+    if (typeof x.then === 'function') return 'a Promise: wait for it with await';
     seen.push(x);
     const parts = [];
     if (listy) {

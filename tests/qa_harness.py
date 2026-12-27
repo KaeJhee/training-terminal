@@ -239,7 +239,8 @@ def normalize(s):
         out.append(c)
         i += 1
     result = ''.join(out)
-    masked, lits = mask_literals(re.sub(r"([^(\[{,;]),(?=[\)\]])", r"\1", result))
+    masked, lits = mask_literals(result)
+    masked = re.sub(r"([^(\[{,;]),(?=[\)\]])", lambda m: m.group(1) if _comma_ok(m.string, m.end() - 1) else m.group(0), masked)
     return unmask_literals(_list_commas(masked), lits).strip()
 
 
@@ -529,7 +530,7 @@ _RE_ITEM = re.compile(_PUB + r'(const|async|unsafe|extern|fn|struct|enum|trait|t
 _RE_FN = re.compile(_PUB + r'(const )?(async )?(unsafe )?(extern ?(' + _LIT + r')? ?)?fn ')
 _RE_DATA = re.compile(_PUB + r'(struct|enum) ')
 _RE_USE = re.compile(r'^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z]\w*::)([a-zA-Z_]\w*::)*([a-zA-Z_]\w*( as \w+)?|\*|\{[\w:{},* ]+\})\Z', re.ASCII)
-_RE_USE_BAD = re.compile(r'^(?!.*\brc::(\{[^}]*)?\bRc\b).*\bRc\b|^(?!.*\bsync::(\{[^}]*)?\bArc\b).*\bArc\b')
+_RE_USE_BAD = re.compile(r'^(?!.*\brc::(\{[^}]*)?\bRc\b).*\bRc\b|^(?!.*\bsync::(\{[^}]*)?\bArc\b).*\bArc\b|.*[{,],')
 _RE_KEYWORD = re.compile(r'^(as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|[sS]elf|static|struct|super|trait|true|type|unsafe|use|where|while|_)\Z')
 _RE_LINT = re.compile(r'^(allow|warn|expect)\((.*)\)\Z')
 _RE_LINT_NAME = re.compile(r'^[a-z_][a-z0-9_]*(::[a-z_][a-z0-9_]*)?\Z')
@@ -630,10 +631,13 @@ _RE_IMPL_HDR = re.compile(r"^(unsafe )?impl\b")
 _RE_FOR = re.compile(r"(?<![A-Za-z0-9_$])for(?![A-Za-z0-9_$])")
 
 
+_RE_PUB = re.compile(r'pub(\((crate|self|super|in [\w:]+)\))? ?', re.ASCII)
+
+
 def _pub_ok(s, i, last, ctx):
     prev = s[i - 1] if i > 0 else ''
     w = s[i:i + 200]
-    end = re.match(r'pub(\([^()]*\))? ?', w).end()
+    end = _RE_PUB.match(w).end()
     nxt = s[i + end:i + end + 200]
     if ctx == 'struct':
         return prev in ('{', ',') and re.match(r'[a-z_][A-Za-z0-9_]*:(?!:)', nxt) is not None
@@ -672,13 +676,7 @@ def _strip_pub(s):
         elif c == ';':
             last = i + 1
         elif _kw_at(s, i, 'pub') and _pub_ok(s, i, last, stack[-1] if stack else 'other'):
-            j = i + 3
-            if j < n and s[j] == '(':
-                k = _close_idx(s, j)
-                if k > 0:
-                    j = k + 1
-            if j < n and s[j] == ' ':
-                j += 1
+            j = i + _RE_PUB.match(s[i:i + 200]).end()
             if last == i:
                 last = j
             i = j
@@ -969,6 +967,29 @@ _RE_BRACE_BODY = re.compile(r"\|(->[^|]*)?\Z|(^|[^A-Za-z0-9_$])move\Z")
 _RE_BRACE_BOUND = re.compile(r"let(?![A-Za-z0-9_$])|[A-Za-z0-9_$.*\[\]]+([-+*/%&|^]|<<|>>)?=(?![=>])")
 
 _RE_BRACE_PATTERN = re.compile(r"(^|[^\w$'.])((if|while) let [^=]*|for (?!.*[^\w$'.]in(?![\w$])).*)\Z", re.ASCII)
+
+
+_RE_COMMA_WORD = re.compile(r"([\w$']+|[)\]])\Z", re.ASCII)
+_RE_COMMA_VALUE = re.compile(r'(in|return|mut|if|match|else|move|let|ref|break|while)\Z')
+_RE_COMMA_PRIM = re.compile(r"(^|[^\w$'.])(bool|char|str|[iu](8|16|32|64|128|size)|f(32|64))(?![\w$:(])", re.ASCII)
+
+
+def _comma_ok(s, k):
+    """The comma at s[k] in front of a `]`: fine at the end of a list of values
+    or patterns, no Rust in a type, in an index, around an attribute or in
+    `pub(crate)` (mirror of RustEngine._commaOk)."""
+    if re.search(r'(^|[^\w$])pub\([^()]*\Z', s[max(0, k - 40):k], re.ASCII):
+        return False
+    o = _opener(s, k) if s[k + 1:k + 2] == ']' else -1
+    if o < 0:
+        return True
+    head, body = s[:o], s[o + 1:k]
+    w = _RE_COMMA_WORD.search(head)
+    if re.search(r'#!?\Z', head) or (w and not _RE_COMMA_VALUE.match(w.group(1))):
+        return False
+    if _RE_COMMA_PRIM.search(body) and ' as ' not in body:
+        return False
+    return not (re.search(r'(->|<|[^:]:)&?(mut)?\Z', head) and re.match(r'&?[A-Z]\w*(<.*>)?\Z', body, re.ASCII))
 
 
 def _brace_kind(s, o):
@@ -1711,6 +1732,9 @@ def apply_alternatives(s, reverse_map):
                 continue
             if alt[-1] == '.' and _digit(nxt):
                 continue
+            # `return` takes one value, not a row of statements.
+            if re.search(r'(^|[^\w$])return \Z', s[max(0, i - 8):i], re.ASCII) and _stmt_end(alt, 0) < len(alt) - 1:
+                continue
             matched = (alt, canon)
             break
         if matched:
@@ -1886,7 +1910,7 @@ def first_diff_span(user_raw, structure):
             k, i = bare, j
     if i >= len(u):
         i = len(u) - 1
-    elif i > 0 and i < len(k) and _span_ident(u[i - 1]) and (_span_ident(k[i]) or k[i] == '.'):
+    elif i > 0 and i < len(k) and _span_ident(u[i - 1]) and (_span_ident(k[i]) or (k[i] == '.' and '0' <= u[i - 1] <= '9')):
         i -= 1  # the learner's identifier stops short (`tru` for `true`)
     if u[i] == ' ' and i + 1 < len(u):
         i += 1
@@ -2157,7 +2181,7 @@ def sql_technique_miss(query, q):
 
 
 def sql_extra_miss(q):
-    return 'the rows match this data, but not with more rows: %s' % q['required'].get('extra_why')
+    return 'Right for the rows of today, but not with more rows: %s' % q['required'].get('extra_why')
 
 
 def _sql_template_literal(template, name):

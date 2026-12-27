@@ -2100,6 +2100,7 @@
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
+  const PY_RETRY_WAIT_MS = 10_000;   // how long a second `start python` waits after a load that failed
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
   const PY_EVAL_TIMEOUT_MS = 5000;
   const SQL_INIT_TIMEOUT_MS = 30_000;
@@ -2815,7 +2816,13 @@
             "AND joins two tests that must both be true. BETWEEN a AND b takes everything from a to b, both ends too. See TWO TESTS AT ONCE, and RANGES AND LISTS.",
             "`SELECT * FROM work_orders WHERE status = 'Completed' AND total_cost BETWEEN 1000 AND 1999;` joins a test on text with a range." ],
           prompt:"Find all vehicles whose make is 'Nissan' and whose year is from 1990 to 1999 (both years count). Show all columns.", hint:"BETWEEN is inclusive on both sides.",
-          expected_query:"SELECT * FROM vehicles WHERE make = 'Nissan' AND year BETWEEN 1990 AND 1999" },
+          expected_query:"SELECT * FROM vehicles WHERE make = 'Nissan' AND year BETWEEN 1990 AND 1999",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO vehicles (customer_id, make, model, year) VALUES (1, 'Nissan', 'x', 1989), (1, 'Nissan', 'x', 1990), (1, 'Nissan', 'x', 1999), (1, 'Nissan', 'x', 2000)",
+                    "extra_why": "a Nissan from exactly 1990 and one from exactly 1999 are then in the table, and both years count. 1989 and 2000 do not."},
+          qa:{"accept":["SELECT * FROM vehicles WHERE make = 'Nissan' AND year >= 1990 AND year <= 1999"],
+           "reject":[{"input": "SELECT * FROM vehicles WHERE make = 'Nissan' AND year > 1990 AND year < 1999", "expect_msg": "with more rows"},
+            {"input": "SELECT * FROM vehicles WHERE make = 'Nissan' AND year > 1990 AND year < 2000", "expect_msg": "with more rows"}]} },
         { id:'sql_am_02',
           tags:["filtering"],
           hints:[
@@ -2871,7 +2878,13 @@
             "In a pattern, % on both sides ('%abc%') means: somewhere in the text. LIKE does not care about capitals, so one test is enough. See SEARCHING IN TEXT.",
             "`SELECT * FROM customers WHERE name LIKE '%an%';` finds customers with the letters an somewhere in their name." ],
           prompt:"Find all vehicles whose make has the letters iss somewhere in it, in capitals or small letters. Show all columns.", hint:"LIKE with % on both sides. SQLite's LIKE already ignores case for ASCII letters; LOWER() makes that explicit.",
-          expected_query:"SELECT * FROM vehicles WHERE LOWER(make) LIKE '%iss%'" },
+          expected_query:"SELECT * FROM vehicles WHERE LOWER(make) LIKE '%iss%'",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO vehicles (customer_id, make, model, year) VALUES (1, 'SWISSCAR', 'x', 1989)",
+                    "extra_why": "a make in capitals, SWISSCAR, has the letters iss in the middle, and it counts too."},
+          qa:{"accept":["SELECT * FROM vehicles WHERE make LIKE '%ISS%'"],
+           "reject":[{"input": "SELECT * FROM vehicles WHERE make = 'Nissan'", "expect_msg": "with more rows"},
+            {"input": "SELECT * FROM vehicles WHERE make LIKE 'Niss%'", "expect_msg": "with more rows"}]} },
         { id:'sql_am_09',
           tags:["aggregation"],
           hints:[
@@ -2888,7 +2901,12 @@
             "`SELECT name, CASE WHEN phone IS NULL THEN 'missing' ELSE 'ok' END AS contact FROM customers;` gives each customer a label." ],
           prompt:"For each row in work_orders, return two columns: id, and a label named bracket. The label is 'High' when total_cost is 2000 or more, and 'Low' otherwise.",
           hint:"CASE WHEN cond THEN a ELSE b END AS bracket.",
-          expected_query:"SELECT id, CASE WHEN total_cost >= 2000 THEN 'High' ELSE 'Low' END AS bracket FROM work_orders" },
+          expected_query:"SELECT id, CASE WHEN total_cost >= 2000 THEN 'High' ELSE 'Low' END AS bracket FROM work_orders",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 1, 'Open', 2000)",
+                    "extra_why": "a job of exactly 2000 is then in the table, and it has to be High."},
+          qa:{"accept":["SELECT id, CASE WHEN total_cost < 2000 THEN 'Low' ELSE 'High' END AS bracket FROM work_orders"],
+           "reject":[{"input": "SELECT id, CASE WHEN total_cost > 2000 THEN 'High' ELSE 'Low' END AS bracket FROM work_orders", "expect_msg": "with more rows"}]} },
       ],
       intermediate: [
         { id:'sql_int_01',
@@ -2940,7 +2958,12 @@
             "`SELECT make, COUNT(*) FROM vehicles GROUP BY make HAVING COUNT(*) >= 3;` keeps only makes with three or more cars." ],
           prompt:"Find the customers who own 2 or more vehicles. Return the customer's name and the number of vehicles.",
           hint:"GROUP BY customer then HAVING COUNT(*) >= 2.",
-          expected_query:"SELECT customers.name, COUNT(vehicles.id) FROM customers JOIN vehicles ON customers.id = vehicles.customer_id GROUP BY customers.id HAVING COUNT(vehicles.id) >= 2" },
+          expected_query:"SELECT customers.name, COUNT(vehicles.id) FROM customers JOIN vehicles ON customers.id = vehicles.customer_id GROUP BY customers.id HAVING COUNT(vehicles.id) >= 2",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO vehicles (customer_id, make, model, year) VALUES (1, 'Nissan', 'x', 1989), (1, 'Nissan', 'x', 1989)",
+                    "extra_why": "a customer with more than two vehicles is then in the table, and 2 or more counts."},
+          qa:{"accept":["SELECT c.name, COUNT(*) FROM customers c JOIN vehicles v ON v.customer_id = c.id GROUP BY c.id HAVING COUNT(*) > 1"],
+           "reject":[{"input": "SELECT c.name, COUNT(*) FROM customers c JOIN vehicles v ON v.customer_id = c.id GROUP BY c.id HAVING COUNT(*) = 2", "expect_msg": "with more rows"}]} },
         { id:'sql_int_07',
           tags:["grouping", "sorting-limiting"],
           hints:[
@@ -2993,7 +3016,14 @@
             "HAVING comes after GROUP BY and tests a whole group, as in HAVING SUM(column) > n. WHERE cannot do that. You met it in Intermediate, under WHERE OR HAVING.",
             "`SELECT customer_id, MIN(year) AS oldest FROM vehicles GROUP BY customer_id HAVING MIN(year) < 1995;` keeps customers whose oldest car is from before 1995." ],
           prompt:"Find the mechanics whose revenue (the sum of total_cost in work_orders) is more than 5000. Return mechanic_id and the revenue.", hint:"HAVING filters groups after aggregation.",
-          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) > 5000" },
+          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) > 5000",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO mechanics VALUES (90, 'x', 'x'), (91, 'y', 'y'); INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 90, 'Open', 5000), (1, 91, 'Open', 5000.5)",
+                    "extra_why": "a mechanic with exactly 5000 is then in the table and stays out. One with a little more comes in."},
+          qa:{"accept":["SELECT m.id, SUM(w.total_cost) FROM mechanics m JOIN work_orders w ON w.mechanic_id = m.id GROUP BY m.id HAVING SUM(w.total_cost) > 5000"],
+           "reject":[{"input": "SELECT mechanic_id, SUM(total_cost) FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) >= 5000", "expect_msg": "with more rows"},
+            {"input": "SELECT m.id, SUM(w.total_cost) FROM mechanics m JOIN work_orders w ON w.mechanic_id = m.id GROUP BY m.id HAVING SUM(w.total_cost) >= 5000", "expect_msg": "with more rows"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) > 5001", "expect_msg": "with more rows"}]} },
         { id:'sql_exp_03',
           tags:["subqueries", "grouping"],
           hints:[
@@ -3077,7 +3107,12 @@
             "`SELECT make, SUM(CASE WHEN year >= 2000 THEN 1 ELSE 0 END) AS modern FROM vehicles GROUP BY make;` counts the cars from 2000 or later for each make, zeros too." ],
           prompt:"For each status in work_orders, return the status and the number of big jobs. A job is big when its total_cost is 4000 or more. A status without a big job must be in the answer too, with 0, so a WHERE will not do. Count with SUM and CASE WHEN.",
           hint:"SUM(CASE WHEN ... THEN 1 ELSE 0 END) adds 1 for each matching row and 0 for the rest.",
-          expected_query:"SELECT status, SUM(CASE WHEN total_cost >= 4000 THEN 1 ELSE 0 END) AS big_count FROM work_orders GROUP BY status" },
+          expected_query:"SELECT status, SUM(CASE WHEN total_cost >= 4000 THEN 1 ELSE 0 END) AS big_count FROM work_orders GROUP BY status",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 1, 'Completed', 4000)",
+                    "extra_why": "a job of exactly 4000 is then in the table, and it is a big job."},
+          qa:{"accept":["SELECT status, SUM(CASE WHEN total_cost < 4000 THEN 0 ELSE 1 END) FROM work_orders GROUP BY status"],
+           "reject":[{"input": "SELECT status, SUM(CASE WHEN total_cost > 4000 THEN 1 ELSE 0 END) FROM work_orders GROUP BY status", "expect_msg": "with more rows"}]} },
         { id:'sql_exp_10',
           tags:["subqueries", "conditional-logic"],
           hints:[
@@ -3234,7 +3269,7 @@
       { id:'js_intro_04',
         tags:["strings"],
         hints:[
-          "One instruction shows a value on the screen. You used it in the beginner tier.",
+          "One instruction shows a value on the screen. Its name has two parts, with a dot between them.",
           "console.log( ) shows what stands between its round brackets. A text needs quote marks there. The quote marks themselves are not shown.",
           "`console.log('Bay 3 is free')` prints Bay 3 is free. Copy the text from the task exactly, with its capital and its space." ],
         prompt:"Print the text 'Shop open' on the screen with console.log.",
@@ -4032,11 +4067,13 @@
              "Float32Array can be constructed from a regular array " +
              "(new Float32Array(arr)) and assigned-into by index.",
         assertion:{ type:'approx',
-                    // Convert Float32Array to regular array via Array.from for
-                    // the assertion's array equality semantics.
-                    expression:'Array.from(normalize_f32([3, 4]))',
-                    // [3,4] has magnitude 5, so normalized = [0.6, 0.8].
-                    expected:[0.6, 0.8],
+                    // Two vectors, so that a pasted result does not pass. Magnitudes 5 and 2.
+                    // The numbers first, then the kind of array (Array.from would hide it).
+                    label:'[...normalize_f32([3, 4]), ...normalize_f32([0, 2])]',
+                    expression:'(() => { const all = [[3, 4], [0, 2]].map((xs) => normalize_f32(xs)), n = all.flatMap((r) => Array.from(r || [])); ' +
+                               'if (!all.every((r) => r instanceof Float32Array) && [0.6, 0.8, 0, 1].every((x, i) => Math.abs(x - n[i]) <= 1e-4)) ' +
+                               'throw new TypeError("The numbers are right, but the task asks for a Float32Array and not for a normal array."); return n; })()',
+                    expected:[0.6, 0.8, 0, 1],
                     tol:1e-4 } },
 
       // Q44 — memoization with a Map in a closure.
@@ -5819,7 +5856,7 @@
           "tags":["variables-types"],
           "hints":[
             "Start with the type. Then come the name, a =, and the first value. What closes the line?",
-            "The pattern is type name = value; and int is the type for whole numbers. You met it in the Absolute Beginner tier, on the page about the labelled box.",
+            "The pattern is type name = value; and int is the type for whole numbers. The Absolute Beginner tier has a page about it, with the labelled box.",
             "`int lift_count = 2;` makes another box with another value. Take the name and the value from the task." ],
           "coach":[
             ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
@@ -10707,6 +10744,12 @@
     }
     return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   }
+  /** The words of an engine, for a learner. The engines keep theirs: tests read them. */
+  function plainMiss(text) {
+    return String(text || '').replace(/^structure mismatch(: first difference)?/, 'This differs from what the task asks for')
+      .replace(/^forbidden pattern: (\S+?)(?: ?\()?$/, 'The task asks for a way without `$1`.')
+      .replace(/^forbidden pattern: (\S+)/, 'The task asks for a way without `$1`');
+  }
   function announce(text) {
     const el = document.getElementById('sr-live');
     if (!el) return;
@@ -11331,7 +11374,7 @@
     /** Once a visit: says that a write failed. */
     lost() {
       const app = this.app; this.app = null;
-      const say = () => app.runAside(() => BeginnerFlow._tell(app, 'This browser could not save your progress. It is lost when you close the page. Type `share` and keep the code.')) || setTimeout(say, 400);
+      const say = () => app.runAside(() => BeginnerFlow._tell(app, 'This browser could not save your progress. It is lost when you close the page. Type ' + (app.mode === 'IDLE' ? '`share`' : '`exit`, then `share`,') + ' and keep the code.')) || setTimeout(say, 400);
       if (app) setTimeout(say);
     },
     del(k) {
@@ -13033,7 +13076,7 @@
       return !run || run.id !== B.run ? 'This exam has ended in another tab.'
         : `Paused at question ${run.a.length + 1} of ${BEG_EXAM_N}. \`start ${B.track} beginner exam\` goes on.`;
     },
-    /** Grades, stores and says no more than "Saved.". */
+    /** Grades, stores and says no more than "Saved." ("Noted." when the browser keeps nothing). */
     async _examAnswer(app, input, seq, skip) {
       const B = app._beg, it = this.here(app).item, typed = B.gaps.concat(input);
       const r = skip ? { ok: 2, graded: true } : GuidedEngine.grade(it, it.blanks ? typed : input, { lang: B.track, order: B.order, exam: true });
@@ -13041,7 +13084,7 @@
       const { state, run } = ExamRun.answer(B.run, B.pos, r.ok);
       if (state === 'over') { await this._score(app, run, seq); return; }
       if (state === 'gone' || state === 'replaced') { this._quit(app, [`This exam ${state === 'gone' ? 'has ended' : 'was replaced'} in another tab.`]); return; }
-      const said = state === 'ok' ? 'Saved.' : 'You went on in another tab. Here is where you are.';
+      const said = state === 'ok' ? (PromoStore.failed[ExamRun.KEY] ? 'Noted.' : 'Saved.') : 'You went on in another tab. Here is where you are.';
       this._say(app, said);
       app.writeln('');
       await this._go(app, run.a.length, seq, said);
@@ -13600,7 +13643,7 @@
         this.now = e;
         const { failed, requested } = e;
         // A load that failed before is tried again.
-        if (failed && e._kill) { e._kill(); e.failed = false; }
+        if (failed && !e.loading && e._kill) { e._kill(); e.failed = false; }
         await e.init();
         const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : null) : { aborted: true };
         // A load that failed here is no reason for the Python track to give up.
@@ -14846,6 +14889,11 @@
      (stdout, the named value); expected values never enter the worker, so
      nothing learner code does in there can turn a wrong answer into a pass. */
   const PY_FLOAT_TOL = 1e-9;   // deepEq tolerance for Python values; see src/grade-helpers.js
+  /* A value as Python writes it. Text in quotes stays as it is. */
+  function pyShow(v) {
+    const words = { true: 'True', false: 'False', null: 'None' };
+    return JSON.stringify(v === undefined ? null : v).replace(/"(?:[^"\\]|\\.)*"|true|false|null/g, (m) => words[m] || m);
+  }
   function gradePythonRun(r, a) {
     if (!r) return { ok:false, detail:'Python worker returned nothing.' };
     if (r.setupError !== undefined) return { ok:false, detail:'setup error: ' + r.setupError };
@@ -14856,8 +14904,8 @@
       if (p.undef) return { ok:false, detail:"Variable '" + a.name + "' was not defined." };
       return deepEq(p.value, a.value, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
-        detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n  got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
+        detail:'expected  ' + a.name + ' = ' + truncate(pyShow(a.value)) +
+               '\n  got       ' + a.name + ' = ' + truncate(pyShow(p.value)),
       };
     }
     if (a.type === 'stdout') {
@@ -14874,8 +14922,8 @@
       if (p.error !== undefined) return { ok:false, detail:"error evaluating '" + expr + "': " + p.error };
       return deepEq(p.value, a.expected, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
-        detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n  got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
+        detail:'expected  ' + expr + ' == ' + truncate(pyShow(a.expected)) +
+               '\n  got       ' + expr + ' == ' + truncate(pyShow(p.value)),
       };
     }
     return { ok:false, detail:'unknown assertion type: ' + a.type };
@@ -14989,8 +15037,6 @@
       this._gen += 1;
       this._kill();
       this.ready = false;
-      this.failed = false;
-      this.failReason = '';
       this.loading = null;
       this.requested = false;   // header shows idle; the next run loads again
       pending.forEach(p => {
@@ -15015,8 +15061,8 @@
     _load() {
       if (this.ready) return Promise.resolve();
       if (this.loading) return this.loading;
-      this.failed = false;
-      this.failReason = '';
+      // After a first failure `failed` stays true until a load works, so the
+      // answers go on by pattern match while the next try runs.
       const gen = this._gen;
       const loading = (async () => {
         try {
@@ -15032,6 +15078,7 @@
           if (reply.kind !== 'ready') throw new Error(reply.detail || 'Pyodide failed to start');
           this.ready = true;
           this.failed = false;
+          this.failReason = '';
         } catch (e) {
           if (gen !== this._gen) return;
           this.failed = true;
@@ -15096,8 +15143,10 @@
         if (reply.kind === 'error') return { ok:false, detail: reply.detail || 'Python worker error' };
         const g = gradePythonRun(reply.result, pass.assertion);
         if (!g.ok) {
+          // The boxes that this check filled in another way than the task.
+          const data = pass.setup === passes[0].setup ? '' : pass.setup.split('\n').filter((l) => /^[a-z]\w* = /.test(l)).join(', ');
           return pass.hidden
-            ? { ok:false, detail:'Passed the sample but failed a hidden check.\n   ' + (g.detail || '') }
+            ? { ok:false, detail:'Passed the sample but failed a hidden check' + (data ? ', with ' + data : '') + '.\n   ' + (g.detail || '') }
             : g;
         }
       }
@@ -15309,7 +15358,7 @@
       // (a no-row statement in front could carry the technique), then needs
       // the technique it teaches, checked once the rows match so a wrong
       // answer still gets row feedback first, and then the same rows with
-      // required.extra_seed added (a tie the seed data does not have).
+      // required.extra_seed added (a tie or a border the seed data does not have).
       const one = SqlEngine.statementMiss(userQuery, question);
       let graded = one ? { ok:false, detail: one } : this._compare(r.user, r.expected, !!question.order_sensitive);
       if (graded.ok) {
@@ -15381,7 +15430,7 @@
     /** E3-4 (v4.4.0): the feedback when the rows stop matching once
      *  required.extra_seed is added. */
     static extraMiss(question) {
-      return `the rows match this data, but not with more rows: ${question.required.extra_why}`;
+      return `Right for the rows of today, but not with more rows: ${question.required.extra_why}`;
     }
     /** E3-4 (v4.4.0): null when `question.required` is absent or its
      *  pattern (case-insensitive) occurs in the query; else the feedback,
@@ -15406,7 +15455,7 @@
       if (user.length > 1 && expected.length <= 1) {
         return { ok:false, detail:`your input returned ${user.length} result sets; submit a single statement (one query)` };
       }
-      if (uEmpty) return { ok:false, detail:'your query found no rows. Check the spelling and the capitals' };
+      if (uEmpty) return { ok:false, detail:'your answer brought back no rows. Does it start with SELECT? Check the spelling and the capitals, then the test: can any row pass it?' };
       if (eEmpty) return { ok:false, detail:'your query should not return a result set' };
       if (user.length !== expected.length) {
         return { ok:false, detail:`result set count: got ${user.length}, expected ${expected.length}` };
@@ -16549,7 +16598,7 @@
       sec.setAttribute('data-accent', info.source === 'submit' ? (info.ok ? 'teal' : 'red') : 'amber');
       if (!set || !Array.isArray(set.columns) || !set.columns.length) {
         meta.textContent = src + mark + ' · 0 rows';
-        body.appendChild(hEl('div', 'sqlr-note', '(no result set)'));
+        body.appendChild(hEl('div', 'sqlr-note', '(no rows)'));
         return;
       }
       const rows = Array.isArray(set.rows) ? set.rows : [];
@@ -18528,6 +18577,8 @@
   /* Grade the worker's report against the assertion. Messages match the
      pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }.
      deepEq gets no tolerance here: JS values must match exactly (approx exists for floats). */
+  // A name that is nowhere is an error of its own, so here the box exists and is empty.
+  const jsUndef = (name) => "'" + name + "' holds undefined, so no value arrived. Check the names on the right of =.";
   function gradeJsResult(a, out) {
     const stdout = String((out && out.stdout) || '');
     if (out && out.error !== undefined) return { ok:false, detail: String(out.error), stdout };
@@ -18537,7 +18588,7 @@
     let res;
     if (a.type === 'binding') {
       if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + a.name + "': " + (r && r.err) };
-      else if (r.undef) res = { ok:false, detail:"Variable '" + a.name + "' was not defined." };
+      else if (r.undef) res = { ok:false, detail: jsUndef(a.name) };
       else res = deepEq(r.v, a.value) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
@@ -18563,9 +18614,9 @@
       else if (typeof a.tol !== 'number' || !(a.tol >= 0)) res = { ok:false, detail:"approx assertion missing required numeric 'tol'" };
       else if (a.expected === undefined) res = { ok:false, detail:"approx assertion missing 'expected'" };
       else {
-        const label = a.name || a.expression;
+        const label = a.name || a.label || a.expression;
         if (!r.ok) res = { ok:false, detail:"error evaluating '" + label + "': " + r.err };
-        else if (r.undef) res = { ok:false, detail:"Variable '" + label + "' was not defined." };
+        else if (r.undef) res = { ok:false, detail: jsUndef(label) };
         else res = Array.isArray(a.expected)
           ? jsApproxArray(r.v, a.expected, a.tol, label)
           : jsApproxScalar(r.v, a.expected, a.tol, label);
@@ -18821,7 +18872,7 @@
       let probe = null;
       const r = out.target;
       if (a && r) {
-        const label = a.name || a.call || a.expression;
+        const label = a.name || a.call || a.label || a.expression;
         if (!r.ok) probe = { label, error: r.err };
         else if (r.undef) probe = { label, undef: true };
         else probe = { label, value: r.v, shown: r.shown };
@@ -19186,11 +19237,12 @@
       return out;
     }
     static get _ITEM_RE() { return /^(pub(\([^()]*\))? ?)?(const|async|unsafe|extern|fn|struct|enum|trait|type|static|mod|impl)(?![A-Za-z0-9_$])/; }
+    static get _PUB_RE() { return /^pub(\((crate|self|super|in [\w:]+)\))? ?/; }
     static get _FN_RE() { return /^(pub(\([^()]*\))? ?)?(const )?(async )?(unsafe )?(extern ?(\x01[^\x01\x02]\x02)? ?)?fn /; }
     static get _DATA_RE() { return /^(pub(\([^()]*\))? ?)?(struct|enum) /; }
     static get _USE_RE() { return /^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z]\w*::)([a-zA-Z_]\w*::)*([a-zA-Z_]\w*( as \w+)?|\*|\{[\w:{},* ]+\})$/; }
     // `use std::sync::Rc;` names nothing: Rc lives in rc, Arc in sync.
-    static get _USE_BAD() { return /^(?!.*\brc::(\{[^}]*)?\bRc\b).*\bRc\b|^(?!.*\bsync::(\{[^}]*)?\bArc\b).*\bArc\b/; }
+    static get _USE_BAD() { return /^(?!.*\brc::(\{[^}]*)?\bRc\b).*\bRc\b|^(?!.*\bsync::(\{[^}]*)?\bArc\b).*\bArc\b|[{,],/; }
     static get _KEYWORD() { return /^(as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|[sS]elf|static|struct|super|trait|true|type|unsafe|use|where|while|_)$/; }
     // The attribute at i: {end, body, inner}, or null.
     static _attrAt(s, i) {
@@ -19284,12 +19336,7 @@
         } else if (c === ';') {
           last = i + 1;
         } else if (R._kwAt(s, i, 'pub') && R._pubOk(s, i, last, stack.length ? stack[stack.length - 1] : 'other')) {
-          let j = i + 3;
-          if (j < n && s[j] === '(') {
-            const k = R._closeIdx(s, j);
-            if (k > 0) j = k + 1;
-          }
-          if (j < n && s[j] === ' ') j += 1;
+          const j = i + R._PUB_RE.exec(s.slice(i, i + 200))[0].length;
           if (last === i) last = j;
           i = j;
           continue;
@@ -19301,7 +19348,7 @@
 
     static _pubOk(s, i, last, ctx) {
       const prev = i > 0 ? s[i - 1] : '';
-      const m = /^pub(\([^()]*\))? ?/.exec(s.slice(i, i + 200));
+      const m = RustEngine._PUB_RE.exec(s.slice(i, i + 200));
       const next = s.slice(i + m[0].length, i + m[0].length + 200);
       if (ctx === 'struct') return (prev === '{' || prev === ',') && /^[a-z_][A-Za-z0-9_]*:(?!:)/.test(next);
       if (ctx !== 'other') return false;
@@ -20284,9 +20331,22 @@
       }
       let result = out.join('');
       // A trailing comma goes, but only behind something: `f(,)` is no Rust.
-      const masked = RustEngine.maskLiterals(result.replace(/([^(\[{,;]),(?=[\)\]])/g, '$1'));
-      result = RustEngine.unmaskLiterals(RustEngine._listCommas(masked[0]), masked[1]);
+      const masked = RustEngine.maskLiterals(result);
+      const less = masked[0].replace(/([^(\[{,;]),(?=[\)\]])/g, (all, c, at, s) => RustEngine._commaOk(s, at + c.length) ? c : all);
+      result = RustEngine.unmaskLiterals(RustEngine._listCommas(less), masked[1]);
       return result.trim();
+    }
+
+    // The comma at s[k] in front of a `]`: fine at the end of a list of values
+    // or patterns, no Rust in a type, in an index, around an attribute or in `pub(crate)`.
+    static _commaOk(s, k) {
+      if (/(^|[^\w$])pub\([^()]*$/.test(s.slice(Math.max(0, k - 40), k))) return false;
+      const o = s[k + 1] === ']' ? RustEngine._opener(s, k) : -1;
+      if (o < 0) return true;
+      const head = s.slice(0, o), body = s.slice(o + 1, k), w = /([\w$']+|[)\]])$/.exec(head);
+      if (/#!?$/.test(head) || (w && !/^(in|return|mut|if|match|else|move|let|ref|break|while)$/.test(w[1]))) return false;
+      return !(/(^|[^\w$'.])(bool|char|str|[iu](8|16|32|64|128|size)|f(32|64))(?![\w$:(])/.test(body) && !/ as /.test(body))
+        && !(/(->|<|[^:]:)&?(mut)?$/.test(head) && /^&?[A-Z]\w*(<.*>)?$/.test(body));
     }
 
     // True when the white space before s[j] splits what Rust reads as one
@@ -20343,6 +20403,8 @@
           if (word(e.alt[0]) && word(prev)) continue;
           if (word(e.alt[e.alt.length - 1]) && word(next)) continue;
           if (e.alt[e.alt.length - 1] === '.' && RustEngine._digit(next)) continue;
+          // `return` takes one value, not a row of statements.
+          if (/(^|[^\w$])return $/.test(input.slice(Math.max(0, i - 8), i)) && RustEngine._stmtEnd(e.alt, 0) < e.alt.length - 1) continue;
           matched = e;
           break;
         }
@@ -20414,7 +20476,7 @@
         if (j < Math.max(u.length, bare.length)) { k = bare; i = j; }
       }
       if (i >= u.length) i = u.length - 1;
-      else if (i > 0 && i < k.length && isId(u[i - 1]) && (isId(k[i]) || k[i] === '.')) i -= 1;
+      else if (i > 0 && i < k.length && isId(u[i - 1]) && (isId(k[i]) || (k[i] === '.' && /\d/.test(u[i - 1])))) i -= 1;
       if (u[i] === ' ' && i + 1 < u.length) i += 1;
       let s = i, e = i;
       if (isId(u[i])) {
@@ -28535,7 +28597,7 @@
   HipEngine.HIP_POPC32 = new Set(['__popc', '__ffs']);
   HipEngine.HIP_POPC_NAME = '__popc';
   HipEngine.HIP_D9_MSG = '`warpSize` is not a constant expression in HIP (ROCm 7 and later)';
-  HipEngine.HIP_TARG_WARP_RE = /^the type of `[^`]+` does not match the prompt: check template argument \d+, `warpSize`$/;
+  HipEngine.HIP_TARG_WARP_RE = /^the type of \x60[^\x60]+\x60 does not match the prompt: check template argument \d+, \x60warpSize\x60$/;
   HipEngine.HIP_TYPEID_NODES = new Set(['sizeof', 'cast', 'ccast', 'fcast']);
   /* Object-like macros of <cstddef>, <climits> and <cstdint>: no variable can have such a name (H-P6). */
   HipEngine.HIP_STD_MACRO_RE = /^(NULL|(S|U)?CHAR_M(IN|AX)|U?(SHRT|INT|LONG|LLONG)_M(IN|AX)|U?INT(8|16|32|64|PTR|MAX)_M(IN|AX)|(SIZE|PTRDIFF|WCHAR)_M(IN|AX))$/;
@@ -29846,7 +29908,7 @@
         let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
         // Also alone on the last line, or right behind the answer that a wrong grade left here.
         const w = !meta && !pasted && this.cursorPos === this.inputBuffer.length && /^([^]*?)(hint|show|reveal|back|help|concepts|exit)$/i.exec(this.inputBuffer);
-        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trimEnd(); }
+        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trim() && w[1]; }
         if (meta) {
           const q = this.currentQ;
           this.write('\r\n');
@@ -29891,7 +29953,7 @@
       if (this._beg) trimmed = trimmed.replace(/^`(.*)`$/, '$1').trim();   // typed as the page prints it
       if (!trimmed || trimmed.includes('\n')) return null;
       const lower = trimmed.toLowerCase();
-      if (lower === 'show' && !this._beg && this.currentQ) return 'reveal';
+      if (lower === 'show' && !this._beg && this.currentQ) return this._revealState().why === 'track' ? 'show' : 'reveal';
       const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','reveal','schema','help','clear','cls',
@@ -30174,7 +30236,7 @@
       // v5.0 (LQ1): the first questions of C++ know the usual slips. Only the text changes, never the verdict.
       const slip = result.ok ? '' : GuidedEngine._coach(q, userInput);
       if (slip) result = { ...result, detail: slip };
-      else if (!result.ok) result.detail = String(result.detail || '').replace(/^structure mismatch(: first difference)?/, 'This differs from what the task asks for');
+      else if (!result.ok) result.detail = plainMiss(result.detail);
 
       this.state.recordAttempt(result.ok);
       Stats.grade(track, !!result.ok);   // E2-2: per-day attempts (never throws)
@@ -30997,7 +31059,7 @@
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           const out = String((res && res.stdout) || '');
           if (out) {
-            this.writeln(C.label + '  stdout:' + C.reset);
+            this.writeln(C.label + '  the screen shows:' + C.reset);
             out.replace(/\n$/, '').split('\n').forEach((l) => this.writeln('  ' + C.dim + l + C.reset));
           }
           if (res.error) {
@@ -31543,10 +31605,12 @@
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
+        if (track === 'sql') this.writeWrapped(this.C.dim + '  Ctrl+C cancels.' + this.C.reset);
         if (track === 'python' && IS_IOS) this.writeWrapped(this.C.dim + IOS_PYTHON + this.C.reset);
-        const pending = engine.init();
+        const again = engine === this.py && engine.failed, pending = engine.init();
         this.updateEngineStatus();
-        await pending;
+        // Python that failed before does not hold the learner up for a whole minute again.
+        await (again ? Promise.race([pending, new Promise((r) => setTimeout(r, PY_RETRY_WAIT_MS))]) : pending);
         this.updateEngineStatus();
       }
       // Lessons load in the background at boot; wait for them before changing
@@ -31559,7 +31623,7 @@
       }
       if (engine.failed && track === 'python') {
         this.writeWrapped(this.C.amber + `  Python runtime unavailable: ${engine.failReason}` + this.C.reset);
-        this.writeWrapped(this.C.dim + '  Starting in DEGRADED mode (pattern-match only). Open on desktop for full execution.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Starting in DEGRADED mode (pattern-match only). ' + (engine.loading ? 'Python keeps loading behind it; your code runs as soon as it is here.' : 'Open on desktop for full execution.') + this.C.reset);
       }
 
       this.state.setActiveTrack(track);
@@ -31709,6 +31773,7 @@
       if (lower === 'skip' && this._sprintRunning()) { this._sprintSkip(); return; }
       if (lower === 'hint') { this._hintStep(); this.writePrompt(); return; }
       if (lower === 'reveal') { this._revealStep(); this.writePrompt(); return; }
+      if (lower === 'show') { BeginnerFlow._tell(this, 'There is no `show` for this question. Try `hint`.'); return; }
       if (lower === 'review') { if (seq === undefined) seq = this._abortSeq; await this.cmdReview(seq); return; }
       if (lower === 'topics' || /^topics\s/.test(lower)) { this.cmdTopics(lower.slice(6).trim()); this.writePrompt(); return; }
       if (lower === 'achievements') { this.cmdAchievements(); this.writePrompt(); return; }
@@ -31787,7 +31852,7 @@
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  Error:' + this.C.reset);
-            this.writeWrapped('  ' + this.C.dim + res.error + this.C.reset);
+            this.writeWrapped('  ' + this.C.dim + plainMiss(res.error) + this.C.reset);
             this.writePrompt(); return;
           }
           const hasStdout = res.stdout && res.stdout.length;
@@ -31798,14 +31863,14 @@
           }
           if (res.probe) {
             if (res.probe.undef) {
-              this.writeln(this.C.dim + `  (variable '${res.probe.label}' not defined yet)` + this.C.reset);
+              this.writeln(this.C.dim + `  (${track === 'python' ? `variable '${res.probe.label}' not defined yet` : `'${res.probe.label}' holds undefined`})` + this.C.reset);
             } else if (res.probe.error) {
               this.writeln(this.C.red + `  error evaluating ${res.probe.label}:` + this.C.reset);
               res.probe.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
             } else {
               // JsEngine sends `shown` (JSON text built in the worker) because
-              // the raw value may not survive structured clone; Python sends value.
-              const shown = (typeof res.probe.shown === 'string') ? res.probe.shown : JSON.stringify(res.probe.value);
+              // the raw value may not survive structured clone; Python sends the value.
+              const shown = (typeof res.probe.shown === 'string') ? res.probe.shown : pyShow(res.probe.value);
               this.writeln(this.C.amber + `  ${res.probe.label} = ` + this.C.reset + this.C.dim + truncate(shown, 200) + this.C.reset);
             }
           }
@@ -32042,7 +32107,7 @@
       if (isComplete) {
         this.writeln(this.C.dim + '  ✓ Already completed.' + this.C.reset);
       } else if (activeTrack !== foundTrack) {
-        this.writeWrapped(this.C.dim + `  Type \`start ${foundTrack}\` to attempt.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Type ${this.mode === 'TRACK' && !this._beg ? '\`exit\`, then ' : ''}\`start ${foundTrack}\` to attempt.` + this.C.reset);
       } else if (this.state.getCurrentTier(foundTrack) !== foundTier) {
         this.writeWrapped(this.C.dim + `  Locked — clear ${TIER_LABELS[this.state.getCurrentTier(foundTrack)]} first.` + this.C.reset);
       }

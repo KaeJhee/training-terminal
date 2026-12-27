@@ -2036,10 +2036,10 @@ def indent_block(text: str, prefix: str) -> str:
 def drop_comment_lines(text: str, *, label: str, errors: list[str]) -> str:
     """`text` without the lines that hold only a // comment (E83): the page needs the code, a
     reader finds the comments in src/. A line inside a template literal is text and must stay.
-    So no literal may span lines here: each line that is kept has an even number of backticks."""
+    So no literal may span lines here: each line of code has an even number of backticks."""
     kept = [line for line in text.split("\n") if not line.lstrip().startswith("//")]
     for line in kept:
-        if line.count("`") % 2:
+        if line.count("`") % 2 and not line.lstrip().startswith(("*", "/*")):
             errors.append(f"{label}: [E83] a template literal over more than one line: {line.strip()[:60]!r}")
             return text
     return "\n".join(kept)
@@ -4535,8 +4535,8 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     bare_helpers = drop_comment_lines(helpers, label=GRADE_HELPERS_SRC.as_posix(), errors=errors)
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), bare_helpers,
                                         label="src/index.template.html", errors=errors)
-    # E83: RustEngine ships without its comment lines too.
-    start, end = template_text.find("\n  class RustEngine {\n"), template_text.find("\n  class CppEngine {")
+    # E83: the engines from RustEngine to HipEngine ship without their comment lines too.
+    start, end = template_text.find("\n  class RustEngine {\n"), template_text.find("\n  class GuidedEngine")
     if 0 < start < end:
         template_text = template_text[:start] + drop_comment_lines(
             template_text[start:end], label="src/index.template.html", errors=errors) + template_text[end:]

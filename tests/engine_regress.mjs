@@ -5935,13 +5935,13 @@ if (!process.env.SKIP_PYTHON) {
   await readyH();
 
   // ---- E3-4
-  report('v4.4.0 E3-4: sql_exp_03 / sql_mas_01 enforce their technique (qa accepts pass, rejects with the right rows fail with a message naming it, no key quoted); no other SQL question has `required`', await pH.evaluate(async () => {
+  report('v4.4.0 E3-4: sql_exp_03 / sql_mas_01 enforce their technique and six questions their border (qa accepts pass, rejects with the right rows fail with a message naming it, no key quoted); no other SQL question has `required`', await pH.evaluate(async () => {
     const { QUESTIONS, app, SqlEngine } = window.__ghost;
     const fails = [];
     const all = Object.keys(QUESTIONS.sql).flatMap((t) => QUESTIONS.sql[t]);
     const withReq = all.filter((q) => q.required);
     const ids = withReq.map((q) => q.id).sort().join();
-    if (ids !== 'sql_exp_03,sql_mas_01') fails.push('required on: ' + ids);
+    if (ids !== 'sql_am_01,sql_am_08,sql_am_10,sql_exp_02,sql_exp_03,sql_exp_09,sql_int_06,sql_mas_01') fails.push('required on: ' + ids);
     const squash = (x) => String(x || '').replace(/\s+/g, '').toLowerCase();
     for (const q of withReq) {
       const req = q.required;
