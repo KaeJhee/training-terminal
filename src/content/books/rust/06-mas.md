@@ -29,7 +29,7 @@ println!("empty again");
 empty again
 ```
 
-What lies in `b` is an address. The point follows it for you, so `b.seats` works as always. For the whole value you write `*b`, as you do with a loan. But a `Box` is no loan. It owns the thing, and when `b` goes, the thing goes with it.
+What lies in `b` is an address. The point follows it for you, so `b.seats` works as always. For the whole value you write `*b`, as you do with a loan. But a `Box` is no loan. It owns the thing, and when `b` goes, the thing goes with it. You never have to clear out the shed yourself.
 
 ```widget scene id=shed follows=in-the-shed
 title: A ticket and a boat
@@ -78,9 +78,13 @@ task: Put the number 12.5 on the heap. Its ticket goes into a variable named anc
 key:
   let anchor: Box<f64> =
       Box::new(12.5);
+accept: let anchor: Box<f64> = Box::new(12.5_f64);
+accept: let anchor: Box<f64> = Box::new(12.5f64);
 reject: let anchor: Box<f64> = 12.5; => structure mismatch
 coach: =\s*12\.5 => The value goes in through Box::new( )
 coach: Box\.new => It belongs to the type, so two colons: Box::new
+coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
+coach: [^;\s]\s*$ => The mark at the end is missing.
 miss: let, the name, a colon, the type, and then Box::new with the value.
 hint: Look at how the boat went in.
 ```
@@ -235,9 +239,17 @@ key:
   let rule: Box<
       dyn Fn(i32) -> bool
   > = Box::new(|w| w < 9);
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w: i32| w < 9);
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| 9 > w);
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| w <= 8);
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(move |w| w < 9);
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(move |w: i32| w < 9);
+closure: i32
 reject: let rule: Box<dyn Fn(i32) -> bool> = |w| w < 9; => structure mismatch
 coach: =\s*\|\s*w => The note goes into the shed: Box::new( )
 coach: Box<\s*Fn => The word dyn stands in front of the trait.
+coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
+coach: [^;\s]\s*$ => The mark at the end is missing.
 miss: The type is in the task. After the = comes Box::new with the closure in it.
 hint: Look at toll. Yours answers with a question.
 ```
@@ -333,7 +345,7 @@ title: On everybody's chart
 prompt: Which line does the compiler refuse?
 code:
   use std::rc::Rc;
-  let mut mine = Rc::new(vec![3]);
+  let mine = Rc::new(vec![3]);
   let yours = Rc::clone(&mine);
   mine.push(5);
 answer: 4
@@ -352,9 +364,12 @@ given:
   let chart = Rc::new(vec![4, 2]);
 task: Make a box named mine with one more key to chart. Use Rc::clone.
 key: let mine = Rc::clone(&chart);
+accept: let mine = std::rc::Rc::clone(&chart);
 reject: let mine = Rc::clone(chart); => structure mismatch
 coach: clone\s*\(\s*chart => It only looks at the chart: &chart
 coach: Rc::new => That builds a second shed. You want a second key.
+coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
+coach: [^;\s]\s*$ => The mark at the end is missing.
 miss: let mine = and then the call. In the brackets stands a loan of chart.
 hint: Odd got his key in the same way.
 ```
@@ -489,6 +504,7 @@ code:
 answer: 3
 why: This thread only borrows log. For all Rust knows, it lives longer than log does. With move it takes the row along.
 why 4: This is where it looks at log. But the note in line 3 is what lacks a word.
+fixed: let t = thread::spawn(move || {
 ```
 
 There is also `std::thread::scope`. It waits for its threads, so those may borrow. And threads can send each other values, through a channel.
@@ -611,7 +627,7 @@ An `.await` may stand only in something that is `async` itself:
 
 ```widget spot id=await-outside
 title: In the wrong place
-prompt: Which line does the compiler refuse?
+prompt: The compiler stops at line 2. But which line lacks a word?
 given:
   async fn read_depth() -> f64 {
       3.5
@@ -621,9 +637,11 @@ code:
       let d = read_depth().await;
       println!("{}", d);
   }
-answer: 2
-why: report is an ordinary function. It cannot step aside.
-why 1: The cure belongs here, async fn. But this line alone is good Rust.
+answer: 1
+why: report is an ordinary function, and it cannot step aside.
+why 2: The await is fine. It stands in the wrong kind of function.
+because: stops elsewhere
+fixed: async fn report() {
 ```
 
 And who awaits the outermost one? `main` cannot be `async` by itself. That is the job of an [[async-runtime|async runtime]]. You hand it a future, and it runs that until it is done. When one has to wait, it turns to another. The standard library has none. You take one from a [[crate]], a package of Rust code, and Tokio is a well-known one. We ran the blocks on this page with a very small one, which stays behind the curtain.
@@ -639,10 +657,14 @@ ctx: fn page()
 key:
   let depth =
       read_depth().await;
+accept: let later = read_depth(); let depth = later.await;
+accept: let future = read_depth(); let depth = future.await;
 reject: let depth = read_depth(); => structure mismatch
 reject: let depth = await read_depth(); => structure mismatch
 coach: await\s+read_depth => In Rust it stands behind the call, with a point.
-coach: read_depth\(\)\s*;?\s*$ => So far you have a future. What gets the answer out?
+coach: =\s*read_depth\(\)\s*;?\s*$ => So far you have a future. What gets the answer out?
+coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
+coach: [^;\s}]\s*$ => The mark at the end is missing.
 miss: let, the name, the call, a point and the word that waits.
 hint: The word stands behind the call.
 says: 3.5 metres. Off she goes.
@@ -676,7 +698,7 @@ fill: Which word gets the answer out?
 
 At the end of the pier stands the last lamp. The planks go on behind it. Nobody has checked those. You may go there, but then you test each plank yourself.
 
-A loan with `&` is a checked plank. The compiler makes sure that the thing is there. Sometimes a program needs an address without that promise, for example to talk with a program in another language. That is a [[raw-pointer|raw pointer]]. It may lead to something that is gone, or nowhere at all.
+A loan with `&` is a checked plank. The compiler makes sure that the thing is there. Sometimes a program needs an address without that promise, for example to talk with a program in another language. That is a [[raw-pointer|raw pointer]]. It may lead to something that is gone, or nowhere at all. A bad one does not look different from a good one.
 
 You make one from a loan, with `as`:
 
@@ -750,9 +772,14 @@ given:
   let at = &depth as *const f64;
 task: Read the number behind at, and keep it in a box named m. depth is still there, so you can promise it.
 key: let m = unsafe { *at };
+accept: let m; unsafe { m = *at; }
+accept: let m: f64; unsafe { m = *at; }
+accept: let m = unsafe { at.read() };
 reject: let m = *at; => structure mismatch
-coach: unsafe\s*\{\s*let => Then m is gone at the brace. Put the let in front.
+coach: unsafe\s*\{\s*let\s+m\b => Then m is gone at the brace. Put the let in front.
 coach: ^\s*let\s+m\s*=\s*\*\s*at => Nobody has checked this plank. Say that you did.
+coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
+coach: [^;\s]\s*$ => The mark at the end is missing.
 miss: let m = and then the block. In its braces stands the star with at.
 hint: A block can stand on the right of the = sign.
 ```
@@ -954,9 +981,18 @@ key:
       .zip(price.iter())
       .map(|(n, p)| n * p + 1)
       .sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| p * n + 1).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| 1 + n * p).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| (n * p) + 1).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(&n, &p)| n * p + 1).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| *n * *p + 1).sum();
+accept: let bill: i32 = many.iter().zip(&price).map(|(n, p)| n * p + 1).sum();
+accept: let bill: i32 = price.iter().zip(many.iter()).map(|(p, n)| n * p + 1).sum();
 reject: let bill: i32 = many.iter().zip(price.iter()).map(|n, p| n * p + 1).sum(); => structure mismatch
 coach: \|\s*n\s*,\s*p\s*\| => One pair comes in, so it needs brackets.
 coach: let\s+bill\s*= => sum has to know the type: let bill: i32
+coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
+coach: [^;\s]\s*$ => The mark at the end is missing.
 miss: iter, zip, map with the pair, and sum at the end.
 hint: The four steps are iter, zip, map and sum.
 says: 24 coins, bags included.
@@ -1009,7 +1045,8 @@ So not every two values of this type have an order. `max` insists on that. The t
 With [[max-by|max_by]] you say yourself how two values are compared:
 
 ```rust body id=highest
-let tides = vec![2.5, 4.0, 3.5];
+let tides: Vec<f64> =
+    vec![2.5, 4.0, 3.5];
 let top = tides.iter().max_by(
     |a, b| a.total_cmp(b)
 );
@@ -1020,7 +1057,7 @@ println!("{:?}", top);
 Some(4.0)
 ```
 
-The closure gets two values. [[float-ordering|total_cmp]] says which one comes first. It knows a place for every `f64`, even for NaN: at one of the two ends. So if there may be a NaN in your row, look for it first, with `is_nan`.
+The closure gets two values. [[float-ordering|total_cmp]] says which one comes first. It knows a place for every `f64`, even for NaN: at one of the two ends. So if there may be a NaN in your row, look for it first, with `is_nan`. And write the type of the row, or Rust does not know where to look for `total_cmp`.
 
 Why the `Some`? The row could be empty, and then there is no highest tide. So the answer is an `Option`.
 
@@ -1056,6 +1093,7 @@ code:
 answer: 3
 why: 2.5 and NaN have no order, so there is a None, and unwrap panics.
 why 1: A NaN may lie in a row. It does no harm there.
+fixed: a.total_cmp(b)
 ```
 
 You can now find the largest number with a point, and its place. <<qid:rs_mas_09>> is where all this comes together.
@@ -1071,7 +1109,8 @@ choose: What does `max_by` give for an empty row?
   (x) None | Yes. There is no largest value.
 predict: What does this print?
   code:
-    let t = [1.5, 3.5, 2.5];
+    let t: [f64; 3] =
+        [1.5, 3.5, 2.5];
     let m = t.iter().max_by(
         |a, b| a.total_cmp(b)
     );

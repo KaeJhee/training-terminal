@@ -96,6 +96,7 @@ reject: struct Buoy { depth = f64, lit = bool } => structure mismatch
 coach: ^\s*let\b => This is the drawing. No let yet.
 coach: \b(depth|lit)\s*= => A colon goes between a name and its type.
 coach: \b(f64|bool)\s*; => A comma ends a field, not a semicolon.
+coach: \{\s*(pub\s+)?lit\b => depth comes first here, then lit.
 coach: \{[^}]*$ => Close the { with a }
 miss: Fill this in: struct Name { field: type, field: type }
 hint: Look at the drawing of the boat.
@@ -262,7 +263,7 @@ given:
   struct Tank {
       litres: f64,
   }
-task: Write an impl block for Tank with one method, burn. It takes &mut self and litres: f64, and returns a bool. If the tank holds less than litres, return false. If not, take them out and return true.
+task: Write an impl block for Tank with one method, burn. It takes &mut self and litres: f64, and returns a bool. If self.litres < litres, return false. If not, take them out and return true.
 ctx: item
 start: impl Tank {
 key:
@@ -277,8 +278,20 @@ key:
           true
       }
   }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { false } else { self.litres -= litres; true } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } else { self.litres -= litres; return true; } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } else { self.litres -= litres; true } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if litres > self.litres { return false; } self.litres -= litres; true } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if litres > self.litres { false } else { self.litres -= litres; true } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if litres > self.litres { return false; } else { self.litres -= litres; return true; } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if litres > self.litres { return false; } else { self.litres -= litres; true } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres = self.litres - litres; true } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false } self.litres -= litres; true } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } else { self.litres -= litres; } true } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; true } else { false } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; return true; } false } }
 reject: impl Tank { fn burn(&self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres -= litres; true } } => structure mismatch
-coach: \(\s*&self => It changes the tank: &mut self
+coach: \(\s*(&\s*)?self\b => It changes the tank: &mut self
 coach: ^\s*fn\b => The method stands in impl Tank { }
 miss: Ask first, with an if. Then take the litres out, and hand back true.
 hint: The field is self.litres. The parameter is litres.
@@ -566,7 +579,7 @@ given:
       fn call(&self) -> String;
   }
   struct Foghorn;
-task: Implement Loud for Foghorn, with both methods. call returns the String "ooo", and times returns 3.
+task: Implement Loud for Foghorn, with both methods. call returns String::from("ooo"), and times returns 3.
 ctx: item
 start: impl
 key:
@@ -578,8 +591,14 @@ key:
           3
       }
   }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { String::from("ooo") } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { "ooo".to_string() } fn times(&self) -> i32 { 3 } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { "ooo".to_string() } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { return String::from("ooo"); } fn times(&self) -> i32 { return 3; } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { return 3; } fn call(&self) -> String { return String::from("ooo"); } }
 reject: impl Foghorn for Loud { fn call(&self) -> String { String::from("ooo") } fn times(&self) -> i32 { 3 } } => structure mismatch
 coach: impl\s+Foghorn => The trait comes first: impl Loud for Foghorn
+coach: \{\s*"ooo"\s*\} => That text is a &str, and call promised a String.
 miss: impl Trait for Type, and in the braces a body for each method.
 hint: Look at the gull. Then replace the ready answer too.
 says: Three times, and the windows rattle.
@@ -720,6 +739,7 @@ key:
   ) -> L {
       left
   }
+accept: fn keep_left<R, L>(left: L, right: R) -> L { left }
 reject: fn keep_left<T>(left: T, right: T) -> T { left } => structure mismatch
 coach: keep_left\s*\( => Announce the types first: keep_left<L, R>
 miss: The name, <L, R>, the two parameters, an arrow and L.
@@ -815,17 +835,18 @@ Another one you will meet is `Copy`. With `T: Copy`, you may use a value twice, 
 
 ```widget spot id=used-twice
 title: One value, two places
-prompt: Which line does the compiler refuse?
+prompt: The compiler stops at line 3. But which line lacks a word?
 code:
   fn both<T>(x: T) -> (T, T) {
       let left = x;
       let right = x;
       (left, right)
   }
-answer: 3
-why: The value has moved to left. With T: Copy it would still be there.
-why 1: The cure belongs in here, T: Copy. But this line is good Rust.
-fixed: let right = left;
+answer: 1
+why: By line 3 the value has moved to left. With T: Copy it is still there.
+why 3: There is nothing wrong with using x twice, if x copies itself.
+because: stops elsewhere
+fixed: fn both<T: Copy>(x: T) -> (T, T) {
 ```
 
 If you need two promises, join them with a plus, as in `T: Copy + PartialOrd`. When the list gets long, it may move behind the head, after the word [[where-clause|where]]. It means the same.
@@ -854,6 +875,10 @@ key:
   ) -> bool {
       size <= room
   }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { room >= size }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { true } else { false } }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true; } false }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { let ok = size <= room; ok }
 reject: fn fits<T>(size: T, room: T) -> bool { size <= room } => structure mismatch
 coach: fits\s*<\s*T\s*> => Say what T has to be able to do: T: PartialOrd
 miss: The name, the bound in < >, two parameters, -> bool, and the question.
@@ -1293,6 +1318,8 @@ key:
       let n: i32 = s.parse()?;
       Ok(n * 2)
   }
+accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(n + n) }
+accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; let all = n * 2; Ok(all) }
 reject: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse(); Ok(n * 2) } => structure mismatch
 coach: parse\s*\(\s*\)\s*; => parse hands you a Result. Open it with a ?
 miss: The head with its Result, a line with parse and ?, and an Ok at the end.

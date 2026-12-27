@@ -274,7 +274,7 @@ also: .max_by(), largest value
 section: mas.largest
 def: Finds the largest value, with a closure that says how two of them compare. Of two equal ones it takes the later. The answer is an Option, because the row may be empty.
 example:
-  let hot = [60.5, 90.5];
+  let hot: [f64; 2] = [60.5, 90.5];
   let top = hot.iter()
       .max_by(|a, b| a.total_cmp(b));
   println!("{:?}", top); // Some(90.5)
