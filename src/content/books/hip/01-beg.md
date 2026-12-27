@@ -174,17 +174,18 @@ Read the second line as "shade points to floats". The `*` is no times sign here.
 
 ```widget scene id=follow-it follows=point-at-it
 title: Go there, then two places on
-step: Four shades lie in a row.
-  line: 1
-  row cards 1 0 0.5 1
-step: shade gets no shade. It gets the spot where the row starts.
+step: shade gets no number. It gets the spot where the row starts.
   line: 2
   row cards 1 0 0.5 1
-  stack shade -> cards[0] new
-step: shade[2] starts there and goes two places on. It finds 0.5.
+  label shade -> cards[0]
+step: shade[2] goes to that spot first.
+  line: 3
+  row cards 1!read 0 0.5 1
+  label shade -> cards[0]
+step: Then it goes two places on, and finds 0.5.
   line: 3
   row cards 1 0 0.5!read 1
-  stack shade -> cards[0]
+  label shade -> cards[0]
   box third float 0.5 new
 ```
 

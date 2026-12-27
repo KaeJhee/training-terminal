@@ -83,16 +83,16 @@ You might expect the pointer to come back from the call. It does not. The call f
 ```widget scene id=fill-my-pointer
 title: The call fills in the form
 step: A pointer in the office. It points nowhere.
-  stack d_shade nullptr
+  box d_shade float* nullptr
   lane device "no room yet" wait
 step: hipMalloc gets the address of that pointer, and the number of bytes.
-  stack d_shade nullptr read
+  box d_shade float* nullptr read
   lane device "asked for 4000 bytes" new
 step: The device has made room. Nobody promises what is in it.
-  stack d_shade nullptr
+  box d_shade float* nullptr
   row room ? ? ? ?
 step: Now the call writes into our pointer. It points to the start of the room.
-  stack d_shade -> room write
+  box d_shade float* "start of room" write
   row room ? ? ? ?
 ```
 
@@ -190,7 +190,6 @@ step: The call comes back with a status.
 step: HIP_CHECK reads it, and the program stops at the right line.
   tile status hipErrorOutOfMemory read
   fork "hipSuccess?" no
-  tile program "stops, says where" new
 ```
 
 ### When nobody listens
