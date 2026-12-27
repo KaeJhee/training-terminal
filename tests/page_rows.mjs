@@ -463,22 +463,30 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
 
     tall: ['320x568: question 1 of the exam is in view; every step that is taller than the terminal says "scroll down", a shorter one does not', {}, async (fails) => {
       for (const t of ['cpp', 'sql', 'rust']) {
-        const p = await open({ viewport: { width: 320, height: 568 }, ...PHONE });
-        let tall = 0, short = 0;
+        let tall = 0, short = 0, p;
         const check = async (at) => {
           const v = await view(p), said = /scroll\s*down\s*for\s*the\s*rest/.test(v.text);
           if (v.back > 0) tall++; else short++;
           if (said !== (v.back > 0)) fails.push(`${t}, ${at}: ${v.back} rows below, ${said ? '' : 'not '}said: ${v.text.slice(0, 120)}`);
           return v;
         };
-        await say(p, `start ${t} beginner exam`);
-        for (let i = 1; i <= 12; i++) {
-          const v = await check('question ' + i);
-          if (i === 1) has(fails, t + ', question 1', v.text, '/ 1 of 12');
-          await solve(p);
+        // Every question of the bank, twelve at a time: a drawn exam can be without a tall one.
+        for (let k = 0, n = 12; k < n; k += 12) {
+          p = await open({ viewport: { width: 320, height: 568 }, ...PHONE });
+          n = await p.evaluate(([t, k]) => {
+            const ids = window.BEGINNER_BUNDLE.tracks[t].exam.map((x) => x.id);
+            window.__ghost.ExamRun.start(t, 1, [...ids.slice(k), ...ids].slice(0, 12));
+            return ids.length;
+          }, [t, k]);
+          await say(p, `start ${t} beginner exam`);
+          for (let i = 1; i <= 12; i++) {
+            const v = await check('question ' + (k + i));
+            if (i === 1) has(fails, t + ', question 1', v.text, '/ 1 of 12');
+            await solve(p);
+          }
+          await p.context().close();
         }
         if (!tall || !short) fails.push(`${t}: tall ${tall}, short ${short}`);
-        await p.context().close();
         const q = await open({ viewport: { width: 320, height: 568 }, ...PHONE });
         await say(q, 'start ' + t); await say(q, '');
         for (let i = 0; i < 12 && (await here(q)).at !== 'item 10'; i++) {

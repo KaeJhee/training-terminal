@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-J5vFPY2cJ80vDtD7oKCdIe7hnTYdFjTUK7qqo0JZbag=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Wf/Km7NyonZ6plm/w15sKNZ3vDtbZqRapl8yvGwELGQ=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2098,7 +2098,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"d62618baec36","book_cpp":"e8dda3bc0a62","bundle":"f9a4baab1176","gloss_cpp":"a484369748fc","gloss_cuda":"ceb576819d38","gloss_hip":"20612d9629b5","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"a759ce380a58","reader":"db9b3a032b1b","readercss":"5ac0cee717f5","sqlworker":"7b226570e14d","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"d62618baec36","book_cpp":"e8dda3bc0a62","bundle":"0123d9bcdbd6","gloss_cpp":"a484369748fc","gloss_cuda":"ceb576819d38","gloss_hip":"20612d9629b5","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"a759ce380a58","reader":"db9b3a032b1b","readercss":"5ac0cee717f5","sqlworker":"7b226570e14d","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -3913,11 +3913,8 @@
                "L2 normalisation.)",
         assertion:{ type:'approx',
                     // Two vectors, so that a pasted result does not pass. Magnitudes 5 and 2.
-                    // The numbers first, then the kind of array (Array.from would hide it).
-                    label:'[...normalize_f32([3, 4]), ...normalize_f32([0, 2])]',
-                    expression:'(() => { const all = [[3, 4], [0, 2]].map((xs) => normalize_f32(xs)), n = all.flatMap((r) => Array.from(r || [])); ' +
-                               'if (!all.every((r) => r instanceof Float32Array) && [0.6, 0.8, 0, 1].every((x, i) => Math.abs(x - n[i]) <= 1e-4)) ' +
-                               'throw new TypeError("The numbers are right, but the task asks for a Float32Array and not for a normal array."); return n; })()',
+                    // The kind of array is checked in src/content/asks/javascript.json.
+                    expression:'[...normalize_f32([3, 4]), ...normalize_f32([0, 2])]',
                     expected:[0.6, 0.8, 0, 1],
                     tol:1e-4 } },
 
@@ -18640,7 +18637,7 @@
       const out = await this._runInWorker('evaluate', userCode, question.setup || '', jsReadFor(a));
       if (out.engineError !== undefined) return { ok: false, detail: out.engineError, aborted: !!out.aborted };
       const r = gradeJsResult(a, out);
-      if (!r.ok) return { ok: false, detail: r.detail || '', aborted: false };
+      if (!r.ok) return { ok: false, detail: (r.detail || '') + (/' holds undefined/.test(r.detail) && /\.\s*then\b/.test(userCode) ? ' A value that is set inside .then can come too late: wait for it with await.' : ''), aborted: false };
       const miss = askedMiss(userCode, question);
       if (miss) return { ok: false, detail: miss, aborted: false };
       for (const [setup, expression, expected, say] of askOf(question).again || []) {

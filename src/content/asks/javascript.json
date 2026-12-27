@@ -27,6 +27,7 @@
   "js_exp_09": {"again":[["","tiny_forward([1, 2], [[3, 1], [0, -4]], [1, 2])",[6,0],"Right while every b is 0. Look at b[i] again: it is added before Math.max."]]},
   "js_mas_01": {"asks":["function* and yield","\\bfunction \\*[\\s\\S]*\\byield\\b"]},
   "js_mas_02": {"asks":["a Proxy","\\bnew Proxy \\("],"again":[["","(() => { const d = default_dict(); d.a = ''; return d.a; })()","","An empty text that was stored has to come back too. Ask whether the property exists, and not whether its value counts as false."]]},
+  "js_mas_03": {"again":[["","normalize_f32([3, 4]).constructor.name","Float32Array","The numbers are right, but the task asks for a Float32Array and not for a normal array."]]},
   "js_mas_04": {"asks":["a Map","\\bnew Map\\b"]},
   "js_mas_06": {"again":[["","(() => { const v = [1, 2]; layer_norm(v); return v; })()",[1,2],"The numbers are right, but xs itself has changed. Return a new array and leave xs as it was."]]},
   "js_mas_07": {"asks":["Promise.resolve() with empty brackets, and .then behind it","\\bPromise \\. resolve \\( \\)[\\s\\S]*\\. then \\("]}

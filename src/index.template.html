@@ -3913,11 +3913,8 @@
                "L2 normalisation.)",
         assertion:{ type:'approx',
                     // Two vectors, so that a pasted result does not pass. Magnitudes 5 and 2.
-                    // The numbers first, then the kind of array (Array.from would hide it).
-                    label:'[...normalize_f32([3, 4]), ...normalize_f32([0, 2])]',
-                    expression:'(() => { const all = [[3, 4], [0, 2]].map((xs) => normalize_f32(xs)), n = all.flatMap((r) => Array.from(r || [])); ' +
-                               'if (!all.every((r) => r instanceof Float32Array) && [0.6, 0.8, 0, 1].every((x, i) => Math.abs(x - n[i]) <= 1e-4)) ' +
-                               'throw new TypeError("The numbers are right, but the task asks for a Float32Array and not for a normal array."); return n; })()',
+                    // The kind of array is checked in src/content/asks/javascript.json.
+                    expression:'[...normalize_f32([3, 4]), ...normalize_f32([0, 2])]',
                     expected:[0.6, 0.8, 0, 1],
                     tol:1e-4 } },
 
@@ -18599,7 +18596,7 @@
       const out = await this._runInWorker('evaluate', userCode, question.setup || '', jsReadFor(a));
       if (out.engineError !== undefined) return { ok: false, detail: out.engineError, aborted: !!out.aborted };
       const r = gradeJsResult(a, out);
-      if (!r.ok) return { ok: false, detail: r.detail || '', aborted: false };
+      if (!r.ok) return { ok: false, detail: (r.detail || '') + (/' holds undefined/.test(r.detail) && /\.\s*then\b/.test(userCode) ? ' A value that is set inside .then can come too late: wait for it with await.' : ''), aborted: false };
       const miss = askedMiss(userCode, question);
       if (miss) return { ok: false, detail: miss, aborted: false };
       for (const [setup, expression, expected, say] of askOf(question).again || []) {
