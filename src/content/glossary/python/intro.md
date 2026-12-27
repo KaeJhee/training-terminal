@@ -1,8 +1,8 @@
 id: list
 term: list
-also: lists, square brackets, []
+also: lists, square brackets, [], empty list @ ama.methods
 section: intro.lists
-def: Values in a row, between square brackets, with commas between them. The order stays as you wrote it. You can put something else in a place.
+def: Values in a row, between square brackets, with commas between them. The order stays as you wrote it. You can put something else in a place. An empty list, [], has nothing in it, and it can grow.
 example:
   soups = ['pea', 'leek']
   soups[0] = 'corn'
@@ -42,9 +42,9 @@ see: function-call, return-value
 
 id: return-value
 term: return value
-also: return values, what a call gives back
+also: return values, return, what a call gives back, function without return @ ama.functions
 section: intro.calls
-def: What a tool hands back when it is done. It stands where the call stood. Give it a name or print it, or it is gone.
+def: What a tool hands back when it is done. It stands where the call stood. Give it a name or print it, or it is gone. A tool of your own without a return line hands back None.
 example:
   letters = len('butter')
   print(letters)   # 6
@@ -62,9 +62,9 @@ see: list, dict, return-value
 
 id: dict
 term: dict
-also: dicts, dictionary, dictionaries, curly brackets
+also: dicts, dictionary, dictionaries, curly brackets, .items() @ int.dict-comprehensions
 section: intro.dicts
-def: Pairs of a key and a value, between curly brackets. The key is the label you look things up by. Writing to a key replaces its value, or adds the pair.
+def: Pairs of a key and a value, between curly brackets. The key is the label you look things up by. Writing to a key replaces its value, or adds the pair. .items() hands out both, pair by pair.
 example:
   prices = {'tea': 2, 'soup': 5}
   prices['tea'] = 3
