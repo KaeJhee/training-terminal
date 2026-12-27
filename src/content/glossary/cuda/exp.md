@@ -69,10 +69,10 @@ term: default stream
 also: stream 0, null stream
 section: exp.streams
 def: The stream of every launch that names none. As a rule, it and the streams you make wait for each other.
-given: int* mail = nullptr;
+given: int* mail = nullptr; int bytes = 64;
 example:
   // no stream named: the default
-  cudaMemset(mail, 0, 64);
+  cudaMemset(mail, 0, bytes);
 see: stream
 
 id: async-copy
@@ -80,9 +80,9 @@ term: cudaMemcpyAsync
 also: asynchronous copy, async copy
 section: exp.async-copies
 def: Puts a copy into a stream, so the host can go on. With pinned host memory it need not wait. Leave the row alone until the stream is done.
-given: int *d_a, *h_a; cudaStream_t s;
+given: int *d_a, *h_a; int bytes = 64; cudaStream_t s;
 example:
-  cudaMemcpyAsync(h_a, d_a, 64,
+  cudaMemcpyAsync(h_a, d_a, bytes,
       cudaMemcpyDeviceToHost, s);
 see: pinned-memory, stream, device-copy
 
@@ -93,7 +93,8 @@ section: exp.async-copies
 def: Memory on the host that the system may not move. A copy can then run without the host. Pin only what travels often.
 example:
   float* h_big;
-  cudaMallocHost(&h_big, 4096);
+  int bytes = 900 * sizeof(float);
+  cudaMallocHost(&h_big, bytes);
   cudaFreeHost(h_big);
 see: async-copy
 

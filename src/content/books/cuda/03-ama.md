@@ -89,6 +89,7 @@ accept: if (mine > count - 1) return;
 accept: if (mine > count - 1) { return; }
 accept: if (mine + 1 > count) return;
 accept: if (mine - count >= 0) return;
+accept: if (count - mine <= 0) return;
 accept: if (mine < count) {} else return;
 accept: if (mine < count) {} else { return; }
 reject: if (mine > count) return; => structure mismatch
@@ -140,7 +141,7 @@ spot: Which line may already stamp the dog?
 
 ## Reading from one row, writing to another {#ama.several-rows}
 
-People have paid for their stamps, some of them too much. What does each one get back? That takes three rows: what they paid, what the stamp costs, and what is left.
+Mr Tupper has put nine coins on a letter that costs four. He does so every week, to be on the safe side. What does he get back? And all the others? That takes three rows: what they paid, what the stamp costs, and what is left.
 
 ```cuda item id=what-is-left
 __global__ void what_is_left(
@@ -173,7 +174,7 @@ step: The thread for slot 2 reads slot 2 of both.
   row paid 5 3 9!read
   row price 2 3 4!read
   row left _ _ _
-step: 9 minus 4 is 5. That goes in slot 2 too.
+step: 9 minus 4 is 5. Mr Tupper gets five coins back. That goes in slot 2 too.
   row paid 5 3 9
   row price 2 3 4
   row left _ _ 5!write
@@ -290,6 +291,8 @@ start: int bytes =
 key: int bytes = 300 * sizeof(double);
 accept: int bytes = sizeof(double) * 300;
 accept: int bytes = sizeof(double[300]);
+accept: int bytes = 300 * (int)sizeof(double);
+accept: int bytes = (int)(300 * sizeof(double));
 accept: int bytes; bytes = 300 * sizeof(double);
 reject: int bytes = 300; => structure mismatch
 reject: int bytes = 300 * 8; => structure mismatch
@@ -346,7 +349,7 @@ The first line makes a note, and nothing useful stands on it yet. The `d_` says 
 ```widget anatomy id=malloc-line
 given:
   int* d_coins;
-  int bytes = 800;
+  int bytes = 200 * sizeof(int);
 code: cudaMalloc(&d_coins, bytes);
 piece: cudaMalloc( | the call | It looks for free room in device memory.
 piece: & | where the note lies | Without it, the call would only learn what stands on the note.
@@ -356,9 +359,9 @@ piece: bytes); | how much | In bytes, not in ints.
 
 ### Hand over the note itself
 
-[[device-alloc|cudaMalloc]] has to write on your note. If you hand it `d_coins`, it gets a copy of what stands there, and that is nothing useful. So you hand it `&d_coins`. The `&` in front means: the place where this variable lies. It is like a form at the town hall. You do not read it out to the clerk. You push it across, so that he can fill it in.
+[[device-alloc|cudaMalloc]] has to write on your note. If you hand it `d_coins`, it gets a copy of what stands there, and that is nothing useful. So you hand it `&d_coins`. The `&` in front means: the place where this variable lies. Such a place is called an address. The call is like a form at the town hall. You do not read it out to the clerk. You push it across, so that he can fill it in.
 
-The call hands back a status, like the wait in chapter 2. If there is not enough room, the status says so, and nothing else does. Then no slots were hired, and a kernel that writes there does damage.
+The call hands back a status, like the wait in chapter 2. If there is not enough room, the status says so, and nothing else does. Then no slots were hired, and a kernel must not write there.
 
 ```widget scene id=keys
 title: A note gets an address
@@ -384,7 +387,8 @@ When you are done, give the room back. That is one short line, [[cuda-free|cudaF
 
 ```cuda body id=give-it-back
 int* d_coins;
-cudaMalloc(&d_coins, 800);
+int bytes = 200 * sizeof(int);
+cudaMalloc(&d_coins, bytes);
 // here the hall would work
 cudaFree(d_coins);
 ```
@@ -409,6 +413,9 @@ key: cudaMalloc(&d_mail, bytes);
 accept: cudaMalloc((void**)&d_mail, bytes);
 accept: cudaMalloc(&d_mail, 500 * sizeof(int));
 accept: cudaMalloc(&d_mail, sizeof(int) * 500);
+accept: cudaMalloc(&d_mail, sizeof(int[500]));
+accept: cudaMalloc(&d_mail, 500 * sizeof(d_mail[0]));
+accept: cudaMalloc(&d_mail, 500 * sizeof(*d_mail));
 reject: cudaMalloc(d_mail, bytes); => structure mismatch
 reject: d_mail = cudaMalloc(bytes); => structure mismatch
 reject: cudaMalloc(bytes, &d_mail); => structure mismatch
@@ -417,9 +424,11 @@ reject: cudaMalloc(&d_mail, bytes) => missing `;`
 coach: ^\s*(int\s*\*?\s*)?d_mail\s*= => The row does not come back that way. Hand over the note.
 coach: [mM]alloc\w*\s*\(\s*d_mail => It has to write on your note. Say where the note lies.
 coach: \(\s*(bytes|500)\s*, => The note first, then the size.
-coach: \*\s*d_mail => Which sign means: the place where this variable lies?
+coach: Managed => That is another kind of room. It comes later in this chapter.
+coach: ^\s*int\s*\*\s*d_mail\s*; => d_mail is there already. Start with the call.
+coach: \(\s*\*\s*d_mail => Which sign means: the place where this variable lies?
 coach: ,\s*500\s*\) => 500 bytes are only 125 ints.
-coach: ,\s*2000\s*\) => The number has a name: bytes
+coach: ,\s*(2000|500\s*\*\s*4|4\s*\*\s*500)\s*\) => The number has a name: bytes
 coach: ^\s*(cudamalloc|CudaMalloc|cuda_malloc|malloc|cudaMaloc)\b => Letter for letter: cudaMalloc
 coach: \)\s*$ => One mark is missing at the very end.
 miss: From left to right: the call(where the note lies, bytes);
@@ -442,10 +451,11 @@ spot: All this stands in main. Which line reaches into the wrong memory?
   code:
     int* d_mail;
     int h_mail[2] = {4, 1};
-    cudaMalloc(&d_mail, 8);
+    int bytes = 2 * sizeof(int);
+    cudaMalloc(&d_mail, bytes);
     h_mail[0] = 2;
     d_mail[0] = 1;
-  answer: 5
+  answer: 6
   because: danger
   fixed: h_mail[1] = 1;
   why: d_mail leads to the hall, and main runs in the office.
@@ -458,7 +468,7 @@ There is room downstairs now. But the letters are still in the office, so somebo
 ```widget anatomy id=memcpy-line
 given:
   int h_coins[4] = {5, 1, 0, 2};
-  int bytes = 16;
+  int bytes = 4 * sizeof(int);
   int* d_coins = nullptr;
 code:
   cudaMemcpy(d_coins, h_coins,
@@ -468,7 +478,8 @@ piece: cudaMemcpy( | the call | It copies. The old row stays as it is.
 piece: d_coins, | where to | The goal comes first, as in a = b.
 piece: h_coins, | where from | The h_ is for host.
 piece: bytes, | how much | In bytes again.
-piece: cudaMemcpyHostToDevice); | which way | From the host to the device: down the stairs.
+piece: cudaMemcpyHostToDevice | which way | From the host to the device: down the stairs.
+piece: ); | the end | That is all it needs.
 ```
 
 On the way back, two things change. The host row is the goal then, so it stands first. And the direction is called `cudaMemcpyDeviceToHost`. Read it aloud and you cannot go wrong: device to host.
@@ -533,13 +544,13 @@ prompt: The result should go to the office. Which line is to blame?
 given:
   int h_coins[4] = {0, 0, 0, 0};
   int* d_coins = nullptr;
-  int bytes = 16;
+  int bytes = 4 * sizeof(int);
 code:
   cudaMemcpy(
-      h_coins,
-      d_coins,
-      bytes,
-      cudaMemcpyHostToDevice);
+    h_coins,
+    d_coins,
+    bytes,
+    cudaMemcpyHostToDevice);
 answer: 5
 because: danger
 fixed: cudaMemcpyDeviceToHost);
@@ -585,7 +596,9 @@ reject: cudaMemcpy(h_mail, d_mail, cudaMemcpyDeviceToHost); => structure mismatc
 reject: cudaMemcpy(h_mail, d_mail, bytes); => structure mismatch
 reject: cudaMemcpy(h_mail, d_mail, bytes, cudaMemcpyDeviceToHost) => missing `;`
 coach: HostToDevice => That goes down. You want to go up.
-coach: \(\s*&?\s*d_mail => The goal comes first.
+coach: sizeof\s*\(\s*d_mail => That is the size of the note. The size of the row is in bytes.
+coach: cudaFree => Not yet. Here, only bring them up.
+coach: cudaMemcpy\s*\(\s*&?\s*d_mail => The goal comes first.
 coach: &\s*\w+\s*, => No & here. The copy only follows your notes.
 coach: \(\s*h_mail\s*,\s*d_mail\s*,\s*cuda => How many bytes?
 coach: ,\s*bytes\s*\) => And which way?
@@ -602,8 +615,10 @@ fill: This copies a row to the device. Which way is that?
   given:
     int h_mail[2] = {4, 1};
     int* d_mail = nullptr;
+    int bytes = 2 * sizeof(int);
   code:
-    cudaMemcpy(d_mail, h_mail, 8,
+    cudaMemcpy(d_mail, h_mail,
+        bytes,
         [[1]]);
   blank: cudaMemcpyHostToDevice | the direction
   wrong: cudaMemcpyDeviceToHost => That one goes up to the office.
@@ -632,12 +647,14 @@ __global__ void ink(int* mail) {
 
 ```cuda body id=ask-after uses=ink
 int* d_mail;
-cudaMalloc(&d_mail, 8000);
+int bytes = 2000 * sizeof(int);
+cudaMalloc(&d_mail, bytes);
 ink<<<1, 2000>>>(d_mail);
 cudaError_t state =
     cudaGetLastError();
 bool started =
     state == cudaSuccess;
+cudaFree(d_mail);
 ```
 
 [[launch-error|cudaGetLastError]] gives you the last error that CUDA has noted down. If there is none, you get `cudaSuccess`. Then it wipes the slate. So ask after every launch, before other calls have had their chance to go wrong. Otherwise an old mistake may be blamed on an innocent kernel.
@@ -670,17 +687,18 @@ given:
   int* d_mail = nullptr;
 code:
   ink<<<1, 2000>>>(d_mail);
-  cudaGetLastError();
   cudaError_t state =
       cudaGetLastError();
-  if (state != cudaSuccess) {
+  if (cudaGetLastError()
+      != cudaSuccess) {
     std::cout << "no ink\n";
   }
-answer: 2
+answer: 4
 because: danger
-fixed: std::cout << "asking\n";
-why: It hears the reason and forgets it. By line 4 the slate is clean.
+fixed: if (state
+why: The first question has wiped the slate, so the second one finds nothing. The answer is in state.
 why 1: That one was refused, but it says nothing.
+why 3: This one hears the reason, and state keeps it.
 ```
 
 ### In words, please
@@ -735,6 +753,7 @@ coach: ^\s*if\s*[^\s(] => The question needs round brackets.
 coach: \(\s*state\s*=[^=] => One = stores. You want to ask.
 coach: state\s*==\s*cudaSuccess\s*\)\s*\{?\s*std => That speaks up when all is well.
 coach: cudaSuccess\s*\)\s*; => A ; ends the question there.
+coach: \breturn\b => Only print here. Nobody goes home yet.
 coach: \bcout\b => That is the other sister.
 coach: (^|[^:\w])cerr\b => Put std:: in front of cerr.
 coach: "no room"\s*;?\s*\}?\s*$ => Now go down a line.
@@ -814,7 +833,7 @@ given:
   __global__ void postmark(
       int* mail, int count) {}
   int h_mail[100] = {};
-  int bytes = 400;
+  int bytes = 100 * sizeof(int);
   int* d_mail;
 code:
   cudaMalloc(&d_mail, bytes);
@@ -826,10 +845,12 @@ code:
   cudaFree(d_mail);
 piece: cudaMalloc(&d_mail, bytes); | one: hire | A stretch of wall for 100 letters.
 piece: cudaMemcpy(d_mail, h_mail, bytes, | two: copy down | The hall gets the letters.
-piece: cudaMemcpyHostToDevice); | still two | It says which way.
+piece: cudaMemcpyHostToDevice | still two | It says which way.
+piece: ); | the end of two | The hall has what it needs.
 piece: postmark<<<3, 40>>>(d_mail, 100); | three: launch | 120 threads for 100 letters.
 piece: cudaMemcpy(h_mail, d_mail, bytes, | four: copy up | It waits for the kernel.
-piece: cudaMemcpyDeviceToHost); | still four | The other way.
+piece: cudaMemcpyDeviceToHost | still four | The other way.
+piece: ); | the end of four | The office has it back.
 piece: cudaFree(d_mail); | five: give back | The wall is free again.
 ```
 
@@ -865,36 +886,38 @@ step: Five. The wall is given back. Good night.
 
 ```widget spot id=too-tidy
 title: Too tidy
-prompt: Somebody tidies up too soon. In which line?
+prompt: Nobody needs the row d_spare any more. But somebody tidies up too much. In which line?
 given:
   __global__ void postmark(
       int* mail, int count) {}
   int h_mail[9] = {};
   int* d_mail = nullptr;
+  int* d_spare = nullptr;
+  int bytes = 9 * sizeof(int);
 code:
   postmark<<<3, 3>>>(d_mail, 9);
   cudaDeviceSynchronize();
   cudaFree(d_mail);
-  cudaMemcpy(h_mail, d_mail, 36,
+  cudaMemcpy(h_mail, d_mail, bytes,
       cudaMemcpyDeviceToHost);
 answer: 3
 because: danger
-fixed: std::cout << "done\n";
-why: The copy below still needs that row.
+fixed: cudaFree(d_spare);
+why: The copy below still needs d_mail. That row goes back last.
 ```
 
 Nobody looks at a status in this program. That keeps the page short. In a program that matters, look.
 
 ### At home
 
-If you have the CUDA Toolkit, save the program as `night.cu` and open a command window in that folder. On Linux you type this:
+If you have the CUDA Toolkit, save the program as `night.cu` and open a command window in that folder. nvcc needs an ordinary C++ compiler beside it. On Linux that is usually g++. There you type this:
 
 ```text
 nvcc night.cu -o night
 ./night
 ```
 
-On Windows, nvcc needs Microsoft's C++ compiler beside it. Open the window called "x64 Native Tools", which comes with Visual Studio. There you type `nvcc night.cu -o night.exe`, and then `.\night`.
+On Windows, that second compiler is Microsoft's. Open the window called "x64 Native Tools", which comes with the C++ part of Visual Studio. There you type `nvcc night.cu -o night.exe`, and then `.\night`.
 
 The first line works without a GPU. The second one needs a computer with one from NVIDIA. And on a Mac? There is no current toolkit for it, but this page does not mind.
 
@@ -913,7 +936,7 @@ spot: Which line sends the hall to the wrong row?
   given:
     __global__ void sweep(
         int* mail) {}
-    int bytes = 4;
+    int bytes = sizeof(int);
   code:
     int h_mail[1] = {7};
     int* d_mail;
@@ -998,8 +1021,8 @@ code:
   int sure = mail[0];
 answer: 2
 because: danger
-fixed: int seen = 0;
-why: The hall may be in the middle of it.
+fixed: int seen;
+why: The hall may be in the middle of it. Make the box here, and fill it below the wait.
 ```
 
 When is it worth it? For a first version, for trying things out, or when it is hard to say which numbers will be needed where. You can always write the copies later.
@@ -1016,15 +1039,20 @@ key: cudaMallocManaged(&mail, bytes);
 accept: cudaMallocManaged((void**)&mail, bytes);
 accept: cudaMallocManaged(&mail, 40 * sizeof(int));
 accept: cudaMallocManaged(&mail, sizeof(int) * 40);
+accept: cudaMallocManaged(&mail, sizeof(int[40]));
+accept: cudaMallocManaged(&mail, 40 * sizeof(mail[0]));
+accept: cudaMallocManaged(&mail, 40 * sizeof(*mail));
 reject: cudaMalloc(&mail, bytes); => structure mismatch
 reject: cudaMallocManaged(mail, bytes); => structure mismatch
 reject: cudaMallocManaged(&mail, 40); => structure mismatch
 reject: cudaMallocManaged(bytes, &mail); => structure mismatch
 reject: cudaMallocManaged(&mail, bytes) => missing `;`
 coach: ^\s*cudaMalloc\s*\( => That row is for the device only.
-coach: \(\s*mail => Say where the note lies: which sign?
+coach: cudaMallocHost|cudaHostAlloc => Both sides can use that too, and chapter 5 comes to it. Here, take the call from this section.
+coach: cudaFree => Not yet. Here, only ask for the room.
+coach: ^\s*cudaMallocManaged\s*\(\s*mail => Say where the note lies: which sign?
 coach: ,\s*40\s*\) => In bytes, please.
-coach: ,\s*160\s*\) => Write bytes.
+coach: ,\s*(160|40\s*\*\s*4|4\s*\*\s*40)\s*\) => Write bytes.
 coach: \(\s*bytes => The note first, then the size.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: From left to right: the call(where the note lies, bytes);
@@ -1168,16 +1196,17 @@ choose: Why does no thread disturb another in `fill_up`?
 spot: Which line reads a slot that another thread may be changing?
   code:
     __global__ void lean(
+        const float* old,
         float* sack) {
       int mine = threadIdx.x;
-      float own = sack[mine];
+      float own = old[mine];
       float next = sack[mine + 1];
       sack[mine] = own + next;
     }
-  answer: 5
+  answer: 6
   because: danger
-  fixed: float next = own;
-  why: That slot belongs to the thread next door.
+  fixed: float next = old[mine + 1];
+  why: That slot belongs to the thread next door. In old, nobody writes.
 ```
 
 ## Which row, which slot {#ama.columns}
@@ -1202,7 +1231,7 @@ step: And back again, to be sure.
   expr 2 * 4 + 1 = {9}
 ```
 
-Both sums use the width, which is how many slots stand in one row. Dividing gives the row, because C++ drops what is left over. And `%` gives the column, because it keeps exactly that part, the remainder. Together they say everything that the slot has said.
+Both sums use the width, which is how many slots stand in one row. Dividing gives the row, because C++ drops what is left over. And `%` gives the column, because it keeps exactly that part, the remainder. Together they lead back to the same slot, as step 4 shows.
 
 ```cuda body id=way-back
 int slot = 9;
@@ -1258,6 +1287,8 @@ start: int my_row =
 key: int my_row = slot / 12;
 accept: int my_row; my_row = slot / 12;
 accept: auto my_row = slot / 12;
+accept: int w = 12; int my_row = slot / w;
+free: w
 accept: int my_row = (slot - slot % 12) / 12;
 reject: int my_row = slot % 12; => structure mismatch
 reject: int my_row = 12 / slot; => structure mismatch
@@ -1302,7 +1333,7 @@ The whole night is yours now, bell and stairs included.
 
 - Ask `mine < count` before you touch a row: <<sec:cuda:ama.bounds|Barnaby has no letter>>.
 - `const` marks a row that is only read: <<sec:cuda:ama.several-rows|Reading from one row>>.
-- Memory is counted in bytes, so use `sizeof`: <<sec:cuda:ama.bytes|How big is that?>>.
+- Memory is counted in bytes, so use `sizeof`: <<sec:cuda:ama.bytes|How big is that?>>
 - `cudaMalloc` fills in your note, and `cudaFree` gives the room back: <<sec:cuda:ama.device-memory|Hiring a row>>.
 - `cudaMemcpy` wants the goal first: <<sec:cuda:ama.copying|Down the stairs>>.
 - After a launch, ask `cudaGetLastError()`: <<sec:cuda:ama.errors|The launch that never happened>>.

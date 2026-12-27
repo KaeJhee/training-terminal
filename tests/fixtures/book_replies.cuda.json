@@ -382,7 +382,12 @@
   "int under = (y + w) * w + x;": "From left to right: int under = (one row",
   "int under = y * (w + 1) + x;": "From left to right: int under = (one row",
   "int under = y * w + x + w": "One mark is missing at the very end.",
-  "int under = y * w + (x + 1);": "That goes along the row."
+  "int under = y * w + (x + 1);": "That goes along the row.",
+  "int under; under = y * w + x;": "That is the stamp itself.",
+  "int under = y * w + x; under += x;": "From left to right: int under = (one row more) * w + x;",
+  "int under = y * w + x; under += 1;": "From left to right: int under = (one row more) * w + x;",
+  "int under = y * w; under += w; under += x;": "From left to right: int under = (one row more) * w + x;",
+  "int row = y + 1; int under = row * w + x;": "From left to right: int under = (one row more) * w + x;"
  },
  "ama.bounds/send-barnaby-home": {
   "if (mine >= count) return;": "Yes",
@@ -545,10 +550,17 @@
   "cudaMalloc(&d_mail, &bytes);": "From left to right: the call(where the no",
   "cudaMalloc(&d_mail, bytes * sizeof(int));": "From left to right: the call(where the no",
   "cudaAlloc(&d_mail, bytes);": "From left to right: the call(where the no",
-  "cudaMallocManaged(&d_mail, bytes);": "From left to right: the call(where the no",
+  "cudaMallocManaged(&d_mail, bytes);": "That is another kind of room",
   "cudaMalloc(&d_mail, bytes": "From left to right: the call(where the no",
   "cudaFree(d_mail);": "From left to right: the call(where the no",
-  "cudaMalloc(&d_mail[0], bytes);": "From left to right: the call(where the no"
+  "cudaMalloc(&d_mail[0], bytes);": "From left to right: the call(where the no",
+  "cudaMalloc(&d_mail, 500 * 4);": "The number has a name: bytes",
+  "cudaMalloc(&d_mail, 500 * sizeof(d_mail));": "From left to right: the call(where the note lies, bytes);",
+  "cudaMalloc(&d_mail, sizeof(d_mail));": "From left to right: the call(where the note lies, bytes);",
+  "cudaMalloc(&d_mail, sizeof(d_mail[0]));": "From left to right: the call(where the note lies, bytes);",
+  "cudaMalloc(&d_coins, bytes);": "From left to right: the call(where the note lies, bytes);",
+  "cudaMalloc(&d_mail, bytes * 4);": "From left to right: the call(where the note lies, bytes);",
+  "int* d_mail; cudaMalloc(&d_mail, bytes);": "d_mail is there already. Start with the call."
  },
  "ama.copying/up-the-stairs": {
   "cudaMemcpy(h_mail, d_mail, bytes, cudaMemcpyDeviceToHost);": "Yes",
@@ -660,12 +672,17 @@
   "cudaMallocShared(&mail, bytes);": "From left to right: the call(where the no",
   "cudaMallocManaged(&mail bytes);": "From left to right: the call(where the no",
   "CudaMallocManaged(&mail, bytes);": "From left to right: the call(where the no",
-  "cudaMallocHost(&mail, bytes);": "From left to right: the call(where the no",
+  "cudaMallocHost(&mail, bytes);": "Both sides can use that too",
   "cudaMallocManaged(&mail, 160);": "Write bytes.",
   "cudaMallocManaged(&mail, bytes * sizeof(int));": "From left to right: the call(where the no",
   "cudaMalloc Managed(&mail, bytes);": "From left to right: the call(where the no",
   "cudaMallocManaged(&bytes, mail);": "From left to right: the call(where the no",
-  "cudaMallocManage(&mail, bytes);": "From left to right: the call(where the no"
+  "cudaMallocManage(&mail, bytes);": "From left to right: the call(where the no",
+  "cudaMallocManaged(&mail, 40 * 4);": "Write bytes.",
+  "cudaMallocManaged(&mail, 40 * sizeof(mail));": "From left to right: the call(where the note lies, bytes);",
+  "cudaMallocManaged(&mail, sizeof(mail));": "From left to right: the call(where the note lies, bytes);",
+  "cudaMallocManaged(&coins, bytes);": "From left to right: the call(where the note lies, bytes);",
+  "cudaMallocManaged(&mail, bytes); cudaFree(mail);": "Not yet. Here, only ask for the room."
  },
  "ama.in-place/heavy-sacks": {
   "sack[mine] = fminf(sack[mine], 20.0f);": "Yes",
@@ -742,7 +759,12 @@
   "int my row = slot / 12;": "From left to right: int my_row = slot, di",
   "int my_row = Slot / 12;": "From left to right: int my_row = slot, di",
   "int my_row = slot // 12;": "From left to right: int my_row = slot, di",
-  "int my_row = slot / 12 - 1;": "From left to right: int my_row = slot, di"
+  "int my_row = slot / 12 - 1;": "From left to right: int my_row = slot, di",
+  "int w = 12; int my_row = slot % w;": "From left to right: int my_row = slot, divided by the width;",
+  "int w = 12; int my_row = w / slot;": "From left to right: int my_row = slot, divided by the width;",
+  "int w = 3; int my_row = slot / w;": "From left to right: int my_row = slot, divided by the width;",
+  "int w = 12; int my_row = slot / 12;": "From left to right: int my_row = slot, divided by the width;",
+  "int w = slot; int my_row = slot / 12;": "From left to right: int my_row = slot, divided by the width;"
  },
  "int.shared/a-tub": {
   "__shared__ int tub[64];": "Yes",
@@ -817,7 +839,18 @@
   "__syncthreads(tub);\nint first = tub[0];": "Two lines: the barrier, then int first =",
   "__syncthreads();\nint first == tub[0];": "Two lines: the barrier, then int first =",
   "__syncthreads();\nint first = tub(0);": "Two lines: the barrier, then int first =",
-  "barrier();\nint first = tub[0];": "Two lines: the barrier, then int first ="
+  "barrier();\nint first = tub[0];": "Two lines: the barrier, then int first =",
+  "int first = tub[0]; __syncthreads();": "First wait, then look.",
+  "int first = *tub; __syncthreads();": "First wait, then look.",
+  "int first = 0; first = tub[0]; __syncthreads();": "Two lines: the barrier, then int first = the slot;",
+  "int first; first = tub[0]; __syncthreads();": "Two lines: the barrier, then int first = the slot;",
+  "int first = 1; __syncthreads(); first += tub[0];": "Two lines: the barrier, then int first = the slot;",
+  "__syncthreads(); first = tub[0];": "first needs a type.",
+  "int first = 0; __syncthreads(); first = tub[1];": "Ida has place 0.",
+  "int first = 5; __syncthreads(); first = tub[0];": "Two lines: the barrier, then int first = the slot;",
+  "__syncthreads(); int first = 0;": "Two lines: the barrier, then int first = the slot;",
+  "int first = 0; __syncthreads();": "Two lines: the barrier, then int first = the slot;",
+  "int first {tub[0]};": "Two lines: the barrier, then int first = the slot;"
  },
  "int.constant/pin-it-up": {
   "cudaMemcpyToSymbol(rates, h_rates, sizeof(h_rates));": "Yes",
@@ -837,10 +870,10 @@
   "cudaMemcpyToSymbol(rates, h_rates, sizeof(h_rates), 0);": "Yes",
   "cudaMemcpyToSymbol(rates, h_rates, sizeof(h_rates), 0, cudaMemcpyHostToDevice);": "Yes",
   "cudaMemcpyToSymbol(h_rates, rates, sizeof(h_rates));": "The goal comes first.",
-  "cudaMemcpyToSymbol(&rates, h_rates, sizeof(h_rates));": "The plain name is enough: rates",
+  "cudaMemcpyToSymbol(&rates, h_rates, sizeof(h_rates));": "No & and no quotes. CUDA wants the plain name",
   "cudaMemcpyToSymbol(rates, h_rates, 5);": "Say it with sizeof.",
   "cudaMemcpyToSymbol(rates, h_rates, 20);": "Say it with sizeof.",
-  "cudaMemcpyToSymbol(\"rates\", h_rates, sizeof(h_rates));": "The plain name is enough: rates",
+  "cudaMemcpyToSymbol(\"rates\", h_rates, sizeof(h_rates));": "No & and no quotes. CUDA wants the plain name",
   "cudaMemcpy(rates, h_rates, sizeof(h_rates), cudaMemcpyHostToDevice);": "The board has a call of its own.",
   "cudaMemcpyToSymbol(rates, h_rates, sizeof(h_rates))": "One mark is missing at the very end.",
   "cudaMemcpyToSymbol(rates, h_rates);": "From left to right: the call(where to, wh",
@@ -856,7 +889,15 @@
   "cudaMemcpyToSymbol(fees, h_fees, sizeof(h_fees));": "From left to right: the call(where to, wh",
   "cudaMemcpyFromSymbol(h_rates, rates, sizeof(h_rates));": "The goal comes first.",
   "cudaMemcpyToSymbol(rates, h_rates, 4 * sizeof(int));": "From left to right: the call(where to, wh",
-  "rates[0] = h_rates[0];": "From left to right: the call(where to, wh"
+  "rates[0] = h_rates[0];": "From left to right: the call(where to, wh",
+  "cudaMemcpyToSymbol(rates, h_rates, 5 * 4);": "Say it with sizeof.",
+  "cudaMemcpyToSymbol(rates, h_rates, 5 * sizeof(h_rates));": "From left to right: the call(where to, where from, bytes);",
+  "cudaMemcpyToSymbol(rates, h_rates, sizeof(int*));": "From left to right: the call(where to, where from, bytes);",
+  "cudaMemcpyToSymbol(rates, h_rates, sizeof(int[4]));": "From left to right: the call(where to, where from, bytes);",
+  "int bytes = 5; cudaMemcpyToSymbol(rates, h_rates, bytes);": "From left to right: the call(where to, where from, bytes);",
+  "int bytes = sizeof(int); cudaMemcpyToSymbol(rates, h_rates, bytes);": "From left to right: the call(where to, where from, bytes);",
+  "int size = sizeof(h_rates); cudaMemcpyToSymbol(rates, h_rates, size);": "From left to right: the call(where to, where from, bytes);",
+  "cudaMemcpyToSymbol(&rates, h_rates, 20);": "No & and no quotes. CUDA wants the plain name: rates"
  },
  "int.matmul/one-more-pair": {
   "bill += price[r][j] * count[j][c];": "Yes",
@@ -931,7 +972,31 @@
   "int column = t * 8 + py;": "From left to right: int column = the tile",
   "int column = t x 8 + px;": "From left to right: int column = the tile",
   "int column = t / 8 + px;": "From left to right: int column = the tile",
-  "int column = t * 8 + px + 1;": "From left to right: int column = the tile"
+  "int column = t * 8 + px + 1;": "From left to right: int column = the tile",
+  "int skip = t; int column = skip + px;": "From left to right: int column = the tiles in front + your place;",
+  "int skip = t * 8; int column = skip * px;": "The tiles in front are multiplied, not the place.",
+  "int skip = t * 8; int column = skip;": "From left to right: int column = the tiles in front + your place;",
+  "int skip = t + 8; int column = skip + px;": "Each tile in front has 8 columns.",
+  "int skip = px * 8; int column = skip + t;": "The tiles in front are multiplied, not the place.",
+  "int skip = t * 8; int column = px;": "From left to right: int column = the tiles in front + your place;",
+  "int column = t; column += px;": "From left to right: int column = the tiles in front + your place;",
+  "int column = t * 8; column = px;": "From left to right: int column = the tiles in front + your place;",
+  "int column = t * 8; column *= px;": "From left to right: int column = the tiles in front + your place;",
+  "int column = t * 8 + threadIdx.x;": "From left to right: int column = the tiles in front + your place;",
+  "float skip = t * 8; int column = skip + px;": "From left to right: int column = the tiles in front + your place;",
+  "int px = t * 8; int column = px + px;": "From left to right: int column = the tiles in front + your place;",
+  "int t = t * 8; int column = t + px;": "Each tile in front has 8 columns.",
+  "int n = t; int column = n + px;": "From left to right: int column = the tiles in front + your place;",
+  "int before = px * 8; int column = before + t;": "The tiles in front are multiplied, not the place.",
+  "int n = t + 8; int column = n + px;": "Each tile in front has 8 columns.",
+  "int before = 8; int skip = t * before; int column = skip + px;": "From left to right: int column = the tiles in front + your place;",
+  "int px = t * 8; int column = px + skip;": "From left to right: int column = the tiles in front + your place;",
+  "int skip = t * 8; int column = before + px;": "From left to right: int column = the tiles in front + your place;",
+  "int before = t * 8; int column = skip + px;": "From left to right: int column = the tiles in front + your place;",
+  "int before = px; int column = t * 8 + before;": "From left to right: int column = the tiles in front + your place;",
+  "int column = t * 8; int skip = column + px;": "From left to right: int column = the tiles in front + your place;",
+  "int skip = t * 8; int before = skip + px;": "From left to right: int column = the tiles in front + your place;",
+  "int column = t * 8; int column = column + px;": "From left to right: int column = the tiles in front + your place;"
  },
  "int.dynamic/tub-by-order": {
   "tally<<<30, 128, 128 * sizeof(int)>>>(mail);": "Yes",
@@ -967,7 +1032,15 @@
   "tally<<<30, 128, 128 * sizeof(float)>>>(mail);": "From left to right: tally<<<teams, places",
   "tally<<<30, 128, 128 * int>>>(mail);": "From left to right: tally<<<teams, places",
   "tally<<<30, 128, tub[128]>>>(mail);": "From left to right: tally<<<teams, places",
-  "tally(30, 128, 128 * sizeof(int), mail);": "From left to right: tally<<<teams, places"
+  "tally(30, 128, 128 * sizeof(int), mail);": "From left to right: tally<<<teams, places",
+  "tally<<<30, 128, 128 * 4>>>(mail);": "Let C++ say how big an int is.",
+  "tally<<<30, 128, 4 * 128>>>(mail);": "Let C++ say how big an int is.",
+  "tally<<<30, 128, 128 * sizeof(mail)>>>(mail);": "From left to right: tally<<<teams, places, bytes>>>(mail);",
+  "tally<<<30, 128, sizeof(mail)>>>(mail);": "From left to right: tally<<<teams, places, bytes>>>(mail);",
+  "tally<<<4, 64, 64 * sizeof(int)>>>(mail);": "From left to right: tally<<<teams, places, bytes>>>(mail);",
+  "int bytes = 30 * 128 * sizeof(int); tally<<<30, 128, bytes>>>(mail);": "The size of one tub is enough. Every team gets one.",
+  "int bytes = 128; tally<<<30, 128, bytes>>>(mail);": "From left to right: tally<<<teams, places, bytes>>>(mail);",
+  "int tub = 128 * sizeof(int); tally<<<30, 128, tub>>>(mail);": "From left to right: tally<<<teams, places, bytes>>>(mail);"
  },
  "int.banks/spare-column": {
   "__shared__ int sheet[8][9];": "Yes",
@@ -1039,7 +1112,19 @@
   "int step = blockDim.y / gridDim.y;": "From left to right: int step = places in",
   "int step = gridDim.y * gridIdx.y;": "That says which one. You want how many.",
   "int step{blockDim.y * gridDim.y};": "Use = here.",
-  "auto step = blockDim.y * gridDim.y;": "An int, please."
+  "auto step = blockDim.y * gridDim.y;": "An int, please.",
+  "int step = blockDim.y; step += gridDim.y;": "Places times teams.",
+  "int step = blockDim.y; step *= blockDim.y;": "From left to right: int step = places in a team * teams;",
+  "int step = blockDim.x; step *= gridDim.x;": "This one counts with y.",
+  "int step = gridDim.y": "That counts teams. How many people is that?",
+  "int n = blockDim.y; int step = blockDim.y * n;": "From left to right: int step = places in a team * teams;",
+  "int n = gridDim.x; int step = blockDim.y * n;": "This one counts with y.",
+  "int teams = gridDim.y; int step = teams;": "From left to right: int step = places in a team * teams;",
+  "int step = (int)(blockDim.y * gridDim.y);": "From left to right: int step = places in a team * teams;",
+  "int step = int(blockDim.y) * int(gridDim.y);": "From left to right: int step = places in a team * teams;",
+  "int skip = blockDim.y * gridDim.y;": "From left to right: int step = places in a team * teams;",
+  "unsigned int step = blockDim.y * gridDim.y;": "An int, please.",
+  "int step = blockDim.y * gridDim.y * blockDim.x;": "This one counts with y."
  },
  "exp.warps/end-of-the-bench": {
   "bool last = threadIdx.x % 32 == 31;": "Yes",
@@ -1081,7 +1166,15 @@
   "bool Last = threadIdx.x % 32 == 31;": "From left to right: bool last = the lane == 31;",
   "": "From left to right: bool last = the lane == 31;",
   "bool last = (threadIdx.x % 32) = 31;": "From left to right: bool last = the lane == 31;",
-  "boolean last = threadIdx.x % 32 == 31;": "From left to right: bool last = the lane == 31;"
+  "boolean last = threadIdx.x % 32 == 31;": "From left to right: bool last = the lane == 31;",
+  "bool last = threadIdx.x % 32 + 1 == 31;": "From left to right: bool last = the lane == 31;",
+  "bool last = threadIdx.x + 1 % 32 == 32;": "The last lane is 31.",
+  "bool last = (threadIdx.x % 32) == 32;": "The last lane is 31.",
+  "bool last = threadIdx.x % warpSize == 32;": "The last lane is 31.",
+  "bool last = 32 == threadIdx.x % 32;": "From left to right: bool last = the lane == 31;",
+  "bool last = threadIdx.x % 32 == 30;": "From left to right: bool last = the lane == 31;",
+  "bool last = threadIdx.x % 32 != 31;": "From left to right: bool last = the lane == 31;",
+  "bool last; last = threadIdx.x % 32 == 31;": "From left to right: bool last = the lane == 31;"
  },
  "exp.vectors/two-by-two": {
   "int2 pair = reinterpret_cast<const int2*>(mail)[4];": "Yes",
@@ -1101,7 +1194,7 @@
   "int2 pair = reinterpret_cast<const int*>(mail)[4];": "You want pairs: int2",
   "int2 pair = reinterpret_cast<const int2*>(mail[4]);": "First the glasses, then [4].",
   "int2 pair = reinterpret_cast<const int2*>(mail)[8];": "It counts pairs now, so 4.",
-  "int2 pair = static_cast<const int2*>(mail)[4];": "That one keeps the old glasses.",
+  "int2 pair = static_cast<const int2*>(mail)[4];": "That one refuses to change glasses.",
   "int2 pair = reinterpret_cast<const int2*>(mail)[4]": "One mark is missing at the very end.",
   "int2 pair = mail[4];": "The long word is missing: reinterpret_cast",
   "int2 pair = ((const int2*)mail)[4];": "Short, but the task wants the long word.",
@@ -1113,7 +1206,14 @@
   "int2 pair = (int2*)mail[4];": "Short, but the task wants the long word.",
   "int2 pair = reinterpret_cast<const int4*>(mail)[4];": "From left to right: int2 pair = reinterpret_cast<new type>(mail)[4];",
   "int2 pair = {mail[4], mail[5]};": "The long word is missing: reinterpret_cast",
-  "": "The long word is missing: reinterpret_cast"
+  "": "The long word is missing: reinterpret_cast",
+  "int2 pair(reinterpret_cast<const int2*>(mail)[8]);": "It counts pairs now, so 4.",
+  "int2 pair(reinterpret_cast<const int2*>(mail[4]));": "First the glasses, then [4].",
+  "int2 pair = reinterpret_cast<const int2*>(mail)[k];": "From left to right: int2 pair = reinterpret_cast<new type>(mail)[4];",
+  "int2 two = reinterpret_cast<const int2*>(mail)[4];": "From left to right: int2 pair = reinterpret_cast<new type>(mail)[4];",
+  "int2 pair = reinterpret_cast<const int2*>(mail)[7];": "From left to right: int2 pair = reinterpret_cast<new type>(mail)[4];",
+  "int2 pair = make_int2(mail[8], mail[9]);": "The long word is missing: reinterpret_cast",
+  "int2 pair = {mail[8], mail[9]};": "The long word is missing: reinterpret_cast"
  },
  "exp.streams/wait-for-one": {
   "cudaStreamSynchronize(returns);": "Yes",
@@ -1136,7 +1236,7 @@
   "cudaStreamSynchronise(returns);": "CUDA spells it with a z.",
   "__syncthreads();": "That is for threads.",
   "cudaSynchronize(returns);": "Fill this in: cudaStreamSynchronize(which one);",
-  "cudaStreamSynchronize(inbound);": "Fill this in: cudaStreamSynchronize(which one);",
+  "cudaStreamSynchronize(inbound);": "That is the other chute.",
   "cudaStreamWait(returns);": "Fill this in: cudaStreamSynchronize(which one);",
   "cudaStreamSynchronize(return);": "Fill this in: cudaStreamSynchronize(which one);",
   "cudaDeviceSynchronize(returns);": "That waits for every chute.",
@@ -1144,7 +1244,9 @@
   "cudastreamsynchronize(returns);": "Fill this in: cudaStreamSynchronize(which one);",
   "": "Fill this in: cudaStreamSynchronize(which one);",
   "cudaStreamSync(returns);": "Fill this in: cudaStreamSynchronize(which one);",
-  "returns.synchronize();": "Which stream?"
+  "returns.synchronize();": "Which stream?",
+  "cudaStreamDestroy(inbound);": "That is the other chute.",
+  "cudaStreamSynchronize(cudaStream_t returns);": "Fill this in: cudaStreamSynchronize(which one);"
  },
  "exp.async-copies/down-the-chute": {
   "cudaMemcpyAsync(d_next, h_next, bytes, cudaMemcpyHostToDevice, inbound);": "Yes",
@@ -1260,7 +1362,7 @@
   "int next = __shfl_down(grams, 1);": "The name ends in _sync now.",
   "int next = __shfl_down_sync(grams, 1);": "First the mask.",
   "int next = __shfl_down_sync(0xffffffff, 1, grams);": "First the variable, then the distance.",
-  "int next = __shfl_down_sync(0xffffffff, grams, 4);": "Fill this in: int next = __shfl_down_sync(mask, variable, distance);",
+  "int next = __shfl_down_sync(0xffffffff, grams, 4);": "That asks four places away.",
   "int next = __shfl_down_sync(0xffff, grams, 1);": "The mask has eight letters f.",
   "int next = __shfl_down_sync(0xffffffff, grams, 1)": "One mark is missing at the very end.",
   "int next = grams[1];": "grams is one number, not a row.",
@@ -1275,7 +1377,11 @@
   "int next = __shfl_down_sync(0xfffffff, grams, 1);": "The mask has eight letters f.",
   "int next = __shfl_down_sync(0xffffffff, grams, -1);": "Fill this in: int next = __shfl_down_sync(mask, variable, distance);",
   "": "Fill this in: int next = __shfl_down_sync(mask, variable, distance);",
-  "int next = __shfl_down_sync(0xfffffffff, grams, 1);": "The mask has eight letters f."
+  "int next = __shfl_down_sync(0xfffffffff, grams, 1);": "The mask has eight letters f.",
+  "int next; next = __shfl_down_sync(0xffffffff, grams, 4);": "That asks four places away. You want one.",
+  "int next; next = __shfl_up_sync(0xffffffff, grams, 1);": "That one asks the lane in front.",
+  "int next = 0; next = __shfl_down_sync(0xffffffff, grams, 1);": "Fill this in: int next = __shfl_down_sync(mask, variable, distance);",
+  "int next = __shfl_down_sync(0xffffffff, grams, 2);": "Fill this in: int next = __shfl_down_sync(mask, variable, distance);"
  },
  "mas.everyone/lane-five": {
   "int told = __shfl_sync(0xffffffff, grams, 5);": "Yes",
@@ -1298,8 +1404,8 @@
   "int told = __shfl_sync(0xffffffff, grams, 5)": "One mark is missing at the very end.",
   "int told = __shfl(grams, 5);": "The name ends in _sync now.",
   "int told = __shfl_up_sync(0xffffffff, grams, 5);": "Here all ask lane 5.",
-  "int told = __shfl_sync(0xffffffff, grams, 6);": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
-  "int told = __shfl_sync(0xffffffff, grams, 2);": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
+  "int told = __shfl_sync(0xffffffff, grams, 6);": "Which lane speaks? It is number 5.",
+  "int told = __shfl_sync(0xffffffff, grams, 2);": "Which lane speaks? It is number 5.",
   "__shfl_sync(0xffffffff, grams, 5);": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
   "int told = listen(grams);": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
   "int told = grams[5];": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
@@ -1307,7 +1413,10 @@
   "int told = shfl_sync(0xffffffff, grams, 5);": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
   "int told = __shfl_sync(5, grams, 0xffffffff);": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
   "if (threadIdx.x == 5) int told = grams;": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
-  "": "Fill this in: int told = __shfl_sync(mask, variable, lane);"
+  "": "Fill this in: int told = __shfl_sync(mask, variable, lane);",
+  "int told = __shfl_sync(0xffffffff, grams, 4);": "Which lane speaks? It is number 5.",
+  "int told = __shfl_sync(0xffffffff, grams, 15);": "Which lane speaks? It is number 5.",
+  "int told; told = __shfl_xor_sync(0xffffffff, grams, 5);": "Nobody swaps here."
  },
  "mas.atomics/click": {
   "atomicAdd(&bins[3], 2);": "Yes",
@@ -1499,6 +1608,28 @@
   "": "Like this: double bytes = 8.0 * rows * columns;",
   "double bytes = 8.0 * n ** n;": "Like this: double bytes = 8.0 * rows * columns;",
   "double bytes = 8.0 n n;": "Like this: double bytes = 8.0 * rows * columns;",
-  "double bytes = 0;": "Like this: double bytes = 8.0 * rows * columns;"
+  "double bytes = 0;": "Like this: double bytes = 8.0 * rows * columns;",
+  "double bytes = 8.0f * n * n;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = 8.f * n * n;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = 8.0F * n * n;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = (float)n * n * 8;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = (float)n * (float)n * 8.0;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = 8.0 * n * (float)n;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = float(n) * n * 8;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = static_cast<float>(n) * n * 8;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = 1.0f * n * n * 8;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = 8 * (int)n * n;": "Like this: double bytes = 8.0 * rows * columns;",
+  "double bytes = 8 * (long long)(n * n);": "n * n comes first here, and that is an int.",
+  "double bytes = (long long)(n * n) * 8;": "n * n comes first here, and that is an int.",
+  "double bytes = (double)(n * n) * 8;": "n * n comes first here, and that is an int.",
+  "double bytes = 8 * (long)n * n;": "Like this: double bytes = 8.0 * rows * columns;",
+  "double bytes = 8.0 * n * n * n;": "Like this: double bytes = 8.0 * rows * columns;",
+  "double bytes = 4 * n * n;": "A double has 8 bytes.",
+  "double bytes = 4.0f * n * n;": "A float keeps about seven digits, and this number needs more. Use a double.",
+  "double bytes = 8.0 * (double)(n * n);": "n * n comes first here, and that is an int.",
+  "double bytes; bytes = 8.0 * n * n;": "Like this: double bytes = 8.0 * rows * columns;",
+  "double bytes = pow(n, 2) * 8;": "Like this: double bytes = 8.0 * rows * columns;",
+  "double bytes = n * n * (double)8;": "n * n comes first here, and that is an int.",
+  "double bytes = 8 * n * (float)n;": "A float keeps about seven digits, and this number needs more. Use a double."
  }
 }

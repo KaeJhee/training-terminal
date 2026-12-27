@@ -73,6 +73,7 @@ accept: int next = __shfl_down_sync(-1, grams, 1);
 accept: int next = __shfl_down_sync(~0, grams, 1);
 accept: int next = __shfl_down_sync(0xffffffff, grams, 1u);
 accept: auto next = __shfl_down_sync(0xffffffff, grams, 1);
+accept: int next; next = __shfl_down_sync(0xffffffff, grams, 1);
 reject: int next = __shfl_up_sync(0xffffffff, grams, 1); => structure mismatch
 reject: int next = __shfl_down(grams, 1); => structure mismatch
 reject: int next = __shfl_down_sync(grams, 1); => structure mismatch
@@ -86,6 +87,7 @@ coach: __shfl_down\s*\( => The name ends in _sync now.
 coach: sync\s*\(\s*grams => First the mask.
 coach: ,\s*1\s*,\s*grams => First the variable, then the distance.
 coach: sync\s*\(\s*0x([fF]{1,7}|[fF]{9,})\s*, => The mask has eight letters f.
+coach: grams\s*,\s*4\s*\) => That asks four places away. You want one.
 coach: grams\s*\[ => grams is one number, not a row.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: Fill this in: int next = __shfl_down_sync(mask, variable, distance);
@@ -130,7 +132,7 @@ __device__ int bench_sum(
 }
 ```
 
-The distance `d` is 16, then 8, 4, 2 and 1. Half of 1 is 0 for whole numbers, and there the loop ends. Making one number out of many is called a reduction, so this is a [[shuffle-reduction|warp reduction]].
+The distance `d` is 16, then 8, 4, 2 and 1. Half of 1 is 0 for whole numbers, and there the loop ends. `d /= 2` cuts it in half each time. Making one number out of many is called a reduction, so this is a [[shuffle-reduction|warp reduction]].
 
 ```widget scene id=folding
 title: Two folds for four lanes
@@ -140,7 +142,7 @@ step: A small model again. Four lanes, four numbers.
 step: Distance 2. Lane 0 adds the 9 of lane 2. Lane 1 adds a 4.
   row grams 14!write 6!write 9!read 4!read
   box d int 2
-step: From now on, nobody needs lanes 2 and 3.
+step: Lanes 2 and 3 have added something too, but nobody needs it.
   row grams 14 6 _ _
   box d int 1 write
 step: Distance 1. Lane 0 adds the 6 of lane 1.
@@ -150,7 +152,7 @@ step: Lane 0 has the whole sum.
   row grams 20 _ _ _
 ```
 
-All lanes run the same lines, also the upper ones. They add something too, but nobody asks for it afterwards. Only the number in lane 0 is the sum. That is why the thread at place 0 does the talking below.
+All lanes run the same lines, even the upper ones. What they add up is of no use to anybody. Only the number in lane 0 is the sum. That is why the thread at place 0 does the talking below.
 
 To try it, every thread hands in its own place in the team. Lane 0 writes the result to the wall.
 
@@ -167,7 +169,8 @@ __global__ void add_places(
 
 ```cuda body id=try-the-bench uses=bench-sum,add-places
 int* out;
-cudaMallocManaged(&out, 4);
+cudaMallocManaged(
+    &out, sizeof(int));
 add_places<<<1, 32>>>(out);
 cudaDeviceSynchronize();
 std::cout << out[0];
@@ -204,7 +207,8 @@ given:
   __global__ void ones(int* out);
   int main() {
     int* out;
-    cudaMallocManaged(&out, 4);
+    cudaMallocManaged(
+      &out, sizeof(int));
     ones<<<1, 32>>>(out);
     cudaDeviceSynchronize();
     std::cout << out[0];
@@ -234,13 +238,15 @@ why: Nobody sits 32 places away. So each lane adds its own 1 again.
 You can now add up a bench in five steps. <<qid:cuda_mas_01>> asks for the loop.
 
 ```checkpoint
-predict: Eight lanes hold a 1 each. What does lane 0 have after the first fold?
+predict: Eight lanes hold a 1 each. What does lane 0 have after two folds?
   code:
-    int mine = 1;
-    int note = 1;
-    std::cout << mine + note;
-  answer: 2
-  why: It has added one other lane so far.
+    int grams = 1;
+    for (int k = 0; k < 2; ++k) {
+      grams += grams;
+    }
+    std::cout << grams;
+  answer: 4
+  why: After one fold it is 2, and the partner has a 2 as well.
 choose: Where is the sum at the end?
   (x) In lane 0 | Yes. The others hold leftovers.
   ( ) In every lane | That takes another shuffle. It comes next.
@@ -333,6 +339,7 @@ accept: int told = __shfl_sync(0xffffffffu, grams, 5);
 accept: int told = __shfl_sync(-1, grams, 5);
 accept: int told = __shfl_sync(~0, grams, 5);
 accept: auto told = __shfl_sync(0xffffffff, grams, 5);
+accept: int told; told = __shfl_sync(0xffffffff, grams, 5);
 reject: int told = __shfl_down_sync(0xffffffff, grams, 5); => structure mismatch
 reject: int told = __shfl_xor_sync(0xffffffff, grams, 5); => structure mismatch
 reject: int told = __shfl_sync(0xffffffff, 5, grams); => structure mismatch
@@ -344,6 +351,7 @@ coach: xor => Nobody swaps here.
 coach: __shfl\s*\( => The name ends in _sync now.
 coach: sync\s*\(\s*grams => First the mask.
 coach: ,\s*5\s*,\s*grams => First the variable, then the lane.
+coach: grams\s*,\s*(?!5\s*\))\d+\s*\) => Which lane speaks? It is number 5.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: Fill this in: int told = __shfl_sync(mask, variable, lane);
 hint: listen asks lane 2.
@@ -415,7 +423,8 @@ __global__ void count_us(int* n) {
 
 ```cuda body id=count-heads uses=count-us
 int* n;
-cudaMallocManaged(&n, 4);
+cudaMallocManaged(
+    &n, sizeof(int));
 n[0] = 0;
 count_us<<<2, 8>>>(n);
 cudaDeviceSynchronize();
@@ -543,7 +552,7 @@ step: Half way is 4. Places 0 to 3 add what lies 4 further on.
   lane place_1 "2 + 6 = 8"
   lane place_2 "3 + 7 = 10"
   lane place_3 "4 + 8 = 12"
-step: Everybody waits, also those who had nothing to do.
+step: Everybody waits, even those who had nothing to do.
   grid tub 1x8 on=0-7
   lane everybody "__syncthreads" wait
 step: Half way is 2.
@@ -583,7 +592,7 @@ The halving has to come out even, so the team must have 2, 4, 8, 16 and so on pl
 
 ### Where the barrier stands
 
-Each pass reads what the last one wrote. So everybody has to wait between two passes, also the people who are resting.
+Each pass reads what the last one wrote. So everybody has to wait between two passes, even the people who are resting.
 
 ```widget spot id=some-of-us
 title: Waiting for the others
@@ -668,7 +677,7 @@ step: One float fills 4 bytes.
 step: A half fills 2 of them.
   meter half 2/4
 step: So there is room for a second one.
-  meter two_halves 4/4 write
+  meter two_halves 4/4 new
 ```
 
 ### What you give up
@@ -727,12 +736,10 @@ choose: Which function makes a half from a float?
   ( ) `__half2float` | That one goes back.
   (x) `__float2half` | Yes. Float to half.
   ( ) `sizeof` | That counts bytes.
-predict: 300 numbers of type `__half`. How many bytes is that?
-  code:
-    int each = 2;
-    std::cout << 300 * each;
-  answer: 600
-  why: Two bytes for each.
+choose: You store 2049 in a `__half`. What do you get back?
+  (x) 2048 | Yes. From 2048 on, only every second whole number fits.
+  ( ) 2049 | That one falls between two halves.
+  ( ) 65504 | That is the largest half.
 ```
 
 ## The machine that does tiles {#mas.tensor-cores}
@@ -884,7 +891,11 @@ Do not let the length scare you. Half of it is types. Read the calls below the e
 
 [[mma-sync|mma_sync]] gets four tiles. The first one is where the result goes. Then come the left and the right one. The last one is added to the product. In short: `next` is `left` times `right`, plus `sums`.
 
-[[tile-load-store|Load and store]] carry a tile between memory and the knees of the bench. Both want to know how the tile lies in memory. The right one is `row_major`, so its 16 says how many elements it is from the start of one row to the start of the next. If the tile is cut from a big sheet, that is the width of the sheet, not of the tile. The left one is `col_major`, and there it counts from column to column.
+[[tile-load-store|Load and store]] carry a tile between memory and the knees of the bench. Memory is one long row, so both want to know two things. Which way does the tile lie there? And how far is it from one line of it to the next?
+
+Take the right tile. It is `row_major`, so it lies row after row. The 16 says that the next row starts 16 elements further on. If the tile is cut from a big sheet, that is the width of the sheet, not of the tile. The machine is fussy about it. For halves that width has to be a multiple of 8, and a tile has to start at an address that is a multiple of 32 bytes.
+
+The left tile is `col_major`, only to show you the other way. There the 16 leads from one column to the next. Which of the two you write depends on how your numbers lie, and on nothing else.
 
 ```widget scene id=four-steps
 title: Four steps for one tile
@@ -902,7 +913,7 @@ step: Multiply and add. The result goes in next.
   tile left "a tile" read
   tile right "a tile" read
   tile sums "zeros" read
-  tile next "the result" write
+  tile next "the result" new
 step: Store: next goes to memory.
   tile left "a tile"
   tile right "a tile"
@@ -1069,9 +1080,14 @@ accept: double bytes = (double)n * n * sizeof(double);
 accept: double bytes = static_cast<double>(n) * n * 8;
 accept: double bytes = static_cast<double>(n) * n * sizeof(double);
 accept: double bytes = sizeof(double) * n * n;
+accept: double bytes = sizeof(double) * (double)n * n;
+accept: double bytes = 8.0 * static_cast<double>(n) * n;
+accept: double bytes = 8 * (long long)n * n;
+accept: double bytes = (long long)n * n * sizeof(double);
+accept: double bytes = 8.0 * n * (double)n;
+accept: double bytes = 8 * n * (double)n;
 accept: double bytes = 1.0 * n * n * 8;
 accept: double bytes = 1.0 * n * n * sizeof(double);
-accept: double bytes = 8.0f * n * n;
 accept: auto bytes = 8.0 * n * n;
 accept: double bytes = 8.0 * (double)n * (double)n;
 accept: double bytes = (double)n * (double)n * 8;
@@ -1090,6 +1106,8 @@ accept: double bytes = 8 * 1.0 * n * n;
 accept: double bytes = static_cast<double>(n) * static_cast<double>(n) * 8;
 accept: double bytes = static_cast<double>(n) * static_cast<double>(n) * 8.0;
 reject: double bytes = 8 * n * n; => structure mismatch
+reject: double bytes = 8.0f * n * n; => structure mismatch
+reject: double bytes = (float)n * n * 8; => structure mismatch
 reject: double bytes = n * n * 8.0; => structure mismatch
 reject: double bytes = n * n * sizeof(double); => structure mismatch
 reject: int bytes = 8.0 * n * n; => structure mismatch
@@ -1103,7 +1121,8 @@ coach: ^\s*(int|float)\b => The task wants a double.
 coach: 8,0 => C++ wants a point: 8.0
 coach: (=|\()\s*(8\s*\*\s*n|n\s*\*\s*8)\s*\*\s*n\b => All of it is int here. Start with 8.0.
 coach: (=|\()\s*n\s*\*\s*n\b => n * n comes first here, and that is an int.
-coach: \b4(\.0)?f?\b => A double has 8 bytes.
+coach: \d\.?\d*[fF]\b|\(\s*float\s*\)|<\s*float\s*>|\bfloat\s*\( => A float keeps about seven digits, and this number needs more. Use a double.
+coach: \b4(\.0)?\b => A double has 8 bytes.
 coach: =\s*8\.0\s*\*\s*n\s*;?\s*$ => That is one row only.
 coach: [n0-9)]\s*$ => One mark is missing at the very end.
 miss: Like this: double bytes = 8.0 * rows * columns;
@@ -1120,15 +1139,15 @@ title: Who sets the pace?
 step: Two rows are added. Much to carry, little to calculate.
   meter trolley 10/10
   meter benches 2/10
-step: Quicker sorters would not help. Half the bytes: twice the pace.
+step: Now each letter needs half the bytes. The trolley is as full as before, but it feeds twice as much work.
   meter trolley 10/10
-  meter benches 4/10 write
+  meter benches 4/10 new
 step: Two big matrices. Little to carry, much to calculate.
   meter trolley 2/10
   meter benches 10/10
 step: Here the machine for tiles helps.
   meter trolley 2/10
-  meter benches 10/10 read
+  meter benches 10/10 new
 ```
 
 ### Measure first
@@ -1160,7 +1179,7 @@ The windows are turning grey.
 - An atomic loses no count: <<sec:cuda:mas.atomics|One counter on the wall>>.
 - A `__half` takes 2 bytes: <<sec:cuda:mas.half|Half the room>>.
 - Tensor cores multiply tiles, and add: <<sec:cuda:mas.mma|Load, multiply, store>>.
-- Measure, then change something: <<sec:cuda:mas.counting|Is it the sums or the trolley?>>.
+- Measure, then change something: <<sec:cuda:mas.counting|Is it the sums or the trolley?>>
 
 The Master tier has ten questions, from <<qid:cuda_mas_01>> on.
 

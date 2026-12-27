@@ -15,7 +15,7 @@ id: thread
 term: thread
 also: threads, worker, workers
 section: beg.why-gpu
-def: One worker on the GPU. It does the whole job once, from start to end, and thousands of threads can do that at the same time.
+def: One worker on the GPU. It goes through the code once, and thousands of threads can do that at the same time.
 given:
   __global__ void wash(int* cars) {}
   int* cars = nullptr;

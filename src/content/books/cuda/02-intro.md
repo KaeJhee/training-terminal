@@ -76,9 +76,9 @@ title: Looking over somebody's shoulder
 prompt: Which line hopes that a neighbour is done already?
 code:
   __global__ void add_up(
-      int* mail) {
+      int* old, int* mail) {
     int mine = threadIdx.x;
-    mail[mine] += 1;
+    mail[mine] = old[mine];
     if (mine > 0) {
       mail[mine] +=
           mail[mine - 1];
@@ -86,8 +86,8 @@ code:
   }
 answer: 7
 because: danger
-fixed: mail[mine];
-why: The thread next door may have been there already, or not.
+fixed: old[mine - 1];
+why: The thread next door may have been there already, or not. In old, nobody writes.
 why 6: This is the thread's own slot.
 ```
 
@@ -106,7 +106,7 @@ reject: coins[mine] += 3 => missing `;`
 reject: mine += 3; => structure mismatch
 reject: coins[threadIdx.x] += 3; => structure mismatch
 reject: coins[mine] =+ 3; => structure mismatch
-coach: ^\s*int\b => The row is there already. Leave out the type.
+coach: ^\s*int\s*\*?\s*coins\b => The row is there already. Leave out the type.
 coach: =\s*\+ => The plus goes first: +=
 coach: threadIdx => That is the place in the team. Use mine.
 coach: ^\s*coins\s*\[\s*3 => The other way round: slot mine, 3 coins.
@@ -165,6 +165,7 @@ int bytes = 40 * sizeof(int);
 cudaMalloc(&mail, bytes);
 sort_mail<<<1, 40>>>(mail);
 cudaDeviceSynchronize();
+cudaFree(mail);
 ```
 
 [[device-sync|cudaDeviceSynchronize]] makes the host wait until the GPU has finished all the work it was given. Read it in three bites: CUDA, device, synchronise. It is a long name for "tell me when you are done".
@@ -205,8 +206,8 @@ code:
   int second = mail[1];
 answer: 2
 because: danger
-fixed: int first = 0;
-why: The job may not even have begun.
+fixed: int first;
+why: The job may not even have begun. Make the box here, and fill it below the wait.
 why 4: This one stands below the wait.
 ```
 
@@ -218,13 +219,15 @@ The wait also hands something back. It has a type of its own, `cudaError_t`, and
 
 ```cuda body id=ask-how-it-went uses=sorter
 int* mail;
-cudaMalloc(&mail, 160);
+int bytes = 40 * sizeof(int);
+cudaMalloc(&mail, bytes);
 sort_mail<<<1, 40>>>(mail);
 cudaError_t state =
     cudaDeviceSynchronize();
 if (state != cudaSuccess) {
   std::cout << "trouble\n";
 }
+cudaFree(mail);
 ```
 
 The type says error even when nothing is wrong. Some doctors greet you like that too. If you do not look at the status, nothing happens. No message appears. So look at it.
@@ -254,7 +257,7 @@ coach: ^\s*cudaDeviceSynchronize => First the bell, then the wait.
 coach: <<<\s*40\s*,\s*6\s*>>> => Teams first, then places.
 coach: \(\s*mail\s*\)\s*cuda => The launch needs its own ;
 coach: __syncthreads => That one is for threads. Here the host waits.
-coach: cudaDeviceSynchronise|cudadevice|CudaDevice|cudaDeviceSync\b|cudaSynchronize => Letter for letter: cudaDeviceSynchronize
+coach: cudaDeviceSynchronise|cudadevice|CudaDevice|cudaDeviceSync\b|cudaDeviceSyncronize|cudaSynchronize => Letter for letter: cudaDeviceSynchronize
 coach: cudaDeviceSynchronize\s*;?\s*$ => A call needs ( ) as well.
 coach: cudaDeviceSynchronize\s*\(\s*mail => Leave its brackets empty.
 coach: cudaDeviceSynchronize\s*\(\s*\)\s*$ => One mark is missing at the very end.
@@ -287,7 +290,7 @@ choose: The wait hands back `cudaSuccess`. What does that say?
 
 Every sorter has to turn kilos into grams now and then. You do not write that sum on every job card. You write a function once, and call it.
 
-But where does it live? An ordinary function belongs to the host. A kernel runs on the device, so it cannot call one. The sorter would have to shout up the stairs, and Mrs Quill does not answer shouting. For a helper in the hall, put `__device__` in front:
+But where does it live? An ordinary function belongs to the host. A kernel runs on the device, so it cannot call one. The sorter would have to shout up the stairs, and Mrs Quill does not answer shouting. `std::cout` stays in the office too, so no sorter can print with it. For a helper in the hall, put `__device__` in front:
 
 ```cuda item id=half-price
 __device__ int half_price(
@@ -330,19 +333,19 @@ Why not put both words in front of everything? Some lines make sense on one side
 ```widget scene id=who-may-call
 title: Who may call whom?
 step: A plain function is for the office.
-  tile office "calls" read
+  tile office "calls" new
   tile plain "no word in front"
   tile kernel "may not"
 step: With the device word, it is the other way round.
   tile office "may not"
   tile helper "__device__"
-  tile kernel "calls" read
+  tile kernel "calls" new
 step: Both words open both doors.
-  tile office "calls" read
+  tile office "calls" new
   tile shared "__host__ __device__"
-  tile kernel "calls" read
+  tile kernel "calls" new
 step: The office starts a kernel, by a launch.
-  tile office "launches" read
+  tile office "launches" new
   tile kernel "__global__"
 ```
 
@@ -404,7 +407,7 @@ You can now write helpers for the hall, the office, or both. <<qid:cuda_intro_04
 ```checkpoint
 choose: Who can call a function with only `__device__` in front?
   ( ) The host, with a launch | Only kernels are launched.
-  (x) Kernels and other GPU code | Yes.
+  (x) Kernels and other GPU code | Yes. GPU code calls it by its name.
   ( ) Everybody | The office cannot.
 choose: When do you write `__host__ __device__`?
   (x) When both sides call the same function | Yes. The compiler builds it twice.
@@ -501,6 +504,8 @@ accept: int sacks = (letters - 1 + 500) / 500;
 accept: int sacks = (500 + letters - 1) / 500;
 accept: int sacks = (500 - 1 + letters) / 500;
 accept: int sacks; sacks = (letters + 499) / 500;
+accept: int sacks = letters + 499; sacks /= 500;
+accept: int sacks = letters + 499; sacks = sacks / 500;
 reject: int sacks = letters / 500; => structure mismatch
 reject: int sacks = letters / 500 + 1; => structure mismatch
 reject: int sacks = letters + 499 / 500; => structure mismatch
@@ -510,9 +515,9 @@ reject: int sacks = (letters - 1) / 500 + 1; => structure mismatch
 reject: int sacks = (letters + 499) / 499; => structure mismatch
 coach: ^\s*sacks\b => Start with a type.
 coach: ceil|% => Do it without that here: first add, then divide.
-coach: \(\s*letters\s*-\s*1\s*\)\s*/\s*500\s*\+\s*1 => With no letters at all, that still makes a sack.
+coach: \(\s*letters\s*-\s*1\s*\)\s*/\s*500\s*\+\s*1|1\s*\+\s*\(\s*letters\s*-\s*1\s*\)\s*/\s*500 => With no letters at all, that still makes a sack.
 coach: letters\s*/\s*500\s*\+\s*1 => With exactly 500 letters, that makes one sack too many.
-coach: \+\s*500\s*\)\s*/ => With exactly 500 letters, that makes 2 sacks.
+coach: \+\s*500\s*\)\s*/\s*500\s*;?\s*$ => With exactly 500 letters, that makes 2 sacks.
 coach: =\s*letters\s*/\s*500\s*;?\s*$ => And the last few letters?
 coach: =\s*(letters\s*\+\s*(499|500\s*-\s*1)|499\s*\+\s*letters)\s*/ => Put brackets around the sum.
 coach: /\s*499 => A sack holds 500.
@@ -610,6 +615,7 @@ accept: dim3 hall{5, 3, 2};
 accept: dim3 hall = dim3(5, 3, 2);
 accept: dim3 hall = dim3{5, 3, 2};
 accept: auto hall = dim3(5, 3, 2);
+accept: dim3 hall; hall.x = 5; hall.y = 3; hall.z = 2;
 reject: dim3 hall(2, 3, 5); => structure mismatch
 reject: dim3 hall(5 * 3 * 2); => structure mismatch
 reject: dim3 hall(30); => structure mismatch
@@ -760,6 +766,9 @@ accept: int under = (y * w) + w + x;
 accept: int under = ((y + 1) * w) + x;
 accept: int under = x + w + y * w;
 accept: int under = w + x + y * w;
+accept: int under; under = (y + 1) * w + x;
+accept: int under = y * w + x; under += w;
+accept: int under = y * w + x; under = under + w;
 reject: int under = y * w + x; => structure mismatch
 reject: int under = y + 1 * w + x; => structure mismatch
 reject: int under = (x + 1) * w + y; => structure mismatch
@@ -798,7 +807,7 @@ spot: The sheet has h rows of w stamps. Which line gives a wrong slot?
     int w = 9;
     int h = 4;
     int x = 2;
-    int y = 3;
+    int y = 1;
   code:
     int here = y * w + x;
     int next = y * w + x + 1;
@@ -818,7 +827,8 @@ Lay them out like tiles on a bathroom floor. The last tile sticks out at the edg
 ```cuda item id=ink-head
 __global__ void ink(
     int* sheet, int w) {
-  // the body from 2.6
+  // the body from 2.6, and the
+  // question you meet in 3.1
 }
 ```
 
@@ -836,7 +846,7 @@ Across, that makes 13 teams, and down it makes 8. Both go into one `dim3`, which
 
 Check it. 13 teams of 8 reach across 104 columns, and the sheet has 100. 8 teams reach down 64 rows, and the sheet has 60. With one team less, either way, some stamps would stay dry.
 
-The kernel still gets 100 as the width, not 104. That is how the stamps lie on the wall. The part that sticks out has no slots at all.
+The kernel still gets 100 as the width, not 104. That is how the stamps lie on the wall. The part that sticks out has no slots of its own.
 
 ```widget scene id=tiles-on-a-sheet
 title: A sheet of 5 by 3, teams of 2 by 2
@@ -891,7 +901,7 @@ option: 2
   why: That is without rounding up: 2 across and 1 down.
 ```
 
-And the threads beside the sheet? They must do nothing at all. A kernel for real sheets asks first: is my x inside, and is my y inside? That question is the next thing you learn.
+And the threads beside the sheet? They must do nothing at all. Without a word from us, the thread at x 100 in the top row would ink slot 100. That is the first stamp of the next row. So a kernel for real sheets asks two questions: is my x inside, and is my y inside? How a thread asks is the next thing you learn.
 
 You can now cover any sheet with teams and launch them. <<qid:cuda_intro_10>> puts both steps together.
 

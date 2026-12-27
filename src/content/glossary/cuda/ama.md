@@ -58,7 +58,8 @@ section: ama.device-memory
 def: Asks for room on the device, so many bytes. It writes the address into your pointer, so it wants the place of that pointer: `&d_mail`. The new room holds nothing you can count on.
 example:
   int* d_mail;
-  cudaMalloc(&d_mail, 400);
+  int bytes = 100 * sizeof(int);
+  cudaMalloc(&d_mail, bytes);
 see: device-memory, cuda-free, byte
 
 id: cuda-free
@@ -66,7 +67,7 @@ term: cudaFree
 also: free memory, give memory back
 section: ama.device-memory
 def: Gives back memory that came from `cudaMalloc` or `cudaMallocManaged`. After that, the old pointer must not be followed any more.
-given: int* d_mail; cudaMalloc(&d_mail, 400);
+given: int* d_mail; cudaMalloc(&d_mail, 100 * sizeof(int));
 example:
   cudaFree(d_mail);
 see: device-alloc, unified-memory
@@ -129,7 +130,8 @@ section: ama.unified
 def: Memory with one pointer for both sides. You write no copies, because CUDA moves the data when it is needed. After a launch, the host still has to wait before it looks.
 example:
   int* mail;
-  cudaMallocManaged(&mail, 400);
+  int bytes = 100 * sizeof(int);
+  cudaMallocManaged(&mail, bytes);
 see: device-alloc, device-sync, cuda-free
 
 id: in-place
@@ -159,7 +161,8 @@ term: bias
 also: bias per column, one number for each column
 section: ama.columns
 def: A number that is added to everything in one column. A short row holds one for each column, and `slot % width` picks the right one.
-given: int bias[4] = {0, 2, 5, 9}; int slot = 6;
 example:
+  int bias[4] = {0, 2, 5, 9};
+  int slot = 6;
   int extra = bias[slot % 4];   // 5
 see: row-after-row

@@ -14,7 +14,7 @@ __global__ void empty_pockets() {
 
 Look at the two boxes. `found` is an ordinary variable, so every thread has its own. A team of 32 has 32 of them. `buttons` exists once for the whole team. This is [[shared-memory|shared memory]].
 
-Shared with whom? Only with the own block. The team next door has a tub too, under the same name, and nobody reaches across. When a block is done, its tub is gone.
+Shared with whom? Only with your own block. The team next door has a tub too, under the same name, and nobody reaches across. When a block is done, its tub is gone.
 
 And what lies in a new tub? Whatever was left in it. Nobody washes it, so you may find half a sandwich. You cannot give it first values either. The compiler refuses that. The threads have to fill it themselves.
 
@@ -154,7 +154,7 @@ How do you know that you need a barrier? Look for a thread that reads what anoth
 
 ```widget scene id=too-early
 title: Two threads and a tub
-step: Without a barrier. Place 0 puts in its 5 and reads slot 1. It is empty.
+step: Without a barrier. Place 0 puts in its 5 and reads slot 1. Nobody has put a letter there yet.
   row tub 5!write _
   lane place_0 "reads slot 1" read
   lane place_1 "still walking"
@@ -170,7 +170,7 @@ step: Place 1 puts in its 8.
   row tub 5 8!write
   lane place_0 "at the barrier" wait
   lane place_1 "puts in 8"
-step: It arrives as well. The team is complete, and the barrier opens.
+step: Place 1 arrives as well. The team is complete, and the barrier opens.
   row tub 5 8
   lane place_0 "goes on" new
   lane place_1 "goes on" new
@@ -190,7 +190,7 @@ Other teams do not matter here. One team waits, and the rest of the hall carries
 
 ```widget spot id=no-waiting
 title: Nobody waits
-prompt: This should give everybody Ida's number. Which line promises too much?
+prompt: This should give everybody the number of Ida, at place 0. Which line promises too much?
 code:
   __global__ void tell(
       int* mail) {
@@ -219,6 +219,8 @@ accept: __syncthreads(); int first; first = tub[0];
 accept: __syncthreads(); int first = *tub;
 accept: __syncthreads(); auto first = tub[0];
 accept: int first; __syncthreads(); first = tub[0];
+accept: __syncthreads(); int first = 0; first = tub[0];
+accept: int first = 0; __syncthreads(); first = tub[0];
 reject: int first = tub[0]; __syncthreads(); => structure mismatch
 reject: int first = tub[0]; => structure mismatch
 reject: __syncthreads(); int first = tub[1]; => structure mismatch
@@ -226,12 +228,12 @@ reject: __syncthreads; int first = tub[0]; => structure mismatch
 reject: __syncthreads() int first = tub[0]; => structure mismatch
 reject: cudaDeviceSynchronize(); int first = tub[0]; => structure mismatch
 coach: cudaDevice => That is for the host. Here threads wait.
-coach: ^\s*int\s+first\s*= => First wait, then look.
+coach: ^\s*int\s+first\s*=\s*(\*\s*)?tub => First wait, then look.
 coach: __syncthreads\s*; => A call needs ( ) as well.
 coach: __syncthreads\s*\(\s*\)\s*[^;\s] => The first line needs its own ;
 coach: ^\s*if => Everybody has to come to it.
 coach: ^\s*(?!__syncthreads\b)_*\s*sync_*[tT]hreads => Letter for letter: __syncthreads
-coach: ;\s*first\b => first needs a type.
+coach: ^(?![\s\S]*\b(int|auto)\s+first\b)[\s\S]*;\s*first\b => first needs a type.
 coach: \[\s*[1-9] => Ida has place 0.
 coach: ^\s*__syncthreads\s*\(\s*\)\s*;\s*$ => Now the line that looks.
 coach: \]\s*$ => One mark is missing at the very end.
@@ -254,15 +256,13 @@ choose: What do the other blocks do in the meantime?
 spot: Which line may make this kernel wait forever?
   code:
     __global__ void stuck(int* tub) {
-      int place = threadIdx.x;
-      if (place == 0) {
-        __syncthreads();
-      }
-      tub[place] = 1;
+      int k = threadIdx.x;
+      tub[k] = 1;
+      if (k == 0) __syncthreads();
     }
   answer: 4
   because: danger
-  fixed: tub[1] = 0;
+  fixed: __syncthreads();
   why: Only place 0 comes to the barrier. The others never do.
 ```
 
@@ -368,14 +368,14 @@ code:
 answer: 4
 because: danger
 fixed: fee = 9;
-why: The hall reads the board. Only the office writes on it.
+why: The hall reads the board, and only the office writes on it. A box of your own may change.
 ```
 
 ```widget cell id=pin-it-up
 title: Hang it up
 given:
   __constant__ int rates[5];
-task: The office has int h_rates[5], with five numbers in it. Copy the whole row to rates.
+task: The office has int h_rates[5], with five numbers in it. Copy the whole row to rates. Write the size with sizeof.
 ctx: fn void _q(int (&h_rates)[5])
 start: cudaMemcpyToSymbol(
 key:
@@ -384,6 +384,12 @@ key:
 accept: cudaMemcpyToSymbol(rates, h_rates, 5 * sizeof(int));
 accept: cudaMemcpyToSymbol(rates, h_rates, sizeof(int) * 5);
 accept: cudaMemcpyToSymbol(rates, h_rates, sizeof(rates));
+accept: cudaMemcpyToSymbol(rates, h_rates, 5 * sizeof(h_rates[0]));
+accept: cudaMemcpyToSymbol(rates, h_rates, 5 * sizeof(*h_rates));
+accept: cudaMemcpyToSymbol(rates, h_rates, 5 * sizeof(rates[0]));
+accept: cudaMemcpyToSymbol(rates, h_rates, sizeof(int[5]));
+accept: int bytes = 5 * sizeof(int); cudaMemcpyToSymbol(rates, h_rates, bytes);
+accept: int bytes = sizeof(h_rates); cudaMemcpyToSymbol(rates, h_rates, bytes);
 accept: cudaMemcpyToSymbol(rates, &h_rates, sizeof(h_rates));
 accept: cudaMemcpyToSymbol(rates, &h_rates[0], sizeof(h_rates));
 reject: cudaMemcpyToSymbol(h_rates, rates, sizeof(h_rates)); => structure mismatch
@@ -393,9 +399,9 @@ reject: cudaMemcpyToSymbol("rates", h_rates, sizeof(h_rates)); => structure mism
 reject: cudaMemcpy(rates, h_rates, sizeof(h_rates), cudaMemcpyHostToDevice); => structure mismatch
 reject: cudaMemcpyToSymbol(rates, h_rates, sizeof(h_rates)) => missing `;`
 coach: ^\s*cudaMemcpy\s*\( => The board has a call of its own.
-coach: ["&]\s*rates => The plain name is enough: rates
+coach: ["&]\s*rates => No & and no quotes. CUDA wants the plain name: rates
 coach: Symbol\s*\(\s*h_rates => The goal comes first.
-coach: ,\s*(5|20)\s*\) => Say it with sizeof.
+coach: ,\s*(5|20|5\s*\*\s*4|4\s*\*\s*5)\s*\) => Say it with sizeof.
 coach: cudaMemcpyHostToDevice => It can only go one way, so leave that out.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: From left to right: the call(where to, where from, bytes);
@@ -579,7 +585,7 @@ choose: One row and one column give how many numbers of the result?
 
 Nobody goes to the shop for one egg, bakes a little, and goes again for the next one. But a simple matrix product does exactly that. Take sheets of 64 by 64. For one bill a thread reads 64 numbers of a row and 64 of a column. That is 128 walks to the wall. The thread beside it fetches the very same row again.
 
-A team can do better. It fetches a small square corner of each sheet, puts both in tubs, and works from there. Such a corner is called a tile, and the method is the [[tiled-matmul|tiled matrix product]]. If a tile is 8 by 8, a team of 64 brings one in with one walk each. Then everybody uses what everybody has fetched.
+Call the two sheets A and B: the orders and the prices. A team can do better. It fetches a small square corner of each sheet, puts both in tubs, and works from there. Such a corner is called a tile, and the method is the [[tiled-matmul|tiled matrix product]]. If a tile is 8 by 8, a team of 64 brings one in with one walk each. Then everybody uses what everybody has fetched.
 
 ```text
 for each tile:
@@ -621,7 +627,11 @@ step: Multiply once more. All four bills are complete, and go on the wall.
 
 ### Which number is mine to fetch?
 
-Say `t` is the number of the round, and `px` and `py` are the thread's place in the tile. In A the row stays and the column moves on, so skip `t` tiles and go `px` further. In B it is the row that moves on. It is the old sum again: skip what is in front, and add your place.
+Start with the bill. Each thread works on one, in row `r` and column `c` of the result. You found those two in chapter 2.
+
+Now the fetching. In round 0 the team takes the first tile, in round 1 the next. `t` is the number of the round. In A the row stays, and the tile moves along. So skip `t` tiles of 8 columns, and go on by your own place, `px`. That is `across`.
+
+In B the tile moves down. So skip `t` tiles of 8 rows, and go on by `py`. That is `down`. It is the old sum, twice: skip what is in front, and add your place.
 
 ```cuda item id=fetch-tiles
 __global__ void fetch(
@@ -646,6 +656,8 @@ The tubs have two pairs of brackets, because we have told C++ how wide they are.
 
 You could write `down` straight into the last line. Then it needs round brackets, or only a part of it is multiplied by `n`.
 
+Eight rounds with two baskets, and nobody went out for a single egg.
+
 ```widget predict id=column-in-tile
 title: Third tile, fourth place
 prompt: Tiles are 8 wide. Which column is this?
@@ -663,11 +675,16 @@ option: 26
 
 ```widget cell id=next-tile
 title: Your column
-task: Tiles are 8 wide. int t is the number of the tile, and int px is the place across in it. Make an int called column: the column in the whole sheet.
+task: Tiles are 8 wide. int t is the number of the tile, and int px is the place across in it. In one statement, make an int called column: the column in the whole sheet.
 ctx: fn __global__ void _q(int t, int px)
 start: int column =
 key: int column = t * 8 + px;
 accept: int column; column = t * 8 + px;
+accept: int skip = t * 8; int column = skip + px;
+accept: int before = t * 8; int column = before + px;
+accept: int column = t * 8; column += px;
+accept: int column = px; column += t * 8;
+free: skip before
 reject: int column = px * 8 + t; => structure mismatch
 reject: int column = t + px; => structure mismatch
 reject: int column = t * (8 + px); => structure mismatch
@@ -711,10 +728,12 @@ On the card you leave the size out:
 ```cuda item id=tally
 __global__ void tally(int* mail) {
   extern __shared__ int tub[];
+  int skip =
+      blockIdx.x * blockDim.x;
   int place = threadIdx.x;
-  tub[place] = mail[place];
+  tub[place] = mail[skip + place];
   __syncthreads();
-  mail[place] = tub[0];
+  mail[skip + place] = tub[0];
 }
 ```
 
@@ -777,13 +796,15 @@ title: Order a tub
 given:
   __global__ void tally(
       int* mail) {}
-task: Launch tally with 30 teams of 128. Each team needs a tub for 128 ints. Hand it mail.
+task: Launch tally with 30 teams of 128. Each team needs a tub for 128 ints. Write that size with sizeof. Hand it mail.
 ctx: fn void _q(int* mail)
 start: tally<<<
 key:
   tally<<<30, 128,
       128 * sizeof(int)>>>(mail);
 accept: tally<<<30, 128, sizeof(int) * 128>>>(mail);
+accept: tally<<<30, 128, sizeof(int[128])>>>(mail);
+accept: tally<<<30, 128, 128 * sizeof(mail[0])>>>(mail);
 accept: int bytes = 128 * sizeof(int); tally<<<30, 128, bytes>>>(mail);
 reject: tally<<<30, 128, 128>>>(mail); => size is in bytes
 reject: tally<<<30, 128>>>(mail); => structure mismatch
@@ -795,7 +816,7 @@ coach: <<<\s*128\s*,\s*30 => Teams first, then places.
 coach: <<<\s*30\s*,\s*128\s*>>> => And the tub?
 coach: 30\s*\*\s*128|128\s*\*\s*30|3840 => The size of one tub is enough. Every team gets one.
 coach: ,\s*128\s*>>> => That is a soap dish. Count in bytes.
-coach: ,\s*512\s*>>> => Let C++ say how big an int is.
+coach: ,\s*(512|128\s*\*\s*4|4\s*\*\s*128)\s*>>> => Let C++ say how big an int is.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: From left to right: tally<<<teams, places, bytes>>>(mail);
 hint: Tap the launch above. Only the numbers change.
@@ -807,7 +828,7 @@ You can now set the size of a shared row at the launch. <<qid:cuda_int_07>> writ
 ```checkpoint
 choose: What does the third number of a launch count?
   ( ) Slots | That is the soap dish.
-  (x) Bytes, for each block | Yes.
+  (x) Bytes, for each block | Yes. Four teams, four tubs.
   ( ) Bytes, for all blocks together | Each team has a tub of its own.
 fill: This row gets its size from the launch. Which word is missing?
   code: [[1]] __shared__ int tub[];
@@ -865,20 +886,18 @@ step: Down the column again: slots 0, 5, 10 and 15. Divide by 4, and the remaind
 
 Is it worth the fuss? If you only read along the rows, no. Everybody has a door there. If you turn a sheet on its side, so that rows become columns, it can pay well.
 
-```widget predict id=queue
-title: How long is the queue?
-prompt: Eight threads want eight different slots, all behind one door. How many rounds is that?
+```widget predict id=slot-70
+title: Find the door
+prompt: Behind which door is slot 70?
 code:
-  int threads = 8;
-  int through_a_door = 1;
-  std::cout << threads
-      / through_a_door;
-option: 1
-  why: Only if each had a door of its own.
-option: 8 (x)
-  why: Yes. One after the other.
-option: 32
-  why: That is how many doors there are.
+  int slot = 70;
+  std::cout << slot % 32;
+option: 2
+  why: That is how many full rounds there are.
+option: 6 (x)
+  why: Yes. Two full rounds of doors, then 6 more.
+option: 70
+  why: There are only 32 doors.
 ```
 
 ```widget cell id=spare-column
@@ -1023,7 +1042,10 @@ start: int step =
 key: int step = blockDim.y * gridDim.y;
 accept: int step = gridDim.y * blockDim.y;
 accept: int step; step = blockDim.y * gridDim.y;
+accept: int step = blockDim.y; step *= gridDim.y;
+accept: int step = gridDim.y; step *= blockDim.y;
 accept: int teams = gridDim.y; int step = blockDim.y * teams;
+free: teams
 reject: int step = blockDim.x * gridDim.x; => structure mismatch
 reject: int step = blockDim.y; => structure mismatch
 reject: int step = gridDim.y; => structure mismatch
@@ -1036,8 +1058,8 @@ coach: step\s*\{ => Use = here.
 coach: Dim\s*\.\s*x => This one counts with y.
 coach: Idx => That says which one. You want how many.
 coach: \+ => Places times teams.
-coach: =\s*blockDim\s*\.\s*y\s*;?\s*$ => That skips one team only.
-coach: =\s*gridDim\s*\.\s*y\s*;?\s*$ => That counts teams. How many people is that?
+coach: \bstep\s*=\s*blockDim\s*\.\s*y\s*;?\s*$ => That skips one team only.
+coach: \bstep\s*=\s*gridDim\s*\.\s*y\s*;?\s*$ => That counts teams. How many people is that?
 coach: Dim\s*[*;] => Pick y with a dot.
 coach: y\s*$ => One mark is missing at the very end.
 miss: From left to right: int step = places in a team * teams;
@@ -1055,7 +1077,7 @@ predict: Two blocks of 8. What is the second slot of thread 3?
   why: It goes on by all 16 threads.
 choose: What does the loop add in each round?
   ( ) One | That letter is your neighbour's.
-  ( ) The threads of the own block | And the other blocks?
+  ( ) The threads of my own block | And the other blocks?
   (x) All threads of the grid | Yes. Then no two of them meet.
 choose: You launch it with twice as many blocks. What changes in the kernel?
   (x) Nothing | Yes. It asks gridDim.x how many there are.

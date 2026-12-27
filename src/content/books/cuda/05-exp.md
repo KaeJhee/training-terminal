@@ -86,6 +86,7 @@ accept: bool last = threadIdx.x % 32 >= 31;
 accept: auto last = threadIdx.x % 32 == 31;
 accept: bool last = threadIdx.x % 32u == 31u;
 accept: bool last = threadIdx.x % 32 == 31 ? true : false;
+accept: bool last = threadIdx.x % 32 + 1 == 32;
 reject: bool last = threadIdx.x == 31; => structure mismatch
 reject: bool last = threadIdx.x / 32 == 31; => structure mismatch
 reject: bool last = threadIdx.x % 32 = 31; => structure mismatch
@@ -94,7 +95,7 @@ reject: bool last = threadIdx.x % 32 == 31 => missing `;`
 reject: int last = threadIdx.x % 32 == 31; => structure mismatch
 coach: \b31\s*=(?!=)|32\s*=(?!=) => Ask with ==
 coach: ^[^%]*/\s*(32|warpSize)\s*== => That gives the bench. Use %.
-coach: ==\s*32 => The last lane is 31.
+coach: %\s*(3[12]|warpSize)\s*\)?\s*==\s*32 => The last lane is 31.
 coach: ^\s*int\s+last => The task wants a bool.
 coach: threadIdx\s*(%|/|=|$) => threadIdx is a bundle. Pick x.
 coach: =\s*threadIdx\s*\.\s*x\s*==\s*31 => That finds the end of the first bench only.
@@ -264,7 +265,7 @@ And think of the end. Five `int`s are two pairs and a half. Whoever asks for pai
 
 ```widget cell id=two-by-two
 title: Two by two
-task: const int* mail is given. With reinterpret_cast, see it as a row of int2. Put its element 4 in a new int2 called pair, in one statement.
+task: const int* mail is given. With reinterpret_cast, see it as a row of int2. Put pair number 4 in a new int2 called pair, in one statement.
 ctx: fn __global__ void _q(const int* mail)
 start: int2 pair =
 key:
@@ -277,6 +278,8 @@ accept: int2 pair = reinterpret_cast<int2 const*>(mail)[4];
 accept: int2 pair = *reinterpret_cast<const int2*>(mail + 8);
 accept: int2 pair = *reinterpret_cast<const int2*>(&mail[8]);
 accept: int2 pair = reinterpret_cast<const int2*>(mail + 8)[0];
+accept: int2 pair(reinterpret_cast<const int2*>(mail)[4]);
+accept: int2 pair{reinterpret_cast<const int2*>(mail)[4]};
 reject: int2 pair = reinterpret_cast<int2*>(mail)[4]; => structure mismatch
 reject: int2 pair = reinterpret_cast<const int*>(mail)[4]; => structure mismatch
 reject: int2 pair = reinterpret_cast<const int2*>(mail[4]); => structure mismatch
@@ -284,13 +287,13 @@ reject: int2 pair = reinterpret_cast<const int2*>(mail)[8]; => structure mismatc
 reject: int2 pair = static_cast<const int2*>(mail)[4]; => structure mismatch
 reject: int2 pair = reinterpret_cast<const int2*>(mail)[4] => missing `;`
 reject: int2 pair = mail[4]; => structure mismatch
-coach: static_cast => That one keeps the old glasses.
+coach: static_cast => That one refuses to change glasses. You want reinterpret_cast.
 coach: \(\s*(const\s+)?int2\s*(const\s*)?\*\s*\) => Short, but the task wants the long word.
 coach: ^(?![\s\S]*reinterpret_cast) => The long word is missing: reinterpret_cast
 coach: <\s*int2\s*\* => mail is for reading only. Keep the const.
 coach: <\s*(const\s+)?int2\s*> => A note to int2 has a star: int2*
 coach: <\s*const\s+int\s*\* => You want pairs: int2
-coach: \[\s*4\s*\]\s*\) => First the glasses, then [4].
+coach: \(\s*mail\s*\[\s*4\s*\]\s*\) => First the glasses, then [4].
 coach: \[\s*8\s*\] => It counts pairs now, so 4.
 coach: \]\s*$ => One mark is missing at the very end.
 miss: From left to right: int2 pair = reinterpret_cast<new type>(mail)[4];
@@ -321,7 +324,7 @@ choose: What must be true of the address?
 
 From the office to the hall runs a chute. Whatever Mrs Quill puts in at the top comes out at the bottom, in the same order. Until now, every launch of this book went down that one chute.
 
-In CUDA it is called a [[stream]]: a queue of work for the GPU. Copies can stand in it as well as launches, and the GPU takes them one after the other. And there may be more than one such queue. Our second chute gets the kernel `postmark` from chapter 3. Here is only its head.
+In CUDA it is called a [[stream]]: a queue of work for the GPU. Copies can stand in it as well as launches, and the GPU takes them one after the other. It is orders that slide down, not letters. So an order to carry something up goes down the chute as well. And there may be more than one such queue. Our second chute gets the kernel `postmark` from chapter 3. Here is only its head.
 
 ```cuda item id=postmark
 __global__ void postmark(
@@ -342,6 +345,7 @@ postmark<<<4, 64, 0, inbound>>>(
     mail, 256);
 cudaStreamSynchronize(inbound);
 cudaStreamDestroy(inbound);
+cudaFree(mail);
 ```
 
 `cudaStream_t` is the type. `cudaStreamCreate` builds a stream and writes it into your box, so it wants the `&`, as `cudaMalloc` does. Then the launch names its chute. `cudaStreamSynchronize` waits for the work in this one chute, and no other. When you need the stream no more, give it back.
@@ -408,7 +412,7 @@ why: Nothing makes one chute wait for the other.
 
 ### The chute without a name
 
-And a launch with only two numbers? It goes into a stream too, the [[stream-zero|default stream]]. Your copies and launches in chapter 3 came in the right order for that reason. They all stood in one queue. As a rule, that one and your own streams wait for each other. So if two jobs should overlap, give each a chute of its own.
+And a launch with only two numbers? It goes into a stream too, the [[stream-zero|default stream]]. Your copies and launches in chapter 3 came in the right order for that reason. They all stood in one queue. As a rule, that one and your own streams wait for each other. That is why the wiping in our first program is over before `inbound` starts to stamp. So if two jobs should overlap, give each a chute of its own.
 
 ```widget cell id=wait-for-one
 title: Wait for the returns
@@ -423,6 +427,7 @@ reject: cudaStreamSynchronize(returns) => missing `;`
 reject: cudaStreamDestroy(returns); => structure mismatch
 coach: cudaDeviceSynchronize => That waits for every chute.
 coach: __syncthreads => That is for threads.
+coach: \binbound\b => That is the other chute.
 coach: Destroy => That gives the stream back.
 coach: Synchronise => CUDA spells it with a z.
 coach: & => No & here.
@@ -476,6 +481,9 @@ cudaMemcpyAsync(
     cudaMemcpyDeviceToHost,
     returns);
 cudaStreamSynchronize(returns);
+cudaStreamDestroy(returns);
+cudaFreeHost(h_done);
+cudaFree(d_done);
 ```
 
 The copy has the four parts you know: where to, where from, how many bytes, which way. The stream comes last. With ordinary memory the call still works, but the host may have to wait after all.
@@ -518,7 +526,7 @@ The host goes on, but the row is not free yet. The copy may still be reading it.
 title: Still on its way
 prompt: Which line comes too soon?
 given:
-  int bytes = 40;
+  int bytes = 10 * sizeof(int);
   int* h_next = nullptr;
   int* h_spare = nullptr;
   int* d_next = nullptr;
@@ -608,7 +616,7 @@ std::cout << 100 * there / most;
 
 ### What runs out first
 
-Three things in a room can run out. There is floor space for the benches, and there is shared memory for the tubs. The third is pockets. You know them from chapter 4: a thread keeps its own variables there, as a rule. CUDA calls such a pocket a [[register]], and no place is faster. A card with many variables needs many pockets.
+Mostly it is one of three things that runs out. There is floor space for the benches, and there is shared memory for the tubs. The third is pockets. You know them from chapter 4: a thread keeps its own variables there, as a rule. CUDA calls such a pocket a [[register]], and no place is faster. A card with many variables needs many pockets.
 
 ```widget scene id=rooms
 title: One room fills up
@@ -617,22 +625,22 @@ step: An empty room. The numbers are made up.
   meter pockets 0/20
   meter tubs 0/10
 step: One team takes 2 benches, 5 bundles of pockets and 1 tub.
-  meter benches 2/12 write
-  meter pockets 5/20 write
-  meter tubs 1/10 write
+  meter benches 2/12 new
+  meter pockets 5/20 new
+  meter tubs 1/10 new
 step: Four teams are in, and the pockets are gone.
-  meter benches 8/12 write
-  meter pockets 20/20 write
-  meter tubs 4/10 write
+  meter benches 8/12 new
+  meter pockets 20/20 new
+  meter tubs 4/10 new
 step: Team five waits outside, although there is room to sit.
   meter benches 8/12
   meter pockets 20/20
   meter tubs 4/10
   lane team_5 "" wait
 step: Now a card that needs only 3 bundles for a team. Six teams fit.
-  meter benches 12/12 write
-  meter pockets 18/20 write
-  meter tubs 6/10 write
+  meter benches 12/12 new
+  meter pockets 18/20 new
+  meter tubs 6/10 new
 ```
 
 So the first thing to run out decides, and the rest stays empty.
@@ -707,7 +715,9 @@ It also works the other way round. You promise the compiler how big a team will 
 __global__
 void __launch_bounds__(64)
 stamp_all(int* mail) {
-  mail[threadIdx.x] = 7;
+  int skip =
+      blockIdx.x * blockDim.x;
+  mail[skip + threadIdx.x] = 7;
 }
 ```
 
@@ -762,7 +772,7 @@ choose: What does the long call suggest?
   ( ) The only size allowed | Others work too.
 choose: What does `__launch_bounds__(128)` promise?
   ( ) Exactly 128 threads in a block | Fewer are fine.
-  (x) Never more than 128 in a block | Yes.
+  (x) Never more than 128 in a block | Yes. A smaller team keeps the promise too.
   ( ) At most 128 blocks | Blocks are not counted here.
 fill: This kernel promises at most 32 threads in a block. Which word is missing?
   code:
@@ -790,8 +800,9 @@ __global__ void postmark(
 
 ```cuda body id=stopwatch uses=postmark-timed
 int* mail;
-cudaMalloc(&mail, 1024);
-cudaMemset(mail, 0, 1024);
+int bytes = 256 * sizeof(int);
+cudaMalloc(&mail, bytes);
+cudaMemset(mail, 0, bytes);
 cudaEvent_t bell;
 cudaEvent_t tea;
 cudaEventCreate(&bell);
@@ -805,9 +816,12 @@ cudaEventSynchronize(tea);
 float took[3];
 cudaEventElapsedTime(
     &took[0], bell, tea);
+cudaEventDestroy(bell);
+cudaEventDestroy(tea);
+cudaFree(mail);
 ```
 
-`cudaEventCreate` makes a mark, and `cudaEventRecord` puts it in the queue. So `bell` is noted before the work, and `tea` after it. Then the host waits for `tea`. Only now does it ask how far apart they are. The answer is a `float`, in milliseconds. A thousand of those are one second. When you need the marks no more, `cudaEventDestroy` takes them back.
+`cudaEventCreate` makes a mark, and `cudaEventRecord` puts it in the queue. So `bell` is noted before the work, and `tea` after it. Then the host waits for `tea`. Only now does it ask how far apart they are. The answer is a `float`, in milliseconds. A thousand of those are one second. At the end, `cudaEventDestroy` takes the marks back.
 
 ```widget scene id=stopwatch-scene
 title: Two ways to take the time

@@ -84,8 +84,8 @@ term: tiled matrix product
 also: tiled matmul, tiling, matrix tile
 section: int.tiles
 def: A matrix product, worked out in small squares. A block fetches one tile of each matrix into shared memory. It waits, multiplies, waits, and goes to the next tile. That saves reads from global memory.
-given: int t = 2, px = 3;
 example:
+  int t = 2, px = 3;
   int across = t * 8 + px;   // 19
 see: matmul, shared-memory, barrier
 

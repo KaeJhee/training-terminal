@@ -23,19 +23,19 @@ step: Two piles of 16 letters. The quick sorter needs one minute for a letter. T
   meter eight_slow 0/16
 step: The quick one is ahead, and lets everybody know.
   tile clock "3 minutes"
-  meter one_quick 3/16 write
+  meter one_quick 3/16 new
   meter eight_slow 0/16
 step: The slow ones finish their first letters. That is eight at once.
   tile clock "4 minutes"
-  meter one_quick 4/16 write
-  meter eight_slow 8/16 write
+  meter one_quick 4/16 new
+  meter eight_slow 8/16 new
 step: Their second round, and the pile is gone.
   tile clock "8 minutes"
-  meter one_quick 8/16 write
-  meter eight_slow 16/16 write
+  meter one_quick 8/16 new
+  meter eight_slow 16/16 new
 step: The quick one is done as well. The others have had their tea.
   tile clock "16 minutes"
-  meter one_quick 16/16 write
+  meter one_quick 16/16 new
   meter eight_slow 16/16
 ```
 
@@ -62,7 +62,7 @@ Nobody writes a thousand programs for a thousand threads. They all get [[same-co
 
 It works well when no piece has to wait for another. Your letter does not care where the one before it went.
 
-Not every job is like that. A thousand people cannot write one love letter a thousand times faster. Each line depends on what the last one has confessed. And for sixteen letters, nobody opens the big hall. The lights alone would take longer.
+Not every job is like that. A thousand people cannot write one love letter a thousand times faster. Each line depends on what the last one has confessed. And for three letters, nobody opens the big hall. The lights alone would take longer.
 
 You will write all this in [[cuda|CUDA]]. Say "koo-da". It is the C++ you know, with a few extra words and functions, for the GPUs of one firm: NVIDIA.
 
@@ -309,7 +309,6 @@ int mail[4] = {4, 0, 2, 9};
 int* note = mail;
 int* copy = note;
 copy[2] = 8;
-int seen = note[2];
 ```
 
 ```widget scene id=where-it-is follows=two-notes
@@ -323,17 +322,11 @@ step: The copy says the same thing, so it leads to the same slot.
   label note -> mail[0]
   label copy -> mail[0] new
   row mail 4 0 2 9
-step: Go where the copy leads, count two on, and put an 8 in.
+step: Go where the copy leads, count two on, and put an 8 in. There is one wall, so the first note finds the 8 too.
   line: 4
   label note -> mail[0]
   label copy -> mail[0] read
   row mail 4 0 8!write 9
-step: The first note leads to the same wall. So it finds the 8.
-  line: 5
-  label note -> mail[0] read
-  label copy -> mail[0]
-  row mail 4 0 8!read 9
-  tile seen 8 new
 ```
 
 This is how thousands of threads will share one row. Each gets a copy of the note.
@@ -405,7 +398,7 @@ __global__ void stamp_all(
 }
 ```
 
-A function that the GPU runs in many threads is called a [[kernel]]. Each thread goes through the whole of it, from the first line to the last. How many threads there are does not stand on the card. That is decided later, when the work starts.
+A function that the GPU runs in many threads is called a [[kernel]]. Each thread goes through it on its own, starting at the first line. How many threads there are does not stand on the card. That is decided later, when the work starts.
 
 The first line is broken in two here, so that it fits on a phone. C++ does not mind.
 
@@ -607,7 +600,7 @@ piece: (mail); | what they get | As with an ordinary function.
 
 Starting a kernel is called a [[launch-read|launch]]. Read it aloud: "stamp_all, three teams of eight, and here is the mail." In plain C++ you would write `stamp_all(mail);`. The part between the `<<<` and the `>>>` is CUDA. A sergeant wears three stripes too, and he also likes to shout numbers.
 
-The line itself runs upstairs. What it starts runs downstairs: 24 threads, and each one goes through the whole kernel once. Boxes may stand between the signs as well, not only plain numbers.
+The line itself runs upstairs. What it starts runs downstairs: 24 threads, and each one goes through the kernel once. Boxes may stand between the signs as well, not only plain numbers.
 
 How big should a team be? Often it has 64, 128 or 256 places. Ours are tiny, so that they fit in a picture. The number of teams then follows from the pile of letters, and chapter 2 does that sum.
 
@@ -656,7 +649,8 @@ reject: sort_mail<<<6, 40>>>(); => structure mismatch
 reject: sort_mail(mail)<<<6, 40>>>; => structure mismatch
 reject: sort_mail<<<240>>>(mail); => with one argument
 coach: ^\s*__global__ => The kernel is written already. Now start it.
-coach: ^\s*(void|int)\b => No type in front.
+coach: ^\s*(void|int)\s+sort_mail\b => No type in front.
+coach: ^\s*int\b => Boxes would work too. Here, put 6 and 40 straight between the signs.
 coach: <<<\s*40\s*,\s*6\s*>>> => Teams first, then places.
 coach: ^\s*(?!sort_mail\b)[A-Za-z]\w*\s*(<|\() => Letter for letter: sort_mail
 coach: ^\s*sort_mail\s*\(\s*mail\s*\)\s*<< => The sizes go in front of the round brackets.
@@ -771,6 +765,7 @@ ctx: fn __global__ void _q()
 start: int
 key: int my_team = blockIdx.x;
 accept: int my_team = (int)blockIdx.x;
+accept: int my_team = int(blockIdx.x);
 accept: int my_team; my_team = blockIdx.x;
 reject: int my_team = threadIdx.x; => same indices
 reject: int my_team = blockIdx; => holds three numbers
@@ -877,6 +872,8 @@ key: int mine = skip + threadIdx.x;
 accept: int mine = threadIdx.x + skip;
 accept: int mine = skip + (int)threadIdx.x;
 accept: int mine; mine = skip + threadIdx.x;
+accept: int mine = skip; mine += threadIdx.x;
+accept: int mine = threadIdx.x; mine += skip;
 reject: int mine = skip + blockIdx.x; => structure mismatch
 reject: int mine = skip + threadIdx.x => missing `;`
 reject: int mine = skip * threadIdx.x; => structure mismatch
@@ -894,8 +891,8 @@ coach: \b(threadidx|ThreadIdx|threadIDX|thread_idx|threadId|threadIndex|threadld
 coach: threadIdx\s*\.\s*[yz] => One long row needs only x.
 coach: skip\s*[*/-]|threadIdx\s*\.\s*x\s*[*/-] => Skip the people in front, then add your place.
 coach: \bthreadIdx\s*(;|\+|$) => threadIdx is a bundle. Pick x.
-coach: =\s*threadIdx\s*\.\s*x\s*;?\s*$ => And the people in front of your team?
-coach: =\s*skip\s*;?\s*$ => That is where your team starts. Add your place.
+coach: ^\s*int\s+mine\s*=\s*threadIdx\s*\.\s*x\s*;?\s*$ => And the people in front of your team?
+coach: ^\s*int\s+mine\s*=\s*skip\s*;?\s*$ => That is where your team starts. Add your place.
 coach: ^\s*int\s+mine\s*=\s*(skip\s*\+\s*threadIdx\s*\.\s*x|threadIdx\s*\.\s*x\s*\+\s*skip)\s*$ => One mark is missing at the very end.
 miss: From left to right: int mine = skip + your place;
 hint: threadIdx.x is the place in the team.
@@ -906,7 +903,7 @@ says: One slot each, and no pushing.
 
 Tasks have [[task-words|words of their own]]. "Declare a kernel" means write it. "It takes `int* mail`" says what goes in the round brackets. "An empty body" is a pair of braces with nothing between them.
 
-One may also ask for "this thread's global index". It means the number you worked out here. Some tasks want it in a single line. Then the two steps stand in one sum, and C++ multiplies before it adds.
+A task may also ask for "this thread's global index". It means the number you worked out here. Some tasks want it in a single line. Then the two steps stand in one sum, and C++ multiplies before it adds.
 
 You can now tell every thread which slot is its own, and that is the heart of nearly every kernel.
 
@@ -920,7 +917,7 @@ predict: Every block has 10 threads. Which slot does the thread at place 5 in bl
   why: Skip one block of 10, then 5 more places.
 choose: What does `blockIdx.x * blockDim.x` skip?
   (x) All threads of the blocks in front | Yes. The blocks in front, times the threads in each.
-  ( ) The threads in front in the own block | That part comes in the second line.
+  ( ) The threads in front of me in my block | That part comes in the second line.
   ( ) One thread for each block in front | Then two threads would share a slot.
 spot: Which line gives two threads the same slot?
   code:
