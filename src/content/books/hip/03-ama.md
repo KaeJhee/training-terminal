@@ -256,6 +256,8 @@ key:
       hipMemcpyDeviceToHost,
       drums));
 accept: HIP_CHECK(hipMemcpyAsync(&h_loud[0], &d_loud[0], bytes, hipMemcpyDeviceToHost, drums));
+accept: HIP_CHECK(hipMemcpyAsync(&h_loud[0], d_loud, bytes, hipMemcpyDeviceToHost, drums));
+accept: HIP_CHECK(hipMemcpyAsync(h_loud, &d_loud[0], bytes, hipMemcpyDeviceToHost, drums));
 accept: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDefault, drums));
 accept: hipError_t news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);
 reject: HIP_CHECK(hipMemcpyAsync(d_loud, h_loud, bytes, hipMemcpyDeviceToHost, drums)); => host pointer first
@@ -693,16 +695,16 @@ __global__ void find_bench(
 
 ```widget scene id=bench-numbers
 title: Thread 19 finds its bench
-step: One block, four waves. Eight lanes in each here, 64 on our GPU.
-  grid threads 4x8 groups=8 as=wavefront
+step: One block, three waves. Eight lanes in each here, 64 on our GPU.
+  grid threads 3x8 groups=8 as=wavefront
 step: Two full waves stand before thread 19. So it is in wave 2.
-  grid threads 4x8 groups=8 as=wavefront at=2,3
+  grid threads 3x8 groups=8 as=wavefront at=2,3
   expr 19 / 8 is {2}
 step: The rest is its lane.
-  grid threads 4x8 groups=8 as=wavefront at=2,3
+  grid threads 3x8 groups=8 as=wavefront at=2,3
   expr 19 % 8 is {3}
 step: The first lane of each wave steps forward. Its rest is 0.
-  grid threads 4x8 groups=8 as=wavefront on=0,8,16,24
+  grid threads 3x8 groups=8 as=wavefront on=0,8,16
 ```
 
 Back the other way it is times and plus. With waves of 64:

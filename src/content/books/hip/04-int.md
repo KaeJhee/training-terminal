@@ -204,24 +204,17 @@ __device__ float bench_sum(
 ```widget scene id=halving
 title: Eight lanes, three rounds
 step: Eight lanes with a number each. All together, that is 36.
-  lane "lane 0" 1
-  lane "lane 1" 2
-  lane "lane 2" 3
-  lane "lane 3" 4
-  lane "lane 4" 5
-  lane "lane 5" 6
-  lane "lane 6" 7
-  lane "lane 7" 8
-step: Distance 4. Each adds the lane four places on. What lanes 4 to 7 hold no longer matters.
-  lane "lane 0" "1 + 5 = 6" new
-  lane "lane 1" "2 + 6 = 8" new
-  lane "lane 2" "3 + 7 = 10" new
-  lane "lane 3" "4 + 8 = 12" new
-step: Distance 2.
-  lane "lane 0" "6 + 10 = 16" new
-  lane "lane 1" "8 + 12 = 20" new
-step: Distance 1. Lane 0 has the sum of all eight.
-  lane "lane 0" "16 + 20 = 36" new
+  lane "lanes 0 to 3" "1 2 3 4"
+  lane "lanes 4 to 7" "5 6 7 8"
+step: Distance 4. Lane 0 adds the 5 of lane 4, lane 1 adds the 6 of lane 5, and so on.
+  lane "lanes 0 to 3" "6 8 10 12" new
+  lane "lanes 4 to 7" "not needed now"
+step: Distance 2. Lane 0 makes 6 + 10, and lane 1 makes 8 + 12.
+  lane "lanes 0 and 1" "16 20" new
+  lane "lanes 2 to 7" "not needed now"
+step: Distance 1. Lane 0 makes 16 + 20. That is the sum of all eight.
+  lane "lane 0" 36 new
+  lane "lanes 1 to 7" "not needed now"
 ```
 
 Many values become one. That is called a [[shuffle-reduction|reduction]]. In the end only lane 0 has the right sum. The other lanes hold something, but nothing you want.
@@ -318,7 +311,7 @@ HIP_CHECK(hipFree(wet));
 
 Only the fan with card 14 is wet, and that one sits in block 1. Every lane of that wave hears yes. In block 0, nobody does.
 
-Yes is any number but 0. It need not be 1, and it does not count the hands. So the program compares it with 0. The answer to a comparison goes into an int as 1 for true and 0 for false, and that is what we print. One lane of each wave writes it down.
+Yes is any number but 0. It need not be 1, and it does not count the hands. So the program compares it with 0. The answer to a comparison goes into an int as 1 for true and 0 for false, and that is what we print. Thread 0 of each block writes it down.
 
 The sister of this call, `__all_sync`, asks whether all say yes. One no, and the answer is 0.
 

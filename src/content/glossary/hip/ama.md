@@ -47,8 +47,8 @@ section: ama.votes
 def: What happens when the lanes of a wave want different things at an `if`. The wave goes through both ways, one after the other, and each time the wrong lanes sit out.
 kind: item
 example:
-  __device__ int split(int lane) {
-    if (lane < 8) { return 10; }
+  __device__ int split(int fan) {
+    if (fan < 8) { return 10; }
     return 20;
   }
 see: active-lanes, wave
@@ -246,7 +246,7 @@ section: ama.waves
 def: How many waves a block makes. If the last one is not full, it still counts, so you round up.
 example:
   // a block of a hundred threads
-  int waves = (100 + 63) / 64;   // 2
+  int benches = (100 + 63) / 64;   // 2
 see: round-up, wave-number
 
 id: one-per-wave
