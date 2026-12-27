@@ -80,7 +80,7 @@ option: 2 3
 
 ```widget cell id=all-the-stairs
 title: A day without the lift
-task: How many stairs is it to the attic? Add up all of them in the loop.
+task: How many stairs is it from the cellar to the attic? Add up all of them in the loop.
 code:
   const stairs = [14, 16, 11]
   const all = stairs.length

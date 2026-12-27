@@ -890,7 +890,7 @@ And if one row is longer? Walk along the longer one, and the missing partners ar
 
 ```widget cell id=the-kinder-mark
 title: The kinder mark
-task: Print a row with the larger of the two ratings at each place.
+task: Print a row with the larger of the two marks at each place.
 code:
   const igor = [4, 5, 0]
   const mabel = [1, 5, 3]
@@ -975,7 +975,7 @@ choose: `long` has 3 numbers and `short` has 2. What does `long.map((n, i) => n 
 
 ## Shares without an explosion {#exp.stable-softmax}
 
-Softmax turns scores into shares. It lifts each score with `Math.exp`, and divides by the sum of all. That works well for scores like 3 or 5. Now a machine hands you 800 and 799.
+Softmax turns scores into shares. It raises each score with `Math.exp`, and divides by the sum of all. That works well for scores like 3 or 5. Now a machine hands you 800 and 799.
 
 ```js body id=too-big
 console.log(Math.exp(800))
@@ -1011,18 +1011,18 @@ Nothing can run over now. `Math.exp(0)` is 1, and below zero it is less than 1. 
 title: Loud scores, then quiet ones
 step: Two loud scores.
   row scores 800 799
-step: Math.exp lifts them. Both run over.
+step: Math.exp raises them. Both run over.
   row scores 800 799
-  row powers Infinity!new Infinity!new
+  row raised Infinity!new Infinity!new
 step: Infinity divided by Infinity is NaN. No shares today.
   row scores 800 799
-  row powers Infinity!read Infinity!read
+  row raised Infinity!read Infinity!read
   row shares NaN!new NaN!new
 step: Again. First the largest goes off both. The gap is still 1.
   row scores 0!write -1!write
-step: These can be lifted. The shares are rounded here.
+step: These can be raised. The shares are rounded here.
   row scores 0 -1
-  row powers 1!new 0.37!new
+  row raised 1!new 0.37!new
   row shares 0.73!new 0.27!new
 ```
 
@@ -1078,7 +1078,7 @@ choose: Which number do you take away from all the scores?
 choose: What does that do to the shares?
   (x) Nothing | Yes. The gaps are as before.
   ( ) They get smaller | They still add up to 1.
-  ( ) The largest one becomes 0 | Its score does. Its power is 1.
+  ( ) The largest one becomes 0 | Its score does. Its share is still the largest.
 predict: What does this print?
   code:
     const loud = [802, 800]
@@ -1092,7 +1092,7 @@ predict: What does this print?
 
 ## A committee of opinions {#exp.layer}
 
-A guest has filled in the card: porridge 4, eggs 5, kippers 0. Will he get up early? Will he complain? Mabel, Igor and Theo each have a view. They look at the same three numbers, and each counts them in a way of his or her own. That committee is a piece of a neural network, and you can work it out on paper.
+A guest has filled in the card: porridge 4, eggs 5, kippers 0. Will he get up early? Will he complain? Mabel, Igor and Theo each have a view. They look at the same three numbers, and each counts them differently. That committee is a piece of a neural network, and you can work it out on paper.
 
 ### Rows inside a row
 
@@ -1116,7 +1116,7 @@ The first pair of brackets picks the row, and the second one the place in that r
 
 ### One opinion
 
-Igor likes people who eat eggs, and does not trust kippers. His numbers are 0, 2 and -1. They are called weights. He multiplies each rating by its weight and adds everything up. That is the dot product you know. Then he adds one more number of his own, his mood of the day. It is called the bias.
+Igor likes people who eat eggs, and does not trust kippers. His numbers are 0, 2 and -1. They are called weights. He multiplies each mark by its weight and adds everything up. That is the dot product you know. Then he adds one more number of his own, his mood of the day. It is called the bias.
 
 ```js body id=igor-says
 const tally =
@@ -1182,7 +1182,7 @@ option: 7 (x)
 
 ```widget cell id=theo-says
 title: What does Theo think?
-task: Work out the opinion of Theo: each rating times its weight, all added up, and then his bias. Print it.
+task: Work out the opinion of Theo: each mark times its weight, all added up, and then his bias. Print it.
 code:
   const guest = [4, 5, 0]
   const weights = [2, -1, 3]
@@ -1222,7 +1222,7 @@ predict: What does this print?
 choose: A layer has 4 rows of weights. How many answers does it give?
   (x) 4 | Yes. One for each row.
   ( ) As many as the input has numbers | The input may be longer or shorter.
-  ( ) 1 | Each member gives an answer of his own.
+  ( ) 1 | Each member gives an answer.
 choose: What does training change?
   ( ) The input | That is what the guest wrote.
   ( ) relu | The rule stays as it is.

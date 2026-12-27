@@ -78,7 +78,7 @@ option: Nothing, only an error
 
 [[var-keyword|var]] still works, because pages from 1996 still work. In new code you do not need it.
 
-And what if you give a value to a name that nobody has made, `mneu = 'soup'`? In old-style code JavaScript quietly makes a box for the whole page, a [[global-variable|global variable]]. In modules and [[class|classes]] the program stops with a `ReferenceError`, and that is the better deal. You will meet both later. Write `let` or `const`, and it cannot happen to you.
+And what if you give a value to a name that nobody has made, `mneu = 'soup'`? In old-style code JavaScript quietly makes a box for the whole page, a [[global-variable|global variable]]. In [[class|classes]], and in modules (files that share their parts with other files), the program stops with a `ReferenceError`. That is the better deal, and it comes with chapter 5. Write `let` or `const`, and it cannot happen to you.
 
 You can now say where a name is known, and which of two boxes is meant.
 
@@ -437,7 +437,7 @@ step: parse builds another object, like the first.
   object copy object room=7 tap=drips new
 ```
 
-In the picture I have left out the quote marks. In the letter they matter: around every label and every text, and always double ones. If something is wrong there, you get a `SyntaxError`:
+The picture leaves out the quote marks. In the letter they matter: around every label and every text, and always double ones. If something is wrong there, you get a `SyntaxError`:
 
 ```js body id=bad-letter error="SyntaxError"
 console.log('Reading')
@@ -915,7 +915,7 @@ But often there are no votes, only scores. A program that guesses what guests li
 
 ### First make them positive
 
-We need something that makes any score positive, and leaves the order alone. `Math.exp` does that. It starts at 1, and multiplies by about 2.7 once for each step up. For each step down it divides. The result is large or tiny, but always above zero. This is the [[exponential]] function.
+We need something that makes any score positive, and leaves the order alone. `Math.exp` does that. It starts at 1, and multiplies by about 2.7 once for each step up. For each step down it divides. The result is large or tiny, but it stays above zero. (About 750 steps down it is too tiny to store, and you get 0. No breakfast is that unpopular.) This is the [[exponential]] function.
 
 ```widget predict id=zero-steps
 title: No step at all
@@ -923,7 +923,7 @@ prompt: What does this print?
 code:
   console.log(Math.exp(0))
 option: 0
-  why: It is always above zero.
+  why: No step up, and none down. Where does it start?
 option: 1 (x)
   why: Yes. It starts at 1, and there is no step to take.
 option: 2.7
@@ -1284,7 +1284,7 @@ choose: A loop works for two seconds. What do the timers do meanwhile?
 choose: One timer is set to 20 and prints tea. Right after it, one is set to 10 and prints toast. What do you see first?
   ( ) tea | It was set first, but it rings later.
   (x) toast | Yes. The shorter wait is over first.
-  ( ) Both at the same time | One thing at a time, always.
+  ( ) Both at the same time | The desk takes one thing at a time.
 ```
 
 ## All the breakfasts at once {#int.together}

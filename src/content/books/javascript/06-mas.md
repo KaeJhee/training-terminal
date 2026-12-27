@@ -323,7 +323,7 @@ console.log(carton[1])
 0.10000000149011612
 ```
 
-A new carton is full of zeros. Its length is fixed, and there is no `push`. If you write past the end, nothing happens, and nobody tells you.
+A new carton is full of zeros. Its length is fixed, and there is no `push`. If you write past the end, nothing is stored, and you hear no complaint.
 
 If you have the numbers already, hand over an array: `new Float32Array([3, 5])`. Mind the brackets. `new Float32Array(3)` has three places, and `new Float32Array([3])` has one place with a 3 in it.
 
@@ -804,7 +804,7 @@ These are his gaps. Their average is 0.
 
 ### Step 2: how wide?
 
-His gaps are twice as wide as hers. How do you measure that? Adding them up gives 0 every time. So square them first, and the minus signs are gone. The average of the squares is the [[variance]]. Its square root is the [[standard-deviation|standard deviation]], or spread for short.
+His gaps are twice as wide as hers. Adding them up gives 0 every time. So square them first, and the minus signs are gone. The average of the squares is the [[variance]]. Its square root is the [[standard-deviation|standard deviation]], or spread for short. The three dots have nothing to do with it.
 
 ```js body id=his-spread
 const tally = 4 + 4 + 4 + 4
@@ -820,7 +820,7 @@ Many spreadsheets divide by one less, here 3, and show a little more.
 
 ### Step 3: divide
 
-Divide each gap by the spread, and you get -1, 1, 1, -1. Do the same with Mrs Pettigrew, and you get the very same row.
+Divide each gap by the spread, and you get -1, 1, 1, -1. Do the same with Mrs Pettigrew, and you get the same row.
 
 ```widget scene id=two-markers
 title: Two habits, one opinion

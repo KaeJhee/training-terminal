@@ -672,14 +672,14 @@ const nights = 5
 if (nights > 9) {
   console.log('Sea view')
 } else if (nights > 2) {
-  console.log('Garden view')
+  console.log('Wall view')
 } else {
-  console.log('Car park view')
+  console.log('Folding bed')
 }
 ```
 
 ```output
-Garden view
+Wall view
 ```
 
 ```widget scene id=three-doors follows=which-room
@@ -696,7 +696,7 @@ step: Are they more than 2? Yes. This road is taken.
 step: His line runs. Nobody comes to the else below it.
   line: 5
   fork "5 > 2?" yes
-  screen Garden view
+  screen Wall view
 ```
 
 ### A question that gives a value
