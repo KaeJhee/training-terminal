@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""tests/book_gate.py - compile and run the code of the C++ book and its glossary (docs/v5/BOOK-CPP.md 8, B40-B50).
+"""tests/book_gate.py - run the code of a book and its glossary (docs/v5/BOOK-CPP.md 8, B40-B50; section 9 for six of them).
 
-It reads what `build.py --dump-book cpp` prints, for the book under src/content and for the two
+It reads what `build.py --dump-book <track>` prints, for the book under src/content and for the two
 sample sections under tests/fixtures/book. Each block, widget and glossary example becomes one
 or more programs, and a rule says what each program must do:
 
@@ -15,14 +15,20 @@ or more programs, and a rule says what each program must do:
   fill, glossary examples and `// value`   B25, B45
 
   python tests/book_gate.py [--book cpp]                 local g++ (CI job `cpp`)
-  python tests/book_gate.py --godbolt [--cache DIR]      Compiler Explorer, gcc 13.3
+  python tests/book_gate.py --book rust                  local rustc; cuda: nvcc and g++; hip: amdclang++ and g++
+  python tests/book_gate.py --book python                CPython; sql: sqlite3 on the tables of the page; javascript: Node
+  python tests/book_gate.py --godbolt [--cache DIR]      Compiler Explorer, gcc 13.3 (or the compiler of the track)
   python tests/book_gate.py --dry-run                    no compiler and no network
+
+This file has the rules for C++. tests/book_bench.py has them for the other books, where each language brings
+its own way to run a piece of code, and tests/book_bench_selftest.py has their good and bad examples.
+Python, SQL and JavaScript run here, so --dry-run runs their books too.
 
 --dry-run does everything else: the parser's rules, `screen` lines against `output` (B49), the
 cells in CppEngine and the questions in GuidedEngine (B48, R81, R95), the samples against the
 text of BOOK-CPP.md, and the self-test with recorded compiler results. The self-test (B50) holds
 good and bad examples of each kind, so the gate is seen to fail. `--godbolt --record` writes its
-results to tests/fixtures/book_gate_selftest.json; do that after changing SELFTEST or a program's
+results to tests/fixtures/book_gate_selftest.json (or .<track>.json); do that after changing SELFTEST or a program's
 shape. Exit 0 when all is well, 1 otherwise.
 """
 from __future__ import annotations
@@ -115,12 +121,30 @@ class GodboltRunner(gate.GodboltBackend):
         return out
 
 
+def recorded_file(track):
+    return RECORDED if track == 'cpp' else RECORDED.with_suffix(f'.{track}.json')
+
+
+def slim(res):
+    """A result as the self-test keeps it: only the lines that a rule reads."""
+    keep = r'error|warning|book:|-->|panicked'
+    return {**res, 'stderr': '\n'.join(x for x in ANSI_RE.sub('', res['stderr']).split('\n') if re.search(keep, x)),
+            **({'run_stderr': res['run_stderr'][:200 if 'panicked' in res['run_stderr'] else 80]} if res.get('run_stderr') else {})}
+
+
+def write_recorded(track, rows):
+    """rows: [(flags, source, result)]"""
+    recorded_file(track).write_text(json.dumps({gate.Cache.key('', f, s): slim(r) for f, s, r in rows}, indent=0, sort_keys=True) + '\n',
+                                    encoding='utf-8', newline='\n')
+
+
 class Recorded:
     """The self-test's results as a real compiler gave them, for --dry-run."""
     cid = 'recorded'
 
-    def __init__(self):
-        self.rows = json.loads(RECORDED.read_text(encoding='utf-8')) if RECORDED.is_file() else {}
+    def __init__(self, track='cpp'):
+        file = recorded_file(track)
+        self.rows = json.loads(file.read_text(encoding='utf-8')) if file.is_file() else {}
         self.calls = 0
 
     def compile(self, source, flags):
@@ -441,9 +465,9 @@ def node(script, *args, data):
 def offline(dump):
     """Every check that needs no compiler."""
     problems = screens(dump)
-    tasks = [w for w in dump['widgets'] if w['kind'] == 'cell']
+    tasks = [w for w in dump['widgets'] if w['kind'] == 'cell' and w['d']['form'] != 'run']
     if tasks:
-        ok, text = node('tests/lib/book_cells.mjs', data=tasks)
+        ok, text = node('tests/lib/book_cells.mjs', dump['track'], data=tasks)
         problems += [] if ok else [x for x in text.split('\n') if x]
     coached = [{'id': f"{w['section']}/{w['id']}", 'fmt': 'write', 'coach': w['d']['coach'],
                 'q': {'assertion': {'structure': w['d']['key']}}} for w in tasks if w['d'].get('coach')]
@@ -606,22 +630,22 @@ def load_build():
     return mod
 
 
-def selftest_dump(build, text):
+def selftest_dump(build, text, track='cpp'):
     """One example through the real parser."""
     errors, notices = [], []
     lint = build.BookLint('selftest', False, errors, notices)
-    links = build.Links({'cpp': {'beg.a': ('1.1', 'A')}}, 'cpp', {'aa': 'aa'})
-    p = build.BookParser('cpp', lint, links, set())
+    links = build.Links({track: {'beg.a': ('1.1', 'A')}}, track, {'aa': 'aa'})
+    p = build.BookParser(track, lint, links, set())
     entries = []
     if text.startswith('id:'):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / 'beg.md').write_text(text + '\n', encoding='utf-8')
-            entries, _ = build.read_glossary('cpp', Path(d), {'beg.a': 0}, {}, lint, has_book=True)
+            entries, _ = build.read_glossary(track, Path(d), {'beg.a': 0}, {}, lint, has_book=True)
     else:
         p.read('01-beg.md', '## A {#beg.a}\n' + text, 'beg')
     if errors:
-        raise SystemExit('book_gate self-test: the parser refuses an example: ' + '; '.join(errors))
-    return {'track': 'cpp', 'blocks': p.blocks, 'widgets': p.widgets, 'items': p.items, 'glossary': entries}
+        raise SystemExit(f'book_gate self-test: the parser refuses an example: {"; ".join(errors)}\n{text}')
+    return {'track': track, 'blocks': p.blocks, 'widgets': p.widgets, 'items': p.items, 'glossary': entries}
 
 
 def selftest(backend, cache, jobs, record):
@@ -632,10 +656,7 @@ def selftest(backend, cache, jobs, record):
     todo = [c for *_, cs in rows for c in cs]
     judged, results = judge_all(todo, backend, cache, jobs)
     if record:
-        RECORDED.write_text(json.dumps({gate.Cache.key('', c.flags, c.source): {
-            **r, 'stderr': '\n'.join(x for x in ANSI_RE.sub('', r['stderr']).split('\n') if re.search(r'error|warning|book:', x)),
-            **({'run_stderr': r['run_stderr'][:80]} if r.get('run_stderr') else {})}
-            for c, r in zip(todo, results)}, indent=0, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
+        write_recorded('cpp', [(c.flags, c.source, r) for c, r in zip(todo, results)])
     found = {id(c): p for c, p in judged}
     for what, good, seen, cs in rows:
         bad = seen + [found[id(c)] for c in cs if found[id(c)]]
@@ -665,17 +686,80 @@ def read_dump(track, content):
     return json.loads(r.stdout), errors
 
 
+def run_rules(todo, jobs):
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        return list(pool.map(lambda x: x[1](), todo))
+
+
+def other_selftest(bench, record, show):
+    import book_bench
+    from book_bench_selftest import EXAMPLES
+    build, problems, rows, programs = load_build(), [], EXAMPLES[bench.track], 0
+    for what, good, text in rows:
+        dump = selftest_dump(build, text, bench.track)
+        todo = book_bench.rules(bench, dump)
+        programs += len(todo)
+        bad = screens(dump) + [p for p in run_rules(todo, bench.jobs) if p]
+        if not todo:
+            problems.append(f'self-test: {what}: no program at all')
+        elif good and bad:
+            problems.append(f'self-test: {what}: should pass, but {bad[0]}')
+        elif not good and not bad:
+            problems.append(f'self-test: {what}: should fail, but passes')
+        elif bad and show:
+            print(f'  {what}: {bad[0]}')
+    if record:
+        write_recorded(bench.track, [(f, s, r) for s, f, r in bench.asked])
+    print(f'self-test: {len(rows)} examples, {sum(not good for _, good, _ in rows)} of them bad, {programs} rules, {len(problems)} problems')
+    return problems
+
+
+def other_book(args):
+    """The six books beside C++ (BOOK-CPP.md 9)."""
+    import book_bench
+    bench = book_bench.bench_for(args.book, args, Recorded(args.book) if args.dry_run else None)
+    print('it runs with: ' + bench.name)
+    problems, skip = other_selftest(bench, args.record and args.godbolt, args.reasons), args.dry_run and bench.compiled
+    for content in [args.content] if args.content else [None, FIXTURE]:
+        where = (content.relative_to(ROOT) if content and content.is_relative_to(ROOT) else content or Path('src/content')).as_posix()
+        if not content and not (ROOT / 'src' / 'content' / 'books' / args.book / 'book.json').is_file():
+            print(f'{where}: the {args.book} book is not planned yet')
+            continue
+        dump, errors = read_dump(args.book, content)
+        problems += [f'{where}: {e}' for e in errors]
+        if dump is None:
+            continue
+        problems += [f'{where}: {x}' for x in offline(dump)]
+        todo = book_bench.rules(bench, dump)
+        got = [] if skip else run_rules(todo, bench.jobs)
+        problems += [f'{where}: {name}: {p}' for (name, _), p in zip(todo, got) if p]
+        blocks = {(b['section'], b['id']): b for b in dump['blocks']}
+        by_hand = sum(1 for w in dump['widgets'] if w['kind'] == 'scene' and (
+            bench.track == 'sql' and bench.scene(w, blocks.get((w['section'], w['follows'])), [])[1] or bench.track != 'sql' and not w['follows']))
+        print(f"{where}: {len(dump['words'])} sections, {len(dump['blocks'])} blocks, {len(dump['widgets'])} widgets, {len(dump['items'])} questions, "
+              f"{len(dump['glossary'])} glossary entries; {len(todo)} rules {'not checked (--dry-run)' if skip else 'checked'}; {by_hand} scenes to check by hand")
+        if content and not todo:
+            problems.append(f'{where}: nothing to check')
+    for p in problems:
+        print('PROBLEM ' + p)
+    print(f'book_gate: {"FAIL" if problems else "OK"}, {len(problems)} problems')
+    return 1 if problems else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--book', default='cpp', choices=['cpp'])
+    ap.add_argument('--book', default='cpp', choices=['cpp', 'python', 'sql', 'javascript', 'rust', 'cuda', 'hip'])
     ap.add_argument('--content', type=Path, help='gate only this folder (books/ and glossary/ inside)')
     ap.add_argument('--dry-run', action='store_true', help='no compiler and no network')
     ap.add_argument('--godbolt', action='store_true', help='use Compiler Explorer instead of the local g++')
     ap.add_argument('--cache', help='folder for compiler results')
     ap.add_argument('--record', action='store_true', help='with --godbolt: save the results of the self-test for --dry-run')
+    ap.add_argument('--reasons', action='store_true', help='print why the gate refuses each bad example (not for cpp)')
     ap.add_argument('--jobs', type=int, default=4)
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    if args.book != 'cpp':
+        return other_book(args)
     problems = []
     if args.dry_run:
         backend = Recorded()
