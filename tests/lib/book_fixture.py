@@ -46,7 +46,10 @@ with tempfile.TemporaryDirectory() as tmp:
         for t in others:
             shutil.copytree(texts / part / t, content / part / t)
     (content / "beginner" / "index.json").write_text('{"v": 1, "ready": [], "open": []}', encoding="utf-8")
-    bundle, _, books = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template),
+    # The books of src/content may link to the exercises of their own first tier, which the fixture has for cpp only.
+    qids = build.extract_valid_qids(template) | {q for t in others for f in (SRC / "beginner" / t).glob("*.json")
+                                                 for q in re.findall(r'"id": "(\w+_(?:beg|bx)_\d+)"', f.read_text(encoding="utf-8"))}
+    bundle, _, books = build.build_beginner(REPO, content, template, valid_qids=qids,
                                             links=build.Links(build.book_titles(content)), errors=errors, notices=[])
 small = {}
 for f in () if others else sorted((FIXTURES / "book" / "widgets").glob("*.md")):
