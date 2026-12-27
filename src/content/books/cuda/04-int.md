@@ -44,7 +44,7 @@ step: The wall. Everybody, but it is far away.
   grid shift 2x4 groups=4 as=block on=0-7
   tile wall "global memory"
 step: The notice board. Everybody may read it.
-  grid shift 2x4 groups=4 as=block on=0-7 
+  grid shift 2x4 groups=4 as=block on=0-7
   tile board "constant memory"
 ```
 
@@ -216,6 +216,7 @@ key:
   int first = tub[0];
 accept: __syncthreads(); int first; first = tub[0];
 accept: __syncthreads(); int first = *tub;
+accept: __syncthreads(); auto first = tub[0];
 accept: int first; __syncthreads(); first = tub[0];
 reject: int first = tub[0]; __syncthreads(); => structure mismatch
 reject: int first = tub[0]; => structure mismatch
@@ -894,6 +895,8 @@ reject: int sheet[8][9]; => structure mismatch
 reject: __shared__ int sheet[8, 9]; => structure mismatch
 reject: __shared__ int sheet[8][9] => missing `;`
 coach: ^\s*int\b => Then every thread gets a table of its own.
+coach: ^\s*(?!__shared__\s)_*(shared|Shared|SHARED)_*\s => Small letters, and two underscores on each side.
+coach: = => No first values here.
 coach: \[\s*8\s*\]\s*\[\s*8\s*\] => And the spare one?
 coach: \[\s*9\s*\]\s*\[\s*8\s*\] => That is a spare row. Rows stand first.
 coach: \[\s*9\s*\]\s*\[\s*9\s*\] => One spare column, and no spare row.
@@ -1022,6 +1025,8 @@ reject: int step = blockDim.y + gridDim.y; => structure mismatch
 reject: int step = blockIdx.y * blockDim.y; => structure mismatch
 reject: int step = blockDim.y * gridDim.y => missing `;`
 coach: ^\s*step\b => Start with a type.
+coach: ^\s*(auto|unsigned)\b => An int, please.
+coach: step\s*\{ => Use = here.
 coach: Dim\s*\.\s*x => This one counts with y.
 coach: Idx => That says which one. You want how many.
 coach: \+ => Places times teams.

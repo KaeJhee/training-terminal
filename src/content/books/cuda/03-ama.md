@@ -204,6 +204,7 @@ reject: __global__ void weigh(int* grams, const int* mail) {} => structure misma
 reject: void weigh(const int* mail, int* grams) {} => structure mismatch
 reject: __global__ void weigh(const int* mail, int* grams); => structure mismatch
 coach: ^\s*void => Which mark makes it a kernel?
+coach: \b(mail|grams)\s*\[ => C++ allows that too. Here, use the star.
 coach: const\s+int\s*\*\s*grams|int\s+const\s*\*\s*grams => It has to write in grams.
 coach: \*\s*const => There, const holds the note still. Put it in front.
 coach: ^(?![\s\S]*\bconst\b) => It must not change mail. Which word says so?
@@ -301,6 +302,8 @@ reject: int bytes = 300 * sizeof(int); => structure mismatch
 reject: int bytes = sizeof(300); => structure mismatch
 reject: int bytes = 300 * sizeof(double) => missing `;`
 coach: ^\s*bytes\b => Start with a type.
+coach: ^\s*(auto|unsigned|size_t|std::size_t)\b => An int, please.
+coach: bytes\s*\{ => Use = here.
 coach: \*\s*8\b|\b8\s*\*|2400 => True on common machines. Let C++ say how big a double is.
 coach: sizeof\s*\(\s*(int|float)\s*\) => These are doubles.
 coach: sizeof\s*\(\s*300 => 300 goes outside. In the brackets stands the type.
@@ -724,6 +727,7 @@ accept: if (state != cudaSuccess) std::cerr << "no room" << std::endl;
 accept: if (cudaSuccess != state) { std::cerr << "no room\n"; }
 accept: if (!(state == cudaSuccess)) { std::cerr << "no room\n"; }
 accept: if (state != 0) { std::cerr << "no room\n"; }
+accept: if (state) { std::cerr << "no room\n"; }
 accept: if (state != cudaSuccess) { std::cerr << "no room"; std::cerr << "\n"; }
 accept: if (state != cudaSuccess) { std::cerr << "no room"; std::cerr << '\n'; }
 accept: if (state == cudaSuccess) {} else { std::cerr << "no room\n"; }
@@ -895,7 +899,9 @@ nvcc night.cu -o night
 ./night
 ```
 
-On Windows the program is called `night.exe`, and you start it with `.\night`. The first line works without a GPU. The second one needs a computer with one from NVIDIA.
+On Windows, nvcc needs Microsoft's C++ compiler beside it. Open the window called "x64 Native Tools", which comes with Visual Studio. There you type `nvcc night.cu -o night.exe`, and then `.\night`.
+
+The first line works without a GPU. The second one needs a computer with one from NVIDIA. And on a Mac? There is no current toolkit for it, but this page does not mind.
 
 You can now read a whole CUDA program, and name its five steps in your sleep.
 
@@ -1023,6 +1029,7 @@ reject: cudaMallocManaged(&mail, bytes) => missing `;`
 coach: ^\s*cudaMalloc\s*\( => That row is for the device only.
 coach: \(\s*mail => Say where the note lies: which sign?
 coach: ,\s*40\s*\) => In bytes, please.
+coach: ,\s*160\s*\) => The number has a name: bytes
 coach: \(\s*bytes => The note first, then the size.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: From left to right: the call(where the note lies, bytes);
@@ -1102,7 +1109,7 @@ step: Back into the same slots.
 
 ### With a zero, it gets a name
 
-Take 0 in place of the 5. Every negative number becomes 0 then, and all the others stay. That little step is called ReLU. Say "ray-loo". Programs that recognise cats in photos do it millions of times. You will meet the name in tasks, and now you know that there is nothing behind it.
+Take 0 in place of the 5. Every negative number becomes 0 then, and all the others stay. That little step is called ReLU. Many people say "ray-loo". Programs that recognise cats in photos do it millions of times. You will meet the name in tasks, and now you know that there is nothing behind it.
 
 ### Not your neighbour's slot
 
@@ -1254,6 +1261,7 @@ ctx: fn __global__ void _q(int slot)
 start: int my_row =
 key: int my_row = slot / 12;
 accept: int my_row; my_row = slot / 12;
+accept: auto my_row = slot / 12;
 accept: int my_row = (slot - slot % 12) / 12;
 reject: int my_row = slot % 12; => structure mismatch
 reject: int my_row = 12 / slot; => structure mismatch
