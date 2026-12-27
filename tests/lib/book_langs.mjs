@@ -53,10 +53,10 @@ const LANGS = {
     keep: words('async await break case catch class const continue debugger default delete do else export extends finally for from function get if import in instanceof let new null of return set static super switch this throw true false try typeof undefined var void while yield Array Object Map Set Promise Symbol Proxy Math Number String JSON console'),
     names: [[/\bfunction\s*\*?\s*(\w+)/g, 'fn'], [/\bclass\s+(\w+)/g, 'type'], [/\b(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^()]*\)|\w+)\s*=>/g, 'fn'], [/\b(?:const|let|var)\s+(\w+)/g, 'var']],
   },
-  rust: {
+  rust: {   // `next` and `Item` are the names that the trait Iterator asks for, so nobody declares them
     TOKEN: /"(?:\\[\s\S]|[^"\\])*"|'(?:\\.[^']*|[^'\\\n])'|\/\/.*|\/\*[\s\S]*?\*\//g, comment: (t) => /^\/[/*]/.test(t),
     keep: words('as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 usize isize f32 f64 bool char str String Vec Option Some None Result Ok Err Box Rc Arc'),
-    names: [[/\bfn\s+(\w+)/g, 'fn'], [/\b(?:struct|enum|trait|type|mod)\s+(\w+)/g, 'type'], [/\b(?:let|for)\s+(?:mut\s+)?(\w+)/g, 'var'], [/\b(?:const|static)\s+(?:mut\s+)?(\w+)\s*:/g, 'var']],
+    names: [[/\bfn\s+(?!next\b)(\w+)/g, 'fn'], [/\b(?:struct|enum|trait|type|mod)\s+(?!Item\b)(\w+)/g, 'type'], [/\b(?:let|for)\s+(?:mut\s+)?(\w+)/g, 'var'], [/\b(?:const|static)\s+(?:mut\s+)?(\w+)\s*:/g, 'var']],
   },
 };
 for (const L of Object.values(LANGS)) {
