@@ -435,6 +435,14 @@ accept: fn is_long(log: &Vec<f64>) -> bool { 10 <= log.len() }
 accept: fn is_long(log: &[f64]) -> bool { if log.len() <= 9 { false } else { true } }
 accept: fn is_long(log: &[f64]) -> bool { 10 <= log.len() }
 free: n long
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { return true } else { return false } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { return true } false }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() <= 9 { return false; } true }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() >= 10 { true } else { false } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true } else { return false } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true } false }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() <= 9 { return false; } true }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() >= 10 { true } else { false } }
 reject: fn is_long(log: Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &mut Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() > 9; } => structure mismatch

@@ -447,6 +447,8 @@ accept: print!("{} sails at 8\n", ferry);
 accept: print!("{}", ferry); println!(" sails at 8");
 accept: print!("{ferry}"); println!(" sails at 8");
 accept: print!("{ferry} sails at 8\n");
+accept: print!("{} ", ferry); println!("sails at 8");
+accept: print!("{ferry} "); println!("sails at 8");
 reject: println!("Tern sails at 8"); => structure mismatch
 reject: println!("{} sails at {}", 8, ferry); => structure mismatch
 reject: println!("ferry sails at 8"); => structure mismatch
@@ -458,7 +460,7 @@ coach: \bprintln\s*\( => The ! is missing.
 coach: \(\s*' => A text takes double quotes.
 coach: \bTern => The name should come from the box.
 coach: \bThe\b|\}sails|Sails|8\s*\. => Letter for letter: Tern sails at 8
-coach: ^\s*print! => Use println! here.
+coach: ^\s*print!(?![\s\S]*println!) => Use println! here.
 coach: !\s*\(\s*ferry => The text goes first.
 coach: "\(ferry => Curly brackets make the hole: {ferry}
 coach: "\s+ferry => A comma goes between the two.
@@ -1265,6 +1267,8 @@ accept: fn ring(times: i32) { println!("ding {0}", times); }
 accept: fn ring(times: i32) { print!("ding "); println!("{}", times); }
 accept: fn ring(times: i32) { print!("ding "); println!("{times}"); }
 accept: fn ring(times: i32) { println!("{} {}", "ding", times); }
+accept: fn ring(times: i32) { print!("ding"); println!(" {}", times); }
+accept: fn ring(times: i32) { print!("ding"); println!(" {times}"); }
 reject: fn ring(times: i32) -> i32 { println!("ding {}", times); } => structure mismatch
 reject: fn ring(times) { println!("ding {}", times); } => structure mismatch
 reject: fn ring(times: i32) { println!("ding times"); } => structure mismatch
@@ -1277,7 +1281,7 @@ coach: ^\s*ring => Define it first, with fn.
 coach: ring\s*\(\s*(i32|\)) => The name comes first: times: i32
 coach: \)\s*println => Braces go around what it does.
 coach: \bprintln\s*\( => The ! is missing.
-coach: \bprint!\s*\( => Use println! here.
+coach: ^(?![\s\S]*println!)[\s\S]*\bprint!\s*\( => Use println! here.
 coach: ^\s*(pub\s+)?fn\s+(?!ring\b)\w+ => Letter for letter: ring
 coach: \(\s*(?!times\b)\w+\s*:\s*i32 => Letter for letter: times.
 coach: "Ding => Small letters: ding.

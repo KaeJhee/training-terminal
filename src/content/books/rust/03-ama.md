@@ -1180,6 +1180,9 @@ accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { Ok(pe
 accept: fn load_boat(people: i32) -> Result<i32, String> { match people { ..=8 => Ok(people), _ => Err(String::from("full")) } }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people); } Err(String::from("full")) }
 accept: fn load_boat(people: i32) -> Result<i32, String> { match people > 8 { true => Err(String::from("full")), false => Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err("full".to_string()) } Ok(people) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err("full".to_string()) } else { return Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people); } else { return Err("full".to_string()); } }
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full") } else { Ok(people) } } => structure mismatch
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(String::from("full")) } else { people } } => structure mismatch
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people >= 8 { Err(String::from("full")) } else { Ok(people) } } => structure mismatch

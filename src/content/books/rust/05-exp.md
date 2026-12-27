@@ -306,6 +306,9 @@ accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < l
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if litres <= self.litres { self.litres -= litres; true } else { false } } }
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { let ok: bool = self.litres >= litres; if ok { self.litres -= litres; } ok } }
 free: ok
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } else { self.litres = self.litres - litres; return true; } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres = self.litres - litres; true } else { false } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false } else { self.litres -= litres; return true } } }
 reject: impl Tank { fn burn(&self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres -= litres; true } } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*struct\b => Tank is there already. Start with impl.
@@ -632,6 +635,8 @@ accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> S
 accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { format!("ooo") } }
 accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { let s: String = String::from("ooo"); s } }
 free: s
+accept: impl Loud for Foghorn { fn call(&self) -> String { return "ooo".to_string(); } fn times(&self) -> i32 { return 3; } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { return 3; } fn call(&self) -> String { "ooo".to_string() } }
 reject: impl Foghorn for Loud { fn call(&self) -> String { String::from("ooo") } fn times(&self) -> i32 { 3 } } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: impl\s+Foghorn => The trait comes first: impl Loud for Foghorn
@@ -940,6 +945,9 @@ accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size > room { fals
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { return size <= room; }
 accept: fn fits<T: std::cmp::PartialOrd>(size: T, room: T) -> bool { size <= room }
 free: ok
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true } else { return false } }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true } false }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size > room { return false; } true }
 reject: fn fits<T>(size: T, room: T) -> bool { size <= room } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: \{\s*(return\s*)?\(\s*(size|room) => Rust warns about the outer brackets.
