@@ -1546,6 +1546,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
       const at = `${t} ${s.id} at ${width}`;
       if (!await title(p, s.title)) { check(false, `${at}: Next leads here`, await shown(p)); break; }
       passed++;
+      await p.waitForFunction(() => !document.querySelector('.is-late'));
       const wide = await p.evaluate(() => { const v = document.querySelector('.rd-page'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth, ...[...v.querySelectorAll('pre, .rd-walk')].map((e) => e.scrollWidth - e.clientWidth)]; });
       check(wide.every((x) => x <= 1), `${at}: nothing scrolls sideways, code included`, wide);
       const widgets = s.blocks.filter((b) => b.t === 'w' || b.t === 'check');

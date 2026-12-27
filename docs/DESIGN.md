@@ -36,7 +36,7 @@ The look is the **Ghost HUD**, shared with the other Ghost Suite tools: a calm, 
 
 ## Everybody can use it
 
-- Text contrast at least 4.5:1 in both themes, control outlines 3:1. The reader meets this with `--h-control`; older buttons on the main page do not yet reach 3:1 (`docs/v5/LEFTOVERS.md`, 26). Colour is never the only sign: add a word or a mark.
+- Text contrast at least 4.5:1 in both themes, control outlines 3:1. `--h-control` is the token for the outline of a control; `--h-border-strong` is for panels (`tests/page_rows.mjs`, `outlines`). Colour is never the only sign: add a word or a mark.
 - Everything works by keyboard. Focus is visible and returns to where it came from.
 - One step makes one screen-reader message. Symbols are read as words ("semicolon", not `;`).
 

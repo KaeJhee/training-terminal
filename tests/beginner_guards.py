@@ -409,7 +409,7 @@ def switch_cases() -> None:
           "switch: `open` reaches BEG_TRACKS", f"{beg_tracks()}\n{out}")
     check([len(cpp.get(k, [])) for k in ("groups", "pages", "items", "exam")] == [6, 4, 10, 36],
           "E80: the bundle holds the track's groups, pages, items and exam")
-    check(all(p["ansi"] and '<h4 class="cs-h">' in p["html"] for p in cpp.get("pages", []))
+    check(all(p["ansi"] and '<h3 class="cs-h">' in p["html"] for p in cpp.get("pages", []))
           and not re.search(r'"(run|proof|assumes)":', json.dumps(cpp)),
           "E80: pages are rendered to ANSI and HTML; `run`, `proof`, `assumes` stay in the sources")
     book = bundle["books"]["cpp"]
@@ -567,8 +567,8 @@ def e66_cases() -> None:
         check(not errors_of(good) and len(errors_of(change)) >= 1 and all(word in e for e in errors_of(change)),
               f"E77.1: {track} {base['fmt']} with `{word}` {change.get(word, 'missing')!r} is an error, and only that",
               f"{errors_of(good)} {errors_of(change)}")
-    # L-44: a GPU question that wants a number says so; a word answer needs no such line (chunk 8).
-    for track in ("cuda", "hip"):
+    # L-44: an SQL or GPU question that wants a number says so; a word answer needs no such line (chunk 8).
+    for track in ("sql", "cuda", "hip"):
         def told(prompt: str, expect: str = "4") -> list[str]:
             item, errors = {**copy.deepcopy(predict), "prompt": prompt, "expect": expect, "run": {}}, []
             b.lint_beg_item(b.BegLint("x", True, errors, []), item, item["id"], track=track, exam=False)

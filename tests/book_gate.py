@@ -305,7 +305,9 @@ def cell_cases(w):
             yield Case(at, program(code, given), GO, prints(d['out']))
         else:
             wrapped = f"{d['ctx']['sig']} {{\n#line 1 \"book\"\n{code}\n}}" if d['ctx']['kind'] == 'fn' else code
-            yield Case(at, unit(wrapped, given), STRICT, compiles)
+            # `const int f()` is right C++. g++ only says that the const does nothing.
+            more = ['-Wno-ignored-qualifiers'] if k and re.search(r'\bconst \w+ \w+\(', code) else []
+            yield Case(at, unit(wrapped, given), STRICT + more, compiles)
 
 
 def anatomy_case(w, items):

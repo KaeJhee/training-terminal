@@ -129,17 +129,18 @@ function isHtml(request, url) {
 
 /* The page, from the network. The stored copy of the same address answers when
    the network does not within HTML_WAIT_MS, or answers with an error (a 503,
-   the redirect of a sign-in page); offline, any address gets the app. The
+   the redirect of a sign-in page), a foreign page or half a page; offline, any address gets the app. The
    download goes on behind it and is stored for the next visit. */
 async function networkFirst(event) {
   const { request } = event, cache = await caches.open(CACHE);
   const own = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
-  const load = fetch(request).then((fresh) => {
+  const load = fetch(request).then(async (fresh) => {
     if (!fresh.ok) return own || fresh;
     // Stored only when it is this page and whole: not a sign-in page, not half of ours.
-    const kept = fresh.clone(), text = fresh.clone().text();
-    event.waitUntil(text.then((t) => /Content-Security-Policy[\s\S]*<\/html>\s*$/.test(t) && cache.put(request, kept)).catch(() => {}));
-    return fresh;
+    const kept = fresh.clone(), whole = fresh.clone().text().then((t) => /Content-Security-Policy[\s\S]*<\/html>\s*$/.test(t));
+    event.waitUntil(whole.then((yes) => yes && cache.put(request, kept)).catch(() => {}));
+    // With a stored copy at hand, nobody sees the other kind either.
+    return own && !(await whole) ? own : fresh;
   });
   event.waitUntil(load.catch(() => {}));
   const page = load.catch(async (err) => {

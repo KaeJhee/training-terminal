@@ -318,7 +318,8 @@ quiet = lambda text: ' '.join(str(text).split())
 
 def ends_line(item, runner):
     """May the output have one more new line at its end than `run.stdout`?"""
-    return runner.adds_newline or any(a.endswith('\\n"') and a[:-3] + '"' in b['accept'] for b in item.get('blanks', []) for a in b['accept'])
+    bare = lambda a: re.sub(r'''( << (std::endl|"\\n"|'\\n')|\\n(?="$))''', '', a)
+    return runner.adds_newline or any(bare(a) != a and bare(a) in b['accept'] for b in item.get('blanks', []) for a in b['accept'])
 
 
 def corrected(item):

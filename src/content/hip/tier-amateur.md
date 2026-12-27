@@ -1,10 +1,10 @@
 # HIP · TIER 2 CONCEPTS (AMATEUR)
 
-  Read this once. To see it again, type <<purple>>concepts<</purple>>.
-
   Now you write whole kernels and the host calls around them. You also
   meet another thing that a new prefix cannot repair: numbers that
   have to be 64 bits wide.
+
+  Read this once. To see it again, type <<purple>>concepts<</purple>>.
 
 # THE NUMBER OF MY WAVE
 

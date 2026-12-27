@@ -1,4 +1,4 @@
-/* First-frame theme and motion (v4.2). Loaded as a blocking classic script
+/* First-frame theme and motion (v4.2), and the fonts. Loaded as a blocking classic script
    in <head>, so <html data-theme / data-motion> and the glow level are set
    before the first paint: a paper-theme visitor no longer sees a dark frame,
    and a motion-off visitor no longer sees the first animation frame.
@@ -36,4 +36,14 @@
     root.setAttribute('data-motion', motion);
     root.style.setProperty('--glow-user', String(glow / 100));
   } catch (_) {}
+  // The fonts. A <link> in the page would hold back every script below it, so a
+  // font file that hangs on a first visit left no prompt; one that a script adds
+  // does not. Until it is here the page uses the fallback fonts (font-display: swap).
+  var fonts = document.createElement('link');
+  fonts.rel = 'stylesheet';
+  fonts.href = 'vendor/fonts/fonts.css';
+  // Safari also waits for a stylesheet that a script adds, unless it is for another medium.
+  fonts.media = 'print';
+  fonts.onload = function () { fonts.media = 'all'; };
+  document.head.appendChild(fonts);
 })();

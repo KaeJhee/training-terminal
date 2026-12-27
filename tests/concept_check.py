@@ -78,7 +78,7 @@ const any = new Proxy({}, {get: () => null});            // the Rust grader's ta
 const bank = new Function('RUST_ALTERNATIVES_LIBRARY', t.slice(s, t.indexOf('/* QUESTIONS_END */', s)) + '};return QUESTIONS;')(any);
 const js = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), out = [];
 for (const [track, tiers] of Object.entries(bank)) for (const [tier, qs] of Object.entries(tiers)) for (const q of qs)
-  out.push({track, tier, id: q.id, prompt: q.prompt, hints: q.hints && q.hints.length ? q.hints : [q.hint || ''],
+  out.push({track, tier, id: q.id, prompt: q.prompt, hints: q.hints || [],
     key: q.expected_query || q.fallback_expected || (q.assertion || {}).structure || js[q.id] || ''});
 process.stdout.write(JSON.stringify(out));
 """

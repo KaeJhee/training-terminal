@@ -121,13 +121,15 @@
   "const double oven_max = \"230.5\";": "From left to right: the word that",
   "double oven_max = 230.5; const oven_max;": "This box can still change. One word",
   "#define oven_max 230.5": "From left to right: the word that",
-  "const double oven_max = 23.05;": "From left to right: the word that"
+  "const double oven_max = 23.05;": "From left to right: the word that",
+  "const double oven_max = 2305 / 10.0;": "Yes",
+  "const double oven_max = 2305 / 10;": "That gives 230."
  },
  "intro.output/oven-sign": {
   "std::cout << \"Oven \" << oven_no << '\\n';": "Yes",
   "std::cout<<\"Oven \"<<oven_no<<\"\\n\";": "Yes",
   "std::cout << \"Oven \" << oven_no << std::endl;": "Yes",
-  "std::cout << \"Oven \" << oven_no << endl;": "Put std:: in front of cout and",
+  "std::cout << \"Oven \" << oven_no << endl;": "Put std:: in front.",
   "std::cout << \"Oven \"; std::cout << oven_no; std::cout << '\\n';": "One std::cout is enough.",
   "std::cout << \"Oven\" << oven_no << '\\n';": "Where does the space go?",
   "std::cout << \"Oven \" + oven_no + \"\\n\";": "A plus does not join them. Use",
@@ -145,7 +147,7 @@
   "std::cout << \"oven \" << oven_no << '\\n';": "Oven has a capital.",
   "std::cout << \"Oven \" oven_no '\\n';": "oven_no needs its own <<",
   "std::cout << \"Oven \", oven_no, '\\n';": "oven_no needs its own <<",
-  "cout << \"Oven \" << oven_no << '\\n';": "Put std:: in front of cout and",
+  "cout << \"Oven \" << oven_no << '\\n';": "Put std:: in front.",
   "std:cout << \"Oven \" << oven_no << '\\n';": "From left to right: the screen, the",
   "std::cout << Oven << oven_no << '\\n';": "From left to right: the screen, the",
   "std::cout << \"Oven \" << Oven_no << '\\n';": "From left to right: the screen, the",
@@ -157,7 +159,8 @@
   "std::cout << \"Oven \\n\" << oven_no;": "From left to right: the screen, the",
   "std::cout << \"Oven \" << int oven_no << '\\n';": "From left to right: the screen, the",
   "using std::cout;\ncout << \"Oven \" << oven_no << '\\n';": "Yes",
-  "using std::cout\nstd::cout << \"Oven \" << oven_no << '\\n';": "From left to right"
+  "using std::cout\nstd::cout << \"Oven \" << oven_no << '\\n';": "using ends with ;",
+  "using std::cout\ncout << \"Oven \" << oven_no << '\\n';": "using ends with ;"
  },
  "intro.division/rolls-per-tray": {
   "std::cout << static_cast<double>(rolls) / trays;": "Yes",
@@ -243,7 +246,10 @@
   "if (degrees > 240 && bread_in) { bool too_hot = true; }": "No if needed. The answer goes straight",
   "bool too_hot = if (degrees > 240 && bread_in);": "From left to right: bool too_hot =",
   "bool too_hot = degrees > 24 && bread_in;": "From left to right: bool too_hot =",
-  "bool too_hot = degrees => 241 && bread_in;": "From left to right: bool too_hot ="
+  "bool too_hot = degrees => 241 && bread_in;": "From left to right: bool too_hot =",
+  "bool too_hot = degrees >= 241 && bread_in == true;": "Yes",
+  "bool too_hot = degrees >= 241 && bread_in == false;": "Write only bread_in.",
+  "bool too_hot = degrees >= 240 && bread_in == true;": "That lets 240 in."
  },
  "intro.branches/cooler-oven": {
   "int cooler = left < right ? left : right;": "Yes",
@@ -345,7 +351,10 @@
   "for (int k = 0; k < m; ++k) { sum += k + 1 }": "The line in the loop needs its own ;",
   "for (int k = 0; k < m; ++k) { sum += k + 1;": "The { has no partner yet.",
   "for (int k = 0; m > k; ++k) { sum += k; }": "That stops one round before m.",
-  "for (int k = 1; k <= m; ++k) { ++sum; }": "That counts rounds. Add k."
+  "for (int k = 1; k <= m; ++k) { ++sum; }": "That counts rounds. Add k.",
+  "for (int k = 0; k < m; ) { sum += ++k; }": "Yes",
+  "for (int k = 0; k < m; ++k) { sum += ++k; }": "k grows twice",
+  "for (int k = 1; k < m; ) { sum += k++; }": "That stops one round before m."
  },
  "intro.functions/change-back": {
   "int change(int paid, int price) { return paid - price; }": "Yes",
@@ -383,7 +392,11 @@
   "int change(10, 2);": "That ; comes too early.",
   "int change(int a, int b) { return a - b; }": "Fill this in: type name(type box, type",
   "int change(int paid, int price) { return paid - price; };": "Yes",
-  "int change(int paid, int price) { return -(price - paid); }": "Yes"
+  "int change(int paid, int price) { return -(price - paid); }": "Yes",
+  "int change(int paid, int price) { int c = paid - price; return c; }": "Yes",
+  "int change(int paid, int price) { int c = paid - price; return d; }": "Fill this in",
+  "int change(int paid, int price) { int class = paid - price; return class; }": "Fill this in",
+  "int change(int paid, int price) { int price = paid - price; return price; }": "Fill this in"
  },
  "intro.void/tray-label": {
   "void print_label(char shelf, int tray) { std::cout << shelf << tray << '\\n'; }": "Yes",
@@ -553,7 +566,7 @@
   "int grams_left() const { return bought - used; }": "It belongs inside the struct",
   "struct FlourBag { int bought = 1000; int used = 250; }; int grams_left() const { return bought - used; }": "It belongs inside the struct",
   "struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { std::cout << bought - used; } };": "In the empty line",
-  "struct FlourBag { int bought = 1000; int used = 250; const int grams_left() const { return bought - used; } };": "In the empty line"
+  "struct FlourBag { int bought = 1000; int used = 250; const int grams_left() const { return bought - used; } };": "Yes"
  },
  "int.classes/first-till": {
   "class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; };": "Yes",
@@ -588,7 +601,8 @@
   "class Till { public: explicit Till(int notes, int coins) : notes_(coins), coins_(notes) {} private: int notes_ = 0; int coins_ = 0; };": "Below public",
   "class Till { public: explicit Till(int notes, int coins) : notes_(notes) {} private: int notes_ = 0; int coins_ = 0; };": "Below public",
   "class Till { public: explicit Till(int notes, int coins) {} private: int notes_ = 0; int coins_ = 0; };": "The list goes between",
-  "class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins); private: int notes_ = 0; int coins_ = 0; };": "Right behind the list"
+  "class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins); private: int notes_ = 0; int coins_ = 0; };": "Right behind the list",
+  "class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{}; int coins_{}; };": "Yes"
  },
  "int.lifetime/shut-the-door": {
   "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" << floor; } };": "Yes",
@@ -675,7 +689,10 @@
   "template <typename T> T triple(const T& x) { return x + x + x }": "The statement in the braces",
   "template <typename T> T triple(const T& x) { return x + x + x;": "The { has no partner yet.",
   "template <typename T> T triple(const T& x) { return x + x; }": "Fill this in",
-  "template <typename T> T triple(T& x) { x = x + x + x; }": "Fill this in"
+  "template <typename T> T triple(T& x) { x = x + x + x; }": "Fill this in",
+  "template <typename T> T triple(const T& x) { T sum = x + x; return sum + x; }": "Yes",
+  "template <typename T> T triple(const T& x) { T sum = x + x; return sum + sum; }": "Fill this in",
+  "template <typename T> T triple(const T& x) { return {x + x + x}; }": "With a short"
  },
  "exp.unique-ptr/one-mixer": {
   "std::unique_ptr<Mixer> mixer{std::make_unique<Mixer>(3)};": "Yes",
@@ -693,7 +710,9 @@
   "mixer = std::make_unique<Mixer>(3);": "There is no such box yet.",
   "auto mixer = std::make_unique<Mixer>(3)": "One mark is missing at the very end.",
   "auto mixer = std::make_unique<Mixer>(4);": "Fill this in",
-  "Mixer* mixer = std::make_unique<Mixer>(3);": "Fill this in"
+  "Mixer* mixer = std::make_unique<Mixer>(3);": "Fill this in",
+  "std::unique_ptr<Mixer> mixer = nullptr; mixer = std::make_unique<Mixer>(3);": "Yes",
+  "auto&& mixer = std::make_unique<Mixer>(3);": "Leave out the &."
  },
  "exp.threads/order-rail": {
   "std::lock_guard turn(rail);\norders.push_back(number);": "Yes",
@@ -714,8 +733,10 @@
   "std::lock_guard<std::mutex> turn(rail); orders.push_back(number)": "One mark is missing at the very end.",
   "std::lock_guard<std::mutex> turn(rail); orders.push_back(rail);": "First the lock with its name",
   "std::lock_guard<std::mutex> turn(rail);": "First the lock with its name",
-  "auto turn = std::lock_guard(rail); orders.push_back(number);": "First the lock with its name",
-  "{ std::lock_guard{rail}; orders.push_back(number); }": "It needs a name"
+  "auto turn = std::lock_guard(rail); orders.push_back(number);": "Yes",
+  "{ std::lock_guard{rail}; orders.push_back(number); }": "It needs a name",
+  "auto lock = std::lock_guard(rail); orders.push_back(number);": "Call it turn.",
+  "auto turn = std::lock_guard(orders); orders.push_back(number);": "Which mutex"
  },
  "mas.constexpr/by-the-dozen": {
   "constexpr int eggs(int dozens)\n{\n    return dozens * 12;\n}": "Yes",
