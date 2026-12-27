@@ -16,7 +16,7 @@ or more programs, and a rule says what each program must do:
 
   python tests/book_gate.py [--book cpp]                 local g++ (CI job `cpp`)
   python tests/book_gate.py --book rust                  local rustc; cuda: nvcc and g++; hip: amdclang++ and g++
-  python tests/book_gate.py --book python                CPython; sql: sqlite3 on the tables of the page; javascript: Node
+  python tests/book_gate.py --book python                CPython; sql: the page's SQLite on its tables; javascript: Node
   python tests/book_gate.py --godbolt [--cache DIR]      Compiler Explorer, gcc 13.3 (or the compiler of the track)
   python tests/book_gate.py --dry-run                    no compiler and no network
 

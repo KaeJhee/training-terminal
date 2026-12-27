@@ -22,7 +22,7 @@ SQL technique checks (v4.4.0, E3-4): an SQL question may carry
 whose rows match but whose query (comments, strings and quoted identifiers
 blanked) lacks the case-insensitive pattern. The Python port below mirrors
 it, and runs each such question's qa cases against the seeded schema with
-the stdlib sqlite3 module (rows compared like SqlEngine._compare), so a
+the page's own SQLite (rows compared like SqlEngine._compare), so a
 reject proves it returns the right rows. Their counts join the TOTAL line.
 
 Usage: python3 tests/qa_harness.py                  # qa cases + leak check
@@ -2267,12 +2267,12 @@ def extract_sql_questions(template):
 
 
 class SqlRunner:
-    """The seeded schema in sqlite3; grade() mirrors SqlEngine.evaluate for
+    """The seeded schema in the page's SQLite; grade() mirrors SqlEngine.evaluate for
     one statement: statementMiss, rows like _compare / _compareSet, then
     techniqueMiss, then the rows again on seed + required.extra_seed."""
 
     def __init__(self, template):
-        import sqlite3
+        import page_sqlite as sqlite3
         self._sqlite3 = sqlite3
         self.schema = _sql_template_literal(template, 'SCHEMA_SQL')
         self.seed = _sql_template_literal(template, 'SEED_SQL')

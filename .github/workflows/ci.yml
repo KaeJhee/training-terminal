@@ -112,7 +112,7 @@ jobs:
       - name: Beginner Python tier
         run: python3 tests/beginner_python.py
 
-      # v5.0: the same for SQL, in sqlite3 with the site's own tables.
+      # v5.0: the same for SQL, in the site's own SQLite and tables.
       - name: Beginner SQL tier
         run: python3 tests/beginner_sql.py
 
@@ -129,7 +129,7 @@ jobs:
         run: node tests/lesson_javascript.mjs
 
       # v5.0 (E94): the code of the beginner tiers that need only CPython,
-      # its sqlite3 or node is run and compared with what the items say. The job
+      # its SQLite or node is run and compared with what the items say. The job
       # `cpp` does C++.
       - name: Beginner code gate (Python, SQL, JavaScript)
         run: python3 tests/beginner_gate.py --track python,sql,javascript --rejects
@@ -250,7 +250,11 @@ jobs:
         run: |
           bad=0
           for t in python sql javascript rust cpp cuda hip; do
-            python3 tests/book_gate.py --book $t --dry-run || { bad=1; echo "::error title=book gate::the $t book fails its offline checks"; }
+            python3 tests/book_gate.py --book $t --dry-run > /tmp/book.out 2>&1 && ok=1 || ok=0
+            cat /tmp/book.out
+            [ $ok = 1 ] && continue
+            bad=1
+            { echo "the $t book fails its offline checks"; grep '^PROBLEM' /tmp/book.out || tail -5 /tmp/book.out; } | head -8 | sed 's/%/%25/g; s/^/::error title=book gate::/'
           done
           exit $bad
 

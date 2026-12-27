@@ -912,7 +912,7 @@ They ship in v5.0.0, with the C++ book: there is one release (product owner, 22 
 | Track | Prose target | Cells | Block gate | Diagrams it leans on |
 |---|---|---|---|---|
 | python | 16,000 | run in Pyodide (offered as a button: it is a large download) | CPython, output compared | names and lists, call frames |
-| sql | 13,000 | run in the SQL worker | sqlite3 on the seeded tables | tables that filter, join and group live |
+| sql | 13,000 | run in the SQL worker | the page's SQLite (`tests/page_sqlite.py`) on the seeded tables | tables that filter, join and group live |
 | javascript | 16,000 | run in the JS worker | Node; a cell also in the page's own worker | boxes, closures, the event loop |
 | rust | 17,000 | checked by RustEngine, recorded output | `rustc`, edition 2024 | moves and borrows |
 | cuda | 15,000 | checked by CudaEngine | nvcc 12.9; an `output` by g++ and `tests/lib/gpu_on_cpu.h` (B72) | thread grids, tiles, warps |

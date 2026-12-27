@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The five SQL lessons and the 50 core questions after the audit (docs/v5/LEARNING.md 5), in sqlite3 with
-the page's own tables. tests/concept_check.py says where an idea is explained; this checks what stands there:
+"""The five SQL lessons and the 50 core questions after the audit (docs/v5/LEARNING.md 5), in the page's
+own SQLite with its own tables. tests/concept_check.py says where an idea is explained; this checks what stands there:
 
   OUT   each query of a lesson runs, and the table drawn below it is what SQLite gives. Three dots at the
         end stand for the rows left out. A drawing with no query above it has its proof in DRAWN
@@ -15,10 +15,11 @@ from __future__ import annotations
 import copy
 import json
 import re
-import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+
+import page_sqlite as sqlite3
 
 REPO = Path(__file__).resolve().parent.parent
 TEMPLATE = REPO / "src" / "index.template.html"

@@ -11,7 +11,7 @@ ask it. `bench.go(front, code, how)` puts the texts `front` (items and `given`) 
         'look'    run it, whatever happens: what must fail, or print something wrong
         'read'    never run: a `danger` block
 
-  python       CPython                           sql    sqlite3 on the tables of the page
+  python       CPython                           sql    the page's SQLite on its tables
   javascript   Node; a cell also in the page's own worker (tests/lib/book_js.mjs)
   rust         rustc, edition 2024
   cuda, hip    nvcc 12.9 or amdclang++ (ROCm 10.0) says whether it is CUDA or HIP. There is no GPU: what a program
@@ -20,7 +20,6 @@ ask it. `bench.go(front, code, how)` puts the texts `front` (items and `given`) 
 import json
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -28,6 +27,7 @@ from pathlib import Path
 
 import book_gate as book
 import cpp_compile_gate as gate
+import page_sqlite as sqlite3
 
 ROOT = Path(__file__).resolve().parent.parent
 ENDS = '<end>'          # Compiler Explorer gives lines: without it a final newline would be lost
@@ -240,7 +240,7 @@ class Sql(Bench):
 
     def __init__(self, jobs=4):
         super().__init__(jobs)
-        self.name = 'sqlite3 ' + sqlite3.sqlite_version
+        self.name = 'SQLite ' + sqlite3.sqlite_version
         text = (ROOT / 'src' / 'index.template.html').read_text(encoding='utf-8')
         self.site = self.tables = '\n'.join(re.search(rf'\bconst {n} = `([^`]*)`', text).group(1) for n in ('SCHEMA_SQL', 'SEED_SQL'))
 
@@ -269,16 +269,10 @@ class Sql(Bench):
     def go(self, front, code, how):
         self.calls += 1
         db, sets = sqlite3.connect(':memory:', isolation_level=None), []
-        steps = [0]
-
-        def busy():
-            steps[0] += 1
-            return steps[0] > 4000      # about 40 million steps of its machine, near the 4 s that the page allows
         try:
             db.executescript(self.site)
             for text in front:
                 db.executescript(text)
-            db.set_progress_handler(busy, 10_000)
             for first, text in self.statements(code):
                 try:
                     if how == 'read':

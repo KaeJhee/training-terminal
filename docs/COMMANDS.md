@@ -10,7 +10,7 @@ python3 build.py --selftest-tags # tag-parser probes (C++ `<<` / CUDA `<<<…>>>
 python3 tests/tag_grid_diff.py [OLD] [NEW]  # dev-only: tag-shape reader grid differential (git rev or path; default 114e279 vs this tree); exit 1 on a lost detection
 python3 build.py --update-vendor-manifest  # regenerate vendor/MANIFEST.json (build.py --check verifies it)
 python3 -m http.server          # serve the built site locally; no bundler / node_modules
-python3 tests/qa_harness.py         # Rust grader accept/reject cases + SQL `required` technique cases in sqlite3 (262/203: rust 254/183, sql 8/20)
+python3 tests/qa_harness.py         # Rust grader accept/reject cases + SQL `required` technique cases in the page's SQLite (262/203: rust 254/183, sql 8/20)
 python3 tests/rust_variants.py
 python3 tests/rust_compile_gate.py   # compiles every Rust key + accepted variant (rustc, or --playground)
 python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
@@ -29,8 +29,8 @@ python3 tests/beginner_tiers.py       # every tier in `ready`: concepts explaine
 python3 tests/concept_check.py       # src/content/concepts.json (what each question assumes, which text explains it) against the lessons: K1-K7 of docs/v5/LEARNING.md 4.5, notices until a track is in HARD; a broken map is an error; --json FILE writes the audit's work list; then each rule is shown red on a broken copy
 python3 tests/audit_check.py         # an audit changes texts only: ids, order, keys, setup, qa of all 350 questions against tests/core_ids.sha256 and tests/core_answers.sha256 (L-33; --record after a deliberate change of a question); docs/v5/AUDIT.md has a row per question of a track in HARD of concept_check.py (L-35, L-36); a second reading that failed is not called closed, open ones are notices (L-37); a hint that says "See X." names a header of the lesson; sentence lengths of its Introductory lesson, and code no wider than the 41 columns of a phone (L-47)
 python3 tests/beginner_python.py      # the Python tier by a real CPython: pages, glossary, coach rows (tests/coach_rows/python.json), core questions against every piece of code
-python3 tests/beginner_sql.py         # the SQL tier in sqlite3 with the site's own tables: pages, glossary, coach rows (tests/coach_rows/sql.json: `accepted`, `refused`, `not`)
-python3 tests/lessons_sql.py          # the five SQL lessons in sqlite3: every query runs and the table drawn below it is its answer (a drawing without a query needs a line in DRAWN); prompts name their tables, texts and numbers (L-34)
+python3 tests/beginner_sql.py         # the SQL tier in the site's own SQLite (tests/page_sqlite.py) and tables: pages, glossary, coach rows (tests/coach_rows/sql.json: `accepted`, `refused`, `not`)
+python3 tests/lessons_sql.py          # the five SQL lessons in the site's own SQLite: every query runs and the table drawn below it is its answer (a drawing without a query needs a line in DRAWN); prompts name their tables, texts and numbers (L-34)
 node tests/beginner_javascript.mjs    # the JavaScript tier through src/js-worker.js and the page's grader: pages, glossary, coach rows (tests/coach_rows/javascript.json), L-17 to L-19, L-48
 python3 tests/rust_lessons.py         # the Rust tier lessons, third hints and cheat sheet (a new line of the sheet: SHEET): every code block compiles, runs and prints what its comment says, and what a lesson says the compiler refuses is refused; needs rustc and node, or --godbolt --cache DIR. A new block: `// value` behind a `let`, `// output` behind a `println!`, a remark starts with "fine"
 python3 tests/cuda_lessons.py         # the CUDA tier lessons and the code in hints: nvcc compiles every piece, the arithmetic in the text is true (FACTS), and what a lesson says the compiler refuses is refused; needs nvcc and node, or --godbolt --cache DIR. A name that a new block uses and does not make needs its line in NAMES or WHERE
