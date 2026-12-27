@@ -287,7 +287,7 @@ __device__ int sum_for_all(
 
 Only one word has changed. This is the [[shuffle-xor|shuffle that swaps]]. The letters xor belong to a trick with bits, and you do not need it here. Read them as "swap".
 
-Who swaps with whom? Take a group of 8 lanes, and distance 4. The lower half swaps with the upper half, so lane 1 has lane 5 as its partner, and lane 5 has lane 1. Then come groups of 4, with distance 2. In the end, neighbours swap. The distance is always 1, 2, 4, 8 or 16, so that the groups come out even.
+Who swaps with whom? Take a group of 8 lanes, and distance 4. The lower half swaps with the upper half, so lane 1 has lane 5 as its partner, and lane 5 has lane 1. Then come groups of 4, with distance 2. In the end, neighbours swap. Keep to the distances 1, 2, 4, 8 and 16, and the groups come out even.
 
 ```widget scene id=partners
 title: Everybody gives, everybody gets
@@ -719,7 +719,7 @@ You can now store numbers in half the room, and say what it costs. <<qid:cuda_ma
 
 ```checkpoint
 choose: What do you give up with `__half`?
-  (x) Digits and range | Yes. About three digits, and nothing above 65504.
+  (x) Digits and range | Yes. About three digits, and no number above 65504.
   ( ) The minus sign | It is still there.
   ( ) The digits behind the point | 2.5 fits very well.
 choose: Which function makes a half from a float?
@@ -771,7 +771,7 @@ wmma::fragment<wmma::accumulator,
 wmma::fill_fragment(sums, 0.0f);
 ```
 
-It names no order at the end. It only gets one when it is written to memory. And like every new variable, it holds nothing that you can count on. `fill_fragment` puts the same value in every place.
+It names no order at the end. It only gets one when it is written to memory. And like a new tub, it holds nothing that you can count on. `fill_fragment` puts the same value in every place.
 
 Why fill it? Because the machine does not only multiply. It adds the product to what is there.
 
@@ -1031,7 +1031,7 @@ These numbers get big. The largest `int` is a little over 2.1 billion. Take two 
 
 If a sum goes beyond the largest `int`, we speak of [[integer-overflow|integer overflow]]. Then C++ promises nothing, and as a rule nobody warns you.
 
-A `double` as the box on the left does not help. C++ works out the right side first, and `int` times `int` stays an `int`. So the sum has to start with a decimal number:
+A `double` as the box on the left does not help. C++ works out the right side first, and `int` times `int` stays an `int`. So let such a sum start with a decimal number:
 
 ```cuda body id=weigh-a-sheet
 int n = 60000;
@@ -1147,7 +1147,7 @@ choose: A kernel waits for memory most of the time. What helps?
 
 ## Recap, and what this book left out {#mas.recap}
 
-The windows are turning grey. One last round.
+The windows are turning grey.
 
 - Lanes of one warp can read each other: <<sec:cuda:mas.shuffles|Passing notes along the bench>>.
 - An atomic loses no count: <<sec:cuda:mas.atomics|One counter on the wall>>.
@@ -1159,6 +1159,6 @@ The Master tier has ten questions, from <<qid:cuda_mas_01>> on.
 
 Not here: several GPUs, textures and surfaces, Thrust and CUB, cooperative groups, MIG, graphs, linking device code, and older cards. You can look them up now.
 
-What comes next is a real GPU. Start small, check for errors, and measure.
+What comes next is a real GPU. This book never touched one, so yours will surprise you. Start small, check for errors, measure.
 
-Mrs Quill switches off her lamp. In the very last slot lies a letter, and it is for Barnaby. The dog has slept through everything. Good night. You were good company.
+Mrs Quill switches off her lamp. In the very last slot lies a letter, and it is for Barnaby. The dog slept through everything. Good night. You were good company.

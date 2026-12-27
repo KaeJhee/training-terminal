@@ -319,7 +319,7 @@ choose: What must be true of the address?
 
 From the office to the hall runs a chute. Whatever Mrs Quill puts in at the top comes out at the bottom, in the same order. Until now, every launch of this book went down that one chute.
 
-In CUDA it is called a [[stream]]: a queue of work for the GPU. Copies can stand in it as well as launches, and the GPU takes them one after the other. And there may be more than one such queue. Our second chute gets the kernel `postmark`, the one that stamps every letter.
+In CUDA it is called a [[stream]]: a queue of work for the GPU. Copies can stand in it as well as launches, and the GPU takes them one after the other. And there may be more than one such queue. Our second chute gets the kernel `postmark` from chapter 3. Here is only its head.
 
 ```cuda item id=postmark
 __global__ void postmark(
@@ -332,6 +332,7 @@ __global__ void postmark(
 int* mail;
 int bytes = 256 * sizeof(int);
 cudaMalloc(&mail, bytes);
+cudaMemset(mail, 0, bytes);
 
 cudaStream_t inbound;
 cudaStreamCreate(&inbound);
@@ -788,6 +789,7 @@ __global__ void postmark(
 ```cuda body id=stopwatch uses=postmark-timed
 int* mail;
 cudaMalloc(&mail, 1024);
+cudaMemset(mail, 0, 1024);
 cudaEvent_t bell;
 cudaEvent_t tea;
 cudaEventCreate(&bell);
@@ -886,7 +888,7 @@ choose: `cudaEventElapsedTime` gives you 5. Five what?
   (x) Milliseconds | Yes. Thousandths of a second.
   ( ) Threads | It is a clock.
 choose: Why take the time more than once?
-  ( ) The first time is always wrong | It is true. The run was slow, perhaps.
+  ( ) The first time is always wrong | The number is right. The run was slow, perhaps.
   ( ) CUDA adds the runs up | Each time stands alone.
   (x) No two runs are quite the same | Yes. One number proves little.
 ```
