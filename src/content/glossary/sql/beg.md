@@ -141,7 +141,7 @@ also: numbers, digit, digits, whole number
 section: beg.values
 def: A value that you write with digits and without quote marks. Quote marks are for text.
 example:
-  SELECT model FROM vehicles
+  SELECT make FROM vehicles
   WHERE year = 2014;
 see: string-literal, equals
 
