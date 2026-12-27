@@ -685,7 +685,7 @@ OTHER_GATE = [
     ("javascript", "expect: Closed\n", "expect: Shut\n", "the key prints"),
     ("rust", "reject: let lid = 7;", "reject: let lid = 6;", "must fail"),
     ("cuda", "reject: int chair = 0;", "reject: int chair = threadIdx.x;", "must fail"),
-    ("hip", "key: int chair = threadIdx.x;", "key: int chair = threadIdx.x", "must pass"),
+    ("hip", "reject: int chair = 0;", "reject: int chair = threadIdx.x;", "must fail"),
 ]
 
 
@@ -744,13 +744,17 @@ def other_cases() -> None:
         check(code == 1 and says in out, f"the gate refuses it in {track}: {says}", out[-900:])
 
     # Leaks: the answer of a question, its prompt, and a long key with other names, in each book.
-    asked = json.loads(in_tree("node", "--input-type=module", "-e", """
-import fs from 'node:fs';
-import { readTemplate, loadTrackQuestions, flattenTiers } from './tests/lib/template_extract.mjs';
-const t = readTemplate(), js = JSON.parse(fs.readFileSync('tests/js_solutions.json', 'utf8')), out = {};
-for (const track of ['python', 'sql', 'javascript', 'rust', 'cuda', 'hip']) out[track] = flattenTiers(loadTrackQuestions(t, track)).map(({ q }) =>
-  [q.id, q.prompt, q.expected_query || q.fallback_expected || js[q.id] || (q.qa && q.qa.accept || [])[0] || (q.assertion || {}).structure]).find((x) => x[2]);
-console.log(JSON.stringify(out));""")[1])
+    template = bg.read(bg.TEMPLATE)
+    garage = "Define a variable garage_name and set it to 'Terminal Auto'."
+    asked = {"python": ["py_intro_01", garage, "garage_name = 'Terminal Auto'"], "javascript": ["js_intro_01", garage, "const garage_name = 'Terminal Auto';"],
+             "sql": ["sql_intro_01", "Select all columns from the customers table.", "SELECT * FROM customers;"]}
+    for track, prefix in (("rust", "rs"), ("cuda", "cuda"), ("hip", "hip")):
+        for qid in re.findall(rf'"id":\s*"({prefix}_intro_\d+)"', template):
+            q = json.JSONDecoder().raw_decode(template, template.rindex("{", 0, re.search(rf'"id":\s*"{qid}"', template).start()))[0]
+            if answer := (q.get("qa") or {}).get("accept", [None])[0] or q["assertion"].get("structure"):
+                asked[track] = [qid, q["prompt"], answer]
+                break
+    check(all(q in template for q, _, _ in asked.values()), "the questions of the leak cases are in the page")
     for track, (qid, prompt, answer) in asked.items():
         prompt = " ".join(prompt.replace("`", "").split()[:9])
         rel, fence = f"books/{track}/01-beg.md", "js" if track == "javascript" else track

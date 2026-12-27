@@ -1,0 +1,237 @@
+{
+"009e03fb83e7672f541be7621dce4b8406a6b65bdef83baa614bb96dbd65eaa6": {
+"ok": false,
+"stderr": "error: mismatched closing delimiter: `}`\n --> <source>:2:9\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"08fe632f4eb511492f10f608e87f4d99cf0e48d84544764df895f1c751f18a62": {
+"code": 101,
+"ok": true,
+"run_stderr": "\nthread 'main' (2) panicked at /app/example.rs:4:17:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+"stderr": "",
+"stdout": "one",
+"timed_out": false
+},
+"1d4122d82b040d8fef7844769e6dc39df1008c15c0bac5abdac44a88b204cb38": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"212561812f9496173849086f70f2d480a442e9933b2bf708db7c52910ce8c05f": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"26173656afb98ac9d171923044dc651023b81382a1ea8cc1c70673f8497cd7a2": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"274fc7d8341d918d6b3786f21105351c2073dc0069b189490a412a7cfff1f7de": {
+"ok": false,
+"stderr": "error: this file contains an unclosed delimiter\n --> <source>:4:3\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"295599ab967a899a4117fb56e6ddc7b360da0894037f1decab140e2202c34bdd": {
+"ok": false,
+"stderr": "error[E0425]: cannot find function `twice` in this scope\n --> <source>:2:16\nerror: aborting due to 1 previous error\nFor more information about this error, try `rustc --explain E0425`.",
+"timed_out": false
+},
+"3458fb165648e450f0a5360dffca1dcdfe581f04275f3a33cee14d611a976795": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4\n<end>",
+"timed_out": false
+},
+"3e118def4c094e41044db210e92d3f3e208063b599945aae1362c881bad5f76f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3\n<end>",
+"timed_out": false
+},
+"40f47abcd739f881e5729fa852a74bb0f291572d5be97aefa5b11227c42a5f65": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8\n<end>",
+"timed_out": false
+},
+"434ac039338d4540590915a03eea55f4cc2e111870ef85d8e09bef6b4ec57a32": {
+"ok": false,
+"stderr": "error: mismatched closing delimiter: `}`\n --> <source>:2:9\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"47f54b91128cee9d29badb0218a2ce41adc8129cdd5fa9e406d98eee8e074007": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "\"@\"\n3\n<end>",
+"timed_out": false
+},
+"4bbfe671d13dffa99c480114b429d13cfd5cfb145bd8e9dd6b06ae39e6ea04e3": {
+"ok": false,
+"stderr": "error: unused comparison that must be used\n --> <source>:3:1\n  = note: `-D unused-must-use` implied by `-D warnings`\n  = help: to override `-D warnings` add `#[allow(unused_must_use)]`\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"53d7010a4164332e49d68d4d6f299a6fb158e1f6e684f644d3b5f747f7d5da86": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"6274a704cafc6eeee7fc0020ccf814b4ed3d4bfa07a662edb2ad9f4f33be3599": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"6388cd6d1cf80b6ad09e2b45e5beb2d19a9feddbc8d2ae0430a4109fa6d7341a": {
+"ok": false,
+"stderr": "error: expected identifier, found `2b`\n --> <source>:3:5\n --> <source>:3:5\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"661117cc04a203e8372e5af2058932379ef07534a3df6fc29c45d1d6605ab571": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7\n<end>",
+"timed_out": false
+},
+"6d0390c2cbebc95b4ff9b3ee58c97902ef13ace05af7fe79651cee354c8fa12c": {
+"ok": true,
+"stderr": "warning: function `main` is never used\n --> <source>:1:4\nwarning: 1 warning emitted",
+"timed_out": false
+},
+"6f79e01a1ab8761c4d3391e769848f64739b0db3a86d87760fc1d1b637212d1f": {
+"ok": false,
+"stderr": "error[E0005]: refutable pattern in local binding\n --> <source>:2:5\nerror: aborting due to 1 previous error\nFor more information about this error, try `rustc --explain E0005`.",
+"timed_out": false
+},
+"790d68b801525b05c26850504b6f71c914174f0c0f0c0c1be5680db56840c36f": {
+"ok": false,
+"stderr": "error: expected identifier, found `2b`\n --> <source>:2:5\n --> <source>:2:5\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"7a3f9e731a30116da8fd1b40b3f96e6525c3edd6f3505e0cd06e728805a1984d": {
+"ok": false,
+"stderr": "error: cannot find macro `printn` in this scope\n --> <source>:2:1\n --> /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library/std/src/macros.rs:86:0\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"82be9d5317fe59c93ce096435cb977fe88389a28270d11e51dfc949b8c4f4891": {
+"ok": false,
+"stderr": "error[E0382]: borrow of moved value: `a`\n --> <source>:4:12\nerror: aborting due to 1 previous error\nFor more information about this error, try `rustc --explain E0382`.",
+"timed_out": false
+},
+"8575da7397635a59faf2c8afaa56c383fb184378618d79f43da6deb9ee3247e2": {
+"code": 101,
+"ok": true,
+"run_stderr": "\nthread 'main' (2) panicked at /app/example.rs:4:17:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+"stderr": "",
+"stdout": "one",
+"timed_out": false
+},
+"988f50d91171e75fe33c024c2adc074c3dfad17e4ab2a89541459a393bb3a6eb": {
+"ok": true,
+"stderr": "warning: function `main` is never used\n --> <source>:1:4\nwarning: 1 warning emitted",
+"timed_out": false
+},
+"98b09fb3fbcf3b22635c818f68ae7989b3f9b582f2075c7c87a99df1c02ab96d": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"9c5134e36694c88fda1747403f1a18242704de9f7455455c5b31cd475230727b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "\"@\"\n3\n<end>",
+"timed_out": false
+},
+"a0458fb42127144e01fb3ce76c541ba5e2696cfa2aa88d761429f236995561ff": {
+"ok": true,
+"stderr": "warning: unused variable: `a`\n --> <source>:2:5\nwarning: function `main` is never used\n --> <source>:1:4\nwarning: 2 warnings emitted",
+"timed_out": false
+},
+"a1e91cfd727f101f42ea464c49475ba7818488efa5a174dd3717b315ea351bbc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7\n7\n<end>",
+"timed_out": false
+},
+"a47fcaa3bb4ec0155abf7c912945bf1ecc3fe874feb09453d132698af727721a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3\n<end>",
+"timed_out": false
+},
+"a621d33ff86783f0a979ee00daff39441543184dcb03673ef30f81e036536d26": {
+"ok": false,
+"stderr": "error: expected one of `:`, `@`, or `|`, found `i32`\n --> <source>:1:12\nerror: aborting due to 1 previous error",
+"timed_out": false
+},
+"a70aa64dabd314144f7699d2f7af2255db6e9a908f3fcf16308770cde07d7753": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44\n<end>",
+"timed_out": false
+},
+"b40ad0843b4ee826346a64984d0f0a9c168417c2154edf2337a846b44e23fcab": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "\"@\"\n8\n<end>",
+"timed_out": false
+},
+"b72235ef1b2ad22cd4372f39f56957a9e4c6cf563dbecc3ab505c0d05b47143e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"bb81b5b7f28e29c49af62de492c2b8ec3c60c2a2ee572e69757abbc2852db04c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"c51fd0312e47d44fda02a3ce791ce52a90f6d9429f458d259f90403057d115d2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7\n<end>",
+"timed_out": false
+},
+"caf6cd7864aa775b7a4bc5fe1ee3f812e36ba87f423c4a85595454f60d71c9a2": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"d1a3b86d46361c89c1987253a5e2c3d6828aa23d37415f18ee9ef7633463baad": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5\n<end>",
+"timed_out": false
+},
+"d74932d0b75c43b8e61cfa640223e978ec4c50d05bc261c082c6c1b6ceb47653": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+}
+}
