@@ -761,6 +761,7 @@ key:
       left
   }
 accept: fn keep_left<R, L>(left: L, right: R) -> L { left }
+accept: fn keep_left<L, R>(left: L, _right: R) -> L { left }
 reject: fn keep_left<T>(left: T, right: T) -> T { left } => structure mismatch
 coach: keep_left\s*\( => Announce the types first: keep_left<L, R>
 coach: \{\s*left\s*; => That ; throws it away.
