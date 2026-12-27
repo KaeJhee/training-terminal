@@ -62,9 +62,9 @@ see: async-launch, error-status
 
 id: error-status
 term: status
-also: cudaError_t, cudaSuccess, error code
+also: cudaError_t, cudaSuccess, error code, cudaGetErrorString
 section: intro.launching
-def: The value that most CUDA calls hand back to say how it went. Its type is `cudaError_t`. If it is `cudaSuccess`, no error was found.
+def: The value that most CUDA calls hand back to say how it went. Its type is `cudaError_t`. If it is `cudaSuccess`, no error was found. `cudaGetErrorString` puts it into words.
 example:
   cudaError_t state =
       cudaDeviceSynchronize();
@@ -126,9 +126,9 @@ see: global-index, component, row-after-row
 
 id: row-after-row
 term: row after row
-also: row-major, y * w + x, width
+also: row-major, y * w + x, width, slot / w, slot % w
 section: intro.two-ways
-def: The way a sheet lies in memory: all of row 0, then all of row 1, and so on. To reach row y and column x, skip y full rows and go x further.
+def: The way a sheet lies in memory: all of row 0, then all of row 1, and so on. For row y and column x, skip y full rows and go x further. Back: `slot / w` is the row, `slot % w` the column.
 example:
   int w = 8;
   int x = 5, y = 1;

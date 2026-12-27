@@ -504,6 +504,8 @@ class Gpu(Compiled):
             return told(False, error=error, line=line, ran=False, warnings=warnings)
         if how not in ('run', 'look') or not re.search(r'\bmain\s*\(', rest):
             return told(True, ran=False, warnings=warnings)
+        # The GPU compiler has seen this line. Here the stand-in is the runtime; the empty line keeps the numbers.
+        rest = re.sub(r'(?m)^[ \t]*#[ \t]*include[ \t]*<(?:cuda_runtime|hip/hip_runtime)\.h>[ \t]*$', '', rest)
         out, together = [], int(bool(re.search(r'\b__(?:syncthreads|shfl|ballot|any|all|reduce|match|activemask)', rest)))
         for order in ('', '#define GPU_BACKWARDS\n', '#define GPU_ALONE\n'):
             source = (order + f'#define API(x) {self.track}##x\n#define WARP_SIZE {self.WARP}\n#define GPU_TOGETHER {together}\n' + self.crew
