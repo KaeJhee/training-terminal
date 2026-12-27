@@ -136,9 +136,9 @@ says: The name lid leads to 6 from now on.
 title: Which one wins?
 prompt: What does this print?
 code:
-  let mut cups = 1;
-  cups += 6;
-  println!("{cups}");
+  let mut pans = 1;
+  pans += 6;
+  println!("{pans}");
 option: 1
   why: That was the first value.
 option: 7 (x)
@@ -148,9 +148,9 @@ option: 7 (x)
 ```widget spot id=no-mut
 prompt: Which line has the mistake?
 code:
-  let cups = 3;
-  cups = 4;
-  println!("{cups}");
+  let pans = 3;
+  pans = 4;
+  println!("{pans}");
 answer: 2
 why: A name keeps its first value, unless you say mut.
 ```

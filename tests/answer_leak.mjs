@@ -108,6 +108,7 @@ import { createRequire } from 'module';
 import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
 import { loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
+import { langFor } from './lib/book_langs.mjs';
 import { bookPieces, gradingUnits, bookNearCopies, reservedNames, reservedInBook, promptLeaks } from './lib/book_leak.mjs';
 import { codesOf, examCopies, textsOf } from './lib/exam_copies.mjs';
 import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './lib/near_copy.mjs';
@@ -1396,44 +1397,56 @@ function lessonNearCopies() {
   return { over: [...over.values()], top, runs, keys: keys.length };
 }
 
-/** The book in `dir`: one line per finding, or { harnessError }. */
-async function checkBook(dir) {
-  const t0 = Date.now(), py = findPython(), root = path.resolve(ROOT, dir);
-  if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d)))) return { dir, harnessError: 'no such folder with books/ or glossary/ in it' };
-  if (!py) return { dir, skipped: 'no python3 to run build.py --dump-book' };
-  const r = spawnSync(py, ['build.py', '--dump-book', 'cpp', '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
-  if (!r.stdout || r.status === 2) return { dir, harnessError: 'build.py --dump-book cpp: ' + (r.stderr || 'no output').trim().slice(0, 400) };
-  const dump = JSON.parse(r.stdout), pieces = bookPieces(dump);
-  if (!pieces.codes.length && !pieces.texts.length) return { dir, skipped: 'nothing written yet' };
-  const units = gradingUnits(pieces.codes);
-  const bank = questionsFor('cpp').map(({ q }) => q);
-  const tier = path.join(CONTENT, 'beginner', 'cpp');
+/** The grader of a track, or null when this machine cannot run it. */
+const MAKE = { javascript: makeJsGrader, sql: makeSqlGrader, python: makePythonGrader, rust: makeRustGrader };
+const graderFor = (track) => (MAKE[track] || makePatternGrader)(track);
+/** Whose questions a book must not answer: CUDA and HIP code is C++ too (B30). */
+const BOOK_AGAINST = { cpp: ['cpp', 'cuda', 'hip'], cuda: ['cuda', 'hip', 'cpp'], hip: ['hip', 'cuda', 'cpp'] };
+
+/** The book of `track` in `dir`: one line per finding, or { harnessError }. */
+async function checkBook(track, dir) {
+  const t0 = Date.now(), py = findPython(), root = path.resolve(ROOT, dir), at = { track, dir };
+  if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d)))) return { ...at, harnessError: 'no such folder with books/ or glossary/ in it' };
+  if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d, track)))) return { ...at, skipped: 'no such book here' };
+  if (!py) return { ...at, skipped: 'no python3 to run build.py --dump-book' };
+  const r = spawnSync(py, ['build.py', '--dump-book', track, '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (!r.stdout || r.status === 2) return { ...at, harnessError: `build.py --dump-book ${track}: ` + (r.stderr || 'no output').trim().slice(0, 400) };
+  const E = langFor(track, loadPatternEngines(TEMPLATE_TEXT)[{ cuda: 'CudaEngine', hip: 'HipEngine' }[track] || 'CppEngine']);
+  const dump = JSON.parse(r.stdout), pieces = bookPieces(E, dump);
+  if (!pieces.codes.length && !pieces.texts.length) return { ...at, skipped: 'nothing written yet' };
+  // A loop with nothing in it never ends, so it answers nothing; Python would wait for it once per question.
+  const units = gradingUnits(E, pieces.codes).filter((u) => !/^\s*(?:while True:\s*pass\b|while \(true\) \{\s*\})/m.test(u.code));
+  const bank = questionsFor(track).map(({ q }) => q);
+  const tier = path.join(CONTENT, 'beginner', track);
   const load = (f) => (fs.existsSync(path.join(tier, f)) ? JSON.parse(fs.readFileSync(path.join(tier, f), 'utf8')).items : []);
   const items = load('items.json'), exam = load('exam.json');
-  const writes = tierWrites([...items, ...exam]);
-  const found = [];
-  const targets = { cpp: [...questionsFor('cpp').filter(({ q }) => q.assertion), ...writes] };
-  for (const t of ['cuda', 'hip']) targets[t] = questionsFor(t).filter(({ q }) => q.assertion);
+  const found = [], targets = {}, answers = {};
+  for (const t of BOOK_AGAINST[track] || [track]) targets[t] = questionsFor(t).filter(({ q }) => q.assertion || q.expected_query);
+  targets[track].push(...tierWrites([...items, ...exam]));
   for (const [t, questions] of Object.entries(targets)) {
     if (!questions.length) continue;
-    const g = await gradeUnits('book->' + t, await makePatternGrader(t), units, questions);
-    if (g.broken.size) return { dir, harnessError: brokenError('book', g.broken) };
-    g.leaks.forEach((p) => found.push(`B30 ${p.unit.file}:${p.unit.line} (${p.unit.scope}, ${p.unit.variant}) passes ${p.q.id}: ${JSON.stringify(p.code.slice(0, 120))}`));
+    const grader = await graderFor(t);
+    if (!grader) return { ...at, skipped: `${t}: nothing here can grade it` };
+    try {
+      if (t === track) for (const { q, code } of grader.references()) (answers[q.id] = answers[q.id] || []).push(code);
+      const g = await gradeUnits('book->' + t, grader, units, questions);
+      if (g.broken.size) return { ...at, harnessError: brokenError('book', g.broken) };
+      g.leaks.forEach((p) => found.push(`B30 ${p.unit.file}:${p.unit.line} (${p.unit.scope}, ${p.unit.variant}) passes ${p.q.id}: ${JSON.stringify(p.code.slice(0, 120))}`));
+    } finally { if (grader.cleanup) grader.cleanup(); }
   }
-  const E = loadPatternEngines(TEMPLATE_TEXT).CppEngine;
-  const keys = bank.filter((q) => q.assertion).flatMap((q) => [q.assertion.structure, ...(q.assertion.structure_alts || [])].map((src) => ({ id: q.id, src })));
+  const keys = bank.flatMap((q) => { const a = q.assertion || {}; return (E.declared ? answers[q.id] || [] : [a.structure, ...(a.structure_alts || [])]).filter(Boolean).map((src) => ({ id: q.id, src })); });
   const near = bookNearCopies(E, pieces.codes, keys);
   near.over.forEach((o) => found.push(`B31 ${o.where} (${o.scope}) is the key of ${o.id} with other names, ${o.v.toFixed(2)}: ${JSON.stringify(o.code)}`));
-  const reserved = reservedNames(E, bank);
+  const reserved = reservedNames(E, bank, E.declared ? answers : {});
   reservedInBook(E, pieces.codes, reserved).forEach((x) => found.push(`B32 ${x.where} (${x.scope}) declares \`${x.name}\`, a name reserved for ${x.of}`));
   const prompts = [...bank, ...items, ...exam].map((q) => ({ id: q.id, prompt: q.prompt || '' }));
   promptLeaks(pieces, prompts, exam, E).forEach((x) => found.push(`${exam.some((e) => e.id === x.id) ? 'B34' : 'B35'} ${x.where}: ${x.id}, ${x.why}`));
   // L-42 for the checkpoints: their questions, answers and code against the exam's.
-  const asked = dump.items.map((x) => ({ where: `books/cpp/${x.file}:${x.line}`, it: x.item }));
-  examCopies(exam, asked, [], loadGuidedEngine(TEMPLATE_TEXT), 'cpp').filter((x) => !x.where.startsWith('cpp_bx_'))
+  const asked = dump.items.map((x) => ({ where: `books/${track}/${x.file}:${x.line}`, it: x.item })), own = new Set(exam.map((x) => x.id));
+  examCopies(exam, asked, [], loadGuidedEngine(TEMPLATE_TEXT), track).filter((x) => !own.has(x.where))
     .forEach((x) => found.push(`L-42 ${x.where}: ${x.id}, ${x.why}: ${x.what}`));
-  if (!units.length || !near.keys || reserved.size < 40) return { dir, harnessError: 'nothing was compared' };
-  return { dir, found, line: `${units.length} pieces against ${Object.values(targets).reduce((n, q) => n + q.length, 0)} questions, ` +
+  if (!units.length || !near.keys || (track === 'cpp' && reserved.size < 40)) return { ...at, harnessError: 'nothing was compared' };
+  return { ...at, found, line: `${units.length} pieces against ${Object.values(targets).reduce((n, q) => n + q.length, 0)} questions, ` +
     `${near.runs} runs of lines against ${near.keys} long keys (highest ${near.top.v.toFixed(2)}${near.top.id ? `, ${near.top.where} against ${near.top.id}` : ''}), ${reserved.size} reserved names, ` +
     `${pieces.texts.length} texts, ${((Date.now() - t0) / 1000).toFixed(1)}s` };
 }
@@ -1594,7 +1607,7 @@ async function runTrack(track) {
 const results = [];
 if (!bookDirs) for (const t of tracks) results.push(await runTrack(t));
 const books = [];
-for (const dir of bookDirs || (!begDir && tracks.includes('cpp') ? ['src/content', 'tests/fixtures/book'] : [])) books.push(await checkBook(dir));
+if (!begDir) for (const t of tracks) for (const dir of bookDirs || ['src/content', 'tests/fixtures/book']) books.push(await checkBook(t, dir));
 
 let leakCount = 0;
 let harness = false;
@@ -1673,10 +1686,10 @@ for (const r of results) {
   }
 }
 for (const b of books) {
-  if (b.harnessError) { harness = true; console.log(`ERROR cpp book ${b.dir}: ${b.harnessError}`); }
-  else if (b.skipped) console.log(`SKIP  cpp book ${b.dir}: ${b.skipped}`);
+  if (b.harnessError) { harness = true; console.log(`ERROR ${b.track} book ${b.dir}: ${b.harnessError}`); }
+  else if (b.skipped) console.log(`SKIP  ${b.track} book ${b.dir}: ${b.skipped}`);
   else {
-    console.log(`${b.found.length ? 'FAIL' : 'PASS'}  cpp book ${b.dir}: ${b.found.length} finding(s); ${b.line}`);
+    console.log(`${b.found.length ? 'FAIL' : 'PASS'}  ${b.track} book ${b.dir}: ${b.found.length} finding(s); ${b.line}`);
     b.found.forEach((f) => console.log('      ' + f));
     leakCount += b.found.length;
   }

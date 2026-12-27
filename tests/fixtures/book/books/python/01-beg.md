@@ -113,9 +113,9 @@ while True:
 title: Which one wins?
 prompt: What does this print?
 code:
-  cups = 1
-  cups = 7
-  print(cups)
+  pans = 1
+  pans = 7
+  print(pans)
 option: 1
   why: That was the first value. It is gone.
 option: 7 (x)
@@ -127,23 +127,23 @@ option: 1 7
 ```widget spot id=quotes
 prompt: Which line has the mistake?
 code:
-  cups = 3
-  print("cups)
-  print(cups + 1)
+  pans = 3
+  print("pans)
+  print(pans + 1)
 answer: 2
 why: The text has no second quote mark.
-fixed: print("cups")
+fixed: print("pans")
 ```
 
 ```widget spot id=wrong-sum
 prompt: This should show 7. Which line has the mistake?
 code:
-  cups = "3"
-  print(cups + "4")
+  pans = "3"
+  print(pans + "4")
 answer: 1
 because: wrong result
 why: Between quote marks, 3 is a letter and not a number. The two texts are put side by side.
-fixed: cups = "Shelf "
+fixed: pans = "Shelf "
 ```
 
 You can now give a value a name and use it again.

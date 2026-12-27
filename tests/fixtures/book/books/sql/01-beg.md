@@ -152,9 +152,9 @@ option: 1 2 3 4
 ```widget spot id=order
 prompt: Which line has the mistake?
 code:
-  SELECT make
-  WHERE year > 2000
-  FROM vehicles;
+  SELECT name
+  WHERE id > 5
+  FROM mechanics;
 answer: 3
 why: FROM stands before WHERE.
 ```

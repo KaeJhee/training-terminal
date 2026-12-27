@@ -115,9 +115,9 @@ while (true) {}
 title: Which one wins?
 prompt: What does this print?
 code:
-  let cups = 1;
-  cups = 7;
-  console.log(cups);
+  let pans = 1;
+  pans = 7;
+  console.log(pans);
 option: 1
   why: That was the first value. It is gone.
 option: 7 (x)
@@ -127,12 +127,12 @@ option: 7 (x)
 ```widget spot id=fixed-name
 prompt: Which line has the mistake?
 code:
-  const cups = 3;
-  cups = 4;
-  console.log(cups);
+  const pans = 3;
+  pans = 4;
+  console.log(pans);
 answer: 2
 why: const says that the name keeps its first value.
-fixed: console.log(cups + 1);
+fixed: console.log(pans + 1);
 ```
 
 You can now give a value a name and use it again.
