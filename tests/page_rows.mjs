@@ -227,10 +227,94 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
       await say(p, 'ECT 5', 'Control+Shift+Enter');
       await p.waitForTimeout(900);
       const out = await text(p);
+      if (/does not let the page save/.test(out)) fails.push('a second message says the same');
       eq(fails, 'times printed and spoken', [out.split(LINE).length - 1, await p.evaluate(() => window.__said)], [1, 1]);
       has(fails, 'what to do', out, 'It is lost when you close the page. Type `share` and keep the code.');
       if (!/SELECT 5/.test(out)) fails.push('the draft was lost: ' + out.slice(-300));
       await p.context().close();
+    }],
+
+    iphone: ['iPhone and iPad: the 90 seconds are named where Python loads, in the lesson and at item 10; nowhere else', {}, async (fails) => {
+      const LINE = 'On an iPhone or iPad this can take 90 seconds.', safari = (os) => ({ userAgent: `Mozilla/5.0 (${os}) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1` });
+      const nine = { 'ghost.beg.v1': JSON.stringify({ v: 1, n: 1, t: { python: { d: [1, 2, 3, 4, 5, 6, 7, 8, 9], r: [1, 2, 3, 4, 5] } } }) };
+      for (const [who, os, touch, want] of [['iPhone', 'iPhone; CPU iPhone OS 18_5 like Mac OS X', 5, true], ['iPad', 'Macintosh; Intel Mac OS X 10_15_7', 5, true], ['Mac', 'Macintosh; Intel Mac OS X 10_15_7', 0, false]]) for (const passed of [true, false]) {
+        const p = await open(safari(os), { passed, keys: passed ? {} : nine, before: `Object.defineProperty(navigator, 'platform', { get: () => '${who === 'iPhone' ? 'iPhone' : 'MacIntel'}' }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => ${touch} });` });
+        await p.context().route(CDN, () => {});   // a download that takes its time
+        await p.evaluate((w) => { const { app } = window.__ghost; app.onData(w); app.onData('\r'); }, passed ? 'start python' : 'start python beginner 10');
+        await p.waitForTimeout(700);
+        const out = await text(p);
+        if (out.includes(LINE) !== want || !/engine loading/.test(out)) fails.push(`${who}, ${passed ? 'lesson' : 'item 10'}: ${out.slice(-300)}`);
+        await p.context().close();
+      }
+    }],
+
+    sqlretry: ['SQL that did not load is asked for again by `start sql`; while it fails, the page says what to do', {}, async (fails) => {
+      const p = await open({}, { passed: true });
+      await p.evaluate(() => { const { sql } = window.__ghost.app; sql._kill(); sql._spawn = () => { throw new Error('no file'); }; return sql.init(); });
+      has(fails, 'still down', await reply(p, 'start sql'), 'SQL engine failed: no file. Check the connection, then type `start sql` again.');
+      await p.evaluate(() => { delete window.__ghost.app.sql._spawn; });
+      await say(p, 'start sql');
+      eq(fails, 'after that', await p.evaluate(() => { const { app } = window.__ghost; return [app.mode, app.sql.ready, app.sql.failed]; }), ['TRACK', true, false]);
+      await p.context().close();
+    }],
+
+    toolong: ['import: a text of more than 262,144 characters is refused with a reason, and nothing changes', {}, async (fails) => {
+      const p = await open({}, { passed: true }), kept = () => p.evaluate(() => localStorage.getItem('ghostTerminal.state')), was = await kept();
+      await say(p, 'import');
+      await p.evaluate(() => { window.__ghost.app.onData(JSON.stringify({ version: 4, completed: { python: Object.fromEntries(Array.from({ length: 20000 }, (_, i) => ['x' + i, true])) }, activity: [] }) + '\r'); });
+      await idle(p);
+      has(fails, 'reply', await text(p), 'Import failed: this text is too long for a progress export');
+      eq(fails, 'state', await kept(), was);
+      await p.context().close();
+    }],
+
+    waits: ['a paused exam: `start` says that it waits, at every track; leaving the exam says it once', {}, async (fails) => {
+      const p = await open(), LINE = 'Your C++ exam is paused at question 1 of 12. Type `start cpp beginner exam` to go on.';
+      await exam(p, 'cpp', 'cpp_bx_01');
+      if ((await reply(p, 'start sql')).includes(LINE)) fails.push('said twice when `start` leaves the exam');
+      for (const t of ['cpp', 'python', 'cpp']) { await say(p, 'exit'); has(fails, 'start ' + t, await reply(p, 'start ' + t), LINE); }
+      await p.context().close();
+    }],
+
+    fonts: ['the font file hangs on a first visit: the prompt is there all the same', {}, async (fails) => {
+      const ctx = await browser.newContext({ serviceWorkers: 'block' }), p = await ctx.newPage();
+      await ctx.route(/fonts\.css/, () => {});
+      p.goto(pageUrl).catch(() => {});
+      await p.waitForFunction(() => window.__ghost && window.__ghost.app._shellReady, null, { timeout: 8000 }).catch(() => fails.push('no prompt in 8 s'));
+      await ctx.close();
+    }],
+
+    narrow: ['41 columns from 320 px on; a wide phone on its side has the phone layout, with no control below 40 px', { only: 'chromium' }, async (fails) => {
+      for (const [width, height, cols] of [[320, 568, 41], [360, 740, 41], [375, 667, 41], [932, 430, 80]]) {
+        const p = await open({ viewport: { width, height }, ...PHONE });
+        const [c, side, small] = await p.evaluate(() => [window.__ghost.app.term.cols, document.documentElement.scrollWidth > innerWidth,
+          [...document.querySelectorAll('button, a[href]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('[inert], .sr-only') && Math.min(r.width, r.height) < 40; }).map((e) => e.id || e.className)]);
+        if (c < cols || side || small.length) fails.push(`${width}x${height}: ${c} columns, sideways ${side}, small ${small}`);
+        await p.context().close();
+      }
+    }],
+
+    outlines: ['the outline of every control on the main page is at least 3:1, in both themes', {}, async (fails) => {
+      for (const theme of ['ghost', 'paper']) {
+        const p = await open({}, { passed: true, keys: { 'ghost.theme': theme } });
+        const low = async (where) => fails.push(...await p.evaluate(({ where }) => {
+          const rgb = (c) => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m[3] === undefined ? 1 : m[3]]; };
+          const over = (f, g) => [0, 1, 2].map((i) => f[i] * f[3] + g[i] * (1 - f[3])).concat(1);
+          const lum = (c) => { const [r, g, b] = c.map((v) => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+          const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'hsl(var(--h-bg))';
+          const root = rgb(getComputedStyle(probe).color); probe.remove();
+          const under = (e) => { const all = []; for (let q = e; q; q = q.parentElement) { const c = rgb(getComputedStyle(q).backgroundColor); if (c[3]) all.push(c); if (c[3] === 1) break; } return all.reverse().reduce((g, c) => over(c, g), root); };
+          return [...new Set([...document.querySelectorAll('button, input, a[href], .seg-opt span')].filter((e) => {
+            const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+            // Off is off, and a table name in the schema list is a word without a box.
+            if (!r.width || e.closest('[inert]') || e.disabled || e.matches('.locked, .tbl, .m-tab, .seg-opt input') || !parseFloat(s.borderTopWidth)) return false;
+            const g = under(e.parentElement), [a, b] = [lum(over(rgb(s.borderTopColor), g)), lum(g)].sort((x, y) => y - x);
+            return (a + .05) / (b + .05) < 3;
+          }).map((e) => `${document.documentElement.dataset.theme}, ${where}: ${e.id || e.className || e.textContent}`))];
+        }, { where }));
+        await low('idle'); await say(p, 'start sql'); await low('sql'); await say(p, 'settings'); await low('settings');
+        await p.context().close();
+      }
     }],
 
     ime: ['phone keyboard: CHECK and RUN take the word that is still being composed, once', { only: 'chromium' }, async (fails) => {

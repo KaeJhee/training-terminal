@@ -91,15 +91,19 @@ accept: double const oven_max = 230.5;
 accept: double const oven_max{230.5};
 accept: constexpr double oven_max = 230.5;
 accept: constexpr double oven_max{230.5};
+accept: const double oven_max = 2305 / 10.0;
+accept: const double oven_max = 2305.0 / 10;
 reject: double oven_max = 230.5; => should be `const`
 reject: const int oven_max = 230.5; => structure mismatch
 reject: const oven_max = 230.5; => structure mismatch
 reject: const double oven_max = 230.5 => missing `;`
 reject: const double oven_max; => structure mismatch
+reject: const double oven_max = 2305 / 10; => structure mismatch
 coach: \b(int|float)\b => The task asks for a double.
 coach: \b(Const|CONST|Double|Oven|OVEN)|oven_Max => Small letters only.
 coach: ^\s*(const\s+)?oven_max\b => Which type? Write it in front of the name.
 coach: ^\s*double\s+oven_max\b => This box can still change. One word is missing in front.
+coach: 2305\s*/\s*10\s*; => That gives 230. Write the number as it is.
 coach: 230\s*,\s*5 => A point in a number, not a comma.
 coach: oven_max\s*;?\s*$ => It needs its value right here. Later is too late.
 coach: ^\s*(const\s+double|double\s+const)\s+oven_max\s*(=\s*230\.5|\{\s*230\.5\s*\})\s*$ => One mark is missing at the very end.
@@ -221,7 +225,8 @@ reject: std::cout << "Oven " << oven_no << '\n' => missing `;`
 reject: std::cout << 'Oven ' << oven_no << '\n'; => text goes in double quotes
 coach: \+ => A plus does not join them. Use <<
 coach: '\s*[Oo]ven => A word takes double quotes.
-coach: (^|[^:\w])(cout|endl)\b => Put std:: in front of cout and endl.
+coach: \busing\s+(namespace\s+std|std::\w+)\b\s*[^;\s] => using ends with ;
+coach: (^|[^:\w])(cout|endl)\b => Put std:: in front.
 coach: ;\s*std::cout => One std::cout is enough.
 coach: /n => A new line is \n, with a backslash.
 coach: ^[^"]*"[^"]*"\s*,?\s*oven_no => oven_no needs its own <<
@@ -532,6 +537,12 @@ accept: bool too_hot = 240 < degrees && bread_in;
 accept: bool too_hot = bread_in && 240 < degrees;
 accept: bool too_hot = degrees >= 241 && bread_in;
 accept: bool too_hot = degrees > 240 && bread_in == true;
+accept: bool too_hot = degrees >= 241 && bread_in == true;
+accept: bool too_hot = bread_in == true && degrees >= 241;
+accept: bool too_hot = degrees > 240 && bread_in != false;
+accept: bool too_hot = bread_in != false && degrees > 240;
+accept: bool too_hot = degrees >= 241 && bread_in != false;
+accept: bool too_hot = bread_in != false && degrees >= 241;
 accept: bool too_hot = (degrees > 240) && (bread_in == true);
 accept: bool too_hot = bread_in == true && degrees > 240;
 accept: bool too_hot = (degrees > 240 && bread_in);
@@ -554,6 +565,7 @@ coach: >=\s*240\b|\b240\s*<= => That lets 240 in. The task says above.
 coach: too_hot\s*=\s*(true|false)\s*;?\s*$ => Let C++ find the answer.
 coach: ^(?![\s\S]*bread_in) => And the bread?
 coach: (bread_in|240|\)|==\s*true)\s*$ => One mark is missing at the very end.
+coach: bread_in\s*[!=]=|[!=]=\s*bread_in => Write only bread_in.
 miss: From left to right: bool too_hot = question && question;
 hint: The second question is only the name of a bool.
 says: An empty oven may be as hot as it likes.
@@ -907,6 +919,10 @@ accept: for (int k = 0; k < m; ++k) { sum = sum + k + 1; }
 accept: for (int k = 0; k < m; ++k) { sum = sum + (k + 1); }
 accept: for (int k = m; k > 0; --k) { sum += k; }
 accept: for (int k = m; k >= 1; --k) { sum += k; }
+accept: for (int k = 0; k < m; ) { sum += ++k; }
+accept: for (int k = 1; k <= m; ) { sum += k++; }
+accept: for (int k = 0; k < m; ) { ++k; sum += k; }
+accept: for (int k = 1; k <= m; ) { sum += k; ++k; }
 reject: for (int k = 1; k < m; ++k) { sum += k; } => structure mismatch
 reject: for (int k = 0; k < m; ++k) { sum += k; } => structure mismatch
 reject: for (int k = 1, k <= m, ++k) { sum += k; } => structure mismatch
@@ -914,11 +930,13 @@ reject: for (k = 1; k <= m; ++k) { sum += k; } => structure mismatch
 reject: for (int k = 1; k <= m; ++k) { sum = k; } => structure mismatch
 reject: for (int k = 1; k <= m; ++k); { sum += k; } => structure mismatch
 reject: for (int k = 1; k <= m; ++k) { sum += k } => missing `;`
+reject: for (int k = 0; k < m; ++k) { sum += ++k; } => structure mismatch
 coach: ^\s*while\b => A while can do this too. Try it with for.
 coach: ^\s*for\s*\([^;()]*, => Semicolons stand between the three parts, not commas.
 coach: ^\s*for\s*\(\s*k\b => The counter is new, so it needs a type.
 coach: ^\s*for\s*\([^()]*\)\s*; => That ; leaves the loop with nothing to repeat.
 coach: ^\s*for\s*\(\s*int\s+(?!k\b)\w => The task calls the counter k.
+coach: (\+\+\s*k|k\s*\+\+)\s*\)[\s\S]*(\+\+\s*k|k\s*\+\+) => k grows twice in each round.
 coach: ^(?![\s\S]*(k\s*[+-]\s*\d|\d\s*\+\s*k))[\s\S]*(k\s*<\s*m\s*;|m\s*>\s*k\s*;) => That stops one round before m.
 coach: int\s+sum => sum is there already. Leave out the int.
 coach: sum\s*=\s*\+ => The plus goes first: +=
@@ -1072,7 +1090,9 @@ key:
   }
 accept: int change(int paid, int price) { return (paid - price); }
 accept: int change(int paid, int price) { int back = paid - price; return back; }
-accept: int change(int paid, int price) { int result = paid - price; return result; }
+accept: int change(int paid, int price) { const int back = paid - price; return back; }
+accept: int change(int paid, int price) { auto back = paid - price; return back; }
+free: back
 accept: int change(int paid, int price) { paid = paid - price; return paid; }
 accept: int change(int paid, int price) { paid -= price; return paid; }
 accept: int change(const int paid, const int price) { return paid - price; }
@@ -1083,6 +1103,8 @@ reject: change(int paid, int price) { return paid - price; } => structure mismat
 reject: int change(int paid, int price) { std::cout << paid - price; } => no `return`
 reject: int change(int paid, int price) { return paid - price } => missing `;`
 reject: int change(int paid, int price); { return paid - price; } => structure mismatch
+reject: int change(int paid, int price) { int paid = paid - price; return paid; } => structure mismatch
+reject: int change(int paid, int price) { int c = paid - price; return paid; } => structure mismatch
 coach: ^\s*change\b => Say first what type comes back.
 coach: cout => Do not print it. Hand it back.
 coach: (return|=)[\s(]*price\s*-\s*paid => Pay 10 for a bun of 2, and this gives -8. Turn it round.

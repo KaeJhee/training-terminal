@@ -948,7 +948,7 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
             )
             if want_html:
                 open_section()
-                html_chunks.append(f'<h4 class="cs-h">{_esc_html(payload)}</h4>')
+                html_chunks.append(f'<h3 class="cs-h">{_esc_html(payload)}</h3>')
             continue
 
         if kind == "blank":
@@ -3190,12 +3190,12 @@ WIDGET_KEYS = {
                 "accept": "1*", "wrong": "1*", "miss": "1", "why": "1"},
     "spot": {"title": "1", "prompt": "1!", "given": "c", "code": "c!", "answer": "1!", "why": "1!*n",
              "fixed": "1", "because": "1"},
-    "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*",
+    "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*", "free": "1",
              "reject": "1*", "coach": "1*", "miss": "1", "hint": "1*", "says": "1", "code": "c", "output": "c",
              "expect": "c"},
 }
 # (required, optional) keys of the three forms of a cell, R81 to R85.
-CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "reject", "coach", "miss", "start", "ctx", "given",
+CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "free", "reject", "coach", "miss", "start", "ctx", "given",
                                          "hint", "output", "says")),
               "vary": (("code", "output"), ("title",)),
               "run": (("code",), ("title", "task", "expect", "hint"))}
@@ -3878,6 +3878,12 @@ class BookParser:
             d["out"] = "\n".join(block("output"))
         if "needs" in f:      # a word that the engine lets go, such as constexpr in front of a function
             d["needs"] = [n.value for n in f["needs"]]
+        if one("free"):       # helper names of `key` and `accept` that may be any other name
+            d["free"] = one("free").split()
+            code = " ".join([d["key"], *d["accept"]])
+            for name in d["free"]:
+                if not re.fullmatch(r"[A-Za-z_]\w*", name) or not re.search(rf"\b{name}\b", code):
+                    l("R81", at, f"`free` {name!r} is no name in `key` or `accept`")
         if sid.partition(".")[0] in ("beg", "intro") and not (d["miss"] and d["coach"]):
             l("R81", at, "in the first two chapters a cell needs `miss` and at least one `coach`")
         return d, "\n".join([d["task"], *d["given"], "One way to write it: " + d["key"]])
@@ -4529,6 +4535,11 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     bare_helpers = drop_comment_lines(helpers, label=GRADE_HELPERS_SRC.as_posix(), errors=errors)
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), bare_helpers,
                                         label="src/index.template.html", errors=errors)
+    # E83: RustEngine ships without its comment lines too.
+    start, end = template_text.find("\n  class RustEngine {\n"), template_text.find("\n  class CppEngine {")
+    if 0 < start < end:
+        template_text = template_text[:start] + drop_comment_lines(
+            template_text[start:end], label="src/index.template.html", errors=errors) + template_text[end:]
     worker_src = (repo_root / JS_WORKER_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     worker_src = paste_grade_helpers(worker_src, helpers, label=JS_WORKER_SRC.as_posix(), errors=errors)
     check_js_worker(worker_src, errors=errors)
@@ -4911,7 +4922,7 @@ def selftest_tags() -> int:
            f"errors={errs}")
     for probe in SELFTEST_HEADER_CLEAN:
         errs, _, html = run("# " + probe + "\n")
-        ok = not errs and f'<h4 class="cs-h">{_esc_html(probe)}</h4>' in html
+        ok = not errs and f'<h3 class="cs-h">{_esc_html(probe)}</h3>' in html
         report(ok, f"header {probe} (clean)", f"errors={errs} html={html!r}")
 
     print("prose that must pass unchanged:")

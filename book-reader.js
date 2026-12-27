@@ -190,6 +190,7 @@
   /** Ends the opening at once; its styles go with the class (R42, R43). */
   function settle() {
     clearTimeout(timers.start);
+    if (root && ui.page.querySelector('.is-late')) lay(true);
     if (!root || !root.classList.contains('rd-in')) return;
     root.classList.remove('rd-in');
     root.style.removeProperty('--late');
@@ -912,7 +913,7 @@
         else tell(ctx, out, r.no ? 'no' : '', r.no ? 'Not yet' : '', para('', r.no || r.cannot), changed);
       };
     } else if (d.form === 'task') {
-      const q = { id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: d.key }, d.accept.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}) };
+      const q = { id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: d.key }, d.accept.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}, d.free ? { free_names: d.free } : {}) };
       act = () => {
         const code = typed();
         if (!code.trim()) { tell(ctx, out, '', '', para('', 'The box is empty. Type your line first.')); return; }
@@ -1256,8 +1257,8 @@
     if (!ui.toc.classList.contains('rd-main')) { const n = attrs(el('nav', 'rd-toc rd-main'), { 'aria-label': 'Contents', id: 'rd-toc' }); ui.toc.replaceWith(n); ui.toc = n; }
     lastBook = { t, id: s ? id : '' };
     if (s) save(t, (e) => { if (e.s !== id) { e.s = id; e.y = 0; } });
-    ui.toc.replaceChildren(contents(t));
     ui.page.replaceChildren(s ? column(t, s) : front(t, view.no));
+    [...ui.page.firstChild.children].slice(3).forEach((x) => x.classList.add('is-late'));
     ui.name.textContent = name(t);
     ui.sub.textContent = s ? `${s.no} ${s.title}` : 'Contents';
     document.title = (s ? `${s.no} ${s.title}, ` : '') + name(t);
@@ -1276,8 +1277,14 @@
       ui.seen = new IntersectionObserver((hits) => { try { if (hits.some((x) => x.isIntersecting) && view === now) { ui.seen.disconnect(); wasRead(t, s); } } catch (err) { trouble(err); } }, { root: ui.page });
       ui.seen.observe(end);
     }
-    const cur = ui.toc.querySelector('[aria-current]');
-    if (cur) ui.toc.scrollTop = Math.max(0, cur.offsetTop - ui.toc.clientHeight / 2);
+    // In the drawer it is out of sight: a task of its own, after the page.
+    const list = () => {
+      ui.toc.replaceChildren(contents(t));
+      const cur = ui.toc.querySelector('[aria-current]');
+      if (cur) ui.toc.scrollTop = Math.max(0, cur.offsetTop - ui.toc.clientHeight / 2);
+    };
+    clearTimeout(timers.toc);
+    if (ui.toc.firstChild || wide()) list(); else timers.toc = setTimeout(list, 30);
   }
   function showWords(how) {
     const { t } = view, g = glossary[t] = how.data, e = g.entries.find((x) => x.id === view.id);
@@ -1296,6 +1303,19 @@
     if (got) host.announce(got);
     const cur = ui.words.querySelector('[aria-current]');
     if (cur) ui.words.scrollTop = Math.max(0, cur.offsetTop - ui.words.offsetTop - ui.words.clientHeight / 2);
+  }
+  /** The first layout of a long page is too much for one task. The blocks after the third
+   *  wait (`is-late`, not displayed): the window is filled at once, the rest follows in
+   *  tasks of a few ms. `all`: now, before something needs to know how tall the page is. */
+  function lay(all) {
+    const p = ui.page, late = [...p.querySelectorAll('.is-late')], t0 = performance.now();
+    if (all) late.splice(0).forEach((x) => x.classList.remove('is-late'));
+    while (late.length && (p.scrollHeight < p.clientHeight * 1.2 || (!ui.late && performance.now() - t0 < 12))) late.shift().classList.remove('is-late');
+    ui.late = false;
+    clearTimeout(timers.late);
+    if (late.length) timers.late = setTimeout(lay, 0);
+    else p.querySelectorAll('pre').forEach((x) => { if (x.scrollWidth > x.clientWidth) { x.tabIndex = 0; } });
+    scrolled();
   }
   /** The first use of a word in the page, marked for two seconds (R129). */
   function firstUse(id) {
@@ -1330,9 +1350,10 @@
     let y = 0;
     if (how.back) y = was && was.id === v.id ? was.y : rec && rec.s === v.id ? rec.y : 0;
     else if (v.last && rec && rec.s === v.id) y = rec.y;
+    ui.late = true;
+    lay(y || v.term);
     ui.page.scrollTop = y * ui.page.scrollHeight;
     if (v.term) firstUse(v.term);
-    ui.page.querySelectorAll('pre').forEach((p) => { if (p.scrollWidth > p.clientWidth) { p.tabIndex = 0; } });
     scrolled();
     if (!moved && !(stays && f.isConnected)) {
       const words = v.k === 'glossary' && (!v.id || v.last), row = words && ui.words.querySelector('a[tabindex="0"]');

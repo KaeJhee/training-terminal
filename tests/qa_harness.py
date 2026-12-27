@@ -514,7 +514,7 @@ def _strip_use(s):
         at_stmt = i == 0 or s[i - 1] in ';{}'
         if at_stmt and (_kw_at(s, i, 'use') or (_kw_at(s, i, 'pub') and s.startswith('pub use ', i))):
             end = s.find(';', i)
-            if end >= 0 and _RE_USE.match(s[i:end]) and not _kw_at(s, end + 1, 'else'):
+            if end >= 0 and _RE_USE.match(s[i:end]) and not _RE_USE_BAD.match(s[i:end]) and not _kw_at(s, end + 1, 'else'):
                 i = end + 1
                 continue
         out.append(s[i])
@@ -528,7 +528,9 @@ _PUB = r'^(pub(\([^()]*\))? ?)?'
 _RE_ITEM = re.compile(_PUB + r'(const|async|unsafe|extern|fn|struct|enum|trait|type|static|mod|impl)(?![A-Za-z0-9_$])')
 _RE_FN = re.compile(_PUB + r'(const )?(async )?(unsafe )?(extern ?(' + _LIT + r')? ?)?fn ')
 _RE_DATA = re.compile(_PUB + r'(struct|enum) ')
-_RE_USE = re.compile(r'^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z][A-Za-z0-9_]*::)[A-Za-z0-9_:{},* ]+\Z')
+_RE_USE = re.compile(r'^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z]\w*::)([a-zA-Z_]\w*::)*([a-zA-Z_]\w*( as \w+)?|\*|\{[\w:{},* ]+\})\Z', re.ASCII)
+_RE_USE_BAD = re.compile(r'^(?!.*\brc::(\{[^}]*)?\bRc\b).*\bRc\b|^(?!.*\bsync::(\{[^}]*)?\bArc\b).*\bArc\b')
+_RE_KEYWORD = re.compile(r'^(as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|[sS]elf|static|struct|super|trait|true|type|unsafe|use|where|while|_)\Z')
 _RE_LINT = re.compile(r'^(allow|warn|expect)\((.*)\)\Z')
 _RE_LINT_NAME = re.compile(r'^[a-z_][a-z0-9_]*(::[a-z_][a-z0-9_]*)?\Z')
 _RE_FIELD = re.compile(_PUB + r'[a-z_][a-z0-9_]*:(?!:)')
@@ -887,7 +889,7 @@ def _merge_where(s):
             j += 1
         if clause_end < 0:
             continue
-        preds = [p for p in _split_top(s[k + 6:clause_end], ',', angles=True) if p]
+        preds = _split_top(re.sub(r',\Z', '', s[k + 5:clause_end].strip()), ',', angles=True)
         heads = [m for m in _RE_GEN_HEAD.finditer(s, 0, k)]
         if not heads or not preds:
             continue
@@ -966,6 +968,8 @@ _RE_BRACE_LAST = re.compile(r"(?:^|[^A-Za-z0-9_$'.])(match|if|while|for|loop|els
 _RE_BRACE_BODY = re.compile(r"\|(->[^|]*)?\Z|(^|[^A-Za-z0-9_$])move\Z")
 _RE_BRACE_BOUND = re.compile(r"let(?![A-Za-z0-9_$])|[A-Za-z0-9_$.*\[\]]+([-+*/%&|^]|<<|>>)?=(?![=>])")
 
+_RE_BRACE_PATTERN = re.compile(r"(^|[^\w$'.])((if|while) let [^=]*|for (?!.*[^\w$'.]in(?![\w$])).*)\Z", re.ASCII)
+
 
 def _brace_kind(s, o):
     """What the `{` at s[o] opens, read from the words in front of it: 'fn' (a
@@ -998,6 +1002,8 @@ def _brace_kind(s, o):
     bound = _RE_BRACE_BOUND.match(head) is not None
     words = _RE_BRACE_LAST.findall(head)
     last = words[-1] if words else ''
+    if _RE_BRACE_PATTERN.search(head):      # `if let P {`, `for P {`: no `=` or `in` yet, so it is still the pattern
+        return 'data'
     if last in ('while', 'for', 'loop'):
         return 'loop'
     if last == 'match':
@@ -1318,6 +1324,15 @@ _RE_LIT_PAT = re.compile(r"^(-?[0-9]|true$|false$|" + MASK_OPEN + ")")
 _RE_BIND_PAT = re.compile(r"^[a-z_][a-z0-9_]*$")
 
 
+_OPERAND = r"(\**[\w$]+(?:\.[\w$]+)*)"
+_RE_LESS = re.compile(r"(\||(?:^|[^\w$'.])(?:if|while)(?: |(?=\*)))" + _OPERAND + '<(=?)' + _OPERAND + r"(?=[{)])", re.ASCII)
+
+
+def _flip_less(s):
+    """`0.5 < s` reads as `s > 0.5`, and `<=` as `>=` (mirror of RustEngine._flipLess)."""
+    return _RE_LESS.sub(r'\1\4>\3\2', s)
+
+
 def _parse_arms(body):
     arms = []
     i = 0
@@ -1428,7 +1443,7 @@ def canonicalize(norm):
     m = _drop_return(m)
     m = _drop_unit_semis(m)
     m = _canon_closures(m)
-    m = _sort_commutative(m)
+    m = _flip_less(_sort_commutative(m))
     m = _sort_match_arms(m)
     return unmask_literals(m, lits)
 
@@ -1610,7 +1625,7 @@ def compare_structures(forms, canon_canon, assertion=None):
         if not mt:
             return False, None
         names = list(mt.groupdict().values())
-        if len(set(names)) != len(names):
+        if len(set(names)) != len(names) or any(_RE_KEYWORD.match(x) for x in names):
             return False, None
     # Every graded binding has a known type: the key's own annotation, or
     # `binding_types` for bindings the key leaves to inference. A learner
@@ -1785,7 +1800,10 @@ def grade_pattern(user_code, question):
     canon = canonical_form(a.get('structure') or '')
     ok, detail = compare_structures(forms, canon, a)
     if ok:
-        return {'ok': True}
+        t, u = re.sub(r'[^()\[\]{}]', '', mask_literals(user_norm)[0]), None
+        while t != u:
+            u, t = t, re.sub(r'\(\)|\[\]|\{\}', '', t)
+        return {'ok': False, 'detail': 'a bracket has no partner: each ( [ { is closed by its own kind'} if t else {'ok': True}
     if detail:
         return {'ok': False, 'detail': detail}
     return {'ok': False, 'detail': grammar_lite(user_canon, canon, user_code, a, tags)}

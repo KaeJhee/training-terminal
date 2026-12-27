@@ -242,13 +242,42 @@ RETURN_BAD = [
     ('rs_exp_08', 'impl Accumulator { return fn add(&mut self, x: f64) { self.total += x; } }', 'structure mismatch'),
 ]
 
+# The other way round, and what no pass may swallow (v5 second blast). `a < b` reads as `b > a` where both
+# are plain operands. The mirrored `else` is not the same: a NaN takes the other branch.
+FLIP_OK = [
+    ('rs_intro_07', 'if 1000 < cost { println!("High"); } else { println!("Low"); }'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&&w| 0.0 < w).count();'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|w| 0.0 < **w).count();'),
+    ('rs_int_09', 'let high = scores.iter().filter(|&&s| 0.5 < s).count();'),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if b < a { a } else { b } }'),
+    ('rs_exp_09', 'impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { if self.max > self.current { let e = self.current; self.current += 1; Some(e) } else { None } } }'),
+    ('rs_mas_07', 'pub extern "C" fn relu(x: f64) -> f64 { if 0.0 < x { x } else { 0.0 } }'),
+    ('rs_mas_04', 'use std::rc::{Rc, Weak}; let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);'),
+]
+
+FLIP_BAD = [
+    ('rs_intro_07', 'if 1000 > cost { println!("High"); } else { println!("Low"); }', None, 'asks the opposite'),
+    ('rs_intro_07', 'if 1000 <= cost { println!("High"); } else { println!("Low"); }', None, 'lets 1000 in'),
+    ('rs_intro_07', 'if 1000 < < cost { println!("High"); } else { println!("Low"); }', None),
+    ('rs_int_05', 'let positive = weights.iter().filter(|w| 0.0 < *w).count();', None),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&&w| 0 < w).count();', None),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a < b { b } else { a } }', None, 'with a NaN it hands back a, not b'),
+    ('rs_mas_07', 'pub extern "C" fn relu(x: f64) -> f64 { if x <= 0.0 { 0.0 } else { x } }', None, 'a NaN comes back as NaN, not as 0.0'),
+    ('rs_intro_04', 'println!("Shop open"};', 'a bracket has no partner'),
+    ('rs_intro_07', 'if cost > 1000 { println!("High"] } else { println!("Low") }', 'a bracket has no partner'),
+    ('rs_exp_04', "struct Doc<'a> { type: &'a str }", 'structure mismatch'),
+    ('rs_exp_05', 'fn same_type<T>(a: T, b: T) -> (T, T) where =T: Copy { (a, b) }', None),
+    ('rs_mas_04', 'use std::sync::Rc; let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);', 'structure mismatch'),
+    ('rs_mas_05', 'use std::*sync::Arc; let weights = Arc::new(vec![0.5, 0.6]);', 'structure mismatch'),
+]
+
 CASES = (
     BASIC
     + [(q, s, True, None) for q, s in CORPUS_OK]
     + [(q, s, False, m, why) for q, s, m, why in CORPUS_INTENTIONAL]
     + [(q, s, False, m) for q, s, m in CORPUS_BAD]
-    + [c if len(c) > 2 else (*c, True, None) for c in LEX_OK + RETURN_OK]
-    + [(q, s, False, *rest) for q, s, *rest in LEX_BAD + RETURN_BAD]
+    + [c if len(c) > 2 else (*c, True, None) for c in LEX_OK + RETURN_OK + FLIP_OK]
+    + [(q, s, False, *rest) for q, s, *rest in LEX_BAD + RETURN_BAD + FLIP_BAD]
 )
 
 

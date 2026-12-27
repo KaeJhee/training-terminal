@@ -26,6 +26,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .rd-side, .rd-bar { display: none }
 .rd-note { position: absolute; z-index: 6; top: 58px; right: 12px; max-width: calc(100% - 24px); padding: 10px 14px; font: 15px/1.45 var(--sans); background: var(--r-panel2); border: 1px solid var(--r-amber) }
 
+.rd-col > .is-late { display: none }
 /* contents */
 .rd-toc { background: var(--r-panel); border-right: var(--r-rule); overflow-y: auto; padding: 18px 0 28px; position: relative }
 .rd-toc h2 { font: 600 16px/1.3 var(--sans); padding: 0 18px 2px }

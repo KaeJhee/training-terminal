@@ -9766,17 +9766,17 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       report(`v5.0 L-20: the first screen${phone ? ' on a phone' : ''}: a new learner is told where to start${phone ? ', and no keyboard opens' : ', can type at once, reads on with Page Down'}; copied marks and a bare track name work, a wrong \`start\` shows an example`, fails);
     }
     report('v5.0 E34: a browser that does not save says so once, and `exit` then does not promise anything', await pT.evaluate(async () => {
-      const f = window.__f, { app, PromoStore } = window.__ghost, fails = [], set = Storage.prototype.setItem, SAID = 'This browser does not let the page save.';
-      f.fresh(); app._storeTold = false;
+      const f = window.__f, { app, PromoStore } = window.__ghost, fails = [], set = Storage.prototype.setItem, SAID = 'This browser could not save your progress.', wait = () => new Promise((r) => setTimeout(r, 900));
+      f.fresh(); PromoStore.app = app;
       if ((await f.start('cpp')).includes(SAID)) fails.push('said although it saves');
       Storage.prototype.setItem = function () { throw new Error('full'); };
       try {
-        const out = await f.send('\r') + await f.send('\r') + await f.send('back\r');
+        const out = await f.send('\r') + await f.send('\r') + await f.send('back\r') + await f.out(wait);
         if (out.split(SAID).length !== 2) fails.push('said ' + (out.split(SAID).length - 1) + ' times: ' + out.slice(-600));
         const bye = await f.send('exit\r');
         if (bye.includes('Your progress is kept') || !bye.includes('Exiting track.')) fails.push('exit: ' + bye);
       } finally { Storage.prototype.setItem = set; }
-      f.fresh(); Object.keys(PromoStore.failed).forEach((k) => { PromoStore.failed[k] = false; }); app._storeTold = false;
+      f.fresh(); Object.keys(PromoStore.failed).forEach((k) => { PromoStore.failed[k] = false; });
       return fails;
     }));
     report('v5.0 L-48: Python item 10 with jsDelivr dead: lines that Python cannot read, and that only look like the answer, get the coach text and end nothing; the good spellings pass', await pT.evaluate(async () => {
