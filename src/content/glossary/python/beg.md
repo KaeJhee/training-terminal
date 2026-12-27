@@ -249,8 +249,8 @@ def: A fork in the program. On a yes, the lines below if run. elif asks another 
 example:
   if 9 < 6:
       print('Buy eggs')
-  else:
-      print('Enough')   # Enough
+  else:   # this one runs
+      print('Enough')
 see: condition, indentation, comparison
 
 id: indentation
