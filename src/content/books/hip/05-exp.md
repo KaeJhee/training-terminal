@@ -569,7 +569,7 @@ fill: Count the drummers in the mask.
 
 ## The lowest lane speaks {#exp.leader}
 
-A bench wants tea. Who goes? "After you." "No, after you." So the Bowl has a rule: the thirsty fan at the lowest place goes. Nobody has to argue, because everybody can see who that is.
+A bench wants tea. Who goes? Suddenly everybody is looking at their shoes. So the Bowl has a rule: the thirsty fan at the lowest place goes. Nobody has to argue, because everybody can see who that is.
 
 This lane is the [[leader-lane|leader]] of a mask. You look for the lowest bit that is 1, and [[find-first-set|__ffsll]] finds it. The name comes from "find first set", and a bit is set when it is 1.
 

@@ -1,8 +1,8 @@
 ## How much room is a number? {#intro.bytes}
 
-The van for the cards is at the gate. "How much have you got?" asks the driver. "A thousand," says Tim. "A thousand what?" The driver does not want to know how many cards there are. He wants to know how much room they take.
+Tim orders a crate for a thousand cards. He writes "1,000" on the order, and nothing else. The carpenter works in millimetres. What arrives is a beautiful crate, one metre long. But a card is four millimetres thick, so 250 of them go in.
 
-Memory is the same kind of driver. It counts in bytes. A [[byte]] is the smallest piece of memory that has an address of its own. One `float` takes four of them.
+Memory has a carpenter of that kind. It counts in bytes, and not in numbers. A [[byte]] is the smallest piece of memory that has an address of its own. One `float` takes four of them.
 
 You need not learn such numbers by heart. `sizeof` looks them up:
 
@@ -23,7 +23,7 @@ output: {{n * 4}}
 
 ### A thousand what?
 
-Tim's slip is a popular one. The compiler does not object, because a count and a size are both whole numbers.
+Tim's mistake is a popular one. The compiler does not object, because a count and a size are both whole numbers.
 
 ```widget spot id=forgot-the-size
 prompt: There should be room for 1,000 floats. Which line is to blame?
@@ -33,7 +33,7 @@ code:
   size_t bytes = n;
   std::cout << bytes;
 answer: 3
-why: That is room for 250 floats. The other 750 stay at the gate.
+why: That is room for 250 floats. That is Tim's crate again.
 because: danger
 fixed: size_t bytes = n * one;
 ```
@@ -770,7 +770,7 @@ fill: Hold the host until the GPU is done.
 
 ## A crate nailed down {#intro.pinned}
 
-The van is back for the cards. This morning the crate stood in the office. Now it stands behind the tea hut, because somebody needed the space. It is raining, and the driver has opinions.
+The van has come for the cards. This morning the crate stood in the office. Now it stands behind the tea hut, because somebody needed the space. It is raining, and the driver has opinions.
 
 Ordinary memory of the host is such a crate. The operating system may move it about. Your program does not notice, because the address that it uses stays the same. But a GPU that fetches bytes by itself needs them to stay where they are.
 
