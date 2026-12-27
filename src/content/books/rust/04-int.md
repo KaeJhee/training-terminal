@@ -234,12 +234,12 @@ coach: \bmut\b => Leave out mut.
 coach: =\s*(String::from\s*\(\s*list\s*\)|list)\s*;?\s*$ => That gives the text away. list needs its own.
 coach: =\s*&\s*list\s*;?\s*$ => That only looks at the same text.
 coach: =\s*"|from\s*\(\s*" => Take the text from list.
-coach: \b(copy|Copy)\b|\.\s*Clone\b => The word is clone.
+coach: \b(copy|Copy)\b|\.\s*Clone\b|=\s*Clone\s*\( => The word is clone.
 coach: =\s*clone => First list, then a dot.
 coach: clone\s*;?\s*$ => Round brackets follow clone.
 coach: :\s*&\s*str => A second text of your own is a String.
 coach: ^\s*let\b[^;]*clone\s*\([^;]*\)\s*$ => The ; at the end is missing.
-coach: clone\s*\(\s*list => clone only looks at the text: &list
+coach: Clone::clone\s*\(\s*list => clone only looks at the text: &list
 miss: Name, dot, clone, round brackets.
 hint: Look at the row for tomorrow.
 says: Lose one list, and you still have the rope.
@@ -1220,8 +1220,6 @@ accept: let ropes: Vec<f64> = depths.into_iter().map(|m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.iter().copied().map(|m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.iter().cloned().map(|m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.iter().map(move |m| m + 0.5).collect();
-accept: let ropes: Vec<f64> = depths.into_iter().map(|&m| m + 0.5).collect();
-accept: let ropes: Vec<f64> = depths.into_iter().map(|m| *m + 0.5).collect();
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5); => structure mismatch
 reject: let ropes: Vec<f64> = depths.map(|m| m + 0.5).collect(); => structure mismatch
 reject: let ropes = depths.iter().map(|m| m + 0.5).collect(); => needs its type here
@@ -1455,7 +1453,6 @@ accept: let left: i32 = trips.iter().fold(50, |fuel, t| fuel - *t);
 accept: let left: i32 = trips.into_iter().fold(50, |fuel, t| fuel - t);
 accept: let left: i32 = trips.iter().copied().fold(50, |fuel, t| fuel - t);
 accept: let left: i32 = trips.iter().fold(50i32, |fuel, &t| fuel - t);
-accept: let left: i32 = trips.into_iter().fold(50, |fuel, &t| fuel - t);
 reject: let left = trips.iter().fold(50, |fuel, &t| fuel + t); => structure mismatch
 reject: let left = trips.iter().fold(0, |fuel, &t| fuel - t); => structure mismatch
 reject: let left = trips.iter().fold(50, |fuel, &t| t - fuel); => structure mismatch

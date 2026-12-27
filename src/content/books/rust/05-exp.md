@@ -1387,8 +1387,9 @@ code:
       n * 2
   }
 answer: 2
-why: The ? may have to hand back an Err. But this function promised an i32.
-why 1: The cure starts here, with a Result behind the arrow. But the line itself is good Rust.
+why: The ? may have to hand back an Err. But this function promised an i32. So take a spare for a bad slip, or put a Result behind the arrow.
+why 1: A Result behind the arrow is one cure, with an Ok around the answer. But the line itself is good Rust.
+fixed: let n: i32 = s.parse().unwrap_or(0);
 ```
 
 `main` in our blocks is such a function. It promises nothing, so a `?` in there is refused too.

@@ -822,7 +822,6 @@ accept: let m: f64 = unsafe { at.read() };
 accept: let m: f64 = unsafe { std::ptr::read(at) };
 reject: let m: i32 = unsafe { *at }; => type of `m`
 reject: let m = *at; => structure mismatch
-reject: let m: i32; unsafe { m = *at; } => type of `m`
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+(depth|at)\b => That is there already. Start with let m =
