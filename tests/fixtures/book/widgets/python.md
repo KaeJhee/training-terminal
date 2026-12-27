@@ -4,6 +4,7 @@
 task: Print the text good bread.
 code:
   print("good bread")
+key: print("good bread")
 expect:
   good bread
 hint: Press Run.

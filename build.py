@@ -48,6 +48,7 @@ import hashlib
 import itertools
 import json
 import math
+import operator
 import os
 import re
 import subprocess
@@ -142,7 +143,7 @@ VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.j
 # Outputs of build() that the page loads as `<name>?v=<hash>`, by ASSET_V key.
 VERSIONED_BUNDLES = {"bundle": "content-bundle.js", "beginner": "beginner-bundle.js"}
 # The same for books and glossaries: files that exist from their first text on. Until then the hash is "".
-VERSIONED_TEXTS = {"book_cpp": "books/book-cpp.json",
+VERSIONED_TEXTS = {**{f"book_{t}": f"books/book-{t}.json" for t in TRACKS},
                    **{f"gloss_{t}": f"books/glossary-{t}.json" for t in TRACKS}}
 # v4.2: theme-boot.js is a blocking <script src> in <head> that sets
 # <html data-theme / data-motion> before the first paint. The page cannot
@@ -2182,10 +2183,12 @@ SECTION_ID_RE = re.compile(r"(beg|intro|ama|int|exp|mas)\.[a-z0-9-]+")
 # differ by about 1% at level 9, so leave that much room.
 KB = 1024
 INDEX_BASE = (1_787_320, 432_595)
-SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110), "books/book-cpp.json": (620, 180),
-                "book-reader.js": (100, 30), "book-reader.css": (30, 8),
-                **{f"books/glossary-{t}.json": (145, 35) if t == "cpp" else (30, 9) for t in TRACKS}}
-QUESTION_INDEX_BUDGET = (8, 3)
+SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110),
+                # 100 KB (30 gzipped) for the reader of one book; 8 (4) more since it serves seven: SQL tables, seven languages.
+                "book-reader.js": (108, 34), "book-reader.css": (32, 9),
+                **{f"books/book-{t}.json": (620, 180) for t in TRACKS},
+                **{f"books/glossary-{t}.json": (145, 35) for t in TRACKS}}
+QUESTION_INDEX_BUDGET = (8, 3)      # for each book
 
 
 def compact_json(obj) -> str:
@@ -3087,6 +3090,12 @@ def lint_beg_track(track: str, track_dir: Path, *, ready: bool, concepts: dict, 
 
 # ------------------------------------------------------------- books (B60, B62, B65, E84)
 
+def question_chapter(qid: str) -> str:
+    """The chapter of a core question: `py_am_01` and `cpp_ama_01` are both of the third tier."""
+    part = qid.split("_")[1]
+    return {"am": "ama"}.get(part, part)
+
+
 def lint_book(track: str, book_dir: Path, *, core_ids: list[str], errors: list[str],
               notices: list[str]) -> dict | None:
     """Check src/content/books/<track>/book.json and return it as {title, sections, of, ids, ...}.
@@ -3132,7 +3141,7 @@ def lint_book(track: str, book_dir: Path, *, core_ids: list[str], errors: list[s
                     l("B65", sid, f"`for`: {q!r} is not a core {track} question")
                 elif q in of:
                     l("B65", sid, f"`for`: {q} is in {of[q]} already")
-                elif order.index(stem) > order.index(q.split("_")[1]):
+                elif order.index(stem) > order.index(question_chapter(q)):
                     l("B65", sid, f"`for`: the tier of {q} comes before this chapter")
                 of.setdefault(q, sid)
     missing = [q for q in core_ids if q not in of]
@@ -3140,6 +3149,10 @@ def lint_book(track: str, book_dir: Path, *, core_ids: list[str], errors: list[s
         l("B65", "for", f"no section for {', '.join(missing)}")
     if len(sections) != BOOK_SECTIONS.get(track, len(sections)):
         l("B60", "sections", f"{len(sections)} sections, must be {BOOK_SECTIONS[track]}")
+    planned = sum(n for n in targets.values() if type(n) is int) + BOOK_WELCOME_WORDS
+    if set(targets) == set(sections) and not BOOK_WORDS[track][0] <= planned <= BOOK_WORDS[track][1]:
+        (errors if doc["final"] is True else notices).append(
+            f"{label}: words: [B2] {planned} words planned, a {track} book has {BOOK_WORDS[track][0]} to {BOOK_WORDS[track][1]}")
     files = ["00-welcome.md"] + [f"{k:02d}-{stem}.md" for k, stem in enumerate(order, 1)]
     for f in sorted(book_dir.iterdir()):
         if f.name not in files and f.name != "book.json":
@@ -3167,10 +3180,17 @@ BOOK_TITLES = {"beg": "Absolute Beginner", "intro": "Introductory", "ama": "Amat
 BOOK_FENCE = {"cpp": "cpp", "cuda": "cuda", "hip": "hip", "rust": "rust", "python": "python",
               "sql": "sql", "javascript": "js"}
 BOOK_CODE_KINDS = ("body", "item", "program", "danger")
+# The page runs the code of these tracks itself: a cell has a Run button (READER.md 5.2).
+BOOK_RUN_TRACKS = ("python", "sql", "javascript")
+# Here an `error=` can come while the code runs, so an `output` may stand above the message (BOOK-CPP.md 9.1).
+BOOK_RUN_ERRORS = (*BOOK_RUN_TRACKS, "rust")
 BOOK_CODE_COLS = 60
 BOOK_BANNED_RE = re.compile(r"\b(simply|just|obviously|easy|of course)\b", re.I)          # B13
 BOOK_SENTENCE_WORDS, BOOK_SENTENCE_AVERAGE = 30, {"beg": 14, "intro": 14}                 # B10; 18 later
-BOOK_WORDS, BOOK_WORDS_PER_MINUTE, BOOK_WIDGET_SECONDS = (14_000, 20_000), 180, 20        # B2, R61
+# B2, BOOK-CPP.md 9: the words a whole book may have. R61: how long they take.
+BOOK_WORDS = {"cpp": (14_000, 20_000), "python": (13_000, 18_500), "sql": (10_500, 15_000), "javascript": (13_000, 18_500),
+              "rust": (14_000, 19_500), "cuda": (12_000, 17_500), "hip": (10_000, 14_000)}
+BOOK_WORDS_PER_MINUTE, BOOK_WIDGET_SECONDS = 180, 20
 BOOK_WELCOME_WORDS = 150                                                                  # B2, BOOK-CPP.md 3
 # Markdown that the page would show as typed (B60): outside backticks in a text, and as the start of a line.
 BOOK_MARKDOWN_RE = re.compile(r"\*\*(?=\S)|~~(?=\S)|(?<!\w)__(?=\w+__)|(?<![\w*])\*(?=[^\s*])[^*]*(?<=[^\s*])\*(?![\w*])"
@@ -3198,7 +3218,7 @@ WIDGET_KEYS = {
 CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "reject", "coach", "miss", "start", "ctx", "given",
                                          "hint", "output", "says")),
               "vary": (("code", "output"), ("title",)),
-              "run": (("code",), ("title", "task", "expect", "hint"))}
+              "run": (("code",), ("title", "task", "expect", "key", "hint"))}
 CHECK_KEYS = {
     "choose": {},
     "predict": {k: v for k, v in WIDGET_KEYS["predict"].items() if k not in ("title", "prompt", "option")},
@@ -3209,11 +3229,23 @@ GLOSSARY_KEYS = {"id": "1!", "term": "1!", "also": "1", "section": "1!", "def": 
                  "example": "c!", "see": "1"}
 # The text of a comment that states a result (B45): a value at its start or after a word like "is", or
 # "prints ..." and the like. `said` is what it states.
-_VALUE = r"""(?:[-+]?\.?\d|"|'|\{\s*[-.\d"']|(?:true|false|nullptr)\b)"""
-RESULT_COMMENT_RE = re.compile(
-    rf"(?:^\s*|\b(?:is|are|now|results?|equals?|holds?|prints?|gives?|becomes?|returns?)\b[\s:=]*"
-    rf"|(?:(?<![<>!])==?>?|->|(?<!:):)\s*)(?P<said>{_VALUE}.*)|^\s*(?P<says>(?:prints?|gives?|holds?)\b.*)", re.I)
+def _result_comment(value: str) -> re.Pattern:
+    return re.compile(
+        rf"(?:^\s*|\b(?:is|are|now|results?|equals?|holds?|prints?|gives?|becomes?|returns?)\b[\s:=]*"
+        rf"|(?:(?<![<>!])==?>?|->|(?<!:):)\s*)(?P<said>{value}.*)|^\s*(?P<says>(?:prints?|gives?|holds?)\b.*)", re.I)
+
+
+RESULT_COMMENT_RE = _result_comment(r"""(?:[-+]?\.?\d|"|'|\{\s*[-.\d"']|(?:true|false|nullptr)\b)""")
+# The same in the other languages, where a list and None are values too.
+RESULT_COMMENT_ANY_RE = _result_comment(
+    r"""(?:[-+]?\.?\d|"|'|\[|\{\s*[-.\d"']|(?:true|false|none|null|undefined|nan|ok|err|some)\b)""")
 CHECKED_RESULT_RE = re.compile(r"(?!return\b)[A-Za-z_][\w:<>, ]*[\s*&]+(\w+)\s*=\s*[^=].*;\s*//\s*(\S.*)")
+# `name = expr   # value` in a glossary example (B45), and a line that prints with what it prints behind it.
+CHECKED_RESULT_IN = {"python": re.compile(r"(\w+)\s*=\s*[^=].*?\s#\s*(\S.*)"),
+                     "javascript": re.compile(r"(?:const|let|var)\s+(\w+)\s*=\s*[^=].*?;?\s*//\s*(\S.*)"),
+                     "rust": re.compile(r"let\s+(?:mut\s+)?(\w+)(?:\s*:[^=]+)?\s*=\s*[^=].*;\s*//\s*(\S.*)")}
+PRINTED_RESULT_IN = {"python": re.compile(r"print\(.*\)\s+#\s*(\S.*)"), "javascript": re.compile(r"console\.log\(.*\);?\s+//\s*(\S.*)"),
+                     "rust": re.compile(r"println!\(.*\);\s+//\s*(\S.*)")}
 SLOT_RE = re.compile(r"\{\{([a-z]\w*):int (-?\d+)\.\.(-?\d+)=(-?\d+)\}\}")
 SCENE_MARKS = ("new", "read", "write", "gone", "wait")
 CPP_WORDS_RE = re.compile(
@@ -3224,13 +3256,39 @@ CPP_WORDS_RE = re.compile(
     r"template|this|throw|true|try|typename|unsigned|using|void|while)\b", re.S)
 
 
-def stated_results(code: str, shown: str = "") -> list[str]:
-    """What the comments of C++ code state and `shown`, the output, does not hold (B45)."""
+def _words_re(comment: str, text: str, names: str, more: str = "", flags: int = 0) -> re.Pattern:
+    """Comments, texts, numbers and the words of a language, in this order."""
+    return re.compile(rf"{comment}|{text}|(?<!\w)\d[\w.]*{more}|\b(?:{names.replace(' ', '|')})\b", re.S | flags)
+
+
+_QUOTED = r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'"
+CODE_WORDS = {      # C++, CUDA and HIP: CPP_WORDS_RE
+    "python": _words_re(r"#[^\n]*", r"(?<!\w)[rbfuRBFU]{0,2}(?:\"{3}.*?\"{3}|'{3}.*?'{3}|" + _QUOTED + ")",
+                        "False None True and as assert async await break class continue def del elif else except finally for from "
+                        "global if import in is lambda nonlocal not or pass raise return try while with yield"),
+    "sql": _words_re(r"--[^\n]*|/\*.*?\*/", r"'(?:''|[^'])*'",
+                     "ALL AND AS ASC BETWEEN BY CASE CAST COUNT CREATE CROSS DELETE DESC DISTINCT ELSE END EXCEPT EXISTS FROM FULL "
+                     "GROUP HAVING IN INDEX INNER INSERT INTERSECT INTO IS JOIN KEY LEFT LIKE LIMIT NOT NULL OFFSET ON OR ORDER OUTER "
+                     "OVER PARTITION PRIMARY RECURSIVE RIGHT ROWS SELECT SET TABLE THEN UNION UPDATE USING VALUES WHEN WHERE WINDOW WITH",
+                     flags=re.I),
+    "javascript": _words_re(r"//[^\n]*|/\*.*?\*/", _QUOTED + r"|`(?:\\.|[^`\\])*`",
+                            "async await break case catch class const continue default delete do else export extends false finally for "
+                            "function if import in instanceof let new null of return static super switch this throw true try typeof "
+                            "undefined var void while yield"),
+    "rust": _words_re(r"//[^\n]*|/\*.*?\*/", r"(?<!\w)b?r?(?:#\".*?\"#|\"(?:\\.|[^\"\\])*\")|(?<!\w)b?'(?:\\[^\n']+|\\'|[^'\\\n])'",
+                      "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move "
+                      "mut pub ref return self Self static struct super trait true type unsafe use where while", more=r"|\#!?\[[^\]\n]*\]")}
+COMMENT_MARKS = {"python": ("#",), "sql": ("--", "/*")}      # the others: // and /*
+
+
+def stated_results(code: str, shown: str = "", track: str = "cpp") -> list[str]:
+    """What the comments of `code` state and `shown`, the output, does not hold (B45)."""
     prints, out = [*shown.split(), *(x.strip() for x in shown.split("\n"))], []
-    for m in CPP_WORDS_RE.finditer(code):
-        if m.group(0)[:2] in ("//", "/*"):
-            for line in re.sub(r"^/[/*]|\*/$", "", m.group(0)).split("\n"):
-                hit = RESULT_COMMENT_RE.search(line.strip().removeprefix("* "))
+    states = RESULT_COMMENT_RE if track in PATTERN_CONTENT_TRACKS else RESULT_COMMENT_ANY_RE
+    for m in CODE_WORDS.get(track, CPP_WORDS_RE).finditer(code):
+        if m.group(0).startswith(COMMENT_MARKS.get(track, ("//", "/*"))):
+            for line in re.sub(r"^(?:/[/*]|--|#)|\*/$", "", m.group(0)).split("\n"):
+                hit = states.search(line.strip().removeprefix("* "))
                 said = (hit["said"] or hit["says"]).strip() if hit else ""
                 if said and said not in prints and said.rstrip(".") not in prints:
                     out.append(said)
@@ -3324,12 +3382,13 @@ def split_arrow(l: BookLint, where: str, f: Field) -> tuple[str, str] | None:
     return left.strip(), right.strip()
 
 
-def colour_code(lines: Iterable[str]) -> list[str]:
-    """C++, CUDA and HIP code as HTML, one string per line, in the lessons' colours."""
-    out, at, code = [], 0, "\n".join(lines)
-    for m in CPP_WORDS_RE.finditer(code):
+def colour_code(lines: Iterable[str], track: str = "cpp") -> list[str]:
+    """Code as HTML, one string per line, in the lessons' colours."""
+    out, at, code, comments = [], 0, "\n".join(lines), COMMENT_MARKS.get(track, ("//", "/*"))
+    for m in CODE_WORDS.get(track, CPP_WORDS_RE).finditer(code):
         t = m.group(0)
-        css = "dim" if t[:2] in ("//", "/*") else "green" if t[0] in "\"'" else "blue" if t[0].isdigit() else "amber"
+        css = ("dim" if t.startswith(comments) else "blue" if t[0].isdigit() else "amber" if t[0] == "#" and t[-1] == "]"
+               else "green" if t[-1] in "\"'`" or t[-2:] == '"#' else "amber")
         out += [_esc_html(code[at:m.start()]), "\n".join(
             f'<span class="{HTML_CLASS[css]}">{_esc_html(x)}</span>' for x in t.split("\n"))]
         at = m.end()
@@ -3383,7 +3442,8 @@ def scene_part(track: str, text: str) -> dict:
         rows, cols = (int(x) for x in args[0].split("x"))
         opts = dict(pairs(args[1:]))
         at = re.fullmatch(r"(\d+),(\d+)", opts.get("at", "0,0"))
-        good = (rows * cols <= 64 and not set(opts) - {"at", "on", "seen", "groups", "as"} and all(opts.values())
+        good = (rows * cols <= 64 and not set(opts) - {"at", "on", "seen", "groups", "as", "ids"} and all(opts.values())
+                and ("ids" not in opts or opts["ids"] == "local" and "groups" in opts)
                 and bool(at) and int(at.group(1)) < rows and int(at.group(2)) < cols)
         for cells in (opts.get("on", "0"), opts.get("seen", "0")):     # 0,2,4-7
             good = good and all(re.fullmatch(r"\d+(-\d+)?", x) and int(x.split("-")[0]) <= int(x.split("-")[-1]) < rows * cols
@@ -3397,12 +3457,58 @@ def scene_part(track: str, text: str) -> dict:
     elif kind == "fork" and args and args[-1] in ("yes", "no", "open"):
         part.update(name=" ".join([name, *args[:-1]]), road=args[-1])
     elif kind == "table" and track != "sql":
-        raise ValueError("`table` comes with the SQL book (R107)")
+        raise ValueError("`table` is a part of the SQL book (R107)")
+    elif kind == "table":                       # its rows stand below it: table_line
+        good = len(args) <= 6 and len(set(args)) == len(args)
+        part.update(cols=args, rows=[], on=[])
     else:
         good = False
     if not good:
         raise ValueError(f"`{text}` is not a whole part of a known kind, with known marks (READER.md 5.5)")
     return part
+
+
+TABLE_TESTS = {"=": operator.eq, "<>": operator.ne, "!=": operator.ne, "<": operator.lt, ">": operator.gt,
+               "<=": operator.le, ">=": operator.ge}
+
+
+def table_line(part: dict, text: str) -> None:
+    """A line below `table` (R106): a row, with a mark behind it, or `where column op value`. A bare number is a
+    number, NULL is NULL, the rest is text. ValueError says what is wrong."""
+    words = [q if w is None else w for q, w in ((m[1], m[2]) for m in re.finditer(r'"([^"]*)"|(\S+)', text))]
+    bare = [m[2] is not None for m in re.finditer(r'"([^"]*)"|(\S+)', text)]
+    value = lambda w, b: (w if not b else None if w == "NULL" else int(w) if re.fullmatch(r"-?\d+", w)
+                          else float(w) if re.fullmatch(r"-?\d+\.\d+", w) else w)
+    if words[0] == "where" and bare[0]:
+        if len(words) != 4 or words[2] not in TABLE_TESTS or "where" in part:
+            raise ValueError(f"`{text}` is not one `where column op value` with an op of {' '.join(TABLE_TESTS)}")
+        part["where"] = [words[1], words[2], value(words[3], bare[3])]
+        return
+    mark = words.pop() if len(words) == len(part["cols"]) + 1 and words[-1] in SCENE_MARKS else ""
+    if not part["cols"] or len(words) != len(part["cols"]) or "where" in part:
+        raise ValueError(f"the row `{text}` does not fit `table {part['name']}`: {len(part['cols'])} columns, then maybe one "
+                         "mark; `where` comes last")
+    part["rows"].append([value(w, b) for w, b in zip(words, bare)])
+    part["on"].append(mark)
+
+
+def table_whole(part: dict, before: list[dict]) -> str | None:
+    """`table cars` alone shows the rows of the step before again. Returns what is wrong with the table."""
+    if not part["cols"] and not part["rows"]:
+        was = next((p for p in before if p["k"] == "table" and p["name"] == part["name"]), None)
+        if was is None:
+            return f"`table {part['name']}` has no columns, and the step before does not show it"
+        part.update(cols=was["cols"], rows=was["rows"], on=[""] * len(was["rows"]))
+    if not part["cols"] or len(part["rows"]) > 10:
+        return f"`table {part['name']}` has {len(part['rows'])} rows, at most 10"
+    if "where" in part:
+        name, _, want = part["where"]
+        if name not in part["cols"]:
+            return f"`where {name}`: {part['name']} has no column of that name"
+        held = [r[part["cols"].index(name)] for r in part["rows"]]
+        if want is None or any(v is not None and isinstance(v, str) != isinstance(want, str) for v in held):
+            return f"`where {name}` compares {want!r} with another kind of value, or with NULL"
+    return None
 
 
 def scene_targets(parts: list[dict]) -> str | None:
@@ -3549,7 +3655,7 @@ class BookParser:
 
     def results(self, where: str, code: Iterable[str], shown: str = "") -> None:
         """B45 for the code of a widget. `shown` is the output that the gate compares."""
-        for said in stated_results("\n".join(code), shown):
+        for said in stated_results("\n".join(code), shown, self.track):
             self.l("B45", where, f"a comment states the result {said!r}, which nothing here checks")
 
     def code_width(self, where: str, lines: Iterable[str]) -> None:
@@ -3689,7 +3795,8 @@ class BookParser:
             only()
             last = sec["blocks"][-1] if sec["blocks"] else {}
             block = state["ids"].get(last.get("id")) if last.get("t") == "code" else None
-            if not block or block["output"] is not None or block["kind"] not in ("body", "program") or block["error"]:
+            if not block or block["output"] is not None or block["kind"] not in ("body", "program") or (
+                    block["error"] and self.track not in BOOK_RUN_ERRORS):
                 l("B40", at, "`output` stands under one `body` or `program` block that runs")
             else:
                 last["out"] = block["output"] = "\n".join(code)
@@ -3717,8 +3824,10 @@ class BookParser:
         if kind not in BOOK_CODE_KINDS or len(words) > 2 + ("threads" in words):
             l("B40", at, f"the kind of a block is one of {', '.join(BOOK_CODE_KINDS)}")
         self.uses(at, state, uses)
-        if attrs.get("flags", "avx2") != "avx2":
-            l("B43", at, "`flags=` knows only avx2")
+        if attrs.get("flags", "avx2") != "avx2" or ("flags" in attrs or "threads" in words) and self.track != "cpp":
+            l("B43", at, "`flags=` knows only avx2, and it and `threads` are for C++ alone")
+        if "warn" in attrs and self.track in BOOK_RUN_TRACKS:
+            l("B40", at, f"`warn=`: {self.track} has no compiler that warns")
         if "warn" in attrs and kind != "danger" or "error" in attrs and (kind == "danger" or not attrs["error"]):
             l("B40", at, "`warn=` is for `danger` blocks, `error=` with a phrase of the message for the others")
         if not any(code):
@@ -3730,7 +3839,7 @@ class BookParser:
                  "flags": ["-mavx2"] if attrs.get("flags") else [], "threads": "threads" in words}
         self.blocks.append(block)
         state["ids"][bid] = block
-        out = {"t": "code", "id": bid, "kind": kind, "h": "\n".join(colour_code(code))}
+        out = {"t": "code", "id": bid, "kind": kind, "h": "\n".join(colour_code(code, self.track))}
         if block["error"]:
             out["error"] = block["error"]
         return out
@@ -3812,11 +3921,15 @@ class BookParser:
                         self.l("R105", f"line {n}, {at}", "`line:` is a line of the block that the scene follows")
                 elif t.strip():
                     try:
-                        step["parts"].append(scene_part(self.track, t.strip()))
+                        if t.startswith("  ") and step["parts"] and step["parts"][-1]["k"] == "table":
+                            table_line(step["parts"][-1], t.strip())
+                        else:
+                            step["parts"].append(scene_part(self.track, t.strip()))
                     except ValueError as e:
                         self.l("R100", f"line {n}, {at}", str(e))
                         return None, ""
-            problem = scene_targets(step["parts"])
+            problem = scene_targets(step["parts"]) or next(filter(None, (
+                table_whole(p, steps[-1]["parts"] if steps else []) for p in step["parts"] if p["k"] == "table")), None)
             if problem or not 1 <= len(step["parts"]) <= 8:
                 self.l("R100", where, problem or f"{len(step['parts'])} parts, must be 1 to 8")
                 return None, ""
@@ -3825,7 +3938,7 @@ class BookParser:
                 if "gone" in p.get("marks", ()) and (p["k"], p["name"]) not in before:
                     self.l("R100", where, f"`{p['k']} {p['name']}` goes here, but the step before does not show it")
             steps.append(step)
-            text += [f"{k}. {s.value}"] + ["   " + t.strip() for _, t in s.body if t.strip()]
+            text += [f"{k}. {s.value}"] + ["   " + t.rstrip() for _, t in s.body if t.strip()]
         if not 2 <= len(steps) <= 8:
             self.l("R100", at, f"{len(steps)} steps, must be 2 to 8")
             return None, ""
@@ -3833,7 +3946,7 @@ class BookParser:
 
     def cell(self, sid: str, at: str, f: dict, row: dict) -> tuple[dict | None, str]:
         """The three forms of READER.md 5.2."""
-        l, runs = self.l, self.track in ("python", "sql", "javascript")
+        l, runs, whole = self.l, self.track in BOOK_RUN_TRACKS, "fn main()" if self.track == "rust" else "fn void _q()"
         form = "run" if runs else "task" if {"key", "task"} & set(f) else "vary"
         required, optional = CELL_FORMS[form]
         odd, missing = [k for k in f if k not in required + optional], [k for k in required if k not in f]
@@ -3852,15 +3965,18 @@ class BookParser:
         if len(hints) > 3:
             l("R70", at, "at most 3 hints")
         if form == "run":
+            row["key"] = "\n".join(block("key"))       # for the gate: one program that does the task (B48)
+            if ("expect" in f) != ("key" in f) or "expect" in f and "task" not in f:
+                l("R81", at, "a cell with `expect` has a `task`, and a `key`: one program that prints it, for the gate only")
             return ({"form": form, "task": one("task"), "code": block("code"), "expect": block("expect"), "hints": hints},
                     "\n".join([one("task"), *block("code")]).strip())
         if form == "vary":
             return self.vary(at, block("code"), block("output"), row)
-        kind, _, sig = (one("ctx") or "fn void _q()").partition(" ")
+        kind, _, sig = (one("ctx") or whole).partition(" ")
         if kind not in ("fn", "item") or bool(sig) != (kind == "fn"):
             l("R70", at, "`ctx` is `item`, or `fn` and the head of the function around the box")
-        if "output" in f and one("ctx") not in ("", "fn void _q()"):
-            l("B48", at, "a cell with `output` runs as `fn void _q()`")
+        if "output" in f and one("ctx") not in ("", whole):
+            l("B48", at, f"a cell with `output` runs as `{whole}`")
         pairs = {k: [(x, split_arrow(l, at, x)) for x in f.get(k, [])] for k in ("coach", "reject")}
         for c, pair in pairs["coach"]:
             problem = pair and coach_regex_problem(pair[0])
@@ -3873,7 +3989,7 @@ class BookParser:
              "accept": [a.value for a in f.get("accept", [])], "coach": [list(p) for _, p in pairs["coach"] if p],
              "miss": one("miss"), "says": one("says")}
         if d["given"]:
-            d["h"] = colour_code(d["given"])
+            d["h"] = colour_code(d["given"], self.track)
         if "output" in f:
             d["out"] = "\n".join(block("output"))
         if "needs" in f:      # a word that the engine lets go, such as constexpr in front of a function
@@ -3996,8 +4112,8 @@ class BookParser:
         name, line = re.match(r"(.+?):(\d+)", at).groups()
         self.items.append({"section": sid, "file": name, "line": int(line), "kind": kind, "given": "\n".join(given),
                            "because": one("because"), "item": item})
-        shown = {**item, **({"h": colour_code(code)} if code and kind != "fill" else {})}
-        return {**shown, "given": colour_code(given)} if given else shown
+        shown = {**item, **({"h": colour_code(code, self.track)} if code and kind != "fill" else {})}
+        return {**shown, "given": colour_code(given, self.track)} if given else shown
 
     @staticmethod
     def question_text(item: dict) -> str:
@@ -4078,10 +4194,11 @@ def lint_book_sections(l: BookLint, p: BookParser, targets: dict[str, int]) -> N
         if abs(info["words"] - BOOK_WELCOME_WORDS) > BOOK_WELCOME_WORDS / 5:
             l.soft("B2", "welcome", f"{info['words']} words, {BOOK_WELCOME_WORDS} planned (20% either way)")
     total = sum(i["words"] for i in [p.welcome, *p.info.values()])
-    if p.info and set(order) == set(p.info) and not BOOK_WORDS[0] <= total <= BOOK_WORDS[1]:
-        l.soft("B2", "book", f"{total} words, must be {BOOK_WORDS[0]} to {BOOK_WORDS[1]}")
+    low, high = BOOK_WORDS[p.track]
+    if p.info and set(order) == set(p.info) and not low <= total <= high:
+        l.soft("B2", "book", f"{total} words, must be {low} to {high}")
     for b in p.blocks:
-        for said in stated_results(b["code"], b["output"] or ""):
+        for said in stated_results(b["code"], b["output"] or "", p.track):
             l("B45", f"{b['file']}:{b['line']}", f"a comment states the result {said!r}, which no `output` shows")
 
 
@@ -4109,16 +4226,17 @@ def read_terms(path: Path, homes: dict[str, int], *, label: str, errors: list[st
 def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict, l: BookLint, *,
                   has_book: bool, concepts: Iterable[str] = ()) -> tuple[list[dict], dict[str, str]]:
     """The entries of glossary/<track>/*.md and {id or folded concept: entry id}. `homes` gives the place
-    in the course of every section, or of every beginner page and item for a track without a book."""
+    in the course of every section, or of every beginner page and item for a track without a book. The entries of
+    a tier that is older than its book keep the page or item as their `section` until the book is `final`: `was`."""
     entries: list[dict] = []
     home = {t: sid for sid, terms in planned.items() for t in terms}
     resolve = {t: t for t in home}
     keys: dict[str, str] = {}
     word_of = lambda alias: alias.partition("@")[0].strip()
 
-    def claim(word: str, eid: str, at: str) -> None:
+    def claim(word: str, eid: str, at: str, say=l) -> None:
         if keys.setdefault(term_key(word), eid) != eid:
-            l("B22", at, f"{word!r} leads to {keys[term_key(word)]!r} already")
+            say("B22", at, f"{word!r} leads to {keys[term_key(word)]!r} already")
 
     for sid, terms in planned.items():
         for t, also in terms.items():
@@ -4148,21 +4266,26 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
             also = [a.strip() for a in one("also").split(",") if a.strip()]
             if not re.fullmatch(r"[a-z0-9-]+", eid) or any(e["id"] == eid for e in entries):
                 l("B20", at, f"the id {eid!r} is malformed or there twice")
-            if section not in homes:
+            old = section if has_book and re.fullmatch(BEG_PREFIX[track] + r"_beg_(?:r[1-9]|\d\d)", section) else ""
+            say = l.soft if old else l
+            if old:
+                say("B23", at, f"{eid} still names {old}: a finished book names its section")
+                section = home.get(eid, section)
+            elif section not in homes:
                 l("B23", at, f"no {'section' if has_book else 'beginner item or page'} {section!r}")
                 continue
             if has_book and section.partition(".")[0] != f.stem:
-                l("B61", at, f"{eid} belongs to {section}, so to {section.partition('.')[0]}.md")
+                say("B61", at, f"{eid} belongs to {section}, so to {section.partition('.')[0]}.md")
             if planned and home.get(eid) != section:
-                l("B61", at, f"{eid} in {section} is not in terms.json")
+                say("B61", at, f"{eid} in {section} is not in terms.json")
             resolve[eid] = eid
             for w in (eid, one("term")):
-                claim(w, eid, at)
+                claim(w, eid, at, say)
             for a in also + planned.get(section, {}).get(eid, []):
-                claim(word_of(a), eid, at)
+                claim(word_of(a), eid, at, say)
                 place = a.partition("@")[2].strip()
-                if place and homes.get(place, -1) < homes[section]:
-                    l("B22", at, f"the section of the alias {a!r} does not exist or comes before {section}")
+                if place and homes.get(place, -1) < homes.get(section, 0):
+                    say("B22", at, f"the section of the alias {a!r} does not exist or comes before {section}")
             count = lambda t: len(BookParser.plain(t).split())
             first = re.split(r"(?<=[.!?])\s", one("def"))[0]
             if count(one("def")) > 45 or count(first) > 20:
@@ -4174,16 +4297,22 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
             if len(example) > 4 or any(len(x) > BOOK_CODE_COLS for x in example) or kind not in ("item", "body", "danger"):
                 l("B25", at, f"`example` has at most 4 lines of {BOOK_CODE_COLS} characters; `kind` is item, body or danger")
             checks = []
-            for line in example if track in PATTERN_CONTENT_TRACKS else []:
-                m = CHECKED_RESULT_RE.fullmatch(line.strip())
-                if m and stated_results(line) == [m.group(2).strip()]:
+            said, prints = [], PRINTED_RESULT_IN.get(track)      # [name, value]; a name of "" is a line that prints it
+            for line in example if has_book or track in PATTERN_CONTENT_TRACKS else []:
+                m = prints and prints.fullmatch(line.strip())
+                if m:
+                    checks.append(["", m.group(1).strip()])
+                    continue
+                here, m = stated_results(line, track=track), CHECKED_RESULT_IN.get(track, CHECKED_RESULT_RE).fullmatch(line.strip())
+                said += here
+                if m and here == [m.group(2).strip()]:
                     checks.append([m.group(1), m.group(2).strip()])
-            said = stated_results("\n".join(example)) if track in PATTERN_CONTENT_TRACKS else []
-            if len(said) > len(checks) or said and kind == "danger":
-                l("B45", at, f"the example states {', '.join(map(repr, said))}: a result is written `type name = expr;   "
-                             "// value`, and never in a `danger` example, which does not run")
+            if len(said) > sum(bool(c[0]) for c in checks) or (said or checks) and kind == "danger":
+                say("B45", at, f"the example states {', '.join(map(repr, said or [c[1] for c in checks]))}: a result is written "
+                               f"{'behind the line that prints it, or as ' if prints else ''}`type name = expr;   "
+                               "// value`, and never in a `danger` example, which does not run")
             entries.append({"id": eid, "term": one("term"), "also": [word_of(a) for a in also], "section": section,
-                            "def": one("def"), "kind": kind, "given": "\n".join(given), "example": "\n".join(example),
+                            **({"was": old} if old else {}), "def": one("def"), "kind": kind, "given": "\n".join(given), "example": "\n".join(example),
                             "checks": checks, "see": [s.strip() for s in one("see").split(",") if s.strip()],
                             "file": f.name, "line": group[0][0]})
     ids = {e["id"] for e in entries}
@@ -4201,6 +4330,17 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
     return entries, resolve
 
 
+def concept_homes(planned: dict) -> dict[str, str]:
+    """{concept: section} as terms.json says it: an entry teaches its own idea and those folded into it at home,
+    and `idea @ section` in that section (BOOK-CPP.md 6.1)."""
+    home = {t: sid for sid, terms in planned.items() for t in terms}
+    for sid, terms in planned.items():
+        for a in itertools.chain(*terms.values()):
+            word, _, place = a.partition("@")
+            home[word.strip()] = place.strip() or sid
+    return home
+
+
 def glossary_page(track: str, entries: list[dict], links: Links, planned: dict, assumes: dict) -> dict:
     """books/glossary-<track>.json (R125): what a card, the glossary page and `glossary <word>` show.
     `def` is for the terminal, `h` the same as HTML; `keys` are the concepts that were folded into the
@@ -4213,15 +4353,14 @@ def glossary_page(track: str, entries: list[dict], links: Links, planned: dict, 
         if re.fullmatch(BEG_PREFIX[track] + "_(?:intro|ama?|int|exp|mas)_[0-9]+", qid):
             for eid in dict.fromkeys(leads.get(term_key(c)) for c in concepts):
                 need.setdefault(eid, []).append(qid)
-    order = lambda qid: ([*BOOK_CHAPTERS].index({"am": "ama"}.get(qid.split("_")[1], qid.split("_")[1])), qid)      # `py_am_01`, but `cpp_ama_01`
+    order = lambda qid: ([*BOOK_CHAPTERS].index(question_chapter(qid)), qid)
     p, out = BookParser(track, BookLint(f"glossary/{track}", False, [], []), links, set()), []
     for e in sorted(entries, key=lambda e: e["term"].lower()):
         code = e["example"].split("\n")
-        out.append({"id": e["id"], "term": e["term"], "also": e["also"], "keys": folded[e["id"]], "section": e["section"],
+        out.append({"id": e["id"], "term": e["term"], "also": e["also"], "keys": folded[e["id"]], "section": e.get("was", e["section"]),
                     "def": p.plain(e["def"]), "h": p.closed(f"{e['file']}:{e['line']}", e["def"]),
                     "example": e["example"],
-                    "x": "\n".join(colour_code(code) if track in PATTERN_CONTENT_TRACKS else
-                                   map(_esc_html, code)),
+                    "x": "\n".join(colour_code(code, track)),
                     "see": e["see"], "q": sorted(need.get(e["id"], []), key=order)})
     return {"schema": BOOK_SCHEMA, "track": track, "entries": out}
 
@@ -4269,6 +4408,11 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
     planned = read_terms(terms, homes, label=f"glossary/{track}/terms.json", errors=errors) if terms else {}
     entries, resolve = read_glossary(track, content_dir / "glossary" / track, homes, planned, gl, has_book=True,
                                      concepts=concepts)
+    homes_of = concept_homes(planned)
+    for c, v in concepts.items():
+        ref = next((x["ref"] for x in v["taught"] if x["kind"] == "book"), None)
+        if ref and planned and homes_of.get(c) != ref:
+            l("B63", "terms.json", f"{c!r} is taught in {ref} (concepts.json), and terms.json says {homes_of.get(c)}")
     links = Links(links.sections, track, resolve)
     p, defs = BookParser(track, l, links, valid_qids), BookParser(track, gl, links, valid_qids)
     welcome: list[dict] = []
@@ -4295,8 +4439,7 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
             blocks = p.sections[sid]["blocks"] if sid in p.info else []      # [] while it is not written
             widgets = sum(b["t"] in ("w", "check") for b in blocks)
             minutes = p.info[sid]["words"] / BOOK_WORDS_PER_MINUTE + widgets * BOOK_WIDGET_SECONDS / 60 if blocks else 0
-            taught = [c for c, v in concepts.items() if any(
-                x.get("kind") == "book" and x.get("ref") == sid for x in v.get("taught", []))]
+            taught = [c for c in concepts if homes_of.get(c) == sid]
             chapters[-1]["sections"].append({"id": sid, "title": title, "min": math.ceil(minutes), "concepts": taught,
                                              "blocks": blocks})
     page = {"schema": BOOK_SCHEMA, "track": track, "title": book["title"], "final": book["final"], "welcome": welcome,
@@ -4305,7 +4448,7 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
              for s, i in p.info.items() if s in homes]       # an unknown id is an error already (B60)
     if p.welcome["words"]:
         table.insert(0, ["0", "welcome", p.welcome["words"], 0, round(p.welcome["average"], 1)])
-    return {"page": page, "written": bool(p.info), "final": book["final"], "words": table,
+    return {"page": page, "written": bool(p.info), "final": book["final"], "words": table, "homes": homes_of,
             "glossary": glossary_page(track, entries, links, planned, assumes or {}), "dump": {
         "schema": BOOK_SCHEMA, "track": track, "final": book["final"], "page": page, "blocks": p.blocks,
         "widgets": p.widgets, "items": p.items, "prose": p.prose, "texts": p.texts, "glossary": entries, "words": table}}
@@ -4355,7 +4498,8 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
     core = [q for q in _QID_RE.findall(question_bank(template)) if q.startswith(BEG_PREFIX[track] + "_")]
     book = lint_book(track, home / "books" / track, core_ids=list(dict.fromkeys(core)), errors=errors, notices=[])
     if book:
-        out = read_book(track, book, content_dir, Links(book_titles(home)), concepts={},
+        titles = {**book_titles(src), **book_titles(content_dir)}      # a book links to the others too
+        out = read_book(track, book, content_dir, Links(titles), concepts={},
                         valid_qids=extract_valid_qids(template) | beginner_item_ids(src), errors=errors, notices=[], fallback=src)
         sys.stdout.buffer.write((json.dumps(out["dump"], ensure_ascii=True) + "\n").encode("ascii"))
         sys.stdout.flush()
@@ -4462,15 +4606,15 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
         for it in bundle["tracks"].get(t, {}).get("items", []) if t in concepts else []:
             first = it["concepts"][0]
             places = concepts[t].get(first, {}).get("taught", [])
-            ref = next((p.get("ref") for p in places if p.get("kind") == "book"), None)
+            ref = next((p.get("ref") for p in places if p.get("kind") == "book"), None) or texts[t]["homes"].get(first)
             if ref in book["ids"]:
                 of[it["id"]] = ref
             else:
-                BegLint(f"beginner/{t}", t in ready, errors, notices)(
+                BegLint(f"beginner/{t}", t in ready and book["final"], errors, notices)(
                     "E84", it["id"], f"its first concept {first!r} has no section in the book")
         bundle["books"][t] = {"title": book["title"], "sections": book["sections"], "of": of}
-    check_size("question index (E84)", compact_json(bundle["books"]).encode("ascii"),
-               QUESTION_INDEX_BUDGET, errors=errors)
+        check_size(f"question index of the {t} book (E84)", compact_json(bundle["books"][t]).encode("ascii"),
+                   QUESTION_INDEX_BUDGET, errors=errors)
     return bundle, [t for t in lists["open"] if t in bundle["tracks"]], texts
 
 

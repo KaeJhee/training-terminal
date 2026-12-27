@@ -4,6 +4,7 @@
 task: Print the number 6.
 code:
   console.log(2 + 3);
+key: console.log(6);
 expect: 6
 hint: Change the 3.
 ```
