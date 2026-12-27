@@ -1,6 +1,6 @@
 Come in, and mind the parrot.
 
-You need no experience. We explain each word before we use it, and you try something in every section. By the last page you can read and write the kind of SQL this track asks for.
+You need no experience. We explain each word before we use it, and you try something in nearly every section. By the last page you can read and write the kind of SQL this track asks for.
 
 A database is where a computer keeps facts, so that somebody can ask for them later. Shops, banks and libraries all lean on one. SQL is the language you ask in. Say it letter by letter, or say "sequel". Both are fine.
 
