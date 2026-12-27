@@ -402,7 +402,7 @@ code:
   let thief = "Gustav";
   println!("thief: {thief}");
 option: thief: {thief}
-  why: Curly brackets in a text are a hole.
+  why: Braces in a text are a hole.
 option: thief: thief
   why: The second one stands in a hole, so it is a box.
 option: thief: Gustav (x)
@@ -422,7 +422,7 @@ Juno asks:
 "Why?"
 ```
 
-To show a curly bracket, write it twice: `{{` or `}}`.
+To show a brace, write it twice: `{{` or `}}`.
 
 ```widget cell id=ferry-sign
 title: A sign for the ferry
@@ -1126,7 +1126,7 @@ fill: What is missing behind the colon?
   blank: i32 | the type
   wrong: 2 => A type goes there. The number comes later.
   wrong: f64 => Then boats * 2 would mix two types.
-  why: A parameter always says its type.
+  why: A name, a colon, a type.
 ```
 
 ## The semicolon that eats the answer {#intro.unit}

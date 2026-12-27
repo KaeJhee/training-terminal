@@ -1077,7 +1077,7 @@ spot: Which line lacks its lifetime?
         writer: &str,
     }
   answer: 4
-  why: Every & in a struct says how long it lasts.
+  why: A struct says how long each of its loans lasts.
   why 2: A number is no loan. It needs no lifetime.
   fixed: writer: &'a str,
 ```
@@ -1264,7 +1264,7 @@ Ok(8)
 true
 ```
 
-It has to know which type you want. You can say it in the call, with `::<i32>`. Rust people call that sign the turbofish. It is the only fish in Pinch that is safe from Gustav. Or you write the type at the box, as in `let n: i32`.
+`is_err` asks whether it went wrong. And `parse` has to know which type you want. You can say it in the call, with `::<i32>`. Rust people call that sign the turbofish. It is the only fish in Pinch that is safe from Gustav. Or you write the type at the box, as in `let n: i32`.
 
 ### Not my problem
 

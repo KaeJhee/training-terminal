@@ -131,7 +131,7 @@ println!("{} {}", mine, yours);
 
 The line in the middle is the same as in the last section. But a number copies itself. Now there are two 7s, and each box has its own. It is the same when you hand a number to a function. The function gets a copy, and you still have yours.
 
-Types that do this are called [[copy-trait|Copy]]. You know most of them: `i32`, `f64`, `usize`, `bool` and `char`. A `&str` is one too, because it is only a look at a text. What they have in common is that nothing of their own lies in the shed. So a copy is quick, and nobody has to clear up. A `Vec` and a `String` are not `Copy`, so they move. You need not learn a list by heart. Ask what lies in the shed, and you have the answer.
+Types that do this are called [[copy-trait|Copy]]. You know most of them: `i32`, `f64`, `usize`, `bool` and `char`. A `&str` is one too, because it is only a look at a text. What they have in common is that nothing of their own lies in the shed. So a copy is quick, and nobody has to clear up. A `Vec` and a `String` are not `Copy`, so they move. You need not learn a list by heart. For the types you have met, ask what lies in the shed.
 
 ```widget scene id=two-ways
 title: The same line, two outcomes
@@ -1331,7 +1331,7 @@ println!("{}", all);
 22
 ```
 
-[[iter-fold|fold]] takes two things. The first is the start, here the 10 from yesterday. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The `&` stands only in front of the `k`, because the pots are borrowed. The basket is your own. The carried value has a long name, the [[accumulator]]. Often you see it as `acc`.
+[[iter-fold|fold]] takes two things. The first is the start, here the 10 from yesterday. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The `&` stands only in front of the `k`, because the pots are borrowed. The basket is your own. The carried value has a long name, the [[accumulator]]. Often you see it as `acc`. And if a rule needs more room, its closure may have braces, like a function.
 
 ```widget scene id=carry follows=basket
 title: The basket goes along

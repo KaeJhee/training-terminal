@@ -218,7 +218,7 @@ If all values have one type, take `T: Loud`. For a mixed row you need `dyn`.
 
 ### Notes in a box
 
-A closure has a type too, but one without a name, and no two closures share it. How do you write its type, then? By what it can do. [[fn-trait|Fn]] is a trait, and the round brackets say what goes in:
+A closure has a type too, but one without a name, and each closure that you write has its own. How do you write its type, then? By what it can do. [[fn-trait|Fn]] is a trait, and the round brackets say what goes in:
 
 ```rust body id=toll-in-a-box
 let toll: Box<dyn Fn(i32) -> i32>
@@ -282,7 +282,7 @@ choose: What does `Fn(i32) -> bool` say?
 
 ## Three keys to one shed {#mas.rc}
 
-One shed, three keys: Marit has one, Odd has one, Tamsin has one. Who has to clear it out? The one who hands in the last key.
+One chart lies in the shed, and there are three keys to it. Marit has one, Odd has one, Tamsin has one. Who clears the chart away? The one who hands in the last key.
 
 So far each value had one owner. Sometimes that is one too few. Three parts of a program need the same chart, and nobody knows which one finishes last. For that there is [[rc|Rc]]:
 
@@ -472,7 +472,7 @@ println!("{}", n);
 9
 ```
 
-`lock` waits until the key is free. What you get is a guard, here `n`, and `*n` is the value. The lock opens again when the guard is dropped, so at the closing brace. It is not like a loan, which ends at its last use. Without the inner braces, `main` might keep the key and wait at `join`, while Tamsin waits for the key.
+`lock` waits until the key is free. It answers with a `Result` too, for somebody may panic with the key in hand. In it is a guard, here `n`, and `*n` is the value. The lock opens again when the guard is dropped, so at the closing brace. It is not like a loan, which ends at its last use. Without the inner braces, `main` might keep the key and wait at `join`, while Tamsin waits for the key.
 
 ```widget scene id=rowers
 title: One key, two rowers

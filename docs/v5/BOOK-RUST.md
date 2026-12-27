@@ -18,7 +18,7 @@ Section ids, columns and widget names as in BOOK-CPP.md section 3. Slugs that me
 
 If the widgets of a section outgrow its prose (B3), the second predict goes first, then the second spot; never the cell and never the first scene.
 
-Totals: 60 sections, 199 concepts (106 from the terminal, 93 new), 16,190 words in sections + 660 in recaps + 150 on the welcome page = **17,000**. Planned widgets: 50 scenes, 21 anatomies, 50 predicts, 33 spots, 43 cells, 15 blocks that stop on purpose and 2 that draw a warning, and a checkpoint in every section but the recaps.
+Totals: 60 sections, 199 concepts (106 from the terminal, 93 new), 16,190 words in sections + 660 in recaps + 150 on the welcome page = **17,000**. Widgets as built: 50 scenes, 16 anatomies, 37 predicts, 34 spots, 43 cells, 22 blocks that stop on purpose and 2 that draw a warning, and a checkpoint in every section but the recaps.
 
 ### Chapter 1: Absolute Beginner (`beg`, 2,800 words)
 
