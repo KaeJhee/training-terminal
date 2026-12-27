@@ -1065,13 +1065,13 @@ Every crab pot gets a paper sign with its weight. The weights stand in one row. 
 let pots = vec![4, 6];
 let signs: Vec<String> = pots
     .iter()
-    .map(|p| format!("{} kg", p))
+    .map(|p| format!("{}kg", p))
     .collect();
 println!("{:?}", signs);
 ```
 
 ```output
-["4 kg", "6 kg"]
+["4kg", "6kg"]
 ```
 
 Read it from left to right. `iter` walks along the row. [[iter-map|map]] uses your closure on each value, and passes on what comes out. `collect` picks up the results and puts them in a new row. `pots` stays as it was. The new row has as many values as the old one, for `map` drops nothing and adds nothing.
@@ -1082,14 +1082,14 @@ step: Two pots, and no signs yet.
   row pots 4 6
 step: The closure makes a sign from the 4.
   row pots 4!read 6
-  tile "the rule" "4 kg" new
+  tile "the rule" "4kg" new
 step: collect takes the sign, and the 6 has its turn.
   row pots 4 6!read
-  row signs "4 kg!new" _
-  tile "the rule" "6 kg" new
+  row signs "4kg!new" _
+  tile "the rule" "6kg" new
 step: Both signs are done, in the order of the pots.
   row pots 4 6
-  row signs "4 kg" "6 kg!new"
+  row signs "4kg" "6kg!new"
 ```
 
 `collect` can fill several kinds of things. So it needs to be told what you want, and `Vec<String>` at the box does that.
