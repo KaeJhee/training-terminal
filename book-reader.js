@@ -932,7 +932,7 @@
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
     /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. */
-    const hint = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1] || d.miss;
+    const coached = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
     if (d.form === 'vary') {
       const read = vary(ctx, d);
       act = () => {
@@ -972,7 +972,7 @@
         if (error) {
           // The message of an error may have several lines.
           const lines = error.split('\n').map((x) => x.trim()).filter(Boolean), said = t === 'python' ? lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x)) || lines[lines.length - 1] : lines[0];
-          tell(ctx, out, 'no', 'It stopped with an error', ...before, el('p', '', attrs(el('code', '', said || error), { translate: 'no' })), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
+          tell(ctx, out, 'no', 'It stopped with an error', ...before, el('p', '', attrs(el('code', '', said || error), { translate: 'no' })), coached(ran) && para('', coached(ran)), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
           return;
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;
