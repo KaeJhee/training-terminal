@@ -249,7 +249,7 @@ step: make_unique builds an OvenTimer on the heap. timer points at it and owns i
 |---|---|---|
 | `box <name> <type> <value>` | labelled box; value `?` means unknown | **box variables** |
 | `label <name> -> <box, or row[i]>` | tag on an existing box | references, iterators |
-| `row <name> <cell> ...` | boxes in a row with positions 0, 1, 2; `_` is an empty place | vectors, strings, lanes |
+| `row <name> <cell> ...` | boxes in a row with positions 0, 1, 2; `_` is an empty place. One value under a name of several words (`row "a number" 12`) is no list: it shows no 0 | vectors, strings, lanes |
 | `object <name> <type> <field=value> ...` | box with fields | structs, `this` |
 | `stack <name> <value>` or `stack <name> -> <id>` | left column "stack" | **memory and pointers** |
 | `heap <id> <type> <field=value> ...` | right column "heap"; arrows from `->`; `-> null` ends in a bar; an arrow to a `gone` part is dashed and says "nothing there" | same |

@@ -228,7 +228,7 @@ predict: What does this print?
     console.log(bells.length)
   answer: 4
   wrong: 3 => That is the last index. The length counts them all.
-  why: Four elements, so the length is 4.
+  why: Four elements, length 4.
 choose: An array has 8 elements. What is its last index?
   ( ) 8 | One too far. The count begins at 0.
   (x) 7 | Yes. 8 minus 1.
