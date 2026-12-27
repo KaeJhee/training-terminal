@@ -79,7 +79,7 @@ Who owns a value, who may borrow it, and how to work on a whole row.
 | 4.5 | `int.borrow-rules`<br>Many readers or one writer | Say why Rust refuses a loan, and end the other loan sooner. | borrow-rule, loan-end, dangling-reference | 310 | scene `chart` (5 steps, `label`, `row`): two readers share a chart, a writer waits, the last read ends the loans, the writer starts; block with `error=` E0502, then the same lines in a better order; spot: a loan that outlives its value (E0597); predict: does it compile when the last read comes first? | `rs_int_08`, `rs_exp_04` | choose: which mix is allowed (many `&`, or one `&mut`); choose: when a loan ends (after its last use); spot: the write between two reads |
 | 4.6 | `int.closures`<br>Instructions on a note | Write a closure, let it use the names around it, and give it what it needs with `move`. | closure, capture, move-closure | 360 | anatomy: `let add_toll = \|fare\| fare + 2;`; scene `note` (4 steps, `object`, `label`): the closure holds a loan, with `move` it holds the thing itself; predict: a closure that uses a box beside it; spot: a row used after a `move` closure took it; cell: `let is_deep = \|m: f64\| m > limit;` | **`rs_int_08`**, `rs_int_10`, `rs_mas_08` | choose: what stands between the bars (what goes in); predict: a closure call; choose: when `move` is needed (the closure outlives the boxes around it) |
 | 4.7 | `int.iterators`<br>Walking the row | Walk along a row with `.iter()`, finish with `sum` or `count`, and name the type of the result. | iterator, lazy-iterator, iter-consumer, output-annotation, into-iter | 300 | scene `walk` (5 steps, `row`, `label`): the walker hands out one value after another, then `None`; predict: `count` and `sum` on one row; spot: a `sum` that nobody gave a type (E0283); cell: `let kilos: f64 = catch.iter().sum();` | **`rs_int_03`**, `rs_int_07` | choose: which step does the work (the last one); predict: a sum; choose: what `for x in row` does to `row` (takes it; write `&row` to keep it) |
-| 4.8 | `int.map`<br>The same change for each | Turn a row into a new row, and take the `&` off a borrowed value. | iter-map, closure-reference, dereference | 300 | scene `stamp` (4 steps, two `row` parts): each value passes under the closure into a new row; predict: old and new row; warn block: a `map` that nobody collects ("unused `Map` that must be used"); cell: `let feet: Vec<f64> = depths.iter().map(\|m\| m * 3.28).collect();` | **`rs_int_04`**, **`rs_int_06`**, **`rs_int_10`**, `rs_mas_10` | predict: a `map` that subtracts 1; choose: what `.iter()` hands to the closure (a reference, not the value); fill: the last step that makes a row (`collect`) |
+| 4.8 | `int.map`<br>The same change for each | Turn a row into a new row, and take the `&` off a borrowed value. | iter-map, closure-reference, dereference | 300 | scene `stamp` (4 steps, two `row` parts): each value passes under the closure into a new row; predict: old and new row; warn block: a `map` that nobody collects ("unused `Map` that must be used"); cell: `let ropes: Vec<f64> = depths.iter().map(\|m\| m + 0.5).collect();` | **`rs_int_04`**, **`rs_int_06`**, **`rs_int_10`**, `rs_mas_10` | predict: a `map` that subtracts 1; choose: what `.iter()` hands to the closure (a reference, not the value); fill: the last step that makes a row (`collect`) |
 | 4.9 | `int.filter`<br>Only the ones that pass | Keep the values that pass a test, and count the `&` signs in the bars. | iter-filter, double-reference | 250 | scene `sieve` (4 steps, `row`): each value meets the question, some drop out; anatomy: `.filter(\|&&m\| m < 2.0)`; spot: one `&` too few (E0308); predict: a `filter` that keeps the even numbers | **`rs_int_05`**, **`rs_int_09`** | predict: how many pass; choose: why there are two `&` (`iter` lends, `filter` lends once more); choose: what the closure must answer (true or false) |
 | 4.10 | `int.fold`<br>Carrying a total along | Carry a running value through a row, whatever the sum is. | iter-fold, accumulator | 210 | scene `carry` (5 steps, `row`, `box`): the running value meets one value after another; predict: a `fold` that keeps the largest; cell: `let left = trips.iter().fold(50, \|fuel, &t\| fuel - t);` | **`rs_int_07`** | predict: a `fold` that multiplies from 1; choose: what the first name in the bars is (the running value); choose: what an empty row gives (the start value) |
 | 4.11 | `int.recap`<br>Recap | Recall the chapter on one screen. | none new | 100 | none | the ten `rs_int_*` questions | none |
@@ -408,18 +408,19 @@ Things: moorings (a row), crab pots (`Option`), the log book, the slate with tod
 
 A cell is graded by `RustEngine`, as the questions are, and the output comes from rustc. The first cell of the book says so (R84). What a cell needs from the engine:
 
-- `accept` lines. `RustEngine.grade` reads `structure` and `alternatives` and does not know `structure_alts`; without that, R81 cannot work for Rust.
+- `accept` lines. `RustEngine.grade` reads one `structure`. Its `alternatives` swap one piece of text for another; `structure_alts` is not read. I tried it: with `structure_alts: ["let boats = 8;"]` the answer `let boats = 8;` is refused. So the cell has to grade against each accepted line in turn, or R81 does not work for Rust.
 - names. A cell fixes every name in its task. It uses no `free_names`.
 - `ctx` as in `tests/rust_compile_gate.py`: `item`, or the head of a function such as `fn _q(wind: i32)`.
 - `vary` cells (1.4, 1.7) need a tokenizer for Rust (R82). `RustEngine` has no `lex`.
-- `binding_types`: `let boats: i32 = 7;` must pass where the key has no type. A cell needs a line `types: boats {integer}`, or the build works it out from the `ctx`; until then the writer lists the spelling under `accept`.
+- types. The engine takes `let boats: i32 = 7;` for the key `let boats = 7;`, and `let depth = 3.5;` for `let depth: f64 = 3.5;`. When writing the type is the point (1.5), the cell needs `require: : f64`. A closure whose key has a type in the bars, such as `|m: f64|` in 4.6, is refused even when it equals the key; its cell needs `closure_types`, as in the bank.
+- `crabs = crabs + 4;` is refused for the key `crabs += 4;`. Cell 1.6 lists it under `accept`.
 - In chapters `beg` and `intro`, a refusal needs a coach line for each of: no `let`, no `!`, no `;`, `=` for `==`, round brackets round the question of an `if` (rustc only warns, so the reply says "Rust needs no brackets there"), a decimal comma, a missing `.0`, capital letters.
 
 ### 6.3 Names and near copies (B30-B34 for Rust)
 
 - **Reserved** (B32), worked out from the 50 keys: `shop_open counter rate values shop_name double label position scores greeting count maybe_first load score first_logit status add_five total doubled positive ss weights print_weights high scaled Greeter greet Person identity Doc same_type Activation apply name larger Accumulator add EpochIter parse_lr load_checkpoint layer Relu table table_ref relu layers predicted dot`. The book declares none of them. Free: names of one letter, `Item` and `next` (the library asks for them), and calls such as `.count()` and `.map()`. The leak test derives the list; this copy is for writers.
-- **Near copies** (B31). 36 of the 50 keys have 14 tokens or more. I graded all 451 pieces of code in the tables of section 1 against the 50 questions with the page's engine: 0 passes. By a rough count of my own (names masked, numbers kept) none is over 0.90. The closest are the cells of `mas.pairs` (0.89), `int.map` (0.87), `intro.functions` and `int.iterators` (0.86). The real test may count a little differently; then change the sum, not only the names.
-- These sections teach exactly the shape of a question, so B33 needs care: `ama.growing`, `ama.opening`, `int.map`, `int.filter`, `int.fold`, `exp.bounds`, `exp.own-iterator`, `mas.trait-objects`, `mas.largest`. The planned cells already differ in what they do. `exp.own-iterator` and `mas.largest` have no cell, because every useful one would be the key with other names. So has `mas.threads`: its cell would be too long for a phone.
+- **Near copies** (B31). 36 of the 50 keys have 14 tokens or more. I graded all 451 pieces of code in the tables of section 1 against the 50 questions with the page's engine: 0 passes. By a rough count of my own (names masked, numbers kept) none is over 0.90. The closest are the cells of `mas.pairs` (0.89), `intro.functions` and `int.iterators` (0.86). As a control, all 50 keys pass their own question, and 33 of the 34 one-line cell keys pass themselves; the other is `is_deep` (6.2). The real test may count a little differently; then change the sum, not only the names.
+- These sections teach exactly the shape of a question, so B33 needs care: `ama.growing`, `ama.opening`, `int.map`, `int.filter`, `int.fold`, `exp.bounds`, `exp.own-iterator`, `mas.trait-objects`, `mas.largest`. The planned cells already differ in what they do. `exp.own-iterator` and `mas.largest` have no cell, because every useful one would be the key with other names. `mas.threads` has none either: it would be too long for a phone.
 
 ### 6.4 Traps for authors
 
@@ -428,7 +429,7 @@ A cell is graded by `RustEngine`, as the questions are, and the output comes fro
 - `300 as u8` is refused as well (the literal does not fit). Put the 300 in a box first.
 - `if (wind > 8)` is a warning (`unused_parens`), so with `-D warnings` it breaks a block.
 - `2.0` prints as `2`. Use `{:?}`, or a number such as 2.5, unless that is the point.
-- An `f64` sum can print `0.30000000000000004`. Stay with halves and quarters.
+- An `f64` sum can print `0.30000000000000004`. Stay with halves and quarters: `3.5 * 3.28` and `10.0 * 1.944` both print a tail.
 - `sort` does not work on `f64`; rows of numbers with a point are sorted nowhere in the book.
 - A phone shows 37 characters. Chains stand one step a line; heads of functions with two `Result` types need two lines.
 
@@ -443,7 +444,7 @@ depth = 4;
 println!("{}", depth);
 ```
 
-```rust probe id=no-bang error="E0423 expected function, found macro `println`"
+```rust probe id=no-bang error="E0423 function `println`"
 println("tide");
 ```
 
@@ -520,6 +521,13 @@ println!("{}", pot.unwrap());
 let boats = vec![2, 4];
 let yours = boats;
 println!("{:?} {:?}", yours, boats);
+```
+
+```rust probe id=two-numbers error="E0382 borrow of moved value: `p`"
+struct Pair { a: i32, b: i32 }
+let p = Pair { a: 1, b: 2 };
+let q = p;
+println!("{} {}", q.a, p.b);
 ```
 
 ```rust probe id=for-takes error="E0382 borrow of moved value: `boats`"
@@ -654,7 +662,7 @@ println!("{}", *at);
 pub extern "C" fn knots(ms: f64) -> f64 { ms * 1.944 }
 ```
 
-```rust probe id=no-order error="E0277 the trait bound `f64: Ord` is not satisfied"
+```rust probe id=no-order error="E0277 Ord` is not satisfied"
 let tides = vec![2.5, 4.0];
 println!("{:?}", tides.into_iter().max());
 ```
@@ -816,10 +824,10 @@ let is_deep = |m: f64| m > limit;
 let add_toll = |fare| fare + 2;
 let catch = vec![1.5, 2.5];
 let kilos: f64 = catch.iter().sum();
-let feet: Vec<f64> = depths.iter().map(|m| m * 3.28).collect();
+let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect();
 let trips = vec![10, 15];
 let left = trips.iter().fold(50, |fuel, &t| fuel - t);
-println!("{} {} {} {} {}", is_deep(4.0), add_toll(3), kilos, feet.len(), left);
+println!("{} {} {} {:?} {}", is_deep(4.0), add_toll(3), kilos, ropes, left);
 println!("{}", depths.iter().filter(|&&m| m < 3.0).count());
 let mut tank = Tank { litres: 5.0 };
 println!("{} {} {}", tank.burn(4.0), tank.burn(4.0), tank.litres);
@@ -837,7 +845,7 @@ let shared = std::rc::Rc::new(vec![1, 2]);
 let mine = std::rc::Rc::clone(&shared);
 let at = &depth as *const f64;
 let m = unsafe { *at };
-println!("{} {} {} {} {}", anchor, rule(wind), mine.len(), m, knots(10.0));
+println!("{} {} {} {} {}", anchor, rule(wind), mine.len(), m, knots(1.0));
 let (many, price) = (vec![2, 3], vec![5, 4]);
 let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| n * p + 1).sum();
 println!("{}", bill);
@@ -852,7 +860,7 @@ The Tern leaves at 8
 ding 2
 2 Pinch is open 0 3 Some(3.5) Err("too many")
 rope rope false [2.5] 4
-true 5 4 3 25
+true 5 4 [3.0, 4.5, 4.0] 25
 1
 true false 1
 2.5 true 3 pier 3.5
@@ -861,7 +869,7 @@ true false 1
 1
 ooo 3
 mine 1
-12.5 false 2 3.5 19.44
+12.5 false 2 3.5 1.944
 24
 ```
 
@@ -912,11 +920,11 @@ B49 compares the last step with real values. For Rust it must print with `{:?}` 
 | Need | Where | Why |
 |---|---|---|
 | `BOOK_SECTIONS["rust"] = 60`; size budgets for `books/book-rust.json` (580 / 170 KB) and `books/glossary-rust.json` (125 / 32 KB) | `build.py` | fixed count; the glossary budget of 30 KB is for 18 entries |
-| **`QUESTION_INDEX_BUDGET` of 8 KB** | `build.py` | with the Rust titles the index stands at QINDEX bytes of 8,192. I shortened seven titles for that. The next book breaks it: seven books need about 30 KB |
+| **`QUESTION_INDEX_BUDGET` of 8 KB** | `build.py` | with the Rust titles the index stands at 8,185 bytes of 8,192. I shortened seven titles for that. The next book breaks it: seven books need about 30 KB |
 | the entry for `books/book-rust.json` in `VERSIONED_TEXTS` and `sw.js` | build, worker | loaded by URL |
 | `body async`, `panics=`, `warn=` on blocks that run | parser, gate | 6.1 |
 | colouring and comment reading for Rust | `build.py` | RS7; `CPP_WORDS_RE` is C++ |
-| `structure_alts`, `lex`, and `types:` or the like | RustEngine and the cell | 6.2 |
+| `accept` lines, `closure_types`, `lex` | RustEngine and the cell | 6.2 |
 | `--track rust` for the book part of the leak test, with a tokenizer and the reserved names for Rust | `tests/answer_leak.mjs`, `tests/lib/book_leak.mjs` | 6.3 |
 | the mark `moved` in a scene | reader, build | 6.9 |
 | `expect` of the last step with `{:?}` | `tests/book_gate.py` | 6.9 |
@@ -945,7 +953,7 @@ They write at the same time, so nobody waits for the chapter before. What holds 
 
 - 2.3 (A) says "read `&str` as one word". 3.3 (B) says that such a text is only on loan from the program, without explaining loans. 3.7 (B) explains `&`. 5.7 (C) puts the `'a` in.
 - 2.9 (A) calls `=>` "gives". B and C keep that word.
-- 3.6 (B) opens an `Option` with `match`; 5.3 (C) shows that the same `match` works on a type of your own.
+- 3.5 (B) opens an `Option` with `match`; 5.3 (C) shows that the same `match` works on a type of your own.
 - 4.1 (B) draws `stack` and `heap` in its scene and calls them "the desk" and "the big shed". 6.1 (C) gives the two their names. The caption of 4.1 may link the words to the glossary.
 
 **Order of work.** Chapter 1 is read by the PO before the others are merged, as for C++. B and C can start at once.
