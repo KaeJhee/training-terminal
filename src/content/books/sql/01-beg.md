@@ -290,27 +290,21 @@ Read it aloud again: "Show me the thing, from finds, where the station is number
 
 The [[equals|equals sign]] does the asking. It wants to know whether two values are the same. The column goes on its left, and the value you are looking for on its right.
 
-```widget scene id=sieve follows=fennel-road
+```widget scene id=sieve
 title: One test, row by row
-step: Half of the finds. Each one carries the number of its station.
-  line: 1
+step: Four of the finds. Each one carries the number of its station.
   table finds thing station_id
     tuba 2
     umbrella 3
-    parrot 1
     "right glove" 3
     "false teeth" 4
-    Umbrella 3
-step: The test looks at the station_id of each row. Whatever is not 3 has to go. Try another number below.
-  line: 2
+step: Whatever is not from station 3 has to go. Try another number below the table.
   table finds
     where station_id = 3
 step: Of the rows that stay, you see the column thing. You asked for no other.
-  line: 1
   table result thing
     umbrella new
     "right glove" new
-    Umbrella new
 ```
 
 Notice that the test uses one column, and the answer shows another. That is fine. You can test any column of the table, whether you show it or not.
@@ -351,9 +345,9 @@ expect:
   tuba
   garden gnome
   suitcase
-coach: \*|station_id\s*, => That shows too much. Only the column thing, please.
+coach: \*|,|[Tt]\s+station_id => Show only the column thing, please.
 coach: [^_]\bid\s*=|=\s*id\b => id is the number of the find itself. The station has its own column.
-coach: station_id\s*=\s*'?[013-9] => The right column. Now the number of Pell Bridge.
+coach: station_id\s*=\s*'?([013-9]|2\d) => The right column. Now the number of Pell Bridge.
 miss: WHERE, then the column station_id, the equals sign and the number.
 hint: Look at the query for Fennel Road. One number is different.
 ```
@@ -456,6 +450,7 @@ coach: '2026-0?4-0?3' => That is the third of April. The month comes before the 
 coach: '(2026-(3|03)-4|2026-3-04)' => Letter for letter: the 3 and the 4 each have a 0 in front.
 coach: '\s+2026|04\s+' => There is a space between the quote marks. It counts.
 coach: \bcolour\b => That tests the colour. The day has its own column.
+coach: \*|, => Only the column thing, please.
 miss: WHERE found_on = and then the day, between quote marks.
 hint: A date is text, so it needs its quote marks.
 ```
@@ -530,7 +525,7 @@ why 2: It comes too early, but SQLite only notices at the next line.
 
 ### Notes for people
 
-Two dashes start a [[sql-comment|comment]]. SQL skips the rest of that line, wherever they stand. A comment is a note for people. A good one says why you ask, not what the query says anyway. "For the gentleman without teeth" is a good one. "Shows the thing" is not. In three weeks you will have forgotten why you wanted to know, and the note will not.
+Two dashes start a [[sql-comment|comment]]. SQL skips the rest of that line, unless they stand between quote marks. A comment is a note for people. A good one says why you ask, not what the query says anyway. "For the gentleman without teeth" is a good one. "Shows the thing" is not. In three weeks you will have forgotten why you wanted to know, and the note will not.
 
 ```widget predict id=or-red
 title: Mind the dashes
@@ -561,7 +556,7 @@ reject: SELECT * FROM stations WHERE platforms = 4;
 reject: SELECT name FROM stations;
 expect: Mirrow
 coach: \* => The pieces were fine. Only their order was not.
-coach: ^(?![\s\S]*platforms\s*=\s*4) => The test has gone missing.
+coach: ^(?![\s\S]*platforms\s*=\s*4) => The test is not the one from the pieces.
 miss: What to see, where to look, the test.
 hint: The line with the column goes to the top.
 ```
@@ -738,8 +733,8 @@ reject: SELECT thing FROM finds WHERE colour = 'Green';
 expect:
   umbrella
   parrot
-coach: \*|colour\s*, => Only the thing, please.
-coach: 'G|'\s+|\s+' => Letter for letter: 'green'.
+coach: \*|,|[Tt]\s+colour => Only the thing, please.
+coach: '(G\w*|\s+green\s*|green\s+)' => Letter for letter: 'green'.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That is everything. Which word of the task is the test?
 miss: Table, column, test. Take them one at a time.
 hint: Green is text, in the column colour.
@@ -752,7 +747,7 @@ You can now turn a task into a query, one phrase at a time. The questions of thi
 ```checkpoint
 choose: What do you write for "show all columns"?
   (x) `*` | Yes, the star.
-  ( ) `all` | SQL would look for a column with that name.
+  ( ) `all` | SQL has a sign for that, and not this word.
 choose: "Find the clerks whose boss has the number 1." Which part becomes the test?
   ( ) Find | That word only asks for a query.
   ( ) the clerks | That is the table.

@@ -78,9 +78,9 @@ expect:
 coach: \* => List the two columns you need.
 coach: claimed_on\s*,\s*claimant => Both are there. Now who came first, then the day.
 coach: claimant\s+claimed_on => A comma is missing between the two names.
-coach: ^(?![\s\S]*clerk_id) => The test has gone, or it tests another column. Odile is in clerk_id.
+coach: ^(?![\s\S]*(clerk_id\s*=+\s*'?1\b|\b1'?\s*=+\s*clerk_id)) => The test has gone, or it asks for something else. Odile is number 1 in clerk_id.
 coach: ^(?![\s\S]*claimed_on) => The day is missing.
-miss: Two names after SELECT, with a comma between them.
+miss: Exactly two names after SELECT, with a comma between them.
 ```
 
 You can now choose your columns, and the order they stand in. <<qid:sql_intro_03>> asks for a list with a single name on it.
@@ -262,14 +262,13 @@ What is the difference between more than 9 and at least 9? The 9 itself. Watch i
 
 ```widget scene id=edge
 title: Who gets past the 9?
-step: Five finds and their worth. One of them is worth 9 crowns.
+step: Four finds. One of them is worth 9 crowns.
   table finds thing worth
-    "left glove" 3
     umbrella 6
     umbrella 9
     "garden gnome" 15
     "false teeth" 35
-step: More than 9. The green umbrella is worth 9, and 9 is not more than 9. It goes.
+step: More than 9. The second umbrella is worth 9, and 9 is not more than 9. It goes.
   table finds
     where worth > 9
 step: At least 9. Now the 9 itself is good enough.
@@ -313,10 +312,10 @@ expect:
   Crab End
   Tolling Halt
 coach: ^\s*\w+\s+(\*|\w+\s*,) => Only the names, please.
-coach: '(mirrow|MIRROW|\s+Mirrow|Mirrow\s+)' => To SQLite, that is not Mirrow. Copy the name letter for letter.
+coach: '(?!Mirrow')[^']*' => That is not how the table writes Mirrow. Copy the name letter for letter.
 coach: [^<>!=]=\s*'Mirrow' => That keeps Mirrow, and sends all the others away.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => Mirrow is still on the list.
-miss: The sign for "different" goes where the = is.
+miss: Show the name, and test the name: it should be different from 'Mirrow'.
 hint: Two arrows, pointing away from each other.
 ```
 
@@ -425,7 +424,7 @@ expect:
   1
 coach: ^(?![\s\S]*[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]) => Some numbers come twice. A word is missing.
 coach: \*|,|name => Take platforms alone. Beside a name, no two rows are equal.
-miss: SELECT, DISTINCT, and one column.
+miss: DISTINCT, and the column platforms.
 ```
 
 You can now show each different value once. Try <<qid:sql_intro_07>>.
@@ -442,7 +441,7 @@ predict: Mr Finch made three claims, with clerks 2, 2 and 3. How many rows come 
   asks: rows
   answer: 2
   wrong: 1 => The clerk was not always the same.
-  wrong: 3 => Two of these rows are equal in both columns.
+  wrong: 3 => Two of these rows are equal.
   why: Mr Finch with clerk 2, and with clerk 3.
 spot: One word is too many. In which line?
   code:
@@ -487,30 +486,28 @@ WHERE platforms = 1;
 
 `COUNT` stands in the first line, and yet it works last here. That puzzles people. Think of a porter at a door, with a clicker in his hand. He clicks once for each guest. He cannot begin before it is clear who gets in.
 
-```widget scene id=clicker follows=single-platform
+```widget scene id=clicker
 title: The porter with the clicker
 step: FROM goes first. All five stations are there.
-  line: 1
   table stations name platforms
     Mirrow 4
     "Pell Bridge" 2
     "Fennel Road" 2
     "Crab End" 1
     "Tolling Halt" 1
-  box clicker number 0
-step: WHERE goes second. Three stations fail the test.
-  line: 2
-  table stations
-    where platforms = 1
-  box clicker number 0
+step: WHERE goes second. Only two stations pass the test.
+  table stations name platforms
+    Mirrow 4
+    "Pell Bridge" 2
+    "Fennel Road" 2
+    "Crab End" 1 read
+    "Tolling Halt" 1 read
 step: Now COUNT gets to work. It clicks once for each row that is left.
-  line: 1
   table stations name platforms
     "Crab End" 1 read
     "Tolling Halt" 1 read
   box clicker number 2 write
 step: The clicker is the whole answer: one row with one number.
-  line: 1
   table result COUNT(*)
     2 new
 ```
@@ -546,7 +543,7 @@ reject: SELECT COUNT(*) FROM claims WHERE id = 2;
 expect: 3
 coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]) => That shows the claims themselves. The task asks how many.
 coach: ^(?![\s\S]*clerk_id) => It counts, but not Bram's claims. The clerk is in clerk_id.
-miss: Count the rows of claims, with a test on clerk_id.
+miss: Count the rows of claims in which clerk_id is 2.
 ```
 
 You can now count rows, and you know what happens before the counting. Two questions ask for that: <<qid:sql_intro_04>> without a test, and <<qid:sql_intro_10>> with one.
