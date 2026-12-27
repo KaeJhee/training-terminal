@@ -92,7 +92,7 @@ why 3: gustav is the owner now, so he may be read.
 
 You can now say who owns a value, when it moves, and when it is cleared away. <<qid:rs_int_08>> gives a whole row away, to a kind of owner that you meet soon.
 
-What this saved you from: two owners who both clear the same row away, one of them when the place belongs to somebody else already.
+What this saved you from: a row that is cleared away twice. The second time, somebody else's things may be lying there.
 
 ```checkpoint
 choose: How many owners does a row have at one time?
@@ -215,25 +215,34 @@ accept: let spare: String = String::clone(&list);
 accept: let spare: String = String::from(list.clone());
 accept: let spare: String = (&list).clone();
 accept: let spare: String = list.as_str().to_string();
+accept: let spare: String = Clone::clone(&list);
+accept: let spare: String = String::from(list.as_str());
+accept: let spare: String = list.as_str().to_owned();
+accept: let spare: String = String::from(&list[..]);
 reject: let spare = list; => structure mismatch
 reject: let spare = &list; => structure mismatch
 reject: let spare = clone(list); => structure mismatch
 reject: let spare = list.copy(); => structure mismatch
 reject: let spare = list.clone; => structure mismatch
 reject: let spare = list.clone() => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+list\b => list is there already. Start with let spare =
 coach: =\s*\(\s*list => Rust warns about the outer brackets.
 coach: ^\s*(spare|list)\b => Start with the box: let spare =
 coach: \bmut\b => Leave out mut.
-coach: =\s*list\s*;?\s*$ => That gives the text away. list needs its own.
+coach: =\s*(String::from\s*\(\s*list\s*\)|list)\s*;?\s*$ => That gives the text away. list needs its own.
 coach: =\s*&\s*list\s*;?\s*$ => That only looks at the same text.
 coach: =\s*"|from\s*\(\s*" => Take the text from list.
-coach: \b(copy|Copy|Clone)\b => The word is clone.
+coach: \b(copy|Copy)\b|\.\s*Clone\b => The word is clone.
 coach: =\s*clone => First list, then a dot.
 coach: clone\s*;?\s*$ => Round brackets follow clone.
 coach: :\s*&\s*str => A second text of your own is a String.
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*clone\s*\([^;]*\)\s*$ => The ; at the end is missing.
+coach: clone\s*\(\s*list => clone only looks at the text: &list
 miss: Name, dot, clone, round brackets.
 hint: Look at the row for tomorrow.
+says: Lose one list, and you still have the rope.
 ```
 
 You can now tell a copy from a move, and ask for a second value when you need one. In <<qid:rs_exp_05>> and <<qid:rs_exp_07>>, much depends on `Copy`.
@@ -322,7 +331,7 @@ fixed: show(&pots);
 
 ### Any row will do
 
-There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place in the bay. It walks through all places of the row, and keeps the best value so far. It works like the running total of chapter 2, only with an `if` and without a sum.
+There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place in the bay. It walks through all places of the row, and keeps the best value so far. It works like the running total of chapter 2, only with an `if` and without a sum. No depth is below 0, so 0.0 is a safe start here.
 
 ```rust item id=deepest
 fn deepest(row: &[f64]) -> f64 {
@@ -358,7 +367,11 @@ piece: -> f64 | what comes out | A plain number.
 piece: { | the opening brace | The job begins.
 ```
 
-`&[f64]` is a [[slice-type|slice]]. It borrows values that stand in a row, and it does not mind whose they are. A whole `Vec` fits. So does a part of one: `&log[0..2]` lends the places 0 and 1. As in a `for` loop, the last number of the range is not in. And so does an [[array]]. That is a row whose length is fixed. You write it like a `vec!`, without the `vec!`: `[2.5, 4.0]`.
+`&[f64]` is a [[slice-type|slice]]: a look at numbers that stand side by side. It does not ask who owns them. So three things fit.
+
+- A whole `Vec`: `&log`.
+- A part of one: `&log[0..2]` lends the places 0 and 1. As in a `for` loop, the last number of the range is not in.
+- An [[array]], which is a row whose length is fixed. You write it like a `vec!`, without the `vec!`: `[2.5, 4.0]`.
 
 Take the slice in your own programs, because more fits in. The questions in the terminal write `&Vec<...>`, so you should know both.
 
@@ -406,12 +419,28 @@ accept: fn is_long(log: &[f64]) -> bool { return log.len() > 9; }
 accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { true } else { false } }
 accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { true } else { false } }
 accept: fn is_long(log: &Vec<f64>) -> bool { !(log.len() <= 9) }
-accept: fn is_long(log: &Vec<f64>) -> bool { let n = log.len(); n > 9 }
+accept: fn is_long(log: &Vec<f64>) -> bool { let n: usize = log.len(); n > 9 }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { return true; } else { return false; } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { return true; } false }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { return true; } return false; }
+accept: fn is_long(log: &Vec<f64>) -> bool { let long: bool = log.len() > 9; long }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true; } else { return false; } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true; } false }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true; } return false; }
+accept: fn is_long(log: &[f64]) -> bool { let long: bool = log.len() > 9; long }
+accept: fn is_long(log: &[f64]) -> bool { !(log.len() <= 9) }
+accept: fn is_long(log: &[f64]) -> bool { let n: usize = log.len(); n > 9 }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() <= 9 { false } else { true } }
+accept: fn is_long(log: &Vec<f64>) -> bool { 10 <= log.len() }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() <= 9 { false } else { true } }
+accept: fn is_long(log: &[f64]) -> bool { 10 <= log.len() }
+free: n long
 reject: fn is_long(log: Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &mut Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() > 9; } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() >= 9 } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: \{\s*\(\s*log => Rust warns about the outer brackets.
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!is_long\b)\w+ => Letter for letter: is_long
@@ -427,8 +456,12 @@ coach: \)\s*\{\s*(return\s+)?(log|9|if) => Announce the bool with ->
 coach: \{\s*log\s*\.\s*len\s*\(\s*\)\s*>\s*9\s*;\s*\} => That ; throws the answer away.
 coach: println => Hand the answer back instead.
 coach: \{[^}]*$ => Close the { with a }
+coach: let\s+(\w+)\b[^;]*;\s*\1\s*;\s*\} => That ; throws the answer away.
+coach: \{\s*if\b[^{}<!]*>\s*9\s*\{\s*(return\s+)?false => Turn the two answers round.
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: A head with & and ->, then the question.
 hint: A question is a bool already.
+says: Marit orders the new book in time.
 ```
 
 You can now lend a row to a function, and keep it. <<qid:rs_int_01>> asks for such a function.
@@ -562,6 +595,9 @@ reject: fn drop_first(mut log: Vec<f64>) { log.remove(0); } => structure mismatc
 reject: fn drop_first(log: &mut Vec<f64>) { log.remove(1); } => structure mismatch
 reject: fn drop_first(log: &mut Vec<f64>) { log.remove(0) } => structure mismatch
 reject: fn drop_first(log: mut &Vec<f64>) { log.remove(0); } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: \{\s*let\s+\w+\s*=\s*log\s*\.\s*remove\s*\(\s*0\s*\)\s*;\s*\} => That works too. Here, leave out the box.
+coach: \bif\b => A check is a good habit. Here, write log.remove(0); alone.
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!drop_first\b)\w+ => Letter for letter: drop_first
 coach: mut\s*& => Turn the two round: &mut
@@ -576,8 +612,10 @@ coach: remove\s*\(\s*\)|remove\s*\[ => remove(0) names the place.
 coach: \{\s*remove => First log, then a dot.
 coach: remove\s*\(\s*0\s*\)\s*\} => remove hands the value back. A ; behind it stops that.
 coach: \{[^}]*$ => Close the { with a }
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: A head with &mut Vec<f64>, and one line with remove.
 hint: Look at correct.
+says: The others move up by one place.
 ```
 
 You can now lend a row to a function that changes it, and put `mut` in all the right places. <<qid:rs_int_02>> wants that, and in <<qid:rs_exp_08>> it comes back.
@@ -686,7 +724,7 @@ code:
   tides.push(9);
   println!("{:?}", tides);
 option: 4 [4, 9] (x)
-  why: Yes. first has looked for the last time before the push.
+  why: Yes. The loan ends at the print!, so the push is free to write.
 option: 4 [4]
   why: The push comes before the last line, so the 9 is in.
 option: Nothing, it is an error
@@ -721,7 +759,7 @@ spot: Which line writes while a loan still runs?
 
 ## Instructions on a note {#int.closures}
 
-The ferry costs a toll, and the toll goes on top of every fare. Tamsin could post a whole job on the board for this. But it is one tiny rule, and only she needs it. So she writes a note and sticks it on her door: "Fare? Plus two."
+The harbour takes a toll from the ferry, and Tamsin puts it on top of every fare. She could post a whole job on the board for this. But it is one tiny rule, and only she needs it. So she writes a note and sticks it on her door: "Fare? Plus two."
 
 ```rust body id=toll-note
 let add_toll = |fare| fare + 2;
@@ -845,7 +883,10 @@ accept: let is_deep = move |m: f64| m > limit;
 accept: let is_deep = |m: f64| if m > limit { true } else { false };
 accept: let is_deep = |m: f64| { return m > limit; };
 accept: let is_deep = |m: f64| { return m > limit };
-accept: let is_deep = |m: f64| { let deep = m > limit; deep };
+accept: let is_deep = |m: f64| { let deep: bool = m > limit; deep };
+accept: let is_deep = |m: f64| -> bool { return m > limit; };
+accept: let is_deep = |m: f64| if m > limit { return true; } else { return false; };
+free: deep
 reject: let is_deep = |m: f64| m < limit; => structure mismatch
 reject: let is_deep = |m: f64| m >= limit; => structure mismatch
 reject: let is_deep = m > limit; => structure mismatch
@@ -853,6 +894,9 @@ reject: let is_deep = (m: f64) m > limit; => structure mismatch
 reject: let is_deep = |m: f64| limit; => structure mismatch
 reject: let is_deep = |m: f64| m > limit => missing `;`
 reject: let is_deep: bool = |m: f64| m > limit; => holds a closure
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+limit\b => limit is there already. Start with let is_deep =
 coach: \|\s*\(|=\s*\(\s*\| => Rust warns about the outer brackets.
 coach: ^\s*(fn|is_deep)\b => Start with the box: let is_deep =
 coach: \bmut\b => Leave out mut.
@@ -867,9 +911,10 @@ coach: \|\s*(=>|->)\s*m => No arrow is needed.
 coach: limit\s*\}?\s*$ => The let still needs its ; at the end.
 miss: Two bars with m: f64 between them, then the question.
 hint: A question with > gives a bool.
+says: At 4 metres, it says true. Come on in.
 ```
 
-You can now write a closure, let it read its surroundings, and let it take its things along with `move`. <<qid:rs_int_08>> wants exactly that, and <<qid:rs_int_10>> has a closure with a captured number. Much later, <<qid:rs_mas_08>> puts several closures in one row.
+You can now write a closure, let it read its surroundings, and let it take its things along with `move`. <<qid:rs_int_08>> wants exactly that, and <<qid:rs_int_10>> has a closure with a captured number. Much later, <<qid:rs_mas_08>> puts a closure in a row.
 
 ```checkpoint
 choose: What stands between the bars?
@@ -1006,17 +1051,22 @@ start: let kilos
 key:
   let kilos: f64 =
       catch.iter().sum();
-accept: let kilos = catch.iter().sum::<f64>();
+accept: let kilos: f64 = catch.iter().sum::<f64>();
 accept: let kilos: f64 = catch.iter().copied().sum();
 accept: let kilos: f64 = catch.iter().cloned().sum();
 accept: let kilos: f64 = catch.into_iter().sum();
 accept: let walk = catch.iter(); let kilos: f64 = walk.sum();
+free: walk
 reject: let kilos = catch.iter().sum(); => needs its type here
 reject: let kilos: i32 = catch.iter().sum(); => should be `f64`
 reject: let kilos: f64 = catch.sum(); => structure mismatch
 reject: let kilos: f64 = sum(catch); => structure mismatch
 reject: let kilos: f64 = catch.iter().count(); => structure mismatch
 reject: let kilos: f64 = catch.iter().sum() => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+catch\b => catch is there already. Start with let kilos
+coach: \bfor\b|\bfold\b => That can do it as well. Here, let sum do the walking.
 coach: =\s*\(\s*catch => Rust warns about the outer brackets.
 coach: ^\s*(kilos|catch)\b => Start with the box: let kilos
 coach: \bmut\b => Leave out mut.
@@ -1026,9 +1076,10 @@ coach: =\s*(sum|iter)\b => First catch, then a dot.
 coach: \.\s*count => count tells you how many. You want how much.
 coach: iter\s*\.|(iter|sum)\s*;?\s*$ => Round brackets go behind iter and behind sum.
 coach: ^\s*let\s+kilos\s*= => sum has to know the kind of number: let kilos: f64 =
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*sum\s*\(\s*\)\s*$ => The ; at the end is missing.
 miss: The box with its type, then catch, iter and sum, with dots.
 hint: Write iter and sum in one line, a dot between them.
+says: 24 kilos. Somebody has to carry them.
 ```
 
 You can now walk along a row, one `next` at a time or all at once. <<qid:rs_int_03>> asks for a sum. The `fold` in <<qid:rs_int_07>> walks in the same way. In <<qid:rs_exp_09>>, you build a walker of your own.
@@ -1163,15 +1214,24 @@ key:
 accept: let ropes: Vec<f64> = depths.iter().map(|&m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.iter().map(|m| *m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.iter().map(|m| 0.5 + m).collect();
-accept: let ropes = depths.iter().map(|m| m + 0.5).collect::<Vec<f64>>();
+accept: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect::<Vec<f64>>();
 accept: let ropes: Vec<_> = depths.iter().map(|m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.into_iter().map(|m| m + 0.5).collect();
+accept: let ropes: Vec<f64> = depths.iter().copied().map(|m| m + 0.5).collect();
+accept: let ropes: Vec<f64> = depths.iter().cloned().map(|m| m + 0.5).collect();
+accept: let ropes: Vec<f64> = depths.iter().map(move |m| m + 0.5).collect();
+accept: let ropes: Vec<f64> = depths.into_iter().map(|&m| m + 0.5).collect();
+accept: let ropes: Vec<f64> = depths.into_iter().map(|m| *m + 0.5).collect();
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5); => structure mismatch
 reject: let ropes: Vec<f64> = depths.map(|m| m + 0.5).collect(); => structure mismatch
 reject: let ropes = depths.iter().map(|m| m + 0.5).collect(); => needs its type here
 reject: let ropes: Vec<f64> = depths.iter().map(m + 0.5).collect(); => structure mismatch
 reject: let ropes: Vec<f64> = depths + 0.5; => structure mismatch
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect() => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+depths\b => depths is there already. Start with let ropes
+coach: \bfor\b => A loop can do it as well. Here, use map and collect.
 coach: \|\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(ropes|depths)\b => Start with the box: let ropes: Vec<f64> =
 coach: \bmut\b => Leave out mut.
@@ -1179,14 +1239,15 @@ coach: \|\s*&?\w+\s*: => Leave out the type between the bars.
 coach: depths\s*\.\s*map => A row has no map. First comes iter().
 coach: depths\s*[+] => A row has no such sign. Use iter and map.
 coach: iter\s*\. => Round brackets go behind iter.
-coach: map\s*\(\s*(?!depths)[^|&\s] => map wants a closure, with its two bars.
+coach: map\s*\(\s*(?!depths|move\s*\|)[^|&\s] => map wants a closure, with its two bars.
 coach: \|\s*\{?\s*\*?m\s*[*-] => Larger by 0.5, so add it.
 coach: ^(?![\s\S]*([cC]ollect|sum|vec!)) => Nobody asks for the results. What fills a row?
 coach: collect\s*;?\s*$ => Round brackets go behind collect.
 coach: ^\s*let\s+ropes\s*=(?![\s\S]*::) => collect must be told what to fill: Vec<f64>
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*collect\s*\(\s*\)\s*$ => The ; at the end is missing.
 miss: depths, iter(), map with a closure, collect(), and the dots.
 hint: Look at the paper signs.
+says: 3 metres and 4.5 metres. Nobody gets pulled under.
 ```
 
 You can now use one rule on a whole row, and get a new row back. This is what <<qid:rs_int_04>> and <<qid:rs_int_10>> are after. <<qid:rs_int_06>> adds up what `map` makes, and in <<qid:rs_mas_10>> two rows go through it together.
@@ -1230,7 +1291,7 @@ println!("{}", kept);
 
 [[iter-filter|filter]] is a sieve. It holds each value against your question. On `true`, the value goes on. On `false`, it stays behind. What comes out at the end is up to the consumer. Here it is a sum: 9, 12 and 7. With `count`, it would be 3.
 
-The pieces fit together as you like. You can put a `map` behind a `filter`: first the sieve, then the stamp. Each value goes through the whole chain before the next one has its turn. The row at the start is only borrowed, and keeps its small crabs.
+The pieces fit together as you like. You can put a `map` behind a `filter`: first the sieve, then the signs. Each value goes through the whole chain before the next one has its turn. The row at the start is only borrowed, and keeps its small crabs.
 
 ```widget scene id=sieve
 title: The sieve
@@ -1299,7 +1360,7 @@ You can now pick values from a row with a question, and you know where the two `
 ```checkpoint
 choose: What does the closure of `filter` have to give back?
   ( ) The value that you want to keep | filter has the value already. It needs a yes or no.
-  (x) true or false | Yes. true lets the value through.
+  (x) true or false | Yes. On true, the value goes on.
   ( ) How many values pass | That is what count does, at the end.
 predict: What does this print?
   code:
@@ -1387,33 +1448,38 @@ task: 50 litres are in the tank, and each trip takes some. Bind a variable named
 ctx: fn _q()
 start: let left = trips.iter()
 key:
-  let left = trips.iter().fold(
-      50, |fuel, &t| fuel - t);
-accept: let left = trips.iter().fold(50, |fuel, t| fuel - t);
-accept: let left: i32 = trips.iter().fold(50, |fuel, &t| fuel - t);
+  let left: i32 = trips.iter()
+      .fold(50, |fuel, &t| fuel - t);
 accept: let left: i32 = trips.iter().fold(50, |fuel, t| fuel - t);
-accept: let left = trips.iter().fold(50, |fuel, t| fuel - *t);
-accept: let left = trips.into_iter().fold(50, |fuel, t| fuel - t);
-accept: let left = trips.iter().copied().fold(50, |fuel, t| fuel - t);
-accept: let left = trips.iter().fold(50i32, |fuel, &t| fuel - t);
+accept: let left: i32 = trips.iter().fold(50, |fuel, t| fuel - *t);
+accept: let left: i32 = trips.into_iter().fold(50, |fuel, t| fuel - t);
+accept: let left: i32 = trips.iter().copied().fold(50, |fuel, t| fuel - t);
+accept: let left: i32 = trips.iter().fold(50i32, |fuel, &t| fuel - t);
+accept: let left: i32 = trips.into_iter().fold(50, |fuel, &t| fuel - t);
 reject: let left = trips.iter().fold(50, |fuel, &t| fuel + t); => structure mismatch
 reject: let left = trips.iter().fold(0, |fuel, &t| fuel - t); => structure mismatch
 reject: let left = trips.iter().fold(50, |fuel, &t| t - fuel); => structure mismatch
 reject: let left = trips.iter().fold(|fuel, &t| fuel - t); => structure mismatch
 reject: let left = trips.fold(50, |fuel, &t| fuel - t); => structure mismatch
 reject: let left = trips.iter().fold(50, |fuel, &t| fuel - t) => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+trips\b => trips is there already. Start with let left =
+coach: \bfor\b => A loop can do it as well. Here, let fold do the walking.
 coach: \|\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(left|trips)\b => Start with the box: let left =
 coach: \bmut\b => Leave out mut.
 coach: trips\s*\.\s*fold => A row has no fold. First comes iter().
 coach: fold\s*\(\s*\| => First the start: 50, and a comma.
 coach: fold\s*\(\s*(?!50(i32)?\b)\d => The tank starts at 50.
-coach: \|[^|]*\|[^|]*\+ => A trip takes fuel.
+coach: \|[^|]*\|[^|-]*\+(?!\s*-) => A trip takes fuel.
 coach: \|\s*&?\w+\s*\| => It needs two names.
 coach: \|\s*(\w+)\s*,\s*&?(\w+)\s*\|\s*\*?\2\s*-\s*\1 => Turn it round: fuel first.
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*fold\s*\([^;]*\|[^;]*\|[^;]*\)\s*$ => The ; at the end is missing.
+coach: \|[^|]*:[^|]*\| => Leave out the types between the bars.
 miss: fold( 50, a closure with a minus )
 hint: Look at the basket.
+says: 25 litres left. That gets you home.
 ```
 
 You can now carry a value along a row, with a start and a rule of your own. <<qid:rs_int_07>> is waiting for one.
@@ -1422,7 +1488,7 @@ You can now carry a value along a row, with a start and a rule of your own. <<qi
 choose: In `fold(10, |basket, &k| basket + k)`, what is the 10?
   ( ) The number of steps | The row decides.
   (x) What you carry at the start | Yes, before the first value.
-  ( ) The largest sum that fits | There is none.
+  ( ) The largest sum that fits | The type sets that limit, not this 10.
 predict: What does this print?
   code:
     let legs = vec![2, 3];

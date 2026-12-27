@@ -175,9 +175,9 @@ see: future, crate
 
 id: crate
 term: crate
-also: crates, package
+also: crates
 section: mas.async
-def: A package of Rust code: a program, or a library that others can use. A tool called cargo fetches the ones you name. The standard library, std, is a crate too.
+def: A piece of Rust code that is compiled as one: a program, or a library that others can use. A tool called cargo fetches the ones you name. The standard library, std, is a crate too.
 example:
   // std is a crate. Its path begins
   // with its name.

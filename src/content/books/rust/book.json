@@ -84,7 +84,7 @@
         {"id": "mas.box", "title": "The big shed", "words": 270, "for": []},
         {"id": "mas.trait-objects", "title": "Anything that keeps the promise", "words": 330, "for": ["rs_mas_03", "rs_mas_08"]},
         {"id": "mas.rc", "title": "Three keys to one shed", "words": 270, "for": ["rs_mas_04"]},
-        {"id": "mas.threads", "title": "Two rowers", "words": 340, "for": ["rs_mas_05"]},
+        {"id": "mas.threads", "title": "Two rowers", "words": 400, "for": ["rs_mas_05"]},
         {"id": "mas.async", "title": "Waiting for the tide", "words": 330, "for": ["rs_mas_01", "rs_mas_02"]},
         {"id": "mas.raw-pointers", "title": "Past the last lamp", "words": 260, "for": ["rs_mas_06"]},
         {"id": "mas.ffi", "title": "Speaking harbour", "words": 230, "for": ["rs_mas_07"]},

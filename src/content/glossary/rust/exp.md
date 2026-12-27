@@ -24,7 +24,7 @@ id: derive
 term: derive
 also: #[derive], attribute, derive macro
 section: exp.structs
-def: A note above a type that asks the compiler to write some of its code. Debug makes {:?} work, Clone brings clone, and Copy lets the value copy itself.
+def: A note above a type that asks the compiler to write some of its code. Debug makes {:?} work, Clone brings clone, and Copy, together with Clone, lets the value copy itself.
 example:
   #[derive(Debug)]
   struct Egg;

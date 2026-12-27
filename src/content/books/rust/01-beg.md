@@ -132,7 +132,7 @@ Here is the slip that catches everybody:
 println("The ferry is late");
 ```
 
-The compiler refuses it. Without the `!`, Rust looks for another kind of thing with that name, and there is none. The message says what is missing, and the repair takes a second. You will meet it again. We still do.
+The compiler refuses it. Without the `!`, Rust looks for another kind of thing with that name, and there is none. The box shows only a piece of the message. The full one is longer, and it ends with some help: use `!`. So the repair takes a second. You will meet it again. We still do.
 
 ```widget cell id=low-tide
 title: Write the board at the jetty
@@ -149,6 +149,7 @@ reject: println!(Low tide at six); => structure mismatch
 reject: println!('Low tide at six'); => structure mismatch
 reject: println!("low tide at six"); => structure mismatch
 reject: print!("Low tide at six"); => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*print!\s*\( => print! stays on the line. Use println! here.
 coach: ^\s*println\s*[("'] => The ! is missing.
 coach: ^\s*(?!println\b)[A-Za-z]+\s*!?\s*\( => Letter for letter: println!
@@ -420,6 +421,8 @@ reject: buoys = 9; => structure mismatch
 reject: let buoys: 9; => structure mismatch
 reject: let buoys = "9"; => structure mismatch
 reject: let mut buoys = 9; => mut
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: \bprintln => The let line is enough here.
 coach: ^\s*(buoys|int|var|const|Let|LET|bind|Bind|i32|mut)\b => A new box starts with let, in small letters.
 coach: \bmut\b => mut is for a box that has to change. Leave it out here.
 coach: \b(Buoys|BUOYS|buoy|bouys|bouy|buys|boys|bouyes|bois|buois)\b => Letter for letter: buoys.
@@ -494,7 +497,7 @@ What if the value and the box do not match? Juno has 2.5 sandwiches and a box fo
 let lunch: i32 = 2.5;
 ```
 
-Some languages cut off the .5 and tell nobody. Rust refuses to build the program. You still have all of your sandwich, and a message that says where to look.
+Some languages cut off the .5 and tell nobody. Rust refuses to build the program. You still have all of your sandwich, and a message that says where to look. (The number at its start can wait until <<sec:rust:beg.errors>>.)
 
 ```widget scene id=shapes
 title: Three shapes, and one bad fit
@@ -541,6 +544,8 @@ reject: let depth: f64 = 3,5; => structure mismatch
 reject: let depth f64 = 3.5; => f64
 reject: let depth: f64 = 3.5 => missing `;`
 reject: depth: f64 = 3.5; => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*(depth|f64|double|float)\b => A new box starts with let.
 coach: 3\s*,\s*5 => Rust wants a point in a number, not a comma.
 coach: "\s*3 => Leave the quotes out.
@@ -555,6 +560,7 @@ coach: ^\s*let\s+depth\s*:\s*f64\s*;?\s*$ => Now the value: an equals sign and 3
 coach: ^\s*let\s+depth\s*:\s*f64\s*=\s*3\.50*\s*$ => One mark is missing at the very end.
 miss: Fill this from left to right: let name: type = value;
 hint: Look at the line with the tide.
+says: 3.5 metres. Enough for a swim.
 ```
 
 You can now choose between `i32`, `f64` and `bool`, and write the type down. Two questions start with such boxes: <<qid:rs_intro_01>> and <<qid:rs_intro_03>>.
@@ -586,7 +592,7 @@ let tide = 3;
 tide = 5;
 ```
 
-Refused. In Rust the lid is nailed down as soon as the first value is in. Such a box is called [[immutable]], which means that it cannot change. Nobody comes with a hammer while the program runs, though. The compiler checks it beforehand.
+Refused. In Rust the lid is nailed down as soon as the first value is in. Such a box is called [[immutable]], which means that it cannot change. There are no real nails, though. The compiler checks this before the program runs.
 
 Why so strict? Because most numbers in a program are not supposed to change. If one does after all, you want to hear about it now, and not from an angry captain.
 
@@ -668,6 +674,7 @@ reject: let crabs = crabs + 4; => structure mismatch
 reject: crabs + 4; => structure mismatch
 reject: crabs++; => structure mismatch
 reject: crabs += 4 => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*(let|mut)\b => The box is there already. Start with its name.
 coach: \+\+ => Rust has no ++. Write += and the number.
 coach: =\s*\+ => The plus goes first: +=
@@ -783,6 +790,9 @@ reject: let cost = people * (3 + 2); => structure mismatch
 reject: let cost = people x 3 + 2; => structure mismatch
 reject: cost = people * 3 + 2; => structure mismatch
 reject: let cost = people * 3 + 2 => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+people\b => people is there already. Start with let cost =
 coach: \(\s*(3\s*\+\s*2|2\s*\+\s*3)\s*\)|\bpeople\s*\*\s*5\b|\b5\s*\*\s*people\b => That pays for the boat once per person.
 coach: \(\s*(people\s*\+\s*2|2\s*\+\s*people)\s*\) => The 2 is for the boat.
 coach: \b(People|persons?|peoples|Cost|price)\b => Letter for letter: cost and people.
@@ -793,7 +803,7 @@ coach: =\s*\([^()]*\)\s*;?\s*$ => It runs, but Rust warns about the brackets.
 coach: \d\s*x?\s*people|people\s*x\s*\d => Times is a star: *
 coach: =\s*(people\s*\*\s*3|3\s*\*\s*people)\s*;?\s*$ => And the 2 for the boat?
 coach: " => Leave the quotes out.
-coach: ^\s*let\s+cost\s*=\s*(people\s*\*\s*3\s*\+\s*2|3\s*\*\s*people\s*\+\s*2|2\s*\+\s*people\s*\*\s*3|2\s*\+\s*3\s*\*\s*people)\s*$ => Only the ; is missing.
+coach: ^\s*let\s+cost\s*(:\s*i32\s*)?=\s*(people\s*\*\s*3\s*\+\s*2|3\s*\*\s*people\s*\+\s*2|2\s*\+\s*people\s*\*\s*3|2\s*\+\s*3\s*\*\s*people)\s*$ => Only the ; is missing.
 miss: Write let cost = and the sum: people times 3, plus 2.
 hint: Use the name, not the number.
 says: The box now holds 14.
@@ -811,8 +821,9 @@ choose: Where do the brackets go, to get 18 out of 2 + 4 * 3?
   ( ) 2 + (4 * 3) | Rust does that anyway: 14.
   ( ) (2 + 4 * 3) | Around everything they change nothing.
 choose: Which sign does Rust work out first in `9 + 2 * 5`?
-  ( ) The + because it stands first | The rank decides, not the place.
-  (x) The * because of its rank | Yes, wherever it stands.
+  ( ) The + | It stands first. But the rank decides, not the place.
+  (x) The * | Yes. Its rank is higher, wherever it stands.
+  ( ) Both at once | One after the other, and the rank says which.
 ```
 
 ## Asking a question {#beg.decisions}
@@ -934,6 +945,7 @@ reject: if (wind > 8) { println!("stay in"); } => structure mismatch
 reject: if wind > 8 println!("stay in"); => structure mismatch
 reject: if wind = 9 { println!("stay in"); } => structure mismatch
 reject: println!("stay in"); => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*println => That prints in any weather. Put the question in front.
 coach: ^\s*(wind|let)\b => Start with the word if.
 coach: =>\s*\d => At least is written >=
@@ -985,7 +997,7 @@ spot: Which line does the compiler refuse?
   fixed: if k == 4 {
 choose: What does `!=` ask?
   ( ) Are they the same? | That is ==, with two equals signs.
-  (x) Are they different? | Yes.
+  (x) Are they different? | Yes. Read the ! as not.
   ( ) Is the left one much bigger? | Rust has no sign for much.
 ```
 

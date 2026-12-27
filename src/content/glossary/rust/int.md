@@ -36,7 +36,7 @@ id: copy-trait
 term: Copy
 also: copies itself, Copy type
 section: int.copies
-def: The mark of small types that copy themselves and do not move. Among them are i32, f64, usize, bool, char and &str. Afterwards both boxes have a value. String and Vec are not Copy.
+def: The mark of types that copy themselves and do not move. Among them are i32, f64, usize, bool, char and &str. Afterwards both boxes have a value. String and Vec are not Copy.
 example:
   let eggs = 6;
   let more = eggs;

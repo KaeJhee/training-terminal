@@ -51,7 +51,7 @@ step: Nobody had to clear out the shed.
 
 ### What is it good for?
 
-Not for speed. With a `Box`, the computer has to take one step more to reach the value. But a ticket is always small, however big the thing behind it. Sometimes that is what you need:
+Not for quicker reading. With a `Box`, the computer has to take one step more to reach the value. But a ticket is always small, however big the thing behind it. Sometimes that is what you need:
 
 ```widget spot id=endless-buoy
 title: A buoy on a buoy on a buoy
@@ -77,15 +77,22 @@ key:
 accept: let anchor: Box<f64> = Box::new(12.5_f64);
 accept: let anchor: Box<f64> = Box::new(12.5f64);
 accept: let anchor: Box<f64> = Box::new(12.50);
+accept: let number: f64 = 12.5; let anchor: Box<f64> = Box::new(number);
+free: number
 reject: let anchor: Box<f64> = 12.5; => structure mismatch
-coach: =\s*12\.5 => The value goes in through Box::new( )
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: anchor\b[^=]*=\s*12\.5 => The value goes in through Box::new( )
 coach: Box[.:]new => It belongs to the type, so two colons: Box::new
 coach: ^\s*anchor\b => Start with let.
 coach: \(\s*("|12\s*[,)]) => A number with its point: 12.5
 coach: ^\s*let\s+mut\b => Leave out mut.
-coach: [^;\s]\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+anchor\b[\s\S]*Box::new\s*\(\s*12\.5\w*\s*\)\s*$ => The ; at the end is missing.
+coach: Box::from => That works too. Here, write Box::new.
+coach: =\s*new\b|=\s*[Bb]ox\s*\(|\bNew\b => Letter for letter: Box::new( )
 miss: let, the name, a colon, the type, and then Box::new with the value.
 hint: Look at how the boat went in.
+says: The anchor is in the shed, and the ticket is on the desk.
 ```
 
 You can now put a value on the heap, and say what stays on the stack. The next section uses this for <<qid:rs_mas_03>>.
@@ -102,7 +109,7 @@ choose: `let b = Box::new(4);` What lies in the box of `b`?
   (x) An address | Yes, the ticket.
   ( ) Nothing yet | Box::new has done its work already.
 choose: What does a `Box` cost?
-  (x) One step more to reach the value | Yes. So it makes nothing faster.
+  (x) One step more to reach the value | Yes. So reading does not get faster.
   ( ) Nothing at all | Somebody has to walk to the shed.
   ( ) You have to clear it out yourself | It goes when its owner goes.
 ```
@@ -183,9 +190,9 @@ code:
   let row: Vec<Box<dyn Loud>> =
 because: fragment
 piece: let row: | a variable | It gets its type in writing.
-piece: Vec< | the outside | A row of
-piece: Box< | the middle | addresses, each for one
-piece: dyn Loud | the inside | thing that has signed Loud.
+piece: Vec< | the outside | A row. Behind the bracket stands what is in it.
+piece: Box< | the middle | A ticket to one thing in the shed.
+piece: dyn Loud | the inside | Any type that has signed Loud.
 piece: >> | two brackets | One for Box, one for Vec.
 piece: = | the sign | The row itself follows.
 ```
@@ -214,7 +221,7 @@ step: The second round. Now the gull's methods run.
   screen 1x mine: 3
 ```
 
-If all values have one type, take `T: Loud`. For a mixed row you need `dyn`.
+If all values have one type, take `T: Loud`. For a mixed row, take `dyn`. (If you know all the kinds beforehand, an enum can do it too.)
 
 ### Notes in a box
 
@@ -245,17 +252,26 @@ accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(move |w: i32| w < 9);
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| !(w >= 9));
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| -> bool { w < 9 });
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| if w < 9 { true } else { false });
+needs: : Box<dyn Fn(i32) -> bool>
 closure: i32
 reject: let rule: Box<dyn Fn(i32) -> bool> = |w| w < 9; => structure mismatch
-coach: =\s*\|\s*w => The note goes into the shed: Box::new( )
+reject: let rule = Box::new(|w| w < 9); => dyn
+reject: let rule: Box<_> = Box::new(|w| w < 9); => dyn
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*rule\b => A new box starts with let.
+coach: ^\s*let\s+rule\s*(=|:\s*Box\s*<\s*_\s*>) => Write the type at the box, dyn and all. It is what makes this a dyn.
+coach: rule\b[^|]*=\s*(move\s*)?\| => The note goes into the shed: Box::new( )
+coach: \|\s*\( => Rust warns about the outer brackets.
 coach: Box<\s*Fn => The word dyn stands in front of the trait.
 coach: dyn\s+fn => A capital letter: Fn
 coach: new\s*\(\s*(w|fn)\b => A closure has bars: |w|
 coach: w\s*(>|<=)\s*9 => Less than 9.
 coach: ^\s*let\s+mut\b => Leave out mut.
-coach: [^;\s]\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+rule\b[\s\S]*Box::new\s*\([\s\S]*\|[\s\S]*\)\s*$ => The ; at the end is missing.
 miss: The type is in the task. After the = comes Box::new with the closure.
 hint: Look at toll. Yours answers with a question.
+says: At wind 8 it says true. At 9, you stay at home.
 ```
 
 You can now keep different types in one row, notes too. That is <<qid:rs_mas_03>> and <<qid:rs_mas_08>>.
@@ -340,6 +356,8 @@ step: The program ends. The last key goes, and so does the chart.
 
 ### Look, but do not touch
 
+Three people have a key, so nobody may scribble on the chart. The others are reading it. An `Rc` only lets you look.
+
 ```widget spot id=scribble
 title: On everybody's chart
 prompt: Which line does the compiler refuse?
@@ -351,10 +369,11 @@ code:
   mine.push(8);
 answer: 5
 why: An Rc only lets you look, because others look at the same row.
+why 3: A mut here would not help. It is the Rc that says no.
 why 4: Handing out a key is always allowed.
 ```
 
-There is a type that allows such changes by rules of its own, `RefCell`. It checks them while the program runs.
+There is a type that allows such changes, `RefCell`. The rule stays the same: many readers or one writer. But it is checked while the program runs, and whoever breaks it gets a panic.
 
 And there is one trap. If two `Rc` own each other, neither count ever gets to zero. Both stay in the shed for good. This [[rc-cycle|ring of keys]] is a leak. The cure is a key that does not count. It is called `Weak`.
 
@@ -364,18 +383,27 @@ given:
   use std::rc::Rc;
   let chart = Rc::new(vec![4, 2]);
 task: Bind a variable named mine to one more key to chart. Use Rc::clone.
-key: let mine = Rc::clone(&chart);
-accept: let mine = std::rc::Rc::clone(&chart);
+key:
+  let mine: Rc<Vec<i32>> =
+      Rc::clone(&chart);
+accept: let mine: Rc<Vec<i32>> = std::rc::Rc::clone(&chart);
+reject: let mine: i32 = Rc::clone(&chart); => type of `mine`
 reject: let mine = Rc::clone(chart); => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*(use\b|let\s+chart\b) => That is there already. Start with let mine =
+coach: ^\s*mine\b => A new box starts with let.
 coach: clone\s*\(\s*chart => It only looks at the chart: &chart
 coach: Rc::new => That builds a second shed. You want a second key.
 coach: chart\s*\.\s*clone => That works too. Here, write Rc::clone.
 coach: =\s*&?\s*chart\s*;?\s*$ => That makes no second key.
 coach: Rc\s*\. => Two colons: Rc::clone
 coach: ^\s*let\s+mut\b => Leave out mut.
-coach: [^;\s]\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+mine\b[\s\S]*Rc::clone\s*\(\s*&\s*chart\s*\)\s*$ => The ; at the end is missing.
+coach: Rc::Clone => clone has a small c.
 miss: let mine = and then the call. In the brackets stands a loan of chart.
 hint: Odd got his key in the same way.
+says: Two keys now, and still one chart.
 ```
 
 You can now give one value several owners. <<qid:rs_mas_04>> asks for two of them.
@@ -421,7 +449,7 @@ println!("{} {}", mine, hers);
 20 5
 ```
 
-`spawn` starts a thread with a note of what to do. `main` goes on at once and does its own sum. At [[join]] it waits until the other one is done, and gets the answer. It comes in a `Result`, because a thread can panic.
+`spawn` starts a thread with a note of what to do. `main` goes on at once and does its own sum. At [[join]] it waits until the other one is done, and gets the answer. It comes in a `Result`, because a thread can panic. Without `join`, `main` may be over first, and then the whole program is, Tamsin's sum included.
 
 ### Keys for two
 
@@ -472,7 +500,11 @@ println!("{}", n);
 9
 ```
 
-`lock` waits until the key is free. It answers with a `Result` too, for somebody may panic with the key in hand. In it is a guard, here `n`, and `*n` is the value. The lock opens again when the guard is dropped, so at the closing brace. It is not like a loan, which ends at its last use. Without the inner braces, `main` might keep the key and wait at `join`, while Tamsin waits for the key.
+`lock` waits until the key is free. It answers with a `Result`, for somebody may panic with the key in hand, so `unwrap` opens it. What you get is a guard, here `n`, and `*n` is the value.
+
+As long as the guard is there, you have the key. It goes back when the guard is dropped, at the closing brace, and not at its last use.
+
+That is why `main` has braces of its own in the middle. Without them it would still hold the key while it waits at `join`. Then Tamsin could wait for the key, and `main` for Tamsin. That is a long evening.
 
 ```widget scene id=rowers
 title: One key, two rowers
@@ -647,7 +679,7 @@ because: stops elsewhere
 fixed: async fn report() {
 ```
 
-And who awaits the outermost one? `main` cannot be `async` by itself. That is the job of an [[async-runtime|async runtime]]. You hand it a future, and it runs that until it is done. When one has to wait, it turns to another. The standard library has none. You take one from a [[crate]], a package of Rust code, and Tokio is a well-known one. We ran the blocks on this page with a very small one, which stays behind the curtain.
+And who awaits the outermost one? `main` cannot be `async` by itself. That is the job of an [[async-runtime|async runtime]]. You hand it a future, and it runs that until it is done. When one has to wait, it turns to another. The standard library has none. You take one from a [[crate]], a bundle of Rust code that others can use, and Tokio is a well-known one. We ran the blocks on this page with a very small one, which stays behind the curtain.
 
 ```widget cell id=ask-the-depth
 title: Wait for the answer
@@ -660,14 +692,14 @@ ctx: fn page()
 key:
   let depth: f64 =
       read_depth().await;
-accept: let later = read_depth(); let depth: f64 = later.await;
-accept: let future = read_depth(); let depth: f64 = future.await;
-accept: let f = read_depth(); let depth: f64 = f.await;
-accept: let fut = read_depth(); let depth: f64 = fut.await;
-accept: let d = read_depth(); let depth: f64 = d.await;
+accept: let later: _ = read_depth(); let depth: f64 = later.await;
+free: later
 reject: let depth = read_depth(); => structure mismatch
 reject: let depth = await read_depth(); => structure mismatch
 reject: let depth: i32 = read_depth().await; => should be `f64`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*async\b => read_depth is there already. Start with let depth.
 coach: await\s+read_depth => In Rust it stands behind the call, with a dot.
 coach: =\s*read_depth\(\)\s*;?\s*$ => So far you have a future. What gets the answer out?
 coach: ^\s*(depth|read_depth)\b => A new box starts with let.
@@ -676,7 +708,7 @@ coach: await\s*\( => await takes no brackets.
 coach: \)\s*await => A dot goes in front of await.
 coach: :\s*[iu]\d => The answer is an f64.
 coach: ^\s*let\s+mut\b => Leave out mut.
-coach: [^;\s}]\s*$ => The ; at the end is missing.
+coach: ^\s*let\b[\s\S]*\.\s*await\s*$ => The ; at the end is missing.
 miss: let, the name, the call, a dot and the word that waits.
 hint: The word stands behind the call.
 says: 3.5 metres. Off she goes.
@@ -772,7 +804,7 @@ code:
 option: 2.5
   why: That was the first address. The fourth line puts in another.
 option: 4 (x)
-  why: Yes. at leads to aft by then.
+  why: Yes. By then, the address in at is that of aft.
 option: Nothing, it is an error
   why: Both addresses are good, and the reading stands in its block.
 ```
@@ -783,20 +815,27 @@ given:
   let depth = 3.5;
   let at = &depth as *const f64;
 task: Read the number behind at, and bind a variable named m to it. depth is still there, so you can promise it.
-key: let m = unsafe { *at };
-accept: let m; unsafe { m = *at; }
+key: let m: f64 = unsafe { *at };
 accept: let m: f64; unsafe { m = *at; }
-accept: let m = unsafe { at.read() };
-accept: let m = unsafe { std::ptr::read(at) };
+accept: let m: f64; unsafe { m = *at };
+accept: let m: f64 = unsafe { at.read() };
+accept: let m: f64 = unsafe { std::ptr::read(at) };
+reject: let m: i32 = unsafe { *at }; => type of `m`
 reject: let m = *at; => structure mismatch
+reject: let m: i32; unsafe { m = *at; } => type of `m`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+(depth|at)\b => That is there already. Start with let m =
+coach: ^\s*m\b => A new box starts with let.
 coach: unsafe\s*\{\s*let\s+m\b => Then m is gone at the brace. Put the let in front.
 coach: ^\s*let\s+m\s*=\s*\*\s*at => Nobody has checked this plank. Say that you did.
 coach: ^\s*let\s+mut\b => Leave out mut.
-coach: [^;\s]\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+m\b[\s\S]*\bunsafe\s*\{[^;{}]*\}\s*$ => The ; at the end is missing.
 coach: unsafe\s*[*(] => The block has braces.
-coach: at\s*;\s*\} => That ; eats the value.
+coach: \{\s*\*?\s*at\s*;\s*\} => That ; eats the value.
 miss: let m =, then the block. In its braces: the star and at.
 hint: A block can stand on the right of the =.
+says: 3.5, and the plank held.
 ```
 
 You can now make a raw pointer and read behind it, on your word. <<qid:rs_mas_06>> asks for both.
@@ -1004,7 +1043,17 @@ accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| *n * *p + 1).
 accept: let bill: i32 = many.iter().zip(&price).map(|(n, p)| n * p + 1).sum();
 accept: let bill: i32 = many.iter().zip(price).map(|(n, p)| n * p + 1).sum();
 accept: let bill: i32 = price.iter().zip(many.iter()).map(|(p, n)| n * p + 1).sum();
+accept: let both = many.iter().zip(price.iter()); let bill: i32 = both.map(|(n, p)| n * p + 1).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| p * n + 1).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| 1 + n * p).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| *n * *p + 1).sum();
+accept: let bill: i32 = many.iter().zip(price.iter()).map(|x| x.0 * x.1 + 1).sum();
+free: both
 reject: let bill: i32 = many.iter().zip(price.iter()).map(|n, p| n * p + 1).sum(); => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*let\s+(many|price)\s*=\s*vec => The two rows are there already. Start with let bill.
+coach: ^\s*bill\b => A new box starts with let.
 coach: \|\s*n\s*,\s*p\s*\| => One pair comes in, so it needs brackets.
 coach: let\s+bill\s*= => sum has to know the type: let bill: i32
 coach: many\s*\.\s*zip => A row has no zip. First comes iter().
@@ -1013,7 +1062,8 @@ coach: p\s*\)\s*\.\s*sum => And the 1 for each bag?
 coach: f64|1\.0 => All these numbers are whole.
 coach: count|collect => Add it up with sum.
 coach: ^\s*let\s+mut\b => Leave out mut.
-coach: [^;\s]\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+bill\b[\s\S]*\.\s*sum\s*\(\s*\)\s*$ => The ; at the end is missing.
+coach: \|\s*\((?![^()]*\)\s*\|) => Rust warns about the outer brackets.
 miss: iter, zip, map with the pair, and sum at the end.
 hint: The four steps are iter, zip, map and sum.
 says: 24 coins, bags included.
@@ -1113,7 +1163,7 @@ code:
   });
   println!("{:?}", m);
 answer: 3
-why: 2.5 and NaN have no order, so there is a None, and unwrap panics.
+why: 2.5 and NaN have no order, so there is a None, and unwrap panics. total_cmp does not stop, but NaN may win. So look for it first.
 why 1: A NaN may lie in a row. It does no harm there.
 fixed: a.total_cmp(b)
 ```
@@ -1131,8 +1181,8 @@ choose: What does `max_by` give for an empty row?
   (x) None | Yes. There is no largest value.
 predict: What does this print?
   code:
-    let t: [f64; 3] =
-        [1.5, 3.5, 2.5];
+    let t: Vec<f64> =
+        vec![1.5, 3.5, 2.5];
     let m = t.iter().max_by(
         |a, b| a.total_cmp(b)
     );

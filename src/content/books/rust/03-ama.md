@@ -95,6 +95,7 @@ reject: pots::push(6); pots::push(2); => structure mismatch
 reject: pots[1] = 6; pots[2] = 2; => structure mismatch
 reject: push(6); push(2); => structure mismatch
 reject: pots.push(6); pots.push(2) => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*let\b => Start with the name of the row.
 coach: ::\s*push => pots is a value, so it takes a dot.
 coach: (^|;)\s*push => Whom do you mean? pots, then a dot.
@@ -110,6 +111,7 @@ coach: ^\s*pots\s*\.\s*push\s*\(\s*6\s*\)\s*;?\s*$ => Now the 2, on a line of it
 coach: push\s*\(\s*2\s*\)\s*$ => Only the last ; is missing.
 miss: Two lines: pots, a dot, push, one value.
 hint: Look below Vec::new().
+says: Three pots in the row: 4, 6 and 2.
 ```
 
 You can now start with an empty row, let it grow, and tell `::` from the dot. That is what <<qid:rs_ama_01>> asks for. In <<qid:rs_int_02>>, a function does the pushing.
@@ -209,10 +211,15 @@ What is the last place of an empty row?
 
 ```rust body id=none-minus-one error="attempt to subtract with overflow"
 let pots: Vec<i32> = Vec::new();
+println!("counting");
 println!("{}", pots.len() - 1);
 ```
 
-The length is 0. One less would be below 0, and a `usize` [[usize-underflow|cannot go there]]. So the program stops. That is the build in which you try things. A release build normally goes on, with a giant number, and that is no better.
+```output
+counting
+```
+
+The length is 0. One less would be below 0, and a `usize` [[usize-underflow|cannot go there]]. So the program is built, and then it stops halfway. That is the build in which you try things. A release build normally goes on, with a giant number, and that is no better.
 
 So look first: `if pots.len() > 0`. A friendlier way comes in <<sec:rust:ama.first>>.
 
@@ -259,6 +266,8 @@ reject: let last = pots[len - 1]; => structure mismatch
 reject: let last = pots[len(pots) - 1]; => structure mismatch
 reject: let last = pots[-1]; => structure mismatch
 reject: let last = pots[pots.len() - 1] => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+pots\b => pots is there already. Leave that line out.
 coach: ^\s*let\s+(?!last\b)\w+\s*=[^;]*len\s*\(\s*\)[^;]*;\s*let\s+last\s*= => A second box may work. Name it end, and put pots.len() - 1 in it.
 coach: \.\s*get\s*\( => Square brackets fetch the value itself.
@@ -273,9 +282,10 @@ coach: \[\s*pots\s*\.\s*len\s*\(\s*\)\s*\] => That is one step past the end.
 coach: =\s*pots\s*\.\s*len\s*\(\s*\)\s*-\s*1\s*;?\s*$ => That is the place. Now fetch the value there.
 coach: pots\s*\(\s*pots => A place goes in square brackets.
 coach: \.\s*(last|first)\b => Here, use len.
-coach: \]\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*\[[^;]*\]\s*$ => The ; at the end is missing.
 miss: From left to right: pots, [, the length minus 1, ].
-hint: Put the two lines of far end together in one.
+hint: Look at the program with end in it. Put its two let lines together in one.
+says: It is 2 today. With more pots, it is still the last one.
 ```
 
 You can now count a row, reach its last value, and tell a `usize` from an `i32`. Go and count in <<qid:rs_ama_03>>. The function in <<qid:rs_int_01>> hands a length back.
@@ -414,6 +424,8 @@ reject: let sign = println!("{} is open", place); => structure mismatch
 reject: let sign = format("{} is open", place); => structure mismatch
 reject: let sign: &str = format!("{} is open", place); => sign
 reject: let sign = format!("{} is open", place) => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+place\b => place is there already. Start with let sign =
 coach: =\s*\(\s*format => Rust warns about the outer brackets.
 coach: ^\s*(format|sign)\b => Start with the box: let sign =
@@ -428,9 +440,10 @@ coach: "\s+place => A comma goes in front of place.
 coach: \}is|\}\s{2} => One space goes behind the hole.
 coach: Is|Open|\. *" => Letter for letter: is open
 coach: \{\}[^"]*"\s*\) => Nothing fills the hole.
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*format!\s*\([^;]*\)\s*$ => The ; at the end is missing.
 miss: let sign = format!( the text with its hole, a comma, place );
 hint: Look at the tide. Your hole comes first.
+says: Pinch is open. The gull knew already.
 ```
 
 You can now make a text of your own, let it grow, and build one from pieces. Take that to <<qid:rs_ama_02>>. Much later, <<qid:rs_exp_02>> hands such a text back.
@@ -535,6 +548,8 @@ reject: let pot: Option<i32> = Some(0); => structure mismatch
 reject: let pot: i32 = None; => Option
 reject: let pot: Option<i32> = 0; => structure mismatch
 reject: let pot: Option<i32> = None => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: =\s*\(\s*None => Rust warns about the outer brackets.
 coach: ^\s*pot\b => A new box starts with let.
 coach: \bmut\b => Leave out mut.
@@ -546,9 +561,10 @@ coach: :\s*i32\s*= => An i32 is never empty. Say "maybe an i32".
 coach: Option\s*(=|\(|\[|i32) => Use angle brackets: Option<i32>
 coach: Option\s*<\s*(?!i32\s*>) => The task says Option<i32>.
 coach: ^\s*let\s+pot\s*=\s*None\s*;?\s*$ => Rust cannot see what is missing. Write the type.
-coach: None\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*=\s*None\s*$ => The ; at the end is missing.
 miss: Fill this in: let pot: type = the word for empty;
 hint: Look at other.
+says: An empty pot, and nobody has to guess.
 ```
 
 You can now read `Some` and `None`, and say why Rust makes you look first. <<qid:rs_ama_04>> wants a full one.
@@ -650,7 +666,7 @@ code:
 option: 5
   why: That is m. The arm gives something else.
 option: 7 (x)
-  why: Yes. m is 5, and the arm gives m + 2.
+  why: Yes. The 5 goes into m, and the arm gives m + 2.
 option: Some(7)
   why: The arm gives a plain number, without a pot.
 ```
@@ -700,6 +716,8 @@ accept: let sold: i32 = match pot { Some(k) => k + k, None => 0 };
 accept: let sold: i32 = match pot { Some(k) => { k * 2 } None => { 0 } };
 accept: let sold: i32 = match pot { Some(k) => { k * 2 } None => 0 };
 accept: let sold: i32 = match pot { None => 0, Some(k) => { k * 2 } };
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+pot\b => pot is there already. Start with let sold =
 coach: =>\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(match|sold)\b => Start with the box: let sold =
@@ -846,6 +864,8 @@ reject: let crew = answer.unwrap_or(Some(2)); => structure mismatch
 reject: let crew = unwrap_or(answer, 2); => structure mismatch
 reject: let crew = answer.unwrap_or(3); => structure mismatch
 reject: let crew = answer.unwrap_or(2) => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+answer\b => answer is there already. Start with let crew =
 coach: =\s*\(\s*answer => Rust warns about the outer brackets.
 coach: ^\s*(crew|answer)\b => Start with the box: let crew =
@@ -859,7 +879,7 @@ coach: unwrap\s+or|unwrapor|unwrap-or|unwrapOr => One word, with a _ in the midd
 coach: unwrap_or\s*\(\s*(?!2(_?i32)?\b)\d+ => The task says that the spare is 2.
 coach: "\s*2 => Leave the quotes out.
 coach: unwrap_or\s*\d => The spare goes in round brackets.
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*unwrap_or\s*\([^;]*\)\s*$ => The ; at the end is missing.
 miss: Fill this in: name, dot, unwrap_or, the spare in brackets.
 hint: Look at the people on the quay.
 says: Three rowers tonight. The spare stays at home.
@@ -986,6 +1006,8 @@ reject: let third = depths.get[2]; => structure mismatch
 reject: let third = get(depths, 2); => structure mismatch
 reject: let third = depths.get(2).unwrap(); => structure mismatch
 reject: let third = depths.get(2) => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+depths\b => depths is there already. Start with let third =
 coach: =\s*\(\s*depths => Rust warns about the outer brackets.
 coach: ^\s*(third|depths)\b => Start with the box: let third =
@@ -998,9 +1020,10 @@ coach: unwrap => Leave the lid on.
 coach: \.\s*(first|last)\b => That is one end of the row. Use get.
 coach: get\s*\(\s*\) => Which place? It goes in the brackets.
 coach: Option\s*<\s*f64 => get only looks: Option<&f64>
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*get\s*\([^;]*\)\s*$ => The ; at the end is missing.
 miss: Name, dot, get, the place in round brackets.
 hint: Count from 0.
+says: Some(3.5), with the lid still on.
 ```
 
 You can now ask a row for a value without risking a stop, and read the `&` in the answer. Try it in <<qid:rs_ama_09>>. In <<qid:rs_int_01>>, the `&` stands in front of a whole row.
@@ -1098,7 +1121,7 @@ code:
 option: Ok(12)
   why: The arm works with the plain number.
 option: 12 (x)
-  why: Yes. n is 6, and the arm shows twice that.
+  why: Yes. The 6 goes into n, and the arm shows twice that.
 option: 6
   why: Look at the arm again.
 ```
@@ -1162,6 +1185,7 @@ reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(S
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people >= 8 { Err(String::from("full")) } else { Ok(people) } } => structure mismatch
 reject: fn load_boat(people: i32) -> i32 { if people > 8 { Err(String::from("full")) } else { Ok(people) } } => structure mismatch
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(String::from("full")); } else { Ok(people); } } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!load_boat\b)\w+ => Letter for letter: load_boat
 coach: ^[^{]*\(\s*(?!people\b)\w+\s*: => Letter for letter: people.
@@ -1178,6 +1202,7 @@ coach: \{\s*people\s*;?\s*\}|\}\s*people\s*;?\s*\}|return\s+people => That needs
 coach: (?<!return\s)Err\s*\((String::from\s*\([^)]*\)|"[^"]*"\s*\.\s*to_string\s*\(\s*\))\s*\)\s*;|(?<!return\s)Ok\s*\(\s*people\s*\)\s*; => That ; throws the value away.
 coach: println => Hand it back instead.
 coach: \{[^}]*$ => Close the { with a }
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: The head, an if, then an Err and an Ok.
 hint: An if can give the value.
 says: Nobody has to stand.

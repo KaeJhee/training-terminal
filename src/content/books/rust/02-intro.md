@@ -28,7 +28,7 @@ What if you do want 3.4 crabs? Then the numbers need a point. But Rust keeps the
 println!("{}", 2 * 1.5);
 ```
 
-To you, 2 is 2. To Rust, 2 is a whole number, 1.5 is not, and no sum may hold both. It does not change one of them behind your back. You have to ask, with the word `as`:
+To you, 2 is 2. To Rust, 2 is a whole number, 1.5 is not, and no sum may hold both. (Float is its word for a number with a point.) It does not change one of them behind your back. You have to ask, with the word `as`:
 
 ```rust body id=cut-the-crab
 let crabs = 17;
@@ -94,7 +94,7 @@ code:
 option: 3.5 and 0
   why: Both numbers are whole, so the .5 is cut off.
 option: 3 and 2 (x)
-  why: Yes. 12 are in the buckets, 2 are left over.
+  why: Yes. Three fours are 12, and 2 are left over.
 option: 4 and 2
   why: Rust cuts. It does not round.
 ```
@@ -120,16 +120,18 @@ reject: let share: f64 = (kilos / 4) as f64; => structure mismatch
 reject: let share: f64 = kilos as f64 / 4; => structure mismatch
 reject: let share: f64 = 2.5; => structure mismatch
 reject: let share: f64 = kilos as f64 / 4.0 => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+kilos\b => kilos is there already. Start with let share
 coach: ^\s*share\b => A new box starts with let.
 coach: \(\s*kilos\s*/\s*4\s*\)\s*as => Too late. The .5 is gone before as gets its turn.
 coach: =\s*(2\.5|10) => True today. Let Rust divide the kilos.
-coach: =\s*\(\s*kilos\s+as\s+f64\s*/ => It runs, but Rust warns about the brackets.
+coach: =\s*\(\s*kilos\s+as\s+f64\s*/\s*4\.0*\s*\) => It runs, but Rust warns about the brackets.
 coach: share\s*:\s*(i32|f32|int|float)\b|\bas\s+(i32|u8|i64|int|float|double)\b => The type is f64.
 coach: 4,\s*0 => A point, not a comma.
 coach: \b4(\.0)?\s*/ => Turn it round.
 coach: kilos\s*/ => kilos is a whole number. Put as f64 behind it first.
-coach: kilos\s+as\s+f64\s*/\s*4\s*;?\s*$ => A plain 4 is a whole number. Write 4.0.
+coach: kilos\s+as\s+f64\s*\)?\s*/\s*4\s*\)?\s*;?\s*$ => A plain 4 is a whole number. Write 4.0.
 coach: ^\s*let\s+share\s*(:\s*f64\s*)?=[\s(]*kilos\s+as\s+f64[\s)]*/\s*4\.0\s*$ => Only the ; is missing.
 miss: From left to right: the box, as f64, the slash, 4.0, the semicolon.
 hint: Look at the crabs. Yours has a plain number behind the slash.
@@ -297,6 +299,8 @@ reject: let flag = if wind > 8 { "red" }; => structure mismatch
 reject: if wind > 8 { "red" } else { "green" } => missing `;`
 reject: let flag = if wind > 8 { "green" } else { "red" }; => structure mismatch
 reject: let flag = if (wind > 8) { "red" } else { "green" }; => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+wind\b => wind is there already. Start with let flag =
 coach: ^\s*if\b => Start with the box: let flag =
 coach: \bmatch\b => Here, take an if.
@@ -448,6 +452,7 @@ reject: println!("{} sails at {}", 8, ferry); => structure mismatch
 reject: println!("ferry sails at 8"); => structure mismatch
 reject: println!("{} sails at 8"); => structure mismatch
 reject: println!("{} sails at 8", ferry) => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*let\s+ferry\b => ferry is there already. Start with println!
 coach: \bprintln\s*\( => The ! is missing.
 coach: \(\s*' => A text takes double quotes.
@@ -461,10 +466,11 @@ coach: "ferry sails => Only letters. Put it in a hole: {ferry}
 coach: ,\s*"ferry" => In quotes, ferry is only letters.
 coach: ,\s*8\s*,\s*ferry => The first value goes in the first hole.
 coach: \{\}[^"]*"\s*\) => Nothing fills the hole.
-coach: \)\s*$ => Only the ; is missing.
+coach: ^\s*println!\s*\([^;]*\)\s*$ => The ; at the end is missing.
 miss: The text with its hole, a comma, ferry, a bracket, the semicolon.
 hint: Look at the line about the seats.
 output: Tern sails at 8
+says: At 8 sharp, or when Tamsin has finished her tea.
 ```
 
 You can now say what the `!` means, write the type of a text, and put names into it. That is all you need for <<qid:rs_intro_06>>, and <<qid:rs_intro_09>> puts texts in a box too.
@@ -579,6 +585,8 @@ reject: let tide = "high", 6; => structure mismatch
 reject: let tide = (high, 6); => structure mismatch
 reject: let tide = ["high", 6]; => structure mismatch
 reject: let tide = ("high", 6) => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*tide\b => A new box starts with let.
 coach: \(\s*"?\s*6 => The text comes first, then the number.
 coach: \[|\{ => A tuple takes round brackets.
@@ -589,9 +597,10 @@ coach: "\s*6\s*" => A number takes no quotes.
 coach: \(\s*"high"\s+6 => A comma goes between the two.
 coach: =\s*" => Round brackets go around them.
 coach: \bmut\b => Leave out mut.
-coach: "high"\s*,\s*6\s*\)\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*"high"\s*,\s*6\s*\)\s*$ => The ; at the end is missing.
 miss: Fill this in: let name = (text, number);
 hint: Look at the line with the buoy.
+says: High water at six. Mind your boots.
 ```
 
 You can now put a few values in one box, read them by place, and unpack them. <<qid:rs_intro_10>> asks for such a box. Much later, <<qid:rs_mas_09>> is full of them.
@@ -607,9 +616,10 @@ predict: What does this print?
     println!("{}", hooks);
   answer: 7
   why: The second value goes in the second box, and that is hooks.
-choose: May the values of a tuple have different types?
-  (x) Yes | A text and a number get along fine in there.
-  ( ) No | Look at the buoy again: a colour and a depth.
+choose: `println!("{} {}", t.0, t.1);` puts `7 red` on the screen. Which tuple is in `t`?
+  ( ) ("red", 7) | That one shows red 7.
+  (x) (7, "red") | Yes. The number is at place 0, the text at place 1.
+  ( ) (7, red) | Without quotes, red would be the name of a box.
 ```
 
 ## A row of moorings {#intro.vectors}
@@ -628,7 +638,7 @@ println!("{:?}", jetty);
 [3, 5, 7, 1]
 ```
 
-A row like this is a [[vec|Vec]], short for vector. You make one with `vec!` and square brackets. Round brackets with commas in them make a tuple. All its values have the same type. (And yes, `vec!` is a macro. You can hear it.)
+A row like this is a [[vec|Vec]], short for vector. You make one with `vec!` and square brackets. All the values in a row have the same type. That is one difference from a tuple, which has round brackets and may mix. (And yes, `vec!` is a macro. You can hear it.)
 
 To reach one value, write its place in square brackets behind the name. That number is the [[index]]. It starts at 0, as in a tuple. So the row has four values, and the last one stands at place 3. That feels odd for a day or two.
 
@@ -720,6 +730,8 @@ reject: let depths = [2.5, 4.0, 3.5]; => structure mismatch
 reject: let depths = vec![2,5, 4,0, 3,5]; => structure mismatch
 reject: let depths = vec![2.5 4.0 3.5]; => structure mismatch
 reject: let depths = vec![2.5, 4.0, 3.5] => missing `;`
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*depths\b => A new box starts with let.
 coach: \bVec!|\bVec\s*\[ => Small letters, and a !, make the row: vec!
 coach: \bvec\s*[\[(] => The ! is missing: vec!
@@ -733,9 +745,10 @@ coach: =\s*\[[^\]]*\]\s*;?\s*$ => Another kind of row. Put vec! in front.
 coach: 2,\s*5 => A point, not a comma.
 coach: \b4\s*[,\]] => 4 is a whole number. Write 4.0, like its neighbours.
 coach: \d\s+\d => Commas go between the values.
-coach: \]\s*$ => Only the ; is missing.
+coach: ^\s*let\b[^;]*vec!\s*\[[^;]*\]\s*$ => The ; at the end is missing.
 miss: Fill this in: let name = vec![value, value, value];
 hint: Look at the row for the jetty.
+says: Three depths, and nobody got wet.
 ```
 
 You can now make a row, reach one value, and say what happens past the end. <<qid:rs_intro_05>> asks for a row, and <<qid:rs_ama_03>> counts one.
@@ -903,6 +916,8 @@ reject: for k in 0..5 { sum = k; } => structure mismatch
 reject: for k in 0..5 { sum += 1; } => structure mismatch
 reject: for k in 0..5 { let sum = sum + k; } => structure mismatch
 reject: for (k in 0..5) { sum += k; } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ^\s*let\b => sum is there already. Start with for.
 coach: ^\s*(while|loop)\b => Here, take a for loop.
 coach: \bi\b => The task calls the box k.
 coach: ^\s*sum => Start with for.
@@ -953,7 +968,7 @@ predict: What does this print?
 choose: How many rounds does `for k in 2..6` make?
   ( ) 6 | Count them: 2, 3, 4, 5.
   ( ) 5 | That would need an equals sign: 2..=6.
-  (x) 4 | Yes: 2, 3, 4 and 5.
+  (x) 4 | Yes, 2, 3, 4 and 5.
 spot: This should print 15, but it prints 5. Which line is to blame?
   code:
     let mut total = 0;
@@ -1075,13 +1090,10 @@ key:
   }
 accept: fn change(paid: i32, price: i32) -> i32 { return paid - price; }
 accept: fn change(paid: i32, price: i32) -> i32 { -price + paid }
-accept: fn change(paid: i32, price: i32) -> i32 { let coins = paid - price; coins }
+accept: fn change(paid: i32, price: i32) -> i32 { let coins: i32 = paid - price; coins }
 accept: fn change(paid: i32, price: i32) -> i32 { -(price - paid) }
-accept: fn change(paid: i32, price: i32) -> i32 { let change = paid - price; change }
-accept: fn change(paid: i32, price: i32) -> i32 { let result = paid - price; result }
-accept: fn change(paid: i32, price: i32) -> i32 { let back = paid - price; back }
-accept: fn change(paid: i32, price: i32) -> i32 { let rest = paid - price; rest }
-accept: fn change(paid: i32, price: i32) -> i32 { let coins = paid - price; return coins; }
+accept: fn change(paid: i32, price: i32) -> i32 { let coins: i32 = paid - price; return coins; }
+free: coins
 reject: fn change(paid: i32, price: i32) -> i32 { paid - price; } => structure mismatch
 reject: fn change(paid: i32, price: i32) { paid - price } => structure mismatch
 reject: fn change(paid, price) -> i32 { paid - price } => structure mismatch
@@ -1102,11 +1114,12 @@ coach: \{\s*(return\s+)?price\s*-\s*paid => Turn it round.
 coach: paid\s*:\s*i32\s*;|paid\s*:\s*i32\s+price => A comma goes between them.
 coach: \{\s*paid\s*-\s*price\s*; => That ; throws the answer away.
 coach: \}\s*fn\s+main\b => Leave main out. Only change goes here.
-coach: ^[^{]*\{\s*let\s+(?!coins\b)\w+[^;]*paid\s*-\s*price\s*; => A box of your own may work. This page knows it as coins.
+coach: let\s+(\w+)\b[^;]*;\s*\1\s*;\s*\} => That ; throws the answer away.
 coach: ^[^{]*\)\s*\{ => Announce the type of the answer with ->
 coach: println => Hand the coins back instead.
 coach: ^[^{]*$ => Braces go around what it does.
 coach: \{[^}]*$ => Close the { with a }
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: Fill this in: fn change(name: type, name: type) -> type { value }
 hint: Look at fare. Yours has two parameters.
 says: The passenger counts it twice.
@@ -1256,6 +1269,7 @@ reject: fn ring(times: i32) -> i32 { println!("ding {}", times); } => structure 
 reject: fn ring(times) { println!("ding {}", times); } => structure mismatch
 reject: fn ring(times: i32) { println!("ding times"); } => structure mismatch
 reject: fn ring(times: i32) { println!("ding"); } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: \(\s*times\s*\) => The parameter needs its type: times: i32
 coach: ->\s*[a-z] => Leave the arrow out.
@@ -1272,8 +1286,10 @@ coach: \{\}"\s*\) => Nothing fills the hole.
 coach: "ding\s*"\s*[,)+t] => And the number? It needs a hole in the text.
 coach: "ding\{ => A space goes between ding and the number.
 coach: \{[^}]*$|^[^{]*\{[^{}]*\{\w*\}[^}]*$ => Close the { with a }
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: Fill this in: fn ring(name: type) { print line }
 hint: Look at lamp. Yours needs no if.
+says: Now the whole harbour can count along.
 ```
 
 You can now tell a function that hands something back from one that does not. <<qid:rs_int_02>> is one of the quiet kind.
@@ -1436,6 +1452,9 @@ accept: let crew: i32 = match wind { 0 => { 1 } 1..=5 => { 2 } _ => { 4 } };
 accept: let crew: i32 = match wind { 0 => { 1 }, 1..=5 => { 2 }, _ => { 4 } };
 accept: let crew: i32 = match wind { 0 => 1, 1..=5 => 2, other => 4 };
 accept: let crew: i32 = match wind { 0 => 1, 1..=5 => 2, n => 4 };
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
+coach: ^\s*crew\b => A new box starts with let.
 coach: ^\s*let\s+wind\b => wind is there already. Start with let crew =
 coach: \bmut\b => Leave out mut.
 coach: ^\s*match\b => Start with the box: let crew =

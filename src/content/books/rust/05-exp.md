@@ -77,7 +77,7 @@ println!("{:?}", crew);
 Crew { rowers: 4, cooks: 1 }
 ```
 
-A line that starts with `#` is an attribute, a note to the compiler. This one, [[derive]], says: write that part for me. `Clone` and `Copy` can stand in there too. Until you ask for `Copy`, a value of your own type moves, even if it holds nothing but numbers.
+A line that starts with `#` is an attribute, a note to the compiler. This one, [[derive]], says: write that part for me. `Clone` can stand in there too, and so can `Copy`, but `Copy` only together with `Clone`. Until you ask for `Copy`, a value of your own type moves, even if it holds nothing but numbers.
 
 A struct may have no fields at all. `struct Foghorn;` is a whole type, and [[unit-struct|its name alone]] is also its value. Three sections from here, that will make some noise.
 
@@ -93,6 +93,7 @@ key:
   }
 reject: struct Buoy { depth: f64; lit: bool; } => structure mismatch
 reject: struct Buoy { depth = f64, lit = bool } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*let\b => This is the drawing. No let yet.
 coach: \b(depth|lit)\s*= => A colon goes between a name and its type.
 coach: \b(f64|bool)\s*; => A comma ends a field, not a semicolon.
@@ -107,8 +108,10 @@ coach: \{\s*depth\s*, => Each field needs its type.
 coach: :\s*(\d|true|false) => The types go here. Values come later.
 coach: \b(f32|boolean|int|i32|float)\b => The types are f64 and bool.
 coach: \{[^}]*$ => Close the { with a }
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: Fill this in: struct Name { field: type, field: type }
 hint: Look at the drawing of the boat.
+says: The drawing is done. Now somebody has to build one.
 ```
 
 You can now give a few values one name, and get at each of them. <<qid:rs_exp_08>> works on such a struct, and <<qid:rs_exp_04>> asks you to draw one.
@@ -296,8 +299,18 @@ accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < l
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } else { self.litres -= litres; } true } }
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; true } else { false } } }
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; return true; } false } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; return true; } else { return false; } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; return true; } return false; } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres -= litres; return true; } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { false } else { self.litres = self.litres - litres; true } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if litres <= self.litres { self.litres -= litres; true } else { false } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { let ok: bool = self.litres >= litres; if ok { self.litres -= litres; } ok } }
+free: ok
 reject: impl Tank { fn burn(&self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres -= litres; true } } => structure mismatch
-coach: \(\s*(&\s*)?self\b => It changes the tank: &mut self
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ^\s*struct\b => Tank is there already. Start with impl.
+coach: \bif\s*\( => Rust needs no brackets there.
+coach: burn\s*\(\s*(mut\s+|&\s*)?self\b(?!\s*:) => It changes the tank: &mut self
 coach: ^\s*fn\b => The method stands in impl Tank { }
 coach: \bif\s+litres\s*<\s*litres => The field is self.litres.
 coach: self\s*\.\s*litres\s*<=\s*litres => Exactly enough will do: <
@@ -305,8 +318,10 @@ coach: \b(True|False)\b => Small letters: true, false
 coach: f64\s*\)\s*\{ => Announce the bool with ->
 coach: \+= => Take them out, with -=
 coach: -=\s*litres\s*;\s*\}\s*\}\s*$ => Now hand back true.
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: Ask first, with an if. Then take the litres out, and hand back true.
 hint: The field is self.litres. The parameter is litres.
+says: An honest tank. It says no in the harbour, and not out at sea.
 ```
 
 You can now write a method that looks, one that changes, and a `new` that builds. That is all <<qid:rs_exp_08>> wants.
@@ -446,7 +461,7 @@ You can now make a type with a fixed list of cases, and `match` on it. That is w
 ```checkpoint
 choose: What is `Option`?
   ( ) A word of the language, like let | It is a type, and you could have written it.
-  (x) An enum with two cases | Yes: Some with a value, and None.
+  (x) An enum with two cases | Yes, Some with a value, and None.
   ( ) A struct with two fields | Then it would hold both at once.
 predict: What does this print?
   given:
@@ -608,7 +623,17 @@ accept: impl Loud for Foghorn { fn call(&self) -> String { "ooo".to_string() } f
 accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { "ooo".to_string() } }
 accept: impl Loud for Foghorn { fn call(&self) -> String { return String::from("ooo"); } fn times(&self) -> i32 { return 3; } }
 accept: impl Loud for Foghorn { fn times(&self) -> i32 { return 3; } fn call(&self) -> String { return String::from("ooo"); } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { "ooo".to_owned() } fn times(&self) -> i32 { 3 } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { "ooo".into() } fn times(&self) -> i32 { 3 } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { format!("ooo") } fn times(&self) -> i32 { 3 } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { let s: String = String::from("ooo"); s } fn times(&self) -> i32 { 3 } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { "ooo".to_owned() } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { "ooo".into() } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { format!("ooo") } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> String { let s: String = String::from("ooo"); s } }
+free: s
 reject: impl Foghorn for Loud { fn call(&self) -> String { String::from("ooo") } fn times(&self) -> i32 { 3 } } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: impl\s+Foghorn => The trait comes first: impl Loud for Foghorn
 coach: \{\s*"ooo"\s*\} => That text is a &str, and call promised a String.
 coach: ^\s*trait\b => The trait is there already. Start with impl.
@@ -617,15 +642,18 @@ coach: ^(?![\s\S]*\bcall\b) => And call? It returns the text.
 coach: println => Hand the text back instead.
 coach: [{}]\s*(call|times)\s*\( => Each method starts with fn.
 coach: fn\s+\w+\s*\(\s*\) => A method needs its &self.
-coach: "ooo"\s*\)\s*; => That ; throws the text away.
+coach: (?<!return\s)String::from\s*\(\s*"ooo"\s*\)\s*;\s*\} => That ; throws the text away.
+coach: \{\s*3\s*;\s*\} => That ; throws the 3 away.
 coach: "(?!ooo")[^"]*" => Letter for letter: ooo
 coach: \{\s*1\s*\} => Here, times returns 3.
+coach: let\s+(\w+)\b[^;]*;\s*\1\s*;\s*\} => That ; throws the text away.
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: impl Trait for Type, and in the braces a body for each method.
 hint: Look at the gull. Then replace the ready answer too.
 says: Three times, and the windows rattle.
 ```
 
-You can now write a trait, sign it for a type, and give a method a ready answer. Try <<qid:rs_exp_01>> and <<qid:rs_exp_02>>, and then <<qid:rs_exp_06>>, which wants both kinds of method. In the last chapter, <<qid:rs_mas_03>> keeps such types in one box.
+You can now write a trait, sign it for a type, and give a method a ready answer. Try <<qid:rs_exp_01>> and <<qid:rs_exp_02>>, and then <<qid:rs_exp_06>>, which wants both kinds of method. In the last chapter, <<qid:rs_mas_03>> puts such a type in a box.
 
 ```checkpoint
 choose: In a trait, a method ends in a `;` and has no body. What does that say?
@@ -762,9 +790,13 @@ key:
   }
 accept: fn keep_left<R, L>(left: L, right: R) -> L { left }
 accept: fn keep_left<L, R>(left: L, _right: R) -> L { left }
+accept: fn keep_left<L, R>(left: L, _: R) -> L { left }
+accept: fn keep_left<L, R>(left: L, right: R) -> L { return left; }
 reject: fn keep_left<T>(left: T, right: T) -> T { left } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: keep_left\s*\( => Announce the types first: keep_left<L, R>
 coach: \{\s*left\s*; => That ; throws it away.
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: The name, <L, R>, the two parameters, an arrow and L.
 hint: Several open types have commas between them.
 says: An oar and a trombone. You keep the oar.
@@ -826,7 +858,7 @@ false
 
 The part behind the colon is a [[trait-bound|trait bound]]. It names a trait that the type must have. [[partial-ord|PartialOrd]] is the trait behind `<` and `>`. Numbers have it, and so have texts, which go by the alphabet, more or less.
 
-A bound works in both directions. Inside the function you may do more, because every `T` can do it. Outside you may hand over less. It is a deal, and the compiler holds both sides to it.
+A bound is a deal with two sides. Inside the function you may do more, because every `T` can do it. Outside, fewer types get in. A foghorn stays at the gate, however loud it complains.
 
 Your own traits work here as well. A function with `T: Loud` takes a gull or a foghorn, and inside it you may write `x.call()`. So this is where the paper on the wall pays off.
 
@@ -901,16 +933,29 @@ key:
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { room >= size }
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { true } else { false } }
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true; } false }
-accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { let ok = size <= room; ok }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { let ok: bool = size <= room; ok }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true; } else { return false; } }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true; } return false; }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size > room { false } else { true } }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { return size <= room; }
+accept: fn fits<T: std::cmp::PartialOrd>(size: T, room: T) -> bool { size <= room }
+free: ok
 reject: fn fits<T>(size: T, room: T) -> bool { size <= room } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: \{\s*(return\s*)?\(\s*(size|room) => Rust warns about the outer brackets.
+coach: Copy\s*\+|\+\s*Copy => PartialOrd is enough. Each bound keeps somebody out.
 coach: fits\s*<\s*T\s*> => Say what T has to be able to do: T: PartialOrd
 coach: fits\s*\( => Announce T first: fits<T: PartialOrd>
 coach: <\s*T\s*= => A colon goes behind T.
 coach: T\s*:\s*Copy\s*> => Comparing needs PartialOrd.
 coach: =< => At most is written <=
 coach: T\s*\)\s*\{ => Announce the bool with ->
-coach: <=\s*room\s*; => That ; throws the answer away.
-coach: size\s*<\s*room => Exactly as big fits too.
+coach: \{\s*size\s*<=\s*room\s*;\s*\} => That ; throws the answer away.
+coach: size\s*<\s*room(?!\s*\|)|room\s*>\s*size(?!\s*\|) => Exactly as big fits too.
+coach: let\s+(\w+)\b[^;]*;\s*\1\s*;\s*\} => That ; throws the answer away.
+coach: \|\|\s*(size|room)\s*==|==\s*(size|room)\s*\|\| => One sign asks both: <=
+coach: T\s*:\s*Ord\b => Ord keeps every f64 out. Take PartialOrd.
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: The name, the bound in < >, two parameters, -> bool, and the question.
 hint: At most is written with two signs.
 says: The boat is in the shed, and the door shuts.
@@ -1042,6 +1087,7 @@ key:
       depths: &'a Vec<f64>,
   }
 reject: struct Chart { depths: &Vec<f64> } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: Chart\s*\{ => The mark stands behind the name too: Chart<'a>
 coach: &\s*a\b|<\s*a\s*> => The mark has a tick: 'a
 coach: 'a\s*& => The & goes first: &'a
@@ -1055,8 +1101,10 @@ coach: \[\s*f64 => That is a slice. Take Vec<f64>.
 coach: Vec\s*([,}]|<\s*i) => It holds f64 values: Vec<f64>
 coach: f64\s*>\s*; => No ; behind a field.
 coach: \{[^}]*$ => Close the { with a }
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: The name with <'a>, and a field whose & has the 'a right behind it.
 hint: Look at Entry. Yours lends out a row.
+says: The chart is good as long as the row is there.
 ```
 
 You can now read a `'a`, and tie a struct to what it borrows. <<qid:rs_exp_04>> asks for such a struct.
@@ -1244,7 +1292,7 @@ fill: Which word names the type of the values?
 choose: `Countdown { left: 5 }` is walked with a `for`. What are the first two values?
   ( ) 1 and 2 | It counts down.
   ( ) 4 and 3 | next takes 1 off, and then adds it again for the answer.
-  (x) 5 and 4 | Yes.
+  (x) 5 and 4 | Yes. The answer is the number from before.
 ```
 
 ## Passing the bad news on {#exp.errors}
@@ -1295,7 +1343,7 @@ Ok(13)
 true
 ```
 
-Look at the end of the first two lines. The [[question-mark|question mark]] opens the `Result` in front of it. If it is an `Ok`, you get the value, and the next line follows. If it is an `Err`, the function returns that `Err` at once. The lines below it never run. So below a `?` you can go on as if all were well, because otherwise you would not be there.
+Look at the end of the two lines with `let`. The [[question-mark|question mark]] opens the `Result` in front of it. If it is an `Ok`, you get the value, and the next line follows. If it is an `Err`, the function returns that `Err` at once. The lines below it never run. So below a `?` you can go on as if all were well, because otherwise you would not be there.
 
 ```widget scene id=relay follows=both-ways
 title: One slip is good, the other is not
@@ -1326,7 +1374,7 @@ step: What happens next is for main to decide.
   screen true
 ```
 
-So the head has to promise a `Result`. The long name in it is a [[path]], like an address: in the library `std`, in its part `num`, there lives `ParseIntError`. It is the error for whole numbers.
+So the head has to promise a `Result`. The long name in it is a [[path]], like an address: in `std`, the library that comes with Rust, in its part `num`, there lives `ParseIntError`. It is the error for whole numbers.
 
 Does `?` work with an `Option`? Yes, in a function that returns an `Option`. Then a `None` goes back to the caller.
 
@@ -1340,8 +1388,7 @@ code:
   }
 answer: 2
 why: The ? may have to hand back an Err. But this function promised an i32.
-why 1: The cure belongs here, a Result behind the arrow. But the line itself is good Rust.
-fixed: let n: i32 = s.parse().unwrap();
+why 1: The cure starts here, with a Result behind the arrow. But the line itself is good Rust.
 ```
 
 `main` in our blocks is such a function. It promises nothing, so a `?` in there is refused too.
@@ -1361,13 +1408,21 @@ key:
       Ok(n * 2)
   }
 accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(n + n) }
-accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; let all = n * 2; Ok(all) }
+accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; let all: i32 = n * 2; Ok(all) }
+accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; return Ok(n * 2); }
+accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse::<i32>()?; Ok(n * 2) }
+accept: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { Ok(s.parse::<i32>()? * 2) }
+free: all
 reject: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse(); Ok(n * 2) } => structure mismatch
+coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: parse\s*\(\s*\)\s*; => parse hands you a Result. Open it with a ?
 coach: unwrap => That stops the program. Take ?
 coach: i32\s*,\s*ParseIntError => Write its whole path.
+coach: (?<!return\s)Ok\s*\([^;]*\)\s*;\s*\} => That ; throws the Ok away.
+coach: \}\s*;\s*$ => No ; after the last brace.
 miss: A head with its Result, a line with parse and ?, then Ok.
 hint: Look at two_days. Yours has one slip.
+says: A slip with a number gives an Ok. The rest is for the caller to sort out.
 ```
 
 You can now turn a text into a number, and pass the bad news on. <<qid:rs_exp_10>> does the same for a number with a point.
