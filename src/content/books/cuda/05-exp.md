@@ -125,7 +125,7 @@ choose: What may your result rest on?
 
 ## One trolley, eight letters {#exp.coalescing}
 
-The wall of slots is at the far end of the hall. Nobody walks there for one letter. The trolley goes, and it always brings a whole stretch of neighbouring slots.
+The wall of slots is at the far end of the hall. We said that a sorter walks there for each letter. That was only half the story. A trolley does the trip, and it always brings a whole stretch of neighbouring slots.
 
 That wall is global memory, and such a trip is a [[memory-transaction|memory transaction]]. It brings 32, 64 or 128 bytes. We count in trips of 32 bytes here, which is room for eight `int`s. The stretches have fixed borders. In a row from `cudaMalloc`, slots 0 to 7 are the first stretch, and 8 to 15 the next. You want slot 3? Then slots 0 to 7 come along, invited or not.
 
@@ -454,7 +454,7 @@ choose: What does the 0 say in `<<<4, 64, 0, inbound>>>`?
 
 The first bag of mail is in the hall, and the sorters are busy with it. The way down is empty. Why not send the second bag now?
 
-With `cudaMemcpy` that is hard. As a rule, the host stands beside it until the copy is made. Its sister has less patience. [[async-copy|cudaMemcpyAsync]] puts the copy into a stream, and the host may go on at once.
+With `cudaMemcpy` that is hard. As a rule, the host stands beside it until the copy is made. There is a copy call with less patience. [[async-copy|cudaMemcpyAsync]] puts the copy into a stream, and the host may go on at once.
 
 ### Memory that stays put
 
@@ -608,7 +608,7 @@ std::cout << 100 * there / most;
 
 ### What runs out first
 
-Three things in a room can run out. There is floor space for the benches, and there is shared memory for the tubs. The third is pockets. A coat pocket is the fastest place of all, and CUDA calls it a [[register]]. A thread keeps its own variables there, as a rule. A card with many variables needs many pockets.
+Three things in a room can run out. There is floor space for the benches, and there is shared memory for the tubs. The third is pockets. You know them from chapter 4: a thread keeps its own variables there, as a rule. CUDA calls such a pocket a [[register]], and no place is faster. A card with many variables needs many pockets.
 
 ```widget scene id=rooms
 title: One room fills up
@@ -850,7 +850,7 @@ why 3: Fine, once b has its time.
 
 `took` has three slots, because one run proves little. Times differ from run to run. The first is often slower, since a lot is being set up for the first time. So measure several times, and look at all of them.
 
-How long does this kernel take? This book cannot tell you. It depends on your card, and we have none here. Mr Penhaligon would call that a proper answer.
+How long does this kernel take? This book cannot tell you. It depends on your GPU, and we have none here. Mr Penhaligon would call that a proper answer.
 
 ```widget cell id=stop-the-watch
 title: Stop the watch

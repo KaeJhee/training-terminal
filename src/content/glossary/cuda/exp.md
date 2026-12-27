@@ -6,7 +6,7 @@ def: The place of a thread in its warp, from 0 to 31. In a block with one row of
 example:
   int place = 77;
   int seat = place % 32;   // 13
-see: divergence, thread-index
+see: warp, divergence, thread-index
 
 id: divergence
 term: divergence
@@ -17,7 +17,7 @@ example:
   if (threadIdx.x % 32 == 0) {
     // one lane works, 31 wait
   }
-see: lane
+see: warp, lane
 
 id: coalescing
 term: coalescing
@@ -30,7 +30,7 @@ example:
     // neighbours, next to each other
     mail[threadIdx.x] += 1;
   }
-see: row-after-row, lane
+see: row-after-row, warp, memory-kinds
 
 id: vector-load
 term: vector load
@@ -109,7 +109,7 @@ see: occupancy, block
 
 id: register
 term: register
-also: registers, pocket
+also: registers
 section: exp.occupancy
 def: The fastest place a thread has. Its own variables live there, as a rule. Many variables need many registers, and then fewer warps fit.
 kind: item
@@ -118,7 +118,7 @@ example:
     // k is a variable of one thread
     int k = threadIdx.x;
   }
-see: occupancy
+see: occupancy, memory-kinds
 
 id: occupancy
 term: occupancy

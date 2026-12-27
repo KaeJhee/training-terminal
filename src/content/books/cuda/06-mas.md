@@ -1,6 +1,6 @@
 ## Passing notes along the bench {#mas.shuffles}
 
-Ida weighs a parcel. Then she would like to know what her neighbour's parcel weighs. She could put all the numbers in the tub and wait at the barrier. But they sit on the same bench. So the neighbour writes the number on a slip of paper and passes it along.
+Ida weighs a parcel. Then she would like to know what her neighbour's parcel weighs. She could put all the numbers in the tub and wait at the barrier. But they sit on the same bench. So the neighbour writes the number on a note and passes it along. This kind of note leads nowhere. It has the number itself on it.
 
 In CUDA this is a [[lane-shuffle|shuffle]]. A lane reads a variable of another lane, straight out of its pocket. It needs no tub and no barrier. It only works inside one warp, because notes do not fly from bench to bench.
 
@@ -90,7 +90,7 @@ coach: grams\s*\[ => grams is one number, not a row.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: Fill this in: int next = __shfl_down_sync(mask, variable, distance);
 hint: four_further asks four places away.
-says: The slip of paper is on its way.
+says: The note is on its way.
 ```
 
 You can now let the lanes of a bench talk. The next section turns that into a very quick sum.
@@ -371,7 +371,7 @@ choose: Which call reads one chosen lane?
 
 ## One counter on the wall {#mas.atomics}
 
-By the door hangs a counter. Whoever finishes a bag adds one to it. A thousand sorters, one counter. What could go wrong?
+On the wall by the door hangs a counter. Whoever finishes a bag adds one to it. A thousand sorters, one counter. What could go wrong?
 
 In code, it looks harmless: `seen[0] += 1`. But that is not one step. It is three. Read the old number, add one, write the new number back. And between the first step and the last, somebody else may do the same.
 
@@ -587,7 +587,7 @@ Each pass reads what the last one wrote. So everybody has to wait between two pa
 
 ```widget spot id=some-of-us
 title: Waiting for the others
-prompt: h is the half way mark. Which line may keep the team waiting for ever?
+prompt: h is the half way mark. Which line may keep the team waiting forever?
 given:
   __shared__ int tub[8];
   int place = threadIdx.x;
@@ -993,7 +993,7 @@ choose: You load a `row_major` tile. What does the last number say?
   (x) How far it is from row to row in memory | Yes. In elements, from start to start.
 ```
 
-## Is it the sums or the stairs? {#mas.counting}
+## Is it the sums or the trolley? {#mas.counting}
 
 A kernel is slow. Somebody says: "It has too much to calculate." Somebody else says: "No, it waits for the trolley." Mr Penhaligon says nothing. He counts. Both of them may be right, on different nights, and the cure is not the same.
 
@@ -1145,7 +1145,7 @@ choose: A sum of `int`s goes above the largest `int`. What does C++ promise?
 choose: Your program is slow. What do you do first?
   (x) Measure where the time goes | Yes. Mr Penhaligon is proud of you.
   ( ) Rewrite the longest kernel | Long code need not be slow code.
-  ( ) Buy a bigger card | You may wait for its trolley, too.
+  ( ) Buy a bigger GPU | You may wait for its trolley, too.
 choose: A kernel waits for memory most of the time. What helps?
   ( ) Quicker sorters | They are idle already.
   ( ) Fewer FLOPs | It does not wait for them.
@@ -1160,11 +1160,11 @@ The windows are turning grey.
 - An atomic loses no count: <<sec:cuda:mas.atomics|One counter on the wall>>.
 - A `__half` takes 2 bytes: <<sec:cuda:mas.half|Half the room>>.
 - Tensor cores multiply tiles, and add: <<sec:cuda:mas.mma|Load, multiply, store>>.
-- Measure, then change something: <<sec:cuda:mas.counting|Is it the sums or the stairs?>>.
+- Measure, then change something: <<sec:cuda:mas.counting|Is it the sums or the trolley?>>.
 
 The Master tier has ten questions, from <<qid:cuda_mas_01>> on.
 
-Not here: several GPUs, textures and surfaces, Thrust and CUB, cooperative groups, MIG, graphs, linking device code, and older cards. You can look them up now.
+Not here: several GPUs, textures and surfaces, Thrust and CUB, cooperative groups, MIG, graphs, linking device code, and older GPUs. You can look them up now.
 
 What comes next is a real GPU. This book never touched one, so yours will surprise you. Start small, check for errors, measure.
 

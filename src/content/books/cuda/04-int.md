@@ -203,7 +203,7 @@ code:
 answer: 6
 because: danger
 fixed: __syncthreads();
-why: A note does not make anybody wait. Ida may not have put hers in yet.
+why: A comment does not make anybody wait. Ida may not have put hers in yet.
 ```
 
 ```widget cell id=then-look

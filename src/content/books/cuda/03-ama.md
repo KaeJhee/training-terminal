@@ -122,7 +122,7 @@ choose: One thread comes to `return;` in a kernel. What ends?
   (x) The work of this one thread | Yes. The others carry on.
   ( ) The work of its whole block | Its neighbours do not notice.
   ( ) The launch | One person goes home, not the shift.
-spot: Which line may already hit the dog?
+spot: Which line may already stamp the dog?
   code:
     __global__ void hurry(
         int* mail, int n) {
@@ -308,7 +308,7 @@ miss: From left to right: int bytes = how many * sizeof(type);
 hint: It is built like the sum for five ints.
 ```
 
-You can now say how much room a row needs. All the calls of the next sections ask you for that.
+You can now say how much room a row needs. The next two sections ask you for that again and again.
 
 ```checkpoint
 choose: What does `sizeof(int)` count?
@@ -962,7 +962,7 @@ This is [[unified-memory|unified memory]], also called managed memory. `cudaMall
 
 ### What the legs do not do
 
-In truth the numbers still take the stairs. CUDA moves them for you, when they are needed. So the lines are gone, but the trips are not, and trips take time. A program that counts every second may still do its own carrying.
+On most computers the numbers still take the stairs. CUDA moves them for you, when they are needed. So the lines are gone, but the trips are not, and trips take time. A program that counts every second may still do its own carrying.
 
 And nobody waits for you. The launch returns at once, as always. If `main` looks at `coins` while the hall is still writing, it may see old numbers, or the program may crash. So the host waits first:
 
@@ -1093,7 +1093,7 @@ step: Each thread reads its own slot.
   row sack 2.5!read 11!read
   lane place_0 "fmaxf(2.5f, 5.0f)"
   lane place_1 "fmaxf(11.0f, 5.0f)"
-step: Each one has a result in its pocket.
+step: Each one has its result in hand.
   row sack 2.5 11
   lane place_0 "has 5"
   lane place_1 "has 11"

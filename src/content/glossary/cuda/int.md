@@ -13,7 +13,7 @@ see: barrier, memory-kinds, dynamic-shared
 
 id: memory-kinds
 term: kinds of memory
-also: global memory, memory spaces, local variables, thread's own variables
+also: global memory, memory spaces, local variables, thread's own variables, pocket
 section: int.shared
 def: A thread's own variables are its alone. Shared memory belongs to one block. Global memory can be used by all threads, and it is large and slower. There is a fourth kind, which kernels only read.
 kind: item
@@ -109,7 +109,7 @@ section: int.banks
 def: A group of 32 threads of one block, on NVIDIA GPUs. The hardware cuts each block into warps, in the order of the threads.
 example:
   int warps = 128 / 32;   // 4
-see: block, bank-conflict
+see: block, lane, bank-conflict
 
 id: bank-conflict
 term: bank conflict

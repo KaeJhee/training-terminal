@@ -619,7 +619,7 @@ The two numbers are easily swapped, and no message warns you. Even the count of 
 
 ```widget spot id=swapped
 title: Mrs Quill mixes something up
-prompt: The notes say what she wants. Which launch does something else?
+prompt: The comments say what she wants. Which launch does something else?
 given:
   __global__ void stamp_all(
       int* mail) {}
@@ -633,8 +633,8 @@ answer: 4
 because: danger
 fixed: stamp_all<<<100, 8>>>(mail);
 why: These are 8 teams of 100. That makes 800 threads too, so nobody complains.
-why 1: That is only a note for people.
-why 3: That is only a note for people.
+why 1: That is a comment, and only people read it.
+why 3: That is a comment, and only people read it.
 ```
 
 Your turn at the bell.
