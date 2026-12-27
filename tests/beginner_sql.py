@@ -162,6 +162,9 @@ def check(repo: Path, data: dict) -> tuple[list[str], str]:
             SQL.drawings(lines)                                             # stops the test when it cannot be read
         elif len(lines) == 1 and f"'{lines[0]}'" in re.search(r"\bmetaWords\s*=\s*\[(.*?)\]", template, re.S).group(1):
             continue                                                        # a word for the terminal
+        elif k == "empty-answer":                                           # the card about it has to show one
+            if not (got := answers(code)) or len(got) != 1 or got[0][1]:
+                out.append(f"[E94] glossary {k}: {code!r} does not run, or finds rows")
         elif not (got := answers(code)) or len(got) != 1 or not got[0][1]:
             out.append(f"[E94] glossary {k}: {code!r} does not run, or finds nothing")
 
