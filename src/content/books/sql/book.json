@@ -33,11 +33,11 @@
       "tier": "amateur",
       "sections": [
         {"id": "ama.and-or", "title": "Two tests at once", "words": 280, "for": []},
-        {"id": "ama.ranges", "title": "From here to there, and lists", "words": 220, "for": ["sql_am_01", "sql_am_02"]},
+        {"id": "ama.ranges", "title": "From here to there, and lists", "words": 240, "for": ["sql_am_01", "sql_am_02"]},
         {"id": "ama.patterns", "title": "Searching inside text", "words": 260, "for": ["sql_am_03", "sql_am_06", "sql_am_08"]},
-        {"id": "ama.null", "title": "Nobody knows", "words": 300, "for": ["sql_am_07"]},
+        {"id": "ama.null", "title": "The empty place", "words": 300, "for": ["sql_am_07"]},
         {"id": "ama.functions", "title": "Small tools for one value", "words": 250, "for": []},
-        {"id": "ama.aggregates", "title": "One number from many rows", "words": 250, "for": ["sql_am_05", "sql_am_09", "sql_int_02"]},
+        {"id": "ama.aggregates", "title": "One number from many rows", "words": 250, "for": ["sql_am_05", "sql_am_09", "sql_int_02", "sql_int_08"]},
         {"id": "ama.limit", "title": "The top few", "words": 210, "for": ["sql_am_04"]},
         {"id": "ama.case", "title": "A label that depends", "words": 270, "for": ["sql_am_10"]},
         {"id": "ama.recap", "title": "Recap", "words": 90, "for": []}
@@ -52,7 +52,7 @@
         {"id": "int.groups", "title": "Rows in piles", "words": 310, "for": ["sql_int_03", "sql_int_04"]},
         {"id": "int.having", "title": "Tests for whole piles", "words": 240, "for": ["sql_int_10", "sql_exp_02"]},
         {"id": "int.left-join", "title": "Rows without a partner", "words": 310, "for": ["sql_int_05", "sql_int_06"]},
-        {"id": "int.rounding", "title": "Tidy numbers, sorted piles", "words": 220, "for": ["sql_int_07", "sql_int_08", "sql_mas_10"]},
+        {"id": "int.order-of-work", "title": "Sorted piles, and who works when", "words": 200, "for": ["sql_int_07", "sql_mas_10"]},
         {"id": "int.recap", "title": "Recap", "words": 90, "for": []}
       ]
     },
@@ -80,10 +80,11 @@
         {"id": "mas.self-join", "title": "One table, twice", "words": 240, "for": ["sql_mas_03"]},
         {"id": "mas.row-subqueries", "title": "A small question for each row", "words": 190, "for": ["sql_mas_06"]},
         {"id": "mas.running", "title": "Adding up as you go", "words": 230, "for": ["sql_mas_04"]},
-        {"id": "mas.whole-window", "title": "Each row and the whole", "words": 210, "for": ["sql_mas_05", "sql_mas_09"]},
+        {"id": "mas.whole-window", "title": "Each row, its neighbours and the whole", "words": 230, "for": ["sql_mas_05", "sql_mas_09"]},
         {"id": "mas.pivot", "title": "Rows into columns", "words": 190, "for": ["sql_mas_08"]},
         {"id": "mas.recursive", "title": "A query that feeds itself", "words": 270, "for": ["sql_mas_07"]},
-        {"id": "mas.changing", "title": "Changing what is stored", "words": 260, "for": []},
+        {"id": "mas.creating", "title": "A shelf of your own", "words": 170, "for": []},
+        {"id": "mas.changing", "title": "Changing what is stored", "words": 230, "for": []},
         {"id": "mas.upsert", "title": "Rules at the door", "words": 210, "for": []},
         {"id": "mas.json", "title": "Labels inside one box", "words": 200, "for": []},
         {"id": "mas.indexes", "title": "How the answer is found", "words": 200, "for": []},
