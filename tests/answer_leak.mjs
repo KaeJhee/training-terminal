@@ -1414,8 +1414,9 @@ async function checkBook(track, dir) {
   const E = langFor(track, loadPatternEngines(TEMPLATE_TEXT)[{ cuda: 'CudaEngine', hip: 'HipEngine' }[track] || 'CppEngine']);
   const dump = JSON.parse(r.stdout), pieces = bookPieces(E, dump);
   if (!pieces.codes.length && !pieces.texts.length) return { ...at, skipped: 'nothing written yet' };
-  // A loop with nothing in it never ends, so it answers nothing; Python would wait for it once per question.
-  const units = gradingUnits(E, pieces.codes).filter((u) => !/^\s*(?:while True:\s*pass\b|while \(true\) \{\s*\})/m.test(u.code));
+  // A loop without a way out never ends, so it answers nothing; the graders would wait for it once per question.
+  const endless = (code) => /^\s*(?:while\s+(?:True|1)\s*:|while\s*\((?:true|1)\)|for\s*\(;;\))/m.test(code) && !/\b(?:break|return|yield|raise|throw|await|exit)\b/.test(code);
+  const units = gradingUnits(E, pieces.codes).filter((u) => !endless(u.code));
   const bank = questionsFor(track).map(({ q }) => q);
   const tier = path.join(CONTENT, 'beginner', track);
   const load = (f) => (fs.existsSync(path.join(tier, f)) ? JSON.parse(fs.readFileSync(path.join(tier, f), 'utf8')).items : []);

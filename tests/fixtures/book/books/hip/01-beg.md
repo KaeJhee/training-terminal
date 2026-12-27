@@ -71,9 +71,14 @@ predict: How many threads run?
       atomicAdd(n, 1);
     }
   code:
-    int n = 0;
-    tick<<<2, 3>>>(&n);
-    std::cout << n;
+    int* n = nullptr;
+    HIP_CHECK(
+      hipMallocManaged(&n, 4));
+    *n = 0;
+    tick<<<2, 3>>>(n);
+    HIP_CHECK(hipDeviceSynchronize());
+    std::cout << *n;
+    HIP_CHECK(hipFree(n));
   answer: 6
   why: Two blocks of three threads are six threads.
 fill: Fill the gap so that the kernel starts.
@@ -174,6 +179,6 @@ spot: Which line has the mistake?
     int groups = 2;
     bell<<<groups, 4>>();
   answer: 2
-  fixed: bell<<<blocks, 4>>>();
+  fixed: bell<<<groups, 4>>>();
   why: Three signs open it, so three signs close it.
 ```

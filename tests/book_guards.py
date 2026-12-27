@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tests/book_guards.py - the lints of the C++ book are seen to fail (docs/v5/READER.md 4, 5; BOOK-CPP.md 2, 6-8).
+"""tests/book_guards.py - the lints of the books are seen to fail (docs/v5/READER.md 4, 5; BOOK-CPP.md 2, 6-8).
 
 The two sample sections under tests/fixtures/book are broken in one way at a time:
 
@@ -9,6 +9,7 @@ The two sample sections under tests/fixtures/book are broken in one way at a tim
            them the page gets nothing new
   gate     tests/book_gate.py --dry-run finds cells, scenes and questions that are wrong (B48, B49, R95)
   leak     tests/answer_leak.mjs finds copied, renamed and quoted answers (B30-B35)
+  others   the same four for the fixture books of Python, SQL, JavaScript, Rust, CUDA and HIP
 
 It works in .tmp/book_guards/, a copy of the repo. Exit 0 when every case behaves, 1 otherwise.
 """
@@ -29,7 +30,10 @@ from beginner_guards import REPO, check
 bg.TREE = REPO / ".tmp" / "book_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "book"
 TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
-         for f in sorted(FIXTURE.rglob("*.md"))}
+         for f in sorted(FIXTURE.rglob("*.md")) if f.parent.name in ("cpp", "widgets")}
+OTHERS = {t: {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
+              for part in ("books", "glossary") for f in sorted((FIXTURE / part / t).iterdir())}
+          for t in ("python", "sql", "javascript", "rust", "cuda", "hip")}
 BEG, INTRO, AMA, INT, EXP, MAS = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "04-int", "05-exp", "06-mas"))
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
@@ -251,7 +255,7 @@ def changed(*rows: tuple[str, str, str]) -> dict[str, str]:
 def parser_cases() -> None:
     errors, notices, out = lint(TEXTS)
     check(not errors and out["written"], "the samples are clean", "\n".join(errors))
-    check(any("[R73]" in n and "a phone shows 37" in n for n in notices), "R73: a line of 38 to 60 characters is a notice")
+    check(any("[R73]" in n and "a phone shows 34" in n for n in notices), "R73: a line of 35 to 60 characters is a notice")
     check(any("[B62]" in n for n in notices), "B62: sections not written are a notice")
     for rule, what, rel, old, new, *part in MUTATIONS:
         if rule == "B24":
@@ -488,7 +492,7 @@ def build_cases() -> None:
     bg.build()
     check(first == (bg.TREE / "books" / "book-cpp.json").read_bytes() and b"\r" not in first, "E91: the same input gives the same bytes")
     src = bg.read("build.py")
-    bg.write("build.py", src.replace('"books/book-cpp.json": (620, 180)', '"books/book-cpp.json": (4, 180)'))
+    bg.write("build.py", src.replace('f"books/book-{t}.json": (620, 180)', 'f"books/book-{t}.json": (4, 180)'))
     code, out = bg.build("--check")
     check(code == 1 and bg.tags(out) == {"E83"}, "E83: a book over its budget is red", out)
     bg.write("build.py", src)
@@ -575,7 +579,7 @@ def gate_cases() -> None:
 def leak_cases() -> None:
     """Books with every kind of leak, in every place that the page shows."""
     template = bg.read(bg.TEMPLATE)
-    question = lambda qid: json.JSONDecoder().raw_decode(template, template.rindex("{", 0, template.index(f'"id":"{qid}"')))[0]
+    question = lambda qid: json.JSONDecoder().raw_decode(template, template.rindex("{", 0, re.search(rf'"id":\s*"{qid}"', template).start()))[0]
     key = lambda qid: question(qid)["assertion"]["structure"]
     prompt = lambda qid: " ".join(question(qid)["prompt"].replace("`", "").split()[:9])
     bg.install(bg.ITEMS, bg.POOL)
@@ -656,6 +660,107 @@ console.log([...reservedNames(loadPatternEngines(t).CppEngine, flattenTiers(load
           str(set(names.split()) ^ set(listed.split())))
 
 
+# (track, rule, what is broken, old text in its 01-beg.md or book.json, new text, part of the message)
+OTHER_MUTATIONS = [
+    ("python", "R81", "a cell with `expect` and no `key`", 'key: print("Closed")\n', "", "`key`"),
+    ("javascript", "R81", "a cell with a `key` and no `expect`", "expect: Closed\n", "", "`key`"),
+    ("python", "B43", "flags that only C++ has", "```python body id=sign\n", "```python body threads id=sign\n", ""),
+    ("python", "B40", "`warn=` where no compiler warns", "danger id=endless", 'danger id=endless warn="loop"', "warn"),
+    ("cuda", "B40", "an output below code that the compiler refuses", "__global__ int rooms() {\n  return 1;\n}\n```",
+     "__global__ int rooms() {\n  return 1;\n}\n```\n\n```output\n1\n```", ""),
+    ("sql", "R100", "a row that is too long", "    Nissan 1996\n", "    Nissan 1996 4 5\n", "does not fit"),
+    ("sql", "R100", "a test on a column that is not there", "where year > 1996", "where years > 1996", "no column"),
+    ("sql", "R100", "a test that compares a number with a text", "where year > 1996", "where year > old", "another kind"),
+    ("python", "R100", "a table outside SQL", "  box jars int 4 new\n", "  table jars n\n    4\n", "SQL"),
+    ("cuda", "R100", "local numbers without groups", "groups=8 as=block ids=local", "ids=local", "whole part"),
+    ("rust", "R70", "a `vary` cell", "key: println!(\"Closed\");\nreject: print(\"Closed\"); => structure mismatch\ncoach: ^\\s*print\\( => Rust wants println with a ! behind it.\n"
+     "miss: The name, a !, brackets, a text and a semicolon.\noutput: Closed\n", "code: let a = {{n:int 1..9=2}};\noutput: {{n}}\n", ""),
+    ("hip", "R65", "a link to a section that is not there", "<<sec:cuda:beg.kernels|", "<<sec:cuda:beg.kernel|", ""),
+]
+# A piece of each book that the gate must refuse, and what it says.
+OTHER_GATE = [
+    ("python", 'print("Open")\nprint(2 + 3)', 'print("Open")\nprint(2 + 4)', "the book says"),
+    ("sql", "    Honda 1995\n", "    Honda 1885\n", "has no row Honda | 1885"),
+    ("sql", "3  | Frank Castillo\n", "4  | Frank Castillo\n", "the book says"),
+    ("javascript", "expect: Closed\n", "expect: Shut\n", "the key prints"),
+    ("rust", "reject: let lid = 7;", "reject: let lid = 6;", "must fail"),
+    ("cuda", "reject: int chair = 0;", "reject: int chair = threadIdx.x;", "must fail"),
+    ("hip", "key: int chair = threadIdx.x;", "key: int chair = threadIdx.x", "must pass"),
+]
+
+
+def other_cases() -> None:
+    """The six books beside C++ (BOOK-CPP.md 9): the parser, the build, the gate and the leak test, each once green and then red."""
+    def dump(track: str, texts: dict[str, str]) -> tuple[int, str]:
+        cpp = {k: v for k, v in TEXTS.items() if k.startswith("books/cpp/")}
+        whole = {**{k: v for t in OTHERS for k, v in OTHERS[t].items()}, **cpp, **texts}
+        whole["books/cpp/book.json"] = (SRC / "books" / "cpp" / "book.json").read_text(encoding="utf-8")
+        return in_tree(sys.executable, "build.py", "--dump-book", track, "--content", write_book(whole))
+    for track in OTHERS:
+        code, out = dump(track, {})
+        check(code == 0 and f'"track": "{track}"' in out or f'"track":"{track}"' in out, f"the {track} fixture is clean", out[-600:])
+    for track, rule, what, old, new, part in OTHER_MUTATIONS:
+        rel = f"books/{track}/01-beg.md"
+        text = OTHERS[track][rel]
+        check(text.count(old) >= 1, f"the {track} fixture still holds {old[:40]!r}")
+        code, out = dump(track, {rel: text.replace(old, new, 1)})
+        said = [x for x in out.split("\n") if re.search(r"\[[A-Z]+[\d.]+\]", x[:300]) and not x.startswith("{")]
+        check(code == 1 and any(f"[{rule}]" in x and part in x for x in said), f"{rule}: {track}: {what} is red", "\n".join(said)[:600] or out[-300:])
+
+    # Build: planned books, not final. Their files are there, nothing on the page names them.
+    keep = {}
+    for texts in OTHERS.values():
+        for rel, text in texts.items():
+            path = bg.TREE / bg.CONTENT / rel
+            keep[path] = path.read_bytes() if path.is_file() else None
+            bg.write(bg.CONTENT / rel, text)
+    for path in [p for t in OTHERS for p in (bg.TREE / bg.CONTENT / "glossary" / t).glob("*") if p not in keep]:
+        keep[path] = path.read_bytes()
+        path.unlink()
+    code, out = bg.build()
+    made = [t for t in OTHERS if (bg.TREE / "books" / f"book-{t}.json").is_file()]
+    page = bg.read("index.html")
+    check(code == 0 and made == list(OTHERS), "B56, B62: a planned book of each track builds, unwritten chapters are notices", out[-1500:])
+    check("/*@BOOKS_ON*/[]/*@END_BOOKS_ON*/" in page and "is not ready yet" in page and "arrives in v5" not in page,
+          "B56, R23: a book that is not `final` stays switched off, and no text names a later version")
+    for path, text in keep.items():
+        if text is not None:
+            path.write_bytes(text)
+        elif path.exists():
+            path.unlink()
+    for t in OTHERS:            # a folder without its book.json is a mistake (E77.1), an absent one is not
+        if (folder := bg.TREE / bg.CONTENT / "books" / t).is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+    code, out = bg.build()
+    check(code == 0 and not [t for t in OTHERS if (bg.TREE / "books" / f"book-{t}.json").is_file()], "E80: and the files go when the text goes", out[-600:])
+
+    bg.write("mutated/x", "")
+    for track, old, new, says in OTHER_GATE:
+        rel = f"books/{track}/01-beg.md"
+        text = OTHERS[track][rel]
+        check(old in text, f"the {track} fixture still holds {old[:40]!r}")
+        dump(track, {rel: text.replace(old, new, 1)})       # writes the folder
+        code, out = in_tree(sys.executable, "tests/book_gate.py", "--book", track, "--dry-run", "--content", "mutated")
+        check(code == 1 and says in out, f"the gate refuses it in {track}: {says}", out[-900:])
+
+    # Leaks: the answer of a question, its prompt, and a long key with other names, in each book.
+    asked = json.loads(in_tree("node", "--input-type=module", "-e", """
+import fs from 'node:fs';
+import { readTemplate, loadTrackQuestions, flattenTiers } from './tests/lib/template_extract.mjs';
+const t = readTemplate(), js = JSON.parse(fs.readFileSync('tests/js_solutions.json', 'utf8')), out = {};
+for (const track of ['python', 'sql', 'javascript', 'rust', 'cuda', 'hip']) out[track] = flattenTiers(loadTrackQuestions(t, track)).map(({ q }) =>
+  [q.id, q.prompt, q.expected_query || q.fallback_expected || js[q.id] || (q.qa && q.qa.accept || [])[0] || (q.assertion || {}).structure]).find((x) => x[2]);
+console.log(JSON.stringify(out));""")[1])
+    for track, (qid, prompt, answer) in asked.items():
+        prompt = " ".join(prompt.replace("`", "").split()[:9])
+        rel, fence = f"books/{track}/01-beg.md", "js" if track == "javascript" else track
+        dump(track, {rel: OTHERS[track][rel].replace("\n```checkpoint\n", f"\n{prompt}.\n\n```{fence} danger id=copy\n{answer}\n```\n\n```checkpoint\n", 1)})
+        code, out = in_tree("node", "tests/answer_leak.mjs", "--track", track, "--book", "mutated")
+        rows = [x for x in out.split("\n") if re.match(r"\s+B3\d ", x)]
+        check(code == 1 and any("B30" in x and qid in x for x in rows), f"B30: an answer in the {track} book is found", out[-900:])
+        check(any("B35" in x and qid in x for x in rows) or len(prompt.split()) < 8, f"B35: a prompt in the {track} book is found", out[-900:])
+
+
 def main() -> int:
     bg.make_tree()
     for part in ("books", "glossary"):      # the copy starts without the text of the C++ book: the samples take its place
@@ -669,6 +774,7 @@ def main() -> int:
         build_cases()
         gate_cases()
         leak_cases()
+        other_cases()
     finally:
         if "--keep" not in sys.argv:
             shutil.rmtree(bg.TREE, ignore_errors=True)
