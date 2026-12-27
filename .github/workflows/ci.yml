@@ -238,14 +238,21 @@ jobs:
       - name: Beginner content guards
         run: python3 tests/beginner_guards.py
 
-      # v5.0: the C++ book. Each of its lints on one broken copy under
-      # .tmp/book_guards/, then every check of the book that needs no
-      # compiler. The job `cpp` compiles and runs its code.
+      # v5.0: the seven books. Each lint on one broken copy under
+      # .tmp/book_guards/, then every check that needs no compiler: it runs
+      # the Python, SQL and JavaScript books. The jobs `cpp`, `rust`, `cuda`
+      # and `hip` compile and run the other four.
       - name: Book guards
         run: python3 tests/book_guards.py
 
       - name: Book gate, offline checks
-        run: python3 tests/book_gate.py --book cpp --dry-run
+        shell: bash
+        run: |
+          bad=0
+          for t in python sql javascript rust cpp cuda hip; do
+            python3 tests/book_gate.py --book $t --dry-run || { bad=1; echo "::error title=book gate::the $t book fails its offline checks"; }
+          done
+          exit $bad
 
       # Every code block in src/content is graded against its track's
       # questions (sql.js, the JS worker source, CPython, RustEngine).
@@ -300,6 +307,17 @@ jobs:
       - name: Rust lessons (rustc, compile and run)
         if: ${{ !cancelled() }}
         run: python3 tests/rust_lessons.py
+
+      - name: Rust book gate (rustc, compile and run)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set +e
+          python3 tests/book_gate.py --book rust 2>&1 | tee /tmp/book.out
+          status=${PIPESTATUS[0]}
+          grep -E '^(it runs with:|self-test:|book_gate:|[a-z/-]+: [0-9]+ sections)' /tmp/book.out | sed 's/%/%25/g; s/^/::notice title=rust book gate::/'
+          [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/book.out || tail -5 /tmp/book.out; } | head -40 | sed 's/%/%25/g; s/^/::error title=rust book gate::/'
+          exit $status
 
   # C++ and CUDA compile gates (spec 8.3 / 8.7, D23 / D24). Each compiles
   # every canonical answer, alternate and accept of its track, every init
@@ -490,6 +508,19 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 tests/cuda_lessons.py
 
+      # nvcc compiles the book; g++ runs what it prints, because there is no
+      # GPU (docs/v5/BOOK-CPP.md, B72).
+      - name: CUDA book gate (nvcc, then g++ on the CPU)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set +e
+          python3 tests/book_gate.py --book cuda 2>&1 | tee /tmp/book.out
+          status=${PIPESTATUS[0]}
+          grep -E '^(it runs with:|self-test:|book_gate:|[a-z/-]+: [0-9]+ sections)' /tmp/book.out | sed 's/%/%25/g; s/^/::notice title=cuda book gate::/'
+          [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/book.out || tail -5 /tmp/book.out; } | head -40 | sed 's/%/%25/g; s/^/::error title=cuda book gate::/'
+          exit $status
+
   # HIP compile gate (HIP-SPEC 7.1 / 7.8, D-C): ROCm 10.0 HIP-Clang for
   # gfx942 from AMD's apt repo, compiler and headers only, no GPU. Derived
   # from spike/hip:.github/workflows/spike-hip.yml (T-HIP). The fixture
@@ -620,6 +651,17 @@ jobs:
       - name: HIP lessons (HIP-Clang)
         if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
         run: python3 tests/hip_lessons.py
+
+      - name: HIP book gate (HIP-Clang, then g++ on the CPU)
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          python3 tests/book_gate.py --book hip 2>&1 | tee /tmp/book.out
+          status=${PIPESTATUS[0]}
+          grep -E '^(it runs with:|self-test:|book_gate:|[a-z/-]+: [0-9]+ sections)' /tmp/book.out | sed 's/%/%25/g; s/^/::notice title=hip book gate::/'
+          [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/book.out || tail -5 /tmp/book.out; } | head -40 | sed 's/%/%25/g; s/^/::error title=hip book gate::/'
+          exit $status
 
       # Two gate runs. The self-test bank (tests/hip_gate_selftest.json)
       # always has questions, so the syntax check, both code-generation
