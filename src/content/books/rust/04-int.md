@@ -924,6 +924,7 @@ key:
 accept: let is_deep = |m: f64| -> bool { m > limit };
 accept: let is_deep = |m: f64| { m > limit };
 accept: let is_deep = |m: f64| limit < m;
+accept: let is_deep = |m: f64| -> bool { limit < m };
 accept: let is_deep = move |m: f64| m > limit;
 accept: let is_deep = |m: f64| if m > limit { true } else { false };
 accept: let is_deep = |m: f64| { return m > limit; };
@@ -1520,7 +1521,7 @@ coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+trips\b => trips is there already. Start with let left =
 coach: ^\s*let\s+\w+[^=|]*=\s*(move\s*)?\|[\s\S]*;\s*let\s+left\b => That can work too. Here, write the closure inside the brackets.
-coach: 50\s*-[^|]*\bsum\b => That can do it as well. Here, use fold.
+coach: 50\s*-[^|]*\bsum\s*:: => That can do it as well. Here, use fold.
 coach: \bfor\b => A loop can do it as well. Here, let fold do the walking.
 coach: \|\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(left|trips)\b => Start with the box: let left =

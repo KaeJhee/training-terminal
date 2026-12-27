@@ -1283,7 +1283,14 @@
   "let is_deep = |m: f64| { if m > limit { return true } false };": "Yes",
   "let is_deep = |m: f64| { if m > limit { return true; } return false; };": "Yes",
   "let is_deep = |m: f64| !(m <= limit);": "Ask it straight,",
-  "let is_deep = |m| -> bool { m > limit };": "Yes"
+  "let is_deep = |m| -> bool { m > limit };": "Yes",
+  "let is_deep = |m| { m > limit };": "Yes",
+  "let is_deep = move |m| m > limit;": "Yes",
+  "let is_deep = |m| -> bool { return m > limit; };": "Yes",
+  "let is_deep = |m| if m > limit { true } else { false };": "Yes",
+  "let is_deep = |m| { if m > limit { return true; } false };": "Yes",
+  "let is_deep = |m| limit < m;": "Yes",
+  "let is_deep = |m| -> bool { limit < m };": "Yes"
  },
  "int.iterators/whole-catch": {
   "let kilos: f64 = catch.iter().sum();": "Yes",
@@ -1429,7 +1436,7 @@
   "let left = trips.iter().fold(50, fuel - t);": "fold( 50, a closure",
   "let left = trips.iter().fold(50, |&fuel, &t| fuel - t);": "fold( 50, a closure",
   "let left = trips.iter().fold(50 |fuel, &t| fuel - t);": "fold( 50, a closure",
-  "let left = 50 - trips.iter().sum();": "That can do it as",
+  "let left = 50 - trips.iter().sum();": "fold( 50, a closure",
   "let left = 25;": "fold( 50, a closure",
   "let left = trips.iter().fold(50.0, |fuel, &t| fuel - t);": "fold( 50, a closure",
   "let left = trips.iter().fold(\"50\", |fuel, &t| fuel - t);": "fold( 50, a closure",
@@ -1449,7 +1456,7 @@
   "let left = trips.iter().fold(50, |a, b| a - b);": "Yes",
   "let left = trips.iter().fold(50, |acc, x| acc - *x);": "Yes",
   "let left = 50 - trips.iter().sum::<i32>();": "That can do it as",
-  "let left: i32 = 50 - trips.iter().sum();": "That can do it as",
+  "let left: i32 = 50 - trips.iter().sum();": "fold( 50, a closure",
   "let left = trips.iter().fold(50, |fuel, &t| -t + fuel);": "fold( 50, a closure",
   "let left = trips.iter().fold(50, |fuel, t| t - fuel);": "Turn it round: fuel",
   "let trips = vec![10, 15];\nlet left: i32 = trips.iter()\n    .fold(50, |fuel, &t| fuel - t);": "trips is there",
