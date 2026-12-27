@@ -62,7 +62,7 @@ A suitcase with only things in it needs no further call. That is the [[base-case
 
 Python does not wait for ever. If too many calls are waiting for each other, it stops with a `RecursionError`.
 
-How do you read such a function? Do not follow it all the way down. You will only get lost among the coats. Ask two things. Does it get the small case right? And if the call inside is right, is the whole then right, too? Two times yes is enough.
+How do you read such a function? Do not follow it all the way down. You will only get lost among the coats. Ask two things. Does it get the small case right? And if the call inside is right, is the whole then right, too? Two times yes is enough, as long as each call has less to do.
 
 ```widget spot id=stairs-without-end
 title: Stairs without end

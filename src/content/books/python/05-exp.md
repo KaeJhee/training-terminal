@@ -1,6 +1,6 @@
 ## A form for every find {#exp.classes}
 
-Pip has written cards for the register all morning. On three of them the weight is missing. On a fourth it stands under `'wieght'`. A dict does not mind, because it takes any key. Mrs Thimble does mind. So she has a form printed, and a form asks for the same things every time.
+Pip has written cards for the register all morning. On three of them the weight is missing. On a fourth it stands under `'wieght'`. A dict does not mind how a key is spelt. Mrs Thimble does mind. So she has a form printed, and a form asks for the same things every time.
 
 In Python, such a blank form is called a [[class]].
 
@@ -1313,7 +1313,7 @@ for nr, find in rows:
 3. hat
 ```
 
-You know each of these lines. Take a long job apart like this, and give every step a name of its own. If the result is wrong, print the names one after the other, and you will see where it went astray.
+You know each of these lines. Take a long job apart like this, and give every step a name of its own. If the result is wrong, print `top` on its own. Then you see whether the sorting went astray, or the numbering.
 
 ```widget cell id=numbered-list
 title: A list for the wall
