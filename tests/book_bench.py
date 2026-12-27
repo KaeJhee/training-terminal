@@ -625,6 +625,13 @@ def scene_rule(bench, w, b, items):
                      if not bench.holds(g, p['value'], p['type'])) or None
 
 
+def typed(track):
+    """tests/fixtures/book_replies.<track>.json: {section/id of a `run` cell: {what a reader typed: the start
+    of the reply}}. "Yes" when it does the task, else the coach line, or the message if the code stops."""
+    f = book.ROOT / 'tests' / 'fixtures' / f'book_replies.{track}.json'
+    return json.loads(f.read_text(encoding='utf-8')) if f.is_file() else {}
+
+
 def cell_rules(bench, w):
     """B48, R81, R83. (name, rule) for each program of one cell."""
     d, name = w['d'], f"{w['section']}/{w['id']}"
@@ -654,6 +661,14 @@ def cell_rules(bench, w):
             yield f'{name} accept {k}', lambda k=k, code=code: does(f'accept {k}', code)
         for k, code in enumerate(w.get('reject', []), 1):
             yield f'{name} reject {k}', lambda k=k, code=code: f'reject {k} does the task: {code!r}' if fits(bench.cell(code)) else None
+
+        def reply(code, says):
+            r = bench.cell(code)
+            got = ('Yes' if fits(r) else r['error'] if not r['ok'] else
+                   next((say for rx, say in d.get('coach', []) if re.search(rx, code)), d.get('miss', '')))
+            return None if got.startswith(says) else f'{code!r} gets {got!r}, a reader should see {says!r}'
+        for code, says in (typed(bench.track).get(name, {}) if d['expect'] else {}).items():
+            yield f'{name} typed', lambda code=code, says=says: reply(code, says)
     else:
         given = ['\n'.join(d['given'])] if d['given'] else []
         for k, code in enumerate([d['key'], *d['accept']]):
