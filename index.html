@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vD+gURqNIPbzcMmtsPr0j1k+VpT8uuOXnSzy9aykzBo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qVnsTkA5dYqefCEeTQLtDCdI4pAtsvQxJk20PTK0S7s=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -31663,8 +31663,9 @@ function stringifyArg(v) {
       const done = this.state.countCompleteInTier(track, tier);
       const keys = () => {
         this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Enter' + this.C.reset + this.C.dim + ' runs a one-line command (exit, hint, …) and otherwise inserts a newline.' + this.C.reset);
-        this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + ' or Ctrl+Enter previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' or Ctrl+Shift+Enter grades.' + this.C.reset);
-        this.writeWrapped(this.C.dim + '  Ctrl+C aborts a running program. 💡 HINT shows the hint (it is not on the card).' + this.C.reset);
+        const touch = isTouch();
+        this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + (touch ? '' : ' or Ctrl+Enter') + ' previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + (touch ? '' : ' or Ctrl+Shift+Enter') + ' grades.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  ' + (touch ? '' : 'Ctrl+C aborts a running program. ') + '💡 HINT shows the hint (it is not on the card).' + this.C.reset);
         this.writeln('');
       };
       this.writeln('');
