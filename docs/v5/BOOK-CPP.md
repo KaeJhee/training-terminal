@@ -967,13 +967,13 @@ No two books share a place, a person or an animal. A new name is searched here a
 
 | Book | Place | People | Animal | Taken by it |
 |---|---|---|---|---|
-| cpp | a small bakery | a baker and his cousin, without names | none | bread, trays, ovens, recipes |
+| cpp | a small bakery | the baker, without a name; "your cousin" with a second bakery | none | bread, trays, ovens, recipes, chalkboard |
 | python | the cloakroom of a small theatre in Little Wending | Mrs Thimble, Pip, Mr Bellows; Olive, Hugo, Maud, Ravi, Ingrid, Tomas | Monty the tortoise | tags, hooks, shelf, register, claim ticket, the late curtain |
 | sql | the lost property office of the Mirrow line, a railway | Odile Plum, Bram Tully, Ines Varga, Wilf Oakes; Mr Finch, Captain Moss, Ada Lund, Reverend Dole, Mrs Quince | the parrot (a find) | stations, finds, claims, clerks, crowns |
 | javascript | the Grand Pigeon, a small hotel by the sea | Mabel, Igor, Theo, Mrs Pettigrew; Bell and Reed as guests | Semicolon the cat | corridor, drawers, slips, night safe, doorman, lift |
 | rust | Pinch, a small harbour | Marit, Odd, Juno, Tamsin, Gustav | Gustav is a gull | moorings, crab pots, log book, ferry |
 | cuda | a postal sorting hall at night | Mrs Quill, Barnaby, Ida, Mr Penhaligon | Parcel the dog | post, letters, stamps, chutes, benches of 32 |
-| hip | the football ground of Ditchwater Rovers | Mrs Okonkwo, Bernard, Young Tim, the robot | none | stands, cards, benches of 64, turnstile, whistle |
+| hip | the football ground of Ditchwater Rovers | Mrs Okonkwo, Bernard, Young Tim, the robot | none | stands, cards, benches of 64 (a wave), turnstile, whistle |
 
 ## 10. Writing chunks
 
