@@ -782,7 +782,7 @@ fill: Hold the host until the GPU is done.
 
 The van has come for the cards. This morning the crate stood in the office. Now it stands behind the tea hut, because somebody needed the space. It is raining, and the driver has opinions.
 
-Ordinary memory of the host is such a crate. The operating system may move it about. Your program does not notice, because the address that it uses stays the same. But a GPU that fetches bytes by itself needs them to stay where they are.
+Ordinary memory of the host is such a crate. The operating system may move it about. Your program does not notice: its address stays the same. But a GPU that fetches bytes by itself needs them to stay.
 
 [[pinned-memory|Pinned memory]] stays put. The crate is nailed down. So a copy can take the direct way:
 
@@ -807,7 +807,7 @@ step: With a pinned row of your own, one copy is enough.
 
 AMD says that this can make copies up to three times as fast. It has a price: the rest of the computer has less memory to share. So pin what you copy often, and leave the rest alone.
 
-You ask for the memory with a [[pinned-alloc|call of its own]], and you give it back with [[pinned-free|another]]:
+You ask for it with a [[pinned-alloc|call of its own]], and give it back with [[pinned-free|another]]:
 
 ```hip body id=nail-it-down
 size_t bytes = 1000 * sizeof(int);
@@ -818,7 +818,7 @@ HIP_CHECK(hipHostMalloc(
 HIP_CHECK(hipHostFree(h_heads));
 ```
 
-The last value says which kind you want. This one is the ordinary kind. On AMD, the GPU gets an address for the row as well. So a kernel can use it with no copy at all, and reads the host's memory over the road between the two. Such memory is called [[mapped-memory|mapped]]. There is also a kind whose name ends in `Mapped`. It says out loud that you want this.
+The last value says which kind you want. This one is the ordinary kind. On AMD, the GPU gets an address for the row as well. So a kernel can use it with no copy, and reads the host's memory over the road between the two. Such memory is called [[mapped-memory|mapped]]. A kind whose name ends in `Mapped` says out loud that you want this.
 
 Coming from CUDA: `cudaHostAlloc` has two names here. `hipHostAlloc` works too, but this book says `hipHostMalloc`.
 

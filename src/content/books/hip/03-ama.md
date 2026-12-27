@@ -216,11 +216,11 @@ HIP_CHECK(
     hipStreamSynchronize(drums));
 ```
 
-A name that ends in [[async-call|Async]] means: put it in the queue, and come back at once. The stream stands last in such a call. In the launch, it stands in the fifth place. What waits in one stream runs in the order in which you put it there. So the kernel finds the zeros. Work in two streams may run at the same time, and that is what they are for: one copies while the other one counts.
+A name that ends in [[async-call|Async]] means: put it in the queue, and come back at once. The stream stands last in such a call. In the launch, it stands in the fifth place. What waits in one stream runs in order. So the kernel finds the zeros. Work in two streams may run at the same time, so one copies while the other one counts.
 
 [[stream-sync|hipStreamSynchronize]] holds the host until this one stream is empty. Other streams do not matter to it.
 
-At the very end, `hipFree` and `hipStreamDestroy` clean up. Short pieces like this one leave that out.
+The clean-up at the end, with `hipFree` and `hipStreamDestroy`, is left out.
 
 ```widget scene id=running-order
 title: Three jobs, one queue
@@ -242,7 +242,7 @@ step: Now the host needs the numbers, so it waits for the last job.
 
 [[device-memset|hipMemset]] writes the same byte into every byte of a row. With 0, you get zeros. With 1, each int gets four bytes that are 1, and that makes 16843009. So use it for 0. `hipMemsetAsync` does the same in a stream.
 
-There is `hipMemcpyAsync` too: a copy, with the stream at the end. To gain anything by it, the row on the host has to be pinned. With ordinary memory, such a copy to the host is done when the call returns, so you would wait after all. In the task below, `h_loud` is pinned.
+There is `hipMemcpyAsync` too, with the stream at the end. It pays only if the row on the host is pinned. With ordinary memory, a copy to the host is done when the call returns, so you do wait. In the task below, `h_loud` is pinned.
 
 ```widget cell id=copy-in-line
 given:

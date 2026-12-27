@@ -1,6 +1,6 @@
 ## Why anyone wants a GPU {#beg.why-gpu}
 
-It is two hours to kick-off. In the ground lie 25,600 cards, one for each fan, and somebody has to turn them face up. You have three stewards. They are fast, and each of them works like a loop:
+It is two hours to kick-off. In the ground lie 25,600 cards, one for each fan, and somebody has to turn them face up. You have three stewards. They are fast, and each works like a loop:
 
 ```hip body id=one-steward
 for (int k = 0; k < 25600; ++k) {
@@ -25,7 +25,7 @@ step: The next job is one long letter. Which crew do you want? One fast writer. 
   tile letter "one job, line after line" new
 ```
 
-A computer has both crews. The [[cpu-gpu|CPU]] is its main chip. It has a few very fast workers, and your C++ programs have run there so far. The [[cpu-gpu|GPU]] is another chip, or another part of the same one, with thousands of slower ones. GPUs were first made for pictures. A picture has millions of points, and each point is a small sum of its own.
+A computer has both crews. The [[cpu-gpu|CPU]] is its main chip. It has a few very fast workers, and your C++ programs have run there so far. The [[cpu-gpu|GPU]] is another chip, or part of the same one, with thousands of slower ones. GPUs were first made for pictures. A picture has millions of points, each a small sum of its own.
 
 One worker of the GPU is called a [[thread]].
 
