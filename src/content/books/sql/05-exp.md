@@ -31,7 +31,6 @@ step: An ordinary test now. Try other numbers.
     tuba 240
     umbrella 9
     "false teeth" 35
-    "garden gnome" 15
     where worth > 33.36
 ```
 
@@ -547,7 +546,7 @@ green
 red
 ```
 
-[[union|UNION]] puts two answers under each other and drops the repeats. Red comes up three times in the finds, but one spool is enough. `UNION ALL` drops nothing. It hands you every row of both, and red comes three times.
+[[union|UNION]] puts two answers under each other and drops the repeats. Red comes up three times there, but one spool is enough. `UNION ALL` drops nothing. It hands you every row of both, and red comes three times.
 
 The semicolon stands at the very end. The two halves are one query.
 

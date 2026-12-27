@@ -22,7 +22,7 @@ Pell Bridge
 Fennel Road
 ```
 
-Now you can read from top to bottom. First comes a step called `busy`: the stations with three finds or more. Then comes the question, and it uses `busy` as if it were a table of the office.
+Now you can read from top to bottom. First comes a step called `busy`: the stations with three finds or more. Then comes the question, and it uses `busy` as if it were one more table of the office.
 
 Such a named step is a [[cte|common table expression]]. Everybody says CTE, for reasons that you will understand once you have said the long name twice.
 
@@ -47,14 +47,11 @@ step: The step busy goes first. Crab End has one find, so it is not in there.
     2 3 new
     3 3 new
 step: Then the question. Each row of busy looks for its station.
-  table busy station_id n
-    1 5
-    2 3 read
-    3 3
   table stations id name
-    1 Mirrow
+    1 Mirrow read
     2 "Pell Bridge" read
-    3 "Fennel Road"
+    3 "Fennel Road" read
+    4 "Crab End"
 step: The three names are the answer. busy is gone again.
   table result name
     Mirrow new
@@ -168,29 +165,25 @@ Tolling Halt | Wilf Oakes
 A [[cross-join|CROSS JOIN]] puts every row of one table beside every row of the other. There is no `ON`, because no pair is turned away. You may also see it written with a comma, `FROM stations, clerks`. That means the same.
 
 ```widget scene id=handshakes
-title: Two stations, four clerks
-step: Nothing in these two lists belongs together.
+title: Two stations, three clerks
+step: Nothing in these two lists belongs together. Odile stays at home for once.
   table stations name
     "Crab End"
     "Tolling Halt"
   table clerks name
-    "Odile Plum"
     "Bram Tully"
     "Ines Varga"
     "Wilf Oakes"
-step: Crab End meets all four clerks.
+step: Crab End meets all three.
   table trips stop clerk
-    "Crab End" "Odile Plum" new
     "Crab End" "Bram Tully" new
     "Crab End" "Ines Varga" new
     "Crab End" "Wilf Oakes" new
-step: Then Tolling Halt does. Two times four are eight.
+step: Then Tolling Halt does. Two times three are six.
   table trips stop clerk
-    "Crab End" "Odile Plum"
     "Crab End" "Bram Tully"
     "Crab End" "Ines Varga"
     "Crab End" "Wilf Oakes"
-    "Tolling Halt" "Odile Plum" new
     "Tolling Halt" "Bram Tully" new
     "Tolling Halt" "Ines Varga" new
     "Tolling Halt" "Wilf Oakes" new
@@ -782,11 +775,6 @@ step: Station 1 needs both of its lines. The kinds become columns.
   table wide st gloves umbrellas
     1 2 2 new
 step: Station 3 does the same. Four lines have become two.
-  table long st kind n
-    1 glove 2
-    1 umbrella 2
-    3 glove 1 read
-    3 umbrella 2 read
   table wide st gloves umbrellas
     1 2 2
     3 1 2 new
@@ -874,7 +862,7 @@ piece: WHERE n > 1) | the stop | No row passes, no new row.
 piece: SELECT n FROM down; | the question | It sees all rows that were made.
 ```
 
-It sounds like a snake eating its tail, but it is tamer than that. SQL does the step again and again. Each time, `down` holds only the rows that came last. When a step brings no new row, it is over.
+It sounds like a snake eating its tail, but it is tamer than that. SQL does the step again and again. Each time, `down` holds only what came last. When a step brings no new row, it is over.
 
 ```widget scene id=countdown
 title: One step at a time
@@ -1260,7 +1248,7 @@ choose: What does `RETURNING` show?
 
 ## Labels inside one box {#mas.json}
 
-A paper label hangs on the tuba. It says what it is and what it is worth, all on one tag. Programs hand each other such labels all day long, and they have agreed on how to write them:
+A paper label hangs on the tuba. It says which find this is, and on which day it came in. Programs hand each other such labels all day long, and they have agreed on how to write them:
 
 ```sql body id=tuba-label
 SELECT JSON_OBJECT(
@@ -1297,9 +1285,15 @@ Mr Finch | [1,3,5]
 ```widget scene id=box-in-a-box
 title: Three rows go into one box
 step: Mr Finch has three claims, so three rows.
-  row claims 1 3 5
+  table claims id claimant
+    1 "Mr Finch"
+    3 "Mr Finch"
+    5 "Mr Finch"
 step: The list opens, and they go in one by one.
-  row claims 1 3 5
+  table claims id claimant
+    1 "Mr Finch" read
+    3 "Mr Finch" read
+    5 "Mr Finch"
   tile list "[1,3" write
 step: The list closes. Three rows are one value now.
   tile list "[1,3,5]" new
