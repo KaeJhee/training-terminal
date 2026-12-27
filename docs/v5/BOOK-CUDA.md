@@ -24,7 +24,7 @@ Section owner: BOOK-CUDA. Requirement ids start with **CU**. Written against `cd
 |---|---|---|
 | Kernel parameters: what may be passed, and that each thread gets a copy | `cuda_intro_01`, all kernels | `intro.first-kernel` |
 | Why the order of blocks is never promised | every kernel | `intro.first-kernel` |
-| A sheet stored row after row (in C++ an Intermediate idea) | `cuda_intro_08`, `cuda_ama_10`, `cuda_int_06`, `cuda_exp_02`, `cuda_mas_04` | `intro.two-ways` |
+| A sheet stored row after row (in C++ an Intermediate idea) | `cuda_ama_10`, `cuda_int_06`, `cuda_exp_02`, `cuda_mas_04` | `intro.two-ways` |
 | An array with its size in the declaration (in C++ an Amateur idea) | `cuda_int_01`, `cuda_int_03` | `int.shared` |
 | Angle brackets with types and sizes in them (in C++ an Amateur idea) | `cuda_mas_04`, `cuda_mas_05` | `mas.tensor-cores` |
 | `unsigned int` | `cuda_mas_03` | `ama.bytes` |
@@ -158,7 +158,7 @@ The welcome page (`00-welcome.md`, 150 words) introduces the sorting hall, says 
 
 ## 3. The running world: the night shift
 
-A postal sorting hall, at night. It fits because the work is thousands of small equal jobs, the staff sit in teams, and the walk to the far wall is what costs time. No other text uses it: I searched the CUDA and HIP beginner tiers, their exams, the 100 `cuda_*` and `hip_*` prompts, the lessons and the C++ book. They have car washes, lamps, doors, wheels, cinema rows, shelves, and a bakery. **The other books should not take post, letters or stamps.**
+A postal sorting hall, at night. It fits because the work is thousands of small equal jobs, the staff sit in teams, and the walk to the far wall is what costs time. No other text uses it: I searched the CUDA and HIP beginner tiers, their exams, the 100 `cuda_*` and `hip_*` prompts, the lessons and the C++ book. They have car washes, lamps, doors, wheels, cinema rows, shelves, and a bakery. (The C++ book has one stray "stamp" and one "trolley".) **The other books should not take post, letters or stamps.**
 
 | In CUDA | In the hall | Where the picture stops, and the text says so |
 |---|---|---|
@@ -180,7 +180,7 @@ A postal sorting hall, at night. It fits because the work is thousands of small 
 | event | the stopwatch on the wall | |
 | shuffle | a note passed along the bench | the bench does this in one move, all at once |
 | atomic | the one counter on the wall, one hand at a time | |
-| tensor core | the machine that takes whole trays of stamps | say "tiles" in the text, as CUDA does |
+| tensor core | the machine that takes whole squares of stamps | say "tiles" in the text, as CUDA does |
 | a sheet, a matrix | a sheet of stamps; later an order list times a price list | |
 
 **People and running jokes.** Each joke does work: it carries an idea that comes back.
@@ -425,7 +425,7 @@ The rules are B20-B28. 92 entries, one part file per chapter: beg 20, intro 12, 
 | id | Requirement |
 |---|---|
 | CU16 | **Kinds.** ` ```cuda host`: inside `void _q() {}` on the host. ` ```cuda kernel`: inside `__global__ void _q() {}`. ` ```cuda item`: at namespace scope. ` ```cuda program`: as written. `danger`, `error="phrase"`, `warn=`, `uses=`, `id=` and `given` as in B40 and B41. `danger` is compiled as a kernel body unless the code holds a launch or `cuda...(` call. |
-| CU17 | **nvcc 12.9** (`nvcc129u1` on Compiler Explorer, the same version in the CI job `cuda`) with the question gate's flags, the same headers (`cuda_runtime.h`, `cuda_fp16.h`, `mma.h`) and `-Werror cross-execution-space-call`. Every block, card, cell key and accept, `fixed:` line and marked option compiles. Every `error=` block fails with its phrase. Messages in an anatomy come from the gate's log. |
+| CU17 | **nvcc 12.9** (`nvcc129u1` on Compiler Explorer, the same version in the CI job `cuda`) with the question gate's flags, the same headers (`cuda_runtime.h`, `cuda_fp16.h`, `mma.h`) and `-Werror all-warnings,cross-execution-space-call -diag-suppress 177,550` (177 and 550: a variable that is declared or set and never used, as in most small blocks). Tried on the file of section 8. Every block, card, cell key and accept, `fixed:` line and marked option compiles. Every `error=` block fails with its phrase. Messages in an anatomy come from the gate's log. |
 | CU18 | **The CPU stand-in.** `tests/beginner_gate.py` (class `Cuda`) has one already: a launch is a loop over blocks and threads, in x only, with `atomicAdd`. The book needs more: `dim3` launches in x, y and z; `__shared__` (one row per block, filled with a pattern, not with 0); the third launch number; `__syncthreads()`; `atomicMax`; the shuffles; `cudaMalloc`, `cudaMemcpy`, `cudaMemset`, `cudaFree`, `cudaMallocManaged` over ordinary memory that starts filled with a pattern. One `std::thread` per CUDA thread of a block, with a `std::barrier`, does all of it. |
 | CU19 | **Order.** The stand-in runs each launch three times: blocks forwards, backwards, and shuffled with a fixed seed. A `predict` or a scene whose numbers differ between the runs is an error (CU5). |
 | CU20 | **What is compared.** `predict`: the option marked `(x)`, or the `answer`, against a variable or a slot. The item names it: `holds: mail[3]` (a new line, not shown to the reader). A `scene` with `follows=` is compared as in B49. Tensor cores, streams, events and occupancy have no stand-in: such questions ask for an idea, or a number worked out from the text, and say `because: idea`. The gate counts them for the reviewer. |
@@ -1034,11 +1034,11 @@ void _q(int n) {
 }
 ```
 
-nvcc has not seen this file yet; the next commit holds the result.
+**Compiled:** the file above, as committed, with nvcc 12.9.1 (`nvcc129u1` on Compiler Explorer) and the flags of CU17: no error and no warning. That proves that it is CUDA. It does not prove that a slot holds what a section will say; that is the work of CU18.
 
 ## 9. Data files, ready to use
 
-**`build.py` does not take these files yet, so they are here and not in `src/content`.** I put them in place in a trial and ran the build. What stood in the way, and what is left to do, is in 9.3. The names of the fences are the paths.
+**`build.py` does not take these files yet, so they are here and not in `src/content`.** I put them in place in a trial and ran the build. What stood in the way, and what is left to do, is in 9.3. The headings are the paths.
 
 ### 9.1 `src/content/books/cuda/book.json`
 
@@ -1341,7 +1341,7 @@ nvcc has not seen this file yet; the next commit holds the result.
 At `cd77534` the build stops with 18 errors:
 
 1. **B23, 17 times.** As soon as the book exists, each entry of `glossary/cuda/beg.md` needs a book section as its home. Today they name the read pages (`cuda_beg_r1` and so on). New `section:` lines: the homes in 9.2.
-2. **E84 with E83, once.** The question index grows to 8,444 bytes; `QUESTION_INDEX_BUDGET` allows 8 KB. The C++ book alone takes 4,268 bytes and this one about as much, so seven books come to about 30 KB raw. That is more than a new number in one line: the index may have to load by track.
+2. **E84 with E83, once.** The question index grows to about 8,440 bytes; `QUESTION_INDEX_BUDGET` allows 8 KB. The C++ book alone takes 4,268 bytes and this one about as much, so seven books come to about 30 KB raw. That is more than a new number in one line: the index may have to load by track.
 
 After that, B11 finds five places in four cards where "kernel" comes too early. These wordings fix them:
 
