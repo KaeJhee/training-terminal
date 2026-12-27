@@ -233,7 +233,7 @@ why: No number is at least 9 and at most 2.
 
 ### Why it works for days
 
-The days in our tables are text. SQL compares two texts from the left, one character at a time, and the first difference decides. In `2026-03-05` the year stands first, then the month, then the day, each with all its digits. So the earlier day is always the smaller text as well. That is why a [[iso-date|date in this form]] works with `BETWEEN`, with `>` and in `ORDER BY`.
+The days in our tables are text. SQL compares two texts from the left, one character at a time, and the first difference decides. Numbers written as text go wrong that way: `'10'` comes before `'9'`. In `2026-03-05` the year stands first, then the month, then the day, each with all its digits. So the earlier day is always the smaller text as well. That is why a [[iso-date|date in this form]] works with `BETWEEN`, with `>` and in `ORDER BY`.
 
 Write the day first, and it breaks. Then `05-03-2026` comes behind `04-12-2026`, although March is over long before December.
 
@@ -253,11 +253,13 @@ expect:
   left glove
   suitcase
   Umbrella
-coach: \*|, => Only the thing, please.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 coach: (>|<|=)\s*2026 => Without quote marks this is a sum.
-coach: >=\s*'2026-03-06' => That lets the 6th itself in.
+coach: (<>|!=)\s*'2026-03-06' => That keeps every day but the 6th, the earlier ones too.
+coach: [Bb][Ee][Tt][Ww][Ee][Ee][Nn]\s+'2026-03-06' => BETWEEN keeps both ends, so the 6th itself is in.
+coach: ^(?![\s\S]*[Nn][Oo][Tt])[\s\S]*(found_on\s*<(?!>)|>=?\s*found_on) => That looks back in time.
+coach: >=\s*'2026-03-06'|'2026-03-06'\s*<= => That lets the 6th itself in.
 coach: =\s*'2026-03-06' => That is the 6th itself.
-coach: < => That looks back in time.
 miss: Test found_on with > and a day like '2026-03-06'.
 ```
 
@@ -292,10 +294,10 @@ reject: SELECT thing FROM finds WHERE colour IN ('blue, white');
 expect:
   false teeth
   left glove
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 coach: Blue|White|BLUE|WHITE => Small letters, as in the table.
 coach: '\s*\w+\s*,\s*\w+\s*' => Each colour needs its own quote marks.
 coach: [Nn][Oo][Tt] => That shows the other colours.
-coach: \*|thing\s*, => Only the thing, please.
 miss: Two texts in the brackets, with a comma between them.
 ```
 
@@ -306,7 +308,7 @@ choose: Do the two ends belong to a `BETWEEN`?
   (x) Yes, both | Right. Both posts are inside.
   ( ) Only the lower one | The upper one counts too.
   ( ) No, neither | They do, both of them.
-predict: One find came in on the 3rd of March, two on the 4th and one on the 5th. How many rows come back?
+predict: Of the finds with an id above 3, one came in on the 3rd of March, two on the 4th and one on the 5th. How many rows come back?
   code:
     SELECT thing FROM finds
     WHERE id > 3
@@ -341,7 +343,7 @@ left glove  | blue
 
 [[like-pattern|LIKE]] compares a text with a pattern. A pattern is a text with gaps in it. The sign `%` is a gap of any size. It stands for any piece of text, long or short, and also for nothing at all. So `'%glove'` means: whatever comes first, it ends in glove.
 
-The other gap is `_`, the low line. It stands for exactly one character.
+The other gap is `_`, the underscore. On most keyboards it is on the dash key, with Shift. It stands for exactly one character.
 
 ```widget anatomy id=one-gap-each
 title: Who fits this pattern?
@@ -356,7 +358,7 @@ piece: %' | the rest | Anything, or nothing. Mrs Quince fits.
 
 You choose where the gaps go. `'left%'` starts with left, `'%love%'` has love somewhere in it. That is how you find love in a lost property office.
 
-The usual mistake is to write a pattern, and `=` in front of it. `thing = '%glove'` is a good query. It looks for a thing that begins with a percent sign, and there is none on the shelf.
+The usual mistake is to write a pattern, and `=` in front of it. `thing = '%glove'` is a good query. It looks for a thing that is called %glove, percent sign and all, and there is none on the shelf.
 
 ```widget predict id=starts-with-m
 title: M is for...
@@ -409,7 +411,7 @@ reject: SELECT claimant FROM claims WHERE claimant LIKE 'M%' OR claimant NOT LIK
 expect: Mrs Quince
 coach: \b[Oo][Rr]\b => OR is happy with one yes. Both tests have to hold here.
 coach: 'Mr%' => Mrs starts with Mr too. The space makes the difference.
-coach: \* => Only the claimant, please.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(claimant|Claimant|CLAIMANT)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the claimant, please.
 miss: Two tests with AND: LIKE 'M%', and then NOT LIKE.
 ```
 
@@ -417,7 +419,7 @@ You can now search for a piece of a text. <<qid:sql_am_03>>, <<qid:sql_am_06>> a
 
 ```checkpoint
 choose: What does `%` stand for in a pattern?
-  ( ) One character | That is the low line, `_`.
+  ( ) One character | That is the underscore, `_`.
   (x) Any piece of text, also none | Yes, a gap of any size.
   ( ) A part of a hundred | Not between these quote marks.
 choose: Which one finds Wilf's Umbrella in SQLite?
@@ -528,7 +530,7 @@ expect:
   Mr Finch
   Captain Moss
   Mrs Quince
-coach: \*|, => Only the claimant, please.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(claimant|Claimant|CLAIMANT)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the claimant, please.
 coach: '\s*([Nn][Uu][Ll][Ll])?\s*' => That is a text, and the empty place is not.
 coach: (=|<>)\s*[Nn][Uu][Ll][Ll] => This sign never gets a yes from NULL.
 coach: [Ii][Ss]\s+[Nn][Oo][Tt] => Those are the ones with a fee.
@@ -614,7 +616,7 @@ One warning for travellers: in SQLite, `UPPER` and `LOWER` only know the letters
 
 ### Joining texts
 
-Two upright bars, `||`, are the sign that [[concatenation|joins two texts]]. It adds nothing of its own, not even a space. So hang one in between, in quote marks:
+Two upright bars, `||`, are the sign that [[concatenation|joins two texts]]. The bar is often on the backslash key. On a phone, look among the signs. It adds nothing of its own, not even a space. So hang one in between, in quote marks:
 
 ```sql body id=station-label
 SELECT 'Platform 1, ' || name
@@ -658,10 +660,10 @@ reject: SELECT colour || thing FROM finds WHERE id = 9;
 reject: SELECT colour, thing FROM finds WHERE id = 9;
 reject: SELECT colour + ' ' + thing FROM finds WHERE id = 9;
 expect: red garden gnome
+coach: '\s*colour => In quote marks, colour is only a word.
 coach: \+ => In SQLite, plus is for numbers. Two bars join texts.
 coach: colour\s*\|\|\s*thing => They stick together. Hang a space between them.
 coach: colour\s*, => Those are two columns. The label is one text.
-coach: '\s*colour => In quote marks, colour is only a word.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That labels everything. We need find 9.
 miss: colour, two bars, a space in quote marks, two bars, thing.
 ```
@@ -721,7 +723,7 @@ A test in `WHERE` goes first, as with `COUNT(*)`. Only the rows that pass are pr
 
 ### They step over the empty places
 
-Three claims have no fee yet. An aggregate does not trip over them. It leaves them out. For a sum, that makes no difference. For an average it does, because the sum is shared by the values that are there, and not by the rows.
+Three claims have no fee yet. An aggregate over `fee` does not trip over them. It leaves them out. Only `COUNT(*)` takes them along, because it counts rows and not values. For a sum, that makes no difference. For an average it does, because the sum is shared by the values that are there, and not by the rows.
 
 ```widget scene id=press
 title: Three claims, two fees
@@ -805,6 +807,7 @@ coach: [Cc][Oo][Uu][Nn][Tt] => That says how many, not how much.
 coach: ^(?![\s\S]*(SUM|sum|Sum)) => Which tool adds up?
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That is the sum of all finds.
 coach: [Ww][Hh][Ee][Rr][Ee]\s+id\b => id is the number of the find.
+coach: , => Show one number only.
 miss: SUM around worth, and the test for station 1.
 ```
 
@@ -818,7 +821,7 @@ predict: The dearest find is the tuba, worth 240. What comes back?
   why: The highest value in the column.
 choose: What does `AVG` do with an empty place?
   ( ) It counts it as 0 | Then the average would sink.
-  (x) It leaves it out, also when it divides | Yes.
+  (x) It leaves it out, also when it divides | Yes. It shares by the values that are there.
   ( ) It gives up and says NULL | Only if there is no value at all.
 choose: How many rows does `SELECT MIN(worth) FROM finds;` give?
   (x) One | Yes, with one number in it.
@@ -890,7 +893,7 @@ reject: SELECT thing FROM finds ORDER BY worth DESC LIMIT 4;
 expect:
   false teeth
   garden gnome
-coach: \*|,\s*\w+\s+[Ff] => Only the thing, please.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 coach: ^(?![\s\S]*[Dd][Ee][Ss][Cc]) => Dearest first needs a DESC.
 coach: ^(?![\s\S]*([Oo][Ff][Ff]|\d\s*,)) => Those start at the top. Skip the first two.
 miss: Sort by worth, going down. Then two rows, after skipping two.
@@ -929,6 +932,7 @@ spot: SQLite stops at one of these lines. Which one?
     ORDER BY worth DESC;
   answer: 3
   why: ORDER BY comes too late. LIMIT goes to the very end.
+  why 2: Too early, but SQLite only notices at the next line.
 ```
 
 ## A label that depends {#ama.case}
@@ -1036,7 +1040,8 @@ expect:
 coach: >\s*2 => That leaves out the 2 itself.
 coach: ^(?=[\s\S]*[Cc][Aa][Ss][Ee])(?![\s\S]*[Ee][Ll][Ss][Ee]) => Without ELSE, the others get NULL.
 coach: (Busy|Quiet|BUSY|QUIET) => Letter for letter: busy, quiet.
-miss: The door asks for 2 or more. ELSE takes the rest.
+coach: ,\s*(stations\.)?name\b => The name goes first, then the label.
+miss: Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.
 ```
 
 ### A test is a value too
@@ -1078,6 +1083,7 @@ spot: SQLite stops at the last line. But which line lacks a word?
     FROM stations;
   answer: 3
   why: The word END is missing. It closes the CASE.
+  why 4: SQLite stops here, at FROM. The CASE on the line above is still open.
   because: stops elsewhere
   fixed: THEN 'busy' ELSE 'quiet' END
 ```
@@ -1090,8 +1096,8 @@ One chapter ago, a function was a party with speeches.
 - `BETWEEN` keeps both ends, `IN` keeps what is in the list: <<sec:sql:ama.ranges>>.
 - In a pattern, `%` is any text and `_` one character: <<sec:sql:ama.patterns>>.
 - NULL fails the usual tests, so ask with `IS NULL`: <<sec:sql:ama.null>>.
-- `||` joins two texts, `ROUND` drops digits: <<sec:sql:ama.functions>>.
-- An aggregate presses many rows into one, and leaves NULL out: <<sec:sql:ama.aggregates>>.
+- `||` joins two texts, `ROUND` rounds to the digits you ask for: <<sec:sql:ama.functions>>.
+- An aggregate presses many rows into one. All but `COUNT(*)` leave NULL out: <<sec:sql:ama.aggregates>>.
 - Sort first, then cut with `LIMIT`: <<sec:sql:ama.limit>>.
 - In a `CASE`, the first yes counts: <<sec:sql:ama.case>>.
 

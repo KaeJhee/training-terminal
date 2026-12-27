@@ -52,7 +52,7 @@ step: The teeth follow their own number. They come from Crab End.
 
 The `id` of a table is its [[primary-key|primary key]]. No two rows share it, so it always means one row and no other. Names cannot promise that. There may be a second Mr Finch one day, and heaven help the umbrellas.
 
-A column that holds a key from another table is a [[foreign-key|foreign key]]. `station_id` in `finds` is one, and `clerk_id` in `claims` is another. Many rows may hold the same number: five finds point at station 1.
+A column that holds a key from another table is a [[foreign-key|foreign key]]. `station_id` in `finds` is one, and `clerk_id` in `claims` is another. The key may even be from the same table: `boss_id` in `clerks` leads to another clerk. Many rows may hold the same number: five finds point at station 1.
 
 Why not write the name on every find? Because one day Pell Bridge gets a new name. Now Odile changes one row in one table. With names everywhere she would have to change every find from there, and she would miss one.
 
@@ -76,8 +76,8 @@ reject: SELECT * FROM stations WHERE id = 4;
 reject: SELECT id FROM stations WHERE id = 4;
 expect: Crab End
 coach: platforms\s*= => That is how many platforms it has, not which station it is.
-coach: \* => Only the name, please.
 coach: station_id => That is its name in finds. Among the stations it is called id.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.
 miss: Which column says which station it is?
 ```
 
@@ -102,7 +102,7 @@ predict: The parrot has a 1 in station_id. Station 1 is Mirrow, station 2 is Pel
 
 ## Two tables side by side {#int.join}
 
-Bram has two lists, the finds and the claims. He wants to know who came for what. So he runs a finger down each of them, and wherever the numbers match, he copies both lines next to each other. It takes him an afternoon. You can do it in one query.
+Bram has two lists, the finds and the claims. He wants to know who came for what. So he runs a finger down each of them, and wherever the numbers match, he copies both lines next to each other. It takes him an afternoon. You can do it in one query. Only his own claims count, and Bram is clerk 2. The first two lines glue the name and the thing together, as on the label of the gnome.
 
 ```sql body id=who-wants-what
 SELECT claims.claimant || ': '
@@ -229,7 +229,7 @@ reject: SELECT finds.thing FROM finds JOIN stations ON stations.id = finds.id WH
 expect: false teeth
 coach: finds\.id\s*=|=\s*finds\.id\b => finds.id numbers the finds, not the stations.
 coach: ^(?![\s\S]*platforms) => Those are the finds of all stations.
-coach: \*|thing\s*, => Only the thing, please.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 miss: Which column of finds holds a station?
 ```
 
@@ -354,6 +354,8 @@ expect:
   umbrella
 coach: [Dd][Ii][Ss][Tt] => Once for each claim, please.
 coach: ^(?=[\s\S]*claims)(?![\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Aa][Nn][Dd])) => Those are the claimed things of all stations.
+coach: '(?!Mirrow')[^']*' => Letter for letter: Mirrow.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 miss: Keep the chain as it was, and add a test on s.name.
 ```
 
@@ -456,6 +458,7 @@ code:
   FROM finds
   GROUP BY station_id;
 answer: 2
+why 5: One pile for each station is what we want. Look at what stands beside the count.
 why: A pile holds many things. SQLite takes one from any of its rows. PostgreSQL refuses the query.
 because: wrong result
 fixed: MIN(thing),
@@ -466,13 +469,30 @@ output:
   4 | false teeth | 1
 ```
 
-Such a column is called a [[group-by|bare column]]. There are two honest ways out: put it into an aggregate, or group by it as well. `GROUP BY station_id, colour` makes one pile for each pair.
+Such a column is called a [[group-by|bare column]]. There are two honest ways out: put it into an aggregate, or group by it as well. `GROUP BY station_id, colour` makes one pile for each pair. SQLite knows one exception: beside a single `MAX` or `MIN`, the bare column comes from the row that holds that value. PostgreSQL refuses this too.
 
 ### Piles with names
 
-Nobody outside the office knows who station 2 is. So put the tables side by side first, and make the piles from the long rows. `JOIN` comes before `GROUP BY`, and then you can group by the name of the station.
+Nobody outside the office knows who station 2 is. So put the tables side by side first, and make the piles from the long rows. `JOIN` comes before `GROUP BY`, and then you can group by the name of the station:
 
-One trap: two stations of the same name would land in one pile. With `GROUP BY stations.id, stations.name` they stay apart.
+```sql body id=named-piles
+SELECT s.name, MAX(f.worth) AS top
+FROM stations s
+JOIN finds f
+  ON f.station_id = s.id
+GROUP BY s.id, s.name;
+```
+
+```output
+name        | top
+------------+----
+Mirrow      | 6
+Pell Bridge | 240
+Fennel Road | 9
+Crab End    | 35
+```
+
+Why the id as well? Two stations of the same name would land in one pile. With the id in the list they stay apart.
 
 ```widget cell id=how-often
 title: Our best customers
@@ -494,8 +514,10 @@ expect:
   Mrs Quince | 1
   Reverend Dole | 1
 coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without piles, the whole table is one pile.
-coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*(fee|find_id) => That skips the claims where this column is empty.
-miss: One pile for each claimant.
+coach: [Cc][Oo][Uu][Nn][Tt]\s*\([^)]*(fee|find_id) => That skips the claims where this column is empty.
+coach: \)\s*,\s*claimant => Both are there. The claimant comes first.
+coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]) => The number of claims is missing.
+miss: One pile for each claimant. Show the claimant, then the number of claims.
 ```
 
 You can now count, add and compare pile by pile. <<qid:sql_int_03>> is about one table, <<qid:sql_int_04>> about two.
@@ -553,7 +575,7 @@ code:
   FROM claims
   WHERE COUNT(*) > 1;
 answer: 3
-why: WHERE looks at one row. There is no pile yet to be counted. This test is a job for HAVING.
+why: WHERE looks at one row, and there is no pile yet. This is a job for HAVING.
 ```
 
 ### Two sieves
@@ -590,7 +612,7 @@ Which sieve is yours? Ask what you are testing. "Red things" is about a row, so 
 
 ```widget predict id=rich-stations
 title: Where the money is
-prompt: The sums are 17 for station 1, 295 for station 2, 20 for station 3 and 35 for station 4. What comes back?
+prompt: The sums of the stations 1 to 4 are 17, 295, 20 and 35. What comes back?
 code:
   SELECT station_id FROM finds
   GROUP BY station_id
@@ -620,9 +642,11 @@ expect:
   2026-03-08 | 1
 coach: [Ww][Hh][Ee][Rr][Ee] => WHERE tests rows. Here a pile is tested.
 coach: ^(?![\s\S]*[Nn][Oo][Tt])[\s\S]*\)\s*>=?\s*\d => That finds the busy days.
-coach: \)\s*<=\s*2 => That lets the 2 in.
+coach: \)\s*(<=\s*2|<\s*3) => That lets the 2 in.
+coach: ^(?![\s\S]*,) => Show the number of finds too.
 coach: ^(?![\s\S]*[Hh][Aa][Vv]) => Nothing tests the piles yet.
-miss: Test the count of each pile, behind GROUP BY.
+coach: \)\s*(AS\s+\w+\s*)?,\s*found_on => The day comes first, then the number.
+miss: Show the day and the count. Test the count behind GROUP BY.
 ```
 
 You can now test a whole pile. <<qid:sql_exp_02>> wants a test for piles. In <<qid:sql_int_10>>, look closely at what is tested: a row or a pile?
@@ -646,33 +670,32 @@ predict: Mr Finch came three times, Captain Moss twice, the others once. What co
 
 ## Rows without a partner {#int.left-join}
 
-There is a report to write: every station, and the red things found there. In Tolling Halt nobody ever loses anything. A plain `JOIN` would leave it out, and the stationmaster would write a letter. The `AND` behind `ON` says that only red things count as partners.
+There is a report to write: the three small stations, and what was found there. In Tolling Halt nobody ever loses anything. A plain `JOIN` would leave it out, and the stationmaster would write a letter.
 
-```sql body id=red-report
+```sql body id=small-report
 SELECT st.name, f.thing
 FROM stations st
 LEFT JOIN finds f
   ON f.station_id = st.id
- AND f.colour = 'red'
+WHERE st.id >= 3
 ORDER BY st.id, f.id;
 ```
 
 ```output
 name         | thing
--------------+-------------
-Mirrow       | left glove
-Pell Bridge  | garden gnome
+-------------+------------
+Fennel Road  | umbrella
 Fennel Road  | right glove
 Fennel Road  | Umbrella
-Crab End     | NULL
+Crab End     | false teeth
 Tolling Halt | NULL
 ```
 
 [[left-join|LEFT JOIN]] keeps every row of the left table, the one named first. If a row finds no partner, it stays, and the places of the right table are filled with NULL. It is like a dinner with an empty chair. The guest did not come, but the chair is there, and you can count it.
 
-Left and right have nothing to do with the table on the screen. Left is the one you name first. There is a `RIGHT JOIN` for the other side, and a `FULL JOIN` for both. Most people name the important table first, and never need them.
+Left and right have nothing to do with the table on the screen. Left is the one you name first. There is a `RIGHT JOIN` for the other side, and a `FULL JOIN` for both. Most people name the important table first, and seldom need them.
 
-For rows with a partner, nothing changes. Two partners still make two rows, as Fennel Road shows.
+For rows with a partner, nothing changes. Three partners still make three rows, as Fennel Road shows.
 
 ```widget scene id=empty-chair
 title: The chair stays
@@ -752,13 +775,38 @@ reject: SELECT st.name FROM stations st LEFT JOIN finds f ON f.station_id = st.i
 expect: Tolling Halt
 coach: =\s*[Nn][Uu][Ll][Ll] => No row gets a yes from that. Ask with IS.
 coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*([Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Ff][Uu][Ll][Ll])) => A plain JOIN has already dropped it.
+coach: worth => That brings Mirrow too, because of the parrot. Ask for f.id.
+coach: f\.id\s*=\s*st\.id|st\.id\s*=\s*f\.id => f.id numbers the finds. The station is in station_id.
 coach: ^(?![\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Hh][Aa][Vv])) => Those are all rows.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.
 miss: Keep every station, then ask where f.id is empty.
 ```
 
 ### A test in the wrong place
 
-In the report, the test for red stood behind `ON`. There it helps to choose the partners. In `WHERE` it comes later, when the pairs are made. `NULL = 'red'` is not a yes, so the empty chairs are carried out.
+Now the stationmasters want to hear about red things only, and still see every station. Put that test behind `ON`, with an `AND`:
+
+```sql body id=red-report
+SELECT st.name, f.thing
+FROM stations st
+LEFT JOIN finds f
+  ON f.station_id = st.id
+ AND f.colour = 'red'
+ORDER BY st.id, f.id;
+```
+
+```output
+name         | thing
+-------------+-------------
+Mirrow       | left glove
+Pell Bridge  | garden gnome
+Fennel Road  | right glove
+Fennel Road  | Umbrella
+Crab End     | NULL
+Tolling Halt | NULL
+```
+
+Behind `ON`, the test helps to choose the partners. In `WHERE` it comes later, when the pairs are made. `NULL = 'red'` is not a yes, so the empty chairs are carried out.
 
 ```widget spot id=chairs-carried-out
 title: Where is Tolling Halt?
@@ -833,7 +881,7 @@ clerk_id | mean
 
 `ORDER BY` can sort piles, too, and an [[order-by|aggregate may stand in it]]. It need not be one that you show. Odile and Bram both took three claims, so `clerk_id` settles the tie.
 
-Wilf took one claim, and nobody has written down a fee for it. With no value at all, the average is NULL.
+Mean is another word for average. Wilf took one claim, and nobody has written down a fee for it. With no value at all, his average is NULL.
 
 ### The whole line
 
@@ -892,7 +940,7 @@ why: The highest sum first, and then cut after one.
 
 ```widget cell id=average-worth-each
 title: What a find is worth
-task: Show each station_id and the average worth, rounded to one digit. The highest station_id first.
+task: Show each station_id and the average worth, rounded to one digit after the point. The highest station_id first.
 code:
   SELECT station_id, AVG(worth)
   FROM finds
@@ -912,7 +960,9 @@ expect:
   1 | 4.3
 coach: ^(?![\s\S]*[Oo][Rr][Dd][Ee][Rr]) => Nothing is said about the order yet.
 coach: ^(?![\s\S]*[Dd][Ee][Ss][Cc]) => The highest should come first.
-miss: ROUND around AVG(worth), and ORDER BY at the end.
+coach: \)\s*(AS\s+\w+\s*)?,\s*station_id => Both are there. The station_id comes first, then the average.
+coach: [Rr][Oo][Uu][Nn][Dd]\s*\([^,]*\)\s*\) => ROUND takes a second value: how many digits to keep.
+miss: Two columns: station_id, and ROUND around AVG(worth). ORDER BY stands at the end.
 ```
 
 You can now sort piles, and say which part works when. <<qid:sql_int_07>> sorts them, <<qid:sql_mas_10>> cuts them off as well.

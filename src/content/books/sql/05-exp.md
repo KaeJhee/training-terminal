@@ -40,7 +40,7 @@ A subquery that gives a single value is called a scalar subquery. It can stand n
 
 ### One value, please
 
-The two queries need not look into the same table. This one gets its numbers from the stations, and shows things from the finds. After `=`, there is room for one value. What if the inner query brings two?
+The two queries need not look into the same table. The next one gets its numbers from the stations, and shows things from the finds. After `=`, there is room for one value. What if the inner query brings two?
 
 ```widget spot id=two-stations
 title: Half of the answer is missing
@@ -87,9 +87,10 @@ expect:
   garden gnome
   left glove
   Umbrella
-coach: ^\s*\w+\s+(\*|thing\s*,|worth) => Only the thing, please.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 coach: [Dd][Ii][Ss][Tt] => Each umbrella is a find of its own. Show them all.
-coach: worth\s*>|\)\s*< => Those are the dear ones. Turn the sign round.
+coach: [Cc][Oo][Aa][Ll]|[Nn][Uu][Ll][Ll] => That lets the parrot in, and nobody knows its worth.
+coach: worth\s*>|\)\s*<=?\s*worth => Those are the dear ones. Turn the sign round.
 miss: worth < and then, in brackets, a whole query for the average.
 hint: SQLite takes no AVG in a test on single rows. Put a query of its own in the brackets.
 ```
@@ -119,7 +120,7 @@ Head office has written back. "How many finds came in at your busiest station?" 
 
 You can count the finds of each station, with one pile for each. You can also take the highest of many numbers. So why not both at once?
 
-```sql body id=both-at-once error="misuse of aggregate function"
+```sql body id=both-at-once error="misuse of aggregate function COUNT()"
 SELECT MAX(COUNT(*)) FROM finds
 GROUP BY station_id;
 ```
@@ -325,6 +326,7 @@ reject: SELECT k.name FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c
 expect: Odile Plum
 coach: ^(?![\s\S]*clerk_id) => It never asks whose claim it is.
 coach: [Nn][Oo][Tt]\s => Those are the others.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.
 miss: Two tests inside: the claim is of this clerk, and its fee is above 5.
 hint: The clerk of a claim is c.clerk_id. The clerk outside is k.id.
 ```
@@ -402,6 +404,7 @@ expect:
   left glove | 3
 coach: \(\s*0\s*, => The 0 stands first and is not NULL, so it wins each time.
 coach: ^(?![\s\S]*(station_id|name)) => That is every station. Keep Mirrow only.
+coach: ^(?![\s\S]*(worth|\*)) => Show the worth too.
 coach: ^(?![\s\S]*[Cc][Oo][Aa][Ll]) => The parrot still has a gap.
 miss: The thing, a comma, then COALESCE with the worth and its spare.
 ```
@@ -757,30 +760,31 @@ why: WHERE is still choosing the rows. There is nothing to look at yet.
 ```
 
 ```widget cell id=best-of-fennel
-title: The pride of Fennel Road
-task: Show the thing and worth of each find from station 3, and in a third column the highest worth there.
+title: The bargain of Fennel Road
+task: Show the thing and worth of each find from station 3, and in a third column the lowest worth there.
 code:
-  SELECT thing, worth, MAX(worth)
+  SELECT thing, worth, MIN(worth)
   FROM finds
   WHERE station_id = 3;
 key:
   SELECT thing, worth,
-    MAX(worth) OVER () AS best
+    MIN(worth) OVER () AS lowest
   FROM finds
   WHERE station_id = 3;
-reject: SELECT thing, worth, MAX(worth) OVER () FROM finds;
-reject: SELECT thing, worth, MAX(worth) OVER (ORDER BY worth) FROM finds WHERE station_id = 3;
+reject: SELECT thing, worth, MIN(worth) OVER () FROM finds;
+reject: SELECT thing, worth, MIN(worth) OVER (ORDER BY found_on, id) FROM finds WHERE station_id = 3;
 expect:
-  umbrella | 9 | 9
-  right glove | 2 | 9
-  Umbrella | 9 | 9
-coach: ^(?![\s\S]*[Oo][Vv][Ee][Rr]) => MAX alone makes one row of them all. Open a window.
+  umbrella | 9 | 2
+  right glove | 2 | 2
+  Umbrella | 9 | 2
+coach: [Mm][Aa][Xx] => That is the highest worth. The task asks for the lowest.
+coach: ^(?=[\s\S]*[Mm][Ii][Nn]\s*\()(?![\s\S]*([Oo][Vv][Ee][Rr]|\(\s*[Ss][Ee][Ll]|[Gg][Rr][Oo][Uu][Pp])) => MIN alone makes one row of them all. Open a window.
 coach: \(\s*[Oo][Rr][Dd][Ee][Rr] => With an order inside, a row does not see all the others.
 coach: ^(?![\s\S]*station_id) => Now it looks at all stations.
-miss: Three columns: thing, worth, and the MAX with OVER ().
+miss: Three columns: thing, worth, and the MIN with OVER ().
 ```
 
-You can now put a number about all rows beside each of them.
+You can now show a number for all rows, and keep every row.
 
 ```checkpoint
 choose: What do the empty brackets in `OVER ()` mean?
@@ -881,6 +885,7 @@ expect:
   umbrella | 1
   Umbrella | 1
   right glove | 3
+coach: ^(?![\s\S]*(station_id|name)) => That is every station. Keep station 3.
 coach: [Rr][Oo][Ww]_ => Nobody shares a place there. Take the one from sport.
 coach: [Dd][Ee][Nn][Ss][Ee] => No gap there. The glove should come third.
 coach: ^(?=[\s\S]*[Bb][Yy])(?![\s\S]*[Dd][Ee][Ss][Cc]) => The cheapest is first now. Turn the order round.
@@ -916,15 +921,15 @@ SELECT station_id AS st, thing,
   ROW_NUMBER() OVER (
     PARTITION BY station_id
     ORDER BY found_on DESC
-  ) AS nr
+  ) AS num
 FROM finds
 WHERE station_id IN (2, 3)
-ORDER BY st, nr;
+ORDER BY st, num;
 ```
 
 ```output
-st | thing        | nr
----+--------------+---
+st | thing        | num
+---+--------------+----
 2  | suitcase     | 1
 2  | garden gnome | 2
 2  | tuba         | 3
@@ -962,15 +967,15 @@ Now a wish that comes up everywhere: show me the latest find of each station. In
 
 ```widget spot id=not-yet
 title: The number is not there yet
-prompt: SQLite says: misuse of aliased window function nr. Which line does it mean?
+prompt: SQLite says: misuse of aliased window function num. Which line does it mean?
 code:
   SELECT thing,
     ROW_NUMBER() OVER (
       PARTITION BY station_id
       ORDER BY found_on DESC, id
-    ) AS nr
+    ) AS num
   FROM finds
-  WHERE nr = 1;
+  WHERE num = 1;
 answer: 7
 why: When WHERE does its work, nobody has a number yet.
 ```
@@ -984,9 +989,9 @@ FROM (
     ROW_NUMBER() OVER (
       PARTITION BY station_id
       ORDER BY found_on DESC
-    ) AS nr
+    ) AS num
   FROM finds) AS latest
-WHERE nr = 1;
+WHERE num = 1;
 ```
 
 ```output
@@ -998,7 +1003,7 @@ station_id | thing
 4          | false teeth
 ```
 
-Write `nr <= 3`, and you get the latest three of each. People call this the top of each group, and they ask for it all the time.
+Write `num = 2`, and you get the second of each. Write `num <= 3`, and you get the latest three. People call this the top of each group, and they ask for it all the time.
 
 ```widget scene id=pages
 title: Two pages, two winners
@@ -1011,7 +1016,7 @@ step: Six finds of two stations.
     2 suitcase
     3 Umbrella
 step: Each station gets a page. On it, the latest find is number 1.
-  table latest station_id thing nr
+  table latest station_id thing num
     2 suitcase 1 new
     2 "garden gnome" 2
     2 tuba 3
@@ -1019,23 +1024,23 @@ step: Each station gets a page. On it, the latest find is number 1.
     3 "right glove" 2
     3 umbrella 3
 step: The outer query keeps only those.
-  table latest station_id thing nr
+  table latest station_id thing num
     2 suitcase 1
     3 Umbrella 1
 ```
 
-```widget cell id=first-each
-title: How it all began
-task: Show the first find of each station: the number of the station, and the thing.
+```widget cell id=second-each
+title: Number two
+task: Show the second find of each station: station_id, then the thing. Some have none.
 code:
   SELECT station_id, thing
   FROM (
     SELECT station_id, thing,
       ROW_NUMBER() OVER (
         ORDER BY found_on
-      ) AS nr
-    FROM finds) AS firsts
-  WHERE nr = 1;
+      ) AS num
+    FROM finds) AS seconds
+  WHERE num = 2;
 key:
   SELECT station_id, thing
   FROM (
@@ -1043,18 +1048,20 @@ key:
       ROW_NUMBER() OVER (
         PARTITION BY station_id
         ORDER BY found_on
-      ) AS nr
-    FROM finds) AS firsts
-  WHERE nr = 1;
-reject: SELECT station_id, thing FROM (SELECT station_id, thing, ROW_NUMBER() OVER (PARTITION BY station_id ORDER BY found_on DESC) AS nr FROM finds) AS firsts WHERE nr = 1;
+      ) AS num
+    FROM finds) AS seconds
+  WHERE num = 2;
+reject: SELECT station_id, thing FROM (SELECT station_id, thing, ROW_NUMBER() OVER (PARTITION BY station_id ORDER BY found_on DESC) AS num FROM finds) AS seconds WHERE num = 2;
+reject: SELECT station_id, thing FROM finds GROUP BY station_id;
 expect:
-  1 | umbrella
-  2 | tuba
-  3 | umbrella
-  4 | false teeth
+  1 | left glove
+  2 | garden gnome
+  3 | right glove
 coach: ^(?=[\s\S]*[Oo][Vv][Ee][Rr])(?![\s\S]*[Pp][Aa][Rr][Tt]) => That is one count for all stations. Give each a page.
-coach: [Dd][Ee][Ss][Cc] => Those are the latest ones.
-miss: Number 1 of each station: station_id, then thing.
+coach: [Dd][Ee][Ss][Cc] => That counts from the latest one.
+coach: num\s*(<|=\s*1) => Keep number 2 only.
+coach: [Gg][Rr][Oo][Uu][Pp] => A pile will not do. Number the rows.
+miss: Number 2 of each station: station_id, then thing.
 ```
 
 You can now number rows group by group, and keep the top of each. <<qid:sql_exp_06>> wants the numbers.
@@ -1106,7 +1113,7 @@ Ada was right. Try not to mention it to Mr Finch.
 
 This is a [[window-function|window]] over piles. `GROUP BY` works before the window does. So when `RANK` looks out, it no longer sees eight claims. It sees five piles, and each has its `MIN(claimed_on)` ready.
 
-The full order of work is now: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, then the windows with the rest of `SELECT`, and last `ORDER BY` and `LIMIT`.
+With windows, the order of work is now: `FROM`, `WHERE`, `GROUP BY`, `HAVING`. Then come the windows, with the rest of `SELECT`. Last come `ORDER BY` and `LIMIT`.
 
 ```widget scene id=piles-then-places
 title: First the piles, then the places
@@ -1187,7 +1194,7 @@ One chapter ago, a window was something to lean out of.
 
 - The query in the brackets goes first: <<sec:sql:exp.subqueries>>.
 - An answer can stand after `FROM`: <<sec:sql:exp.derived-tables>>.
-- `NOT EXISTS` is safe where `NOT IN` trips over a NULL: <<sec:sql:exp.exists>>.
+- In <<sec:sql:exp.exists>> a NULL trips up `NOT IN`, and `NOT EXISTS` is safe.
 - `COALESCE` gives the first value that is there: <<sec:sql:exp.coalesce>>.
 - A 1 or a 0 for each row, and a sum: <<sec:sql:exp.conditional-counting>>.
 - `UNION` drops repeats, `UNION ALL` keeps them: <<sec:sql:exp.union>>.

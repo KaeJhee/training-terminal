@@ -12,7 +12,7 @@ id: foreign-key
 term: foreign key
 also: foreign keys
 section: int.keys
-def: A column that holds the key of a row in another table. Many rows may hold the same number. SQLite checks that the row exists only if you switch this on.
+def: A column that holds the key of a row, mostly in another table. Many rows may hold the same number. SQLite checks that the row exists only if you switch this on.
 example:
   SELECT claimant, clerk_id
   FROM claims;
@@ -66,7 +66,7 @@ id: group-by
 term: GROUP BY
 also: bare column, bare columns, piles
 section: int.groups
-def: Puts rows with the same value into one pile, and gives one row for each pile. A column beside the aggregate should be one that you group by. Other columns come from any row of the pile.
+def: Puts rows with the same value into one pile, and gives one row for each pile. A column beside the aggregate should be one that you group by. Other columns come from any row of the pile, or are refused.
 example:
   SELECT found_on, COUNT(*)
   FROM finds

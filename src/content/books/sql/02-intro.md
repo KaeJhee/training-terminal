@@ -49,6 +49,7 @@ code:
   FROM finds
   WHERE id = 9;
 answer: 1
+why 2: Close. The comma goes at the end of line 1.
 why: The comma after thing is missing. SQL now takes colour for another name of the column thing.
 because: wrong result
 fixed: SELECT thing,
@@ -184,7 +185,7 @@ step: A second column settles it. Within each day, the dearer one goes first.
     umbrella 2026-03-06 6
 ```
 
-Each column has its own direction. A `DESC` counts only for the name in front of it.
+Each column has its own direction. A `DESC` counts only for the name in front of it. With `worth DESC, thing`, the worth goes down and the thing goes up.
 
 ```widget cell id=biggest-first
 title: The big ones first
@@ -205,7 +206,7 @@ expect:
   Pell Bridge
   Crab End
   Tolling Halt
-coach: ^\s*\w+\s+(\*|name\s*,) => Show only the name. You can sort by a column that you do not show.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Show only the name. You can sort by a column that you do not show.
 coach: [Bb][Yy]\s+name => Platforms first. The name only settles a tie.
 coach: platforms\s+[Dd][Ee][Ss][Cc]\s*;?\s*$ => Pell Bridge and Fennel Road are equal here. Say who goes first.
 coach: platforms\s*(,|;|$|[Aa][Ss][Cc]) => That starts with the small ones. One word turns it round.
@@ -229,6 +230,7 @@ spot: SQLite stops at one of these lines. Which one?
     WHERE station_id = 2;
   answer: 3
   why: The test comes too late. ORDER BY goes behind it.
+  why 2: Too early, but SQLite only notices at the next line.
 ```
 
 ## More, less, and not the same {#intro.comparing}
@@ -311,11 +313,11 @@ expect:
   Fennel Road
   Crab End
   Tolling Halt
-coach: ^\s*\w+\s+(\*|\w+\s*,) => Only the names, please.
-coach: '(?!Mirrow')[^']*' => That is not how the table writes Mirrow. Copy the name letter for letter.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the names, please.
+coach: '(?!Mirrow')\s*[Mm][^']*' => That is not how the table writes Mirrow. Copy the name letter for letter.
 coach: [^<>!=]=\s*'Mirrow' => That keeps Mirrow, and sends all the others away.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => Mirrow is still on the list.
-miss: Show the name, and test the name: it should be different from 'Mirrow'.
+miss: Show the name, and test it: it should differ from 'Mirrow'.
 hint: Two arrows, pointing away from each other.
 ```
 
@@ -337,7 +339,7 @@ predict: The five stations have 4, 2, 2, 1 and 1 platforms. How many rows come b
 choose: What does `<>` ask?
   ( ) Is it much smaller, or much larger? | How far apart they are does not matter.
   ( ) Are they the same? | That is what = asks.
-  (x) Are they different? | Yes.
+  (x) Are they different? | Yes. Any difference will do.
 ```
 
 ## Each value once {#intro.distinct}
@@ -469,7 +471,7 @@ SELECT COUNT(*) FROM finds;
 
 The answer is a table as before, but a tiny one. It has one row and one column. The twelve things themselves do not come along. You asked how many, not which.
 
-This is good for more than letters. Before you ask for all rows of a table you do not know, count them. It is nicer to hear "four million" than to watch them go by.
+This is good for more than letters to head office. Before you ask for all rows of a table you do not know, count them. It is nicer to hear "four million" than to watch them go by.
 
 ### First the test, then the count
 
@@ -528,22 +530,24 @@ option: 12
   why: The test comes first. No find gets past it.
 ```
 
-```widget cell id=busy-bram
-title: Was Bram busy?
-task: Bram Tully is clerk 2. How many claims did he take? Show the number.
+```widget cell id=captain-moss
+title: How often did the captain come?
+task: How many claims did Captain Moss make? Show the number.
 code: SELECT * FROM claims;
 key:
   SELECT COUNT(*) FROM claims
-  WHERE clerk_id = 2;
-accept: select count(*) from claims where clerk_id = 2
-accept: SELECT COUNT(claimant) FROM claims WHERE clerk_id = 2;
+  WHERE claimant = 'Captain Moss';
+accept: SELECT COUNT(claimant) FROM claims WHERE claimant = 'Captain Moss';
 reject: SELECT COUNT(*) FROM claims;
-reject: SELECT * FROM claims WHERE clerk_id = 2;
-reject: SELECT COUNT(*) FROM claims WHERE id = 2;
-expect: 3
-coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]) => That shows the claims themselves. The task asks how many.
-coach: ^(?![\s\S]*clerk_id) => It counts, but not Bram's claims. The clerk is in clerk_id.
-miss: Count the rows of claims in which clerk_id is 2.
+reject: SELECT * FROM claims WHERE claimant = 'Captain Moss';
+reject: SELECT COUNT(*) FROM claims WHERE clerk_id = 1;
+expect: 2
+coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]) => That does not count yet. The task asks how many.
+coach: [Ff][Ee][Ee] => One of his claims has no fee, so count the rows.
+coach: '(?!Captain Moss')[^']*' => Copy the name letter for letter: Captain Moss.
+coach: ^(?![\s\S]*claimant) => It counts, but not the captain's claims. His name is in claimant.
+coach: , => Show only the number.
+miss: Count the rows of claims in which claimant is 'Captain Moss'.
 ```
 
 You can now count rows, and you know what happens before the counting. Two questions ask for that: <<qid:sql_intro_04>> without a test, and <<qid:sql_intro_10>> with one.
@@ -661,7 +665,7 @@ One chapter ago, an alias was something for spies.
 - No order without `ORDER BY`, and `DESC` goes down: <<sec:sql:intro.sorting>>.
 - `>=` lets the value itself through, `>` does not: <<sec:sql:intro.comparing>>.
 - `DISTINCT` shows each different row once: <<sec:sql:intro.distinct>>.
-- First the test, then `COUNT(*)`: <<sec:sql:intro.counting>>.
+- In <<sec:sql:intro.counting>> you saw it: first the test, then `COUNT(*)`.
 - Two whole numbers lose their half: <<sec:sql:intro.calculating>>.
 
 You have seen all that the Introductory tier needs. Its ten questions begin with <<qid:sql_intro_01>>.

@@ -8,4 +8,4 @@ Ours belongs to a lost property office on a small railway, the Mirrow line. Peop
 
 Some boxes have a Run button. It is real: you type, and a real database answers. You cannot break anything, because every run starts with fresh tables.
 
-Words with a dotted line open a small card. Nobody keeps score. Is this your first time? Then begin at the first section and go in order.
+Words with a dotted line open a small card. Its example may come from a garage, because that is where the exercises of this site live. Nobody keeps score. Is this your first time? Then begin at the first section and go in order.

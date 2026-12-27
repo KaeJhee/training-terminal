@@ -35,7 +35,7 @@ A [[row]] holds all the facts about one thing. A [[column]] holds one kind of fa
 
 ### Ask a real one
 
-The office keeps its tables in a computer. This line of SQL asks for the whole table of stations. You need not understand it yet. The next page takes it apart.
+The office keeps its tables in a computer. This line of SQL asks for the whole table of stations. You need not understand it yet. The next two pages take it apart.
 
 ```sql body id=all-stations
 SELECT * FROM stations;
@@ -53,7 +53,7 @@ id | name         | platforms
 
 The line of names is not a row. So this table has five rows, one for each station.
 
-The first column, `id`, is a number that belongs to one row alone. That is a great help with umbrellas. Two black ones came in from Mirrow this week, and you cannot tell them apart. The `id` can.
+The first column, `id`, is a number that belongs to one row alone. The finds have an `id` too, and there it is a great help. Two black umbrellas came in from Mirrow this week, and you cannot tell them apart. The `id` can.
 
 Now you. Press Run, and the database answers.
 
@@ -202,7 +202,7 @@ id | name       | boss_id
 
 The [[star]] means every column, in the order in which the table keeps them.
 
-These are the people behind the counter. Bram and Ines work for clerk 1, which is Odile. Wilf is new, and he works for Bram. Nobody stands above Odile, so there is no number to write. SQL shows [[null|NULL]] where no value is there. The whole story comes in <<sec:sql:ama.null>>.
+These are the people behind the counter. Bram and Ines work for clerk 1, which is Odile. Wilf is new, and he works for Bram. Nobody stands above Odile, so there is no number to write. This page writes [[null|NULL]] where no value is there. The whole story comes in <<sec:sql:ama.null>>.
 
 ### What is in the cupboard?
 
@@ -210,7 +210,7 @@ You can only ask for a table if you know its name. The plan of a database, with 
 
 ```widget scene id=four-tables
 title: The four tables of the office
-step: You know this one. Each station has a number, a name and its platforms.
+step: Each station has a number, a name and its platforms.
   tile stations "id, name, platforms" new
 step: The clerks, and the number of the boss of each.
   tile stations "id, name, platforms"
@@ -234,7 +234,7 @@ asks: columns
 option: thing
   why: The star asks for more than one.
 option: thing, colour, worth
-  why: Those are three of them. The table has more.
+  why: The table has more than three.
 option: id, thing, colour, station_id, found_on, worth (x)
   why: Yes, all six, as the table keeps them.
 ```
@@ -255,15 +255,16 @@ choose: What does the star stand for?
   (x) Every column | Yes. You need not write their names.
   ( ) Every table | One table at a time. Its name stands after FROM.
   ( ) The most important column | SQL has no favourites.
-predict: How many rows come back?
+predict: The stations are Mirrow, Pell Bridge, Fennel Road, Crab End and Tolling Halt. How many rows come back?
   code: SELECT * FROM stations;
   asks: rows
   answer: 5
   why: One row for each station.
-fill: Fill the gap, so that every column comes back.
+fill: Which sign brings every column?
   code: SELECT [[1]] FROM clerks;
   blank: * | the sign
   wrong: all => Good English, but SQL wants the star.
+  wrong: id, name, boss_id => Right, but the sign is shorter.
   why: The star stands for all three columns.
 ```
 
@@ -301,7 +302,7 @@ step: Four of the finds. Each one carries the number of its station.
 step: Whatever is not from station 3 has to go. Try another number below the table.
   table finds
     where station_id = 3
-step: Of the rows that stay, you see the column thing. You asked for no other.
+step: Back to station 3. You asked for the column thing, so that is what you see.
   table result thing
     umbrella new
     "right glove" new
@@ -310,16 +311,16 @@ step: Of the rows that stay, you see the column thing. You asked for no other.
 Notice that the test uses one column, and the answer shows another. That is fine. You can test any column of the table, whether you show it or not.
 
 ```widget predict id=crab-end
-prompt: Crab End is station 4. What came from there? Look at the rows above.
+prompt: Crab End is station 4. The tuba carries a 2, the parrot a 1, the false teeth a 4. What comes back?
 code:
   SELECT thing FROM finds
   WHERE station_id = 4;
 option: parrot
-  why: The parrot was found at station 1.
+  why: The parrot carries a 1.
 option: false teeth (x)
   why: Yes. Somebody will have soup tonight.
 option: tuba
-  why: The tuba came from station 2.
+  why: The tuba carries a 2.
 ```
 
 ### Left out is not thrown out
@@ -345,7 +346,8 @@ expect:
   tuba
   garden gnome
   suitcase
-coach: \*|,|[Tt]\s+station_id => Show only the column thing, please.
+coach: \bstations\b => The things are in finds, not in stations.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Show only the column thing, please.
 coach: [^_]\bid\s*=|=\s*id\b => id is the number of the find itself. The station has its own column.
 coach: station_id\s*=\s*'?([013-9]|2\d) => The right column. Now the number of Pell Bridge.
 miss: WHERE, then the column station_id, the equals sign and the number.
@@ -365,7 +367,7 @@ predict: Find 5 is the parrot, and find 6 is the right glove. What comes back?
 choose: What happens to the rows that fail the test?
   ( ) They are deleted | Nothing in the table changes.
   (x) They stay in the table, and you do not see them | Yes. The next query can still find them.
-  ( ) They move to the end of the answer | They are not in the answer at all.
+  ( ) They move to the end of the answer | They are not in the answer.
 fill: Which word goes in front of the test?
   code:
     SELECT name FROM stations
@@ -401,7 +403,7 @@ The database behind this page is called SQLite. Leave the marks out, and it goes
 
 ```widget spot id=bare-red
 title: Red what?
-prompt: "No such column: red", says SQLite. Which line does it mean?
+prompt: SQLite says: "no such column: red". Which line does it mean?
 code:
   SELECT thing
   FROM finds
@@ -447,12 +449,12 @@ reject: SELECT thing FROM finds WHERE found_on = '2026-04-03';
 expect:
   parrot
   right glove
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the column thing, please.
 coach: =\s*2026\s*-\s*0?3 => Without quote marks this is a sum: 2026 minus 3 minus 4.
 coach: '2026-0?4-0?3' => That is the third of April. The month comes before the day.
 coach: '(2026-(3|03)-4|2026-3-04)' => Letter for letter: the 3 and the 4 each have a 0 in front.
 coach: '\s+2026|04\s+' => There is a space between the quote marks. It counts.
 coach: \bcolour\b => That tests the colour. The day has its own column.
-coach: \*|, => Only the column thing, please.
 miss: WHERE found_on = and then the day, between quote marks.
 hint: A date is text, so it needs its quote marks.
 ```
@@ -511,23 +513,26 @@ piece: WHERE station_id = 4; | the test | It stands behind the table, if there i
 
 A keyword and what belongs to it make a [[clause-order|clause]]. This query has three: `SELECT`, `FROM` and `WHERE`. That order is fixed. You may leave out the test, but you cannot swap the parts. A person would still understand you. SQL would not.
 
-The lines are up to you. SQL reads a line break as a space, so one long line does the same work as three short ones. Three short ones are kinder to your eyes. In this book, most clauses get a line of their own. When something is wrong, you will also find it sooner. The lines of a phone are short, and that is one more reason.
+The lines are up to you. Between its words, SQL reads a line break as a space, so `SELECT`, `FROM` and `WHERE` could share one long line. Three short ones are kinder to your eyes. In this book, most clauses get a line of their own. When something is wrong, you will also find it sooner. The lines of a phone are short, and that is one more reason.
 
-```widget spot id=too-early
+```widget predict id=too-early
 title: Out of order
-prompt: SQLite stops at one of these lines. Which one?
+prompt: Two lines have changed places. What comes back?
 code:
   SELECT thing
   WHERE station_id = 4
   FROM finds;
-answer: 3
-why: FROM comes too late here. Swap lines 2 and 3, and all is well.
-why 2: It comes too early, but SQLite only notices at the next line.
+option: false teeth
+  why: SQL reads the clauses in one order only.
+option: An error (x)
+  why: Yes. FROM belongs in front of WHERE. Swap the two.
+option: Nothing, and no message
+  why: SQL does say something, and it is not friendly.
 ```
 
 ### Notes for people
 
-Two dashes start a [[sql-comment|comment]]. SQL skips the rest of that line, unless they stand between quote marks. A comment is a note for people. A good one says why you ask, not what the query says anyway. "For the gentleman without teeth" is a good one. "Shows the thing" is not. In three weeks you will have forgotten why you wanted to know, and the note will not.
+Two dashes start a [[sql-comment|comment]]. SQL skips the rest of that line, unless they stand between quote marks. So a note needs its line break. Write the query behind it on the same line, and SQL skips that too. A comment is a note for people. A good one says why you ask, not what the query says anyway. "For the gentleman without teeth" is a good one. "Shows the thing" is not. In three weeks you will have forgotten why you wanted to know, and the note will not.
 
 ```widget predict id=or-red
 title: Mind the dashes
@@ -538,6 +543,8 @@ code:
   ;
 option: left glove (x)
   why: Yes. One thing is blue, and the rest of the line is a note.
+option: left glove, and all the red things
+  why: The dashes hide the words or red.
 option: Nothing, it is an error
   why: A note may stand behind code too.
 ```
@@ -557,7 +564,7 @@ key:
 reject: SELECT * FROM stations WHERE platforms = 4;
 reject: SELECT name FROM stations;
 expect: Mirrow
-coach: \* => The pieces were fine. Only their order was not.
+coach: \*|, => The pieces were fine. Only their order was not.
 coach: ^(?![\s\S]*platforms\s*=\s*4) => The test is not the one from the pieces.
 miss: What to see, where to look, the test.
 hint: The line with the column goes to the top.
@@ -585,7 +592,7 @@ SELECT name FROM stashuns;
 
 That is an [[error-message|error message]]. It says what SQLite could not make sense of. Here it is a name: there is no table called stashuns. When it says "no such table" or "no such column", check the spelling of that name first. Then ask whether that column is in this table at all. A thing has a colour, but a station has none.
 
-Another common one sounds stranger: `near "finds": syntax error`. Syntax is the grammar of a language. SQLite was reading along, and at the word finds it lost the thread. The mistake is at that word, or somewhere before it.
+Another common one sounds stranger: `near "finds": syntax error`. Syntax is the grammar of a language. SQLite was reading along, and at the word finds it lost the thread. The mistake is at that word, or somewhere before it. And `incomplete input` means that the query stops in the middle. Write the rest.
 
 So read the message before you look at your query. Most people do it the other way round, and stare at the wrong line.
 
@@ -638,6 +645,7 @@ reject: SELECT id FROM stations WHERE platforms = 4;
 expect: Mirrow
 coach: \bid\b|\* => It runs. But the task asks which station, so show its name.
 coach: ^(?![\s\S]*platforms\s*=\s*4) => It runs. But the test is not the one from the task.
+coach: , => It runs. Now show only the name.
 miss: It runs. Now read the task again, word by word.
 hint: The message names one word. A letter is missing there.
 ```
@@ -735,7 +743,7 @@ reject: SELECT thing FROM finds WHERE colour = 'Green';
 expect:
   umbrella
   parrot
-coach: \*|,|[Tt]\s+colour => Only the thing, please.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(thing|Thing|THING)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the thing, please.
 coach: '(G\w*|\s+green\s*|green\s+)' => Letter for letter: 'green'.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That is everything. Which word of the task is the test?
 miss: Table, column, test. Take them one at a time.
@@ -749,7 +757,7 @@ You can now turn a task into a query, one phrase at a time. The questions of thi
 ```checkpoint
 choose: What do you write for "show all columns"?
   (x) `*` | Yes, the star.
-  ( ) `all` | SQL has a sign for that, and not this word.
+  ( ) `all` | SQL has a sign for that.
 choose: "Find the clerks whose boss has the number 1." Which part becomes the test?
   ( ) Find | That word only asks for a query.
   ( ) the clerks | That is the table.
@@ -761,6 +769,7 @@ fill: The task: how many platforms does Mirrow have? Fill in the value.
   blank: 'Mirrow' | the value
   wrong: Mirrow => It is text. What goes around it?
   wrong: 'mirrow' => The table has a capital M.
+  wrong: "Mirrow" => Single marks, please. Double ones are for names.
   why: Text stands between quote marks, letter for letter.
 ```
 

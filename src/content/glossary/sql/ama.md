@@ -42,7 +42,7 @@ see: string-literal, between, column-type
 
 id: like-pattern
 term: LIKE
-also: NOT LIKE, pattern, patterns, percent sign, wildcard
+also: NOT LIKE, pattern, patterns, percent sign, underscore, wildcard
 section: ama.patterns
 def: Compares a text with a pattern. In the pattern, % stands for any piece of text, also none, and _ for exactly one character. NOT LIKE keeps the texts that do not fit.
 example:
@@ -114,7 +114,7 @@ id: aggregate
 term: aggregate
 also: aggregates, aggregate function, SUM, AVG, MIN, MAX, average
 section: ama.aggregates
-def: A function that presses many rows into one value: SUM, AVG, MIN, MAX and COUNT. It leaves NULL out. With no value at all, it gives NULL, and only COUNT gives 0.
+def: A function that presses many rows into one value: SUM, AVG, MIN, MAX and COUNT. It leaves NULL out, but COUNT(*) counts every row. With no value at all, it gives NULL, and only COUNT gives 0.
 example:
   SELECT MIN(found_on), MAX(worth)
   FROM finds;

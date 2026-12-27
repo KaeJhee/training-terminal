@@ -74,7 +74,7 @@ also: whole division, lost half
 section: intro.calculating
 def: Dividing one whole number by another gives a whole number, in SQLite and in PostgreSQL. What comes after the point is dropped, not rounded. Write one of them with a point, such as 2.0, to keep it.
 example:
-  SELECT year / 100 AS century
+  SELECT year / 100 AS hundreds
   FROM vehicles;
 see: arithmetic-operator, number
 

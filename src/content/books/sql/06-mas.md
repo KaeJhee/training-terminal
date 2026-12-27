@@ -41,7 +41,7 @@ piece: SELECT * FROM dear; | the question | It comes last, and may use the steps
 
 ```widget scene id=named-steps
 title: Two steps, one answer
-step: The step busy goes first. Crab End has one find, so it is not in there.
+step: First the step busy. Crab End has one find, so it is out.
   table busy station_id n
     1 5 new
     2 3 new
@@ -85,7 +85,7 @@ Is it faster than brackets? Do not count on it. The database may work a step out
 
 ```widget cell id=above-the-mean
 title: More than most
-task: Which stations have more finds than the average station? Show station_id and n. Both steps are there. Finish the question.
+task: Of the stations that sent finds, which sent more than the average? Show station_id and n. Finish the question.
 code:
   WITH piles AS (
     SELECT station_id,
@@ -110,10 +110,11 @@ key:
 accept: WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles, mean WHERE n > m;
 reject: WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE n >= (SELECT m FROM mean);
 expect: 1 | 5
-coach: >= => More than the average, so without the equals sign.
-coach: ^(?![\s\S]*[<>]) => Those are all of them. Compare n with the average.
+coach: [Ll][Ee][Ff][Tt] => Tolling Halt sent nothing, so it does not count here.
+coach: >= => More, so without the equals sign.
+coach: ^(?![\s\S]*[<>]) => Compare n with the average.
 coach: n\s*< => Those have fewer. Turn the sign round.
-miss: The last query needs a test: n > and the m from mean.
+miss: Show station_id, then n. The n should be above the m from mean.
 hint: (SELECT m FROM mean) is one value.
 ```
 
@@ -206,6 +207,7 @@ code:
   JOIN clerks k
   WHERE c.id = 2;
 answer: 3
+why 4: This keeps claim 2, as it should. Look higher.
 why: Nothing says which clerk belongs to the claim.
 because: wrong result
 fixed: JOIN clerks k ON k.id = c.clerk_id
@@ -313,7 +315,7 @@ code:
   WHERE l.thing = 'left glove';
 asks: rows
 answer: 4
-wrong: 1 => It also comes the other way round, and more.
+wrong: 1 => And the other way round?
 wrong: 2 => And each glove meets itself.
 why: 3 with 3, 3 with 10, 10 with 3, 10 with 10.
 ```
@@ -324,7 +326,7 @@ The boss of a clerk is a clerk too, and stands in the same table. So you can ask
 
 ```widget cell id=odiles-people
 title: Who works for Odile?
-task: Show the names of the clerks whose boss is Odile Plum. Test her name, not her number.
+task: Show the names of the clerks whose boss is Odile Plum. Use her name: nobody should have to look up her number.
 code:
   SELECT k.name FROM clerks k
   JOIN clerks b
@@ -343,14 +345,15 @@ coach: [Tt]\s+b\.name => That shows the boss. Show k.
 coach: k\.name\s*= => In b stand the bosses. Test that one.
 coach: '(?!Odile Plum')[^']*' => Letter for letter: Odile Plum.
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => Wilf works for Bram. Test the name of the boss.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.
 miss: k is the clerk, b is the boss. Show one, test the other.
 ```
 
 You can now set rows of one table side by side. <<qid:sql_mas_03>> asks for pairs.
 
 ```checkpoint
-choose: Why do both copies need a short name?
-  ( ) To save typing | Here they are needed.
+choose: Why does a self-join need short names?
+  ( ) To save typing | Here it will not work without.
   (x) Each column is there twice | Yes. The name says whose you mean.
 choose: What does `l.id < r.id` prevent?
   (x) A row with itself, and each pair twice | Yes, both at once.
@@ -389,7 +392,7 @@ Crab End     | 2026-03-05
 Tolling Halt | NULL
 ```
 
-Here a [[subquery]] stands after `SELECT`, in the place of a column. It uses `st.id`, which belongs to the outer query. So think of it as asked once for each station. It goes to the finds, fetches one value, and comes back. You met this back and forth in <<sec:sql:exp.exists>>. There it only said yes or no.
+Here a [[subquery]] stands after `SELECT`, in the place of a column. It uses `st.id`, which belongs to the outer query. So think of it as asked once for each station. It goes to the finds, fetches one value, and comes back. In <<sec:sql:exp.exists>> you met this back and forth, but there it only said yes or no.
 
 ```widget scene id=errand
 title: An errand for each station
@@ -417,13 +420,13 @@ step: Tolling Halt sends a 5. No find has it.
     3 2026-03-04
     4 2026-03-05
     1 2026-03-06
-step: Both are in the answer. Empty hands are a NULL.
+step: Empty hands are a NULL.
   table result name latest
     "Crab End" 2026-03-05 new
     "Tolling Halt" NULL new
 ```
 
-Look at the last line of the answer. No station is lost, because nothing was joined. A plain [[join]] would have dropped Tolling Halt. That is the charm of this form: the outer rows are safe, whatever the errand finds.
+Look at the last line of the answer. No station is lost, because nothing was joined. A plain [[join]] would have dropped Tolling Halt. That is the charm of this form: the outer rows are safe, whatever the errand finds. Would you rather see a 0 or a word than a gap? Then wrap the whole errand in `COALESCE`, as in <<sec:sql:exp.coalesce>>.
 
 Each errand brings back one value, so list one column in the brackets. If several rows fit, SQLite takes the first and PostgreSQL stops. An aggregate such as `MAX` keeps you safe. Without a `GROUP BY` it gives one row, and never two.
 
@@ -439,12 +442,12 @@ code:
   WHERE st.id = 5;
 answer: NULL
 wrong: 0 => COUNT would say 0. A SUM of no rows is NULL.
-why: There was nothing to add, so there is no sum.
+why: There was nothing to add.
 ```
 
 ```widget cell id=fees-each
 title: Who took how much?
-task: Show the name of each clerk, and the sum of the fees of that clerk's claims.
+task: Show the name of each clerk, and the sum of the fees of that clerk's claims. Leave gaps as they are.
 code:
   SELECT k.name,
     (SELECT SUM(c.fee)
@@ -465,23 +468,26 @@ expect:
   Bram Tully | 4
   Ines Varga | 1
   Wilf Oakes | NULL
-coach: c\.id\s*=|=\s*c\.id\b => That is the number of the claim, not the clerk.
+coach: ^(?![\s\S]*([Ss][Uu][Mm]|[Tt][Oo][Tt][Aa][Ll])) => The fees are missing.
+coach: c\.id\s*=|=\s*c\.id\b => That numbers the claim, not the clerk.
 coach: ^(?![\s\S]*clerk_id) => Everybody took all of it? Tie claims to clerks.
-coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*[Ll][Ee][Ff][Tt]) => The join has lost Wilf.
-miss: In the brackets, keep this clerk's claims only.
+coach: [Cc][Oo][Aa][Ll]|[Ii][Ff][Nn][Uu]|[Tt][Oo][Tt][Aa][Ll] => Leave Wilf's gap empty.
+coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => With a join, group by clerk.
+coach: [Ff][Ee][Ee]\)?\s*([<>]|[Ii][Ss]\s) => That test has lost Wilf.
+miss: First the name, then the sum over that clerk's own claims.
 ```
 
 You can now fetch a value for each row, and keep every row of the outer table. Try <<qid:sql_mas_06>>.
 
 ```checkpoint
-choose: How often is the inner query asked here?
+choose: A subquery uses a column of the outer row. How often is it asked?
   ( ) Once, and all rows share it | Then all would show the same.
-  (x) Once for each outer row | Yes.
+  (x) Once for each outer row | Yes, an errand each.
 choose: What does an errand give that finds no row?
   (x) NULL | Yes. The row stays, with a gap.
   ( ) An error | Empty hands are no crime.
 choose: Why is no station lost?
-  (x) Nothing was joined | Yes.
+  (x) Nothing was joined | Yes. A plain join would drop it.
   ( ) Every station has a find | One has none.
 ```
 
@@ -563,22 +569,41 @@ option: 4 4 4 4
 
 With an order and nothing more, a row sees everything before it and its equals too. That can be right: "how much by the end of this day". If you want to go one by one, settle the ties with a second column, as above.
 
-You can also say how much of the window counts, the [[window-frame|frame]]. Behind the order you write `ROWS UNBOUNDED PRECEDING`. In plain words: from the first row down to this one, and no further.
+You can also say how much of the window counts, the [[window-frame|frame]]. Behind the order you write `ROWS UNBOUNDED PRECEDING`. In plain words: from the first row down to this one, and no further:
+
+```sql body id=one-by-one
+SELECT id, COUNT(*) OVER (
+  ORDER BY found_on
+  ROWS UNBOUNDED PRECEDING) AS n
+FROM finds
+WHERE id <= 4;
+```
+
+```output
+id | n
+---+--
+1  | 1
+2  | 2
+3  | 3
+4  | 4
+```
+
+The two finds of a day no longer share a number. Which of them goes first is still open, so keep the second column.
 
 ```widget cell id=take-a-number
 title: Take a number
 task: Show each claimant, and how many claims there were by then, one by one. Order by day, then id.
 code:
   SELECT claimant, COUNT(*) OVER
-    (ORDER BY claimed_on) AS nr
+    (ORDER BY claimed_on) AS num
   FROM claims;
 key:
   SELECT claimant, COUNT(*) OVER
-    (ORDER BY claimed_on, id) AS nr
+    (ORDER BY claimed_on, id) AS num
   FROM claims;
-accept: SELECT claimant, COUNT(*) OVER (ORDER BY claimed_on, id ROWS UNBOUNDED PRECEDING) AS nr FROM claims;
-reject: SELECT claimant, COUNT(*) OVER () AS nr FROM claims;
-reject: SELECT claimant, COUNT(*) OVER (ORDER BY id) AS nr FROM claims;
+accept: SELECT claimant, COUNT(*) OVER (ORDER BY claimed_on, id ROWS UNBOUNDED PRECEDING) AS num FROM claims;
+reject: SELECT claimant, COUNT(*) OVER () AS num FROM claims;
+reject: SELECT claimant, COUNT(*) OVER (ORDER BY id) AS num FROM claims;
 expect:
   Ada Lund | 1
   Mr Finch | 2
@@ -589,9 +614,10 @@ expect:
   Mrs Quince | 7
   Captain Moss | 8
 coach: [Bb][Yy]\s+id => The day comes first. The id only settles ties.
-coach: \(\s*\) => An empty window sees them all. Give it an order.
+coach: [Oo][Vv][Ee][Rr]\s*\(\s*\) => With empty brackets, each row sees them all. Give it an order.
 coach: [Bb][Yy]\s+claimed_on\s*\) => Some claims share a day, and so a number.
-miss: Put the day, then the id, into the order.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?!(\w+\.)?claimant\s*,\s*([Cc][Oo]|[Ss][Uu]|[Rr][Oo])) => Show the claimant, then the number, and nothing else.
+miss: The claimant, then the count. Order by the day, then the id.
 ```
 
 You can now keep a total that grows with each row, and say what equal days should do. Try <<qid:sql_mas_04>>.
@@ -605,13 +631,13 @@ predict: By day, these three fees are 1, 3 and 1. What comes back?
     WHERE id IN (1, 5, 6)
     ORDER BY claimed_on;
   (x) 1 4 5 | Yes. Each row adds its own fee.
-  ( ) 5 5 5 | That would be an empty window.
+  ( ) 5 5 5 | That is what OVER () gives.
   ( ) 1 3 1 | Those are the fees themselves.
 choose: What does `ROWS` change?
   ( ) It sorts the window | ORDER BY does that.
-  (x) Equal rows no longer count together | Yes.
+  (x) Equal rows no longer count together | Yes. Each row stops at itself.
 choose: What stands in the last row of a running total?
-  (x) The whole sum | Yes.
+  (x) The whole sum | Yes. It has seen every row.
   ( ) Its own value | It adds that to the others.
 ```
 
@@ -636,7 +662,7 @@ id | found_on   | previous
 11 | 2026-03-07 | 2026-03-06
 ```
 
-[[lag-lead|LAG]] fetches a value from the row before. The order in the brackets says which row that is. The gnome came in four days after the tuba. `LEAD` looks the other way, at the row after.
+[[lag-lead|LAG]] fetches a value from the row before. The order in the brackets says which row that is. On the first row there is nobody to look at, so you get NULL. The gnome came in four days after the tuba. `LEAD` looks the other way, at the row after.
 
 ```widget scene id=look-back
 title: Over the shoulder
@@ -659,7 +685,7 @@ step: The suitcase sees the gnome.
 
 ### Equal parts
 
-Three clerks are to dust the finds, so cut the list into three. [[ntile|NTILE(3)]] deals the rows out into three groups, in order, and writes the number of the group beside each. If they do not come out even, the first groups get one more. Somebody always does.
+Three clerks are to dust the finds, and each gets a part of the list. [[ntile|NTILE(3)]] cuts it into three groups, one after the other, and writes the number of the group beside each row. If they do not come out even, the first groups get one more. Somebody always does.
 
 ```widget predict id=dusting
 title: Seven finds, three clerks
@@ -682,7 +708,7 @@ The groups are about equal in size, not in value. Order by worth, and two finds 
 
 ### Against the whole
 
-What such a window gives you is a number, and you can go on reckoning with it. `worth * 100 / SUM(worth) OVER ()` would be the share of each find, in percent, without the parts behind the point. The window sees the whole, and the row brings its own value. No join, no second query.
+What such a window gives you is a number, and you can go on calculating with it. `worth * 100 / SUM(worth) OVER ()` would be the share of each find, in percent, without the parts behind the point. The window sees the whole, and the row brings its own value. No join, no second query.
 
 ```widget cell id=the-others
 title: What are the others worth?
@@ -704,10 +730,12 @@ expect:
   umbrella | 9 | 11
   right glove | 2 | 18
   Umbrella | 9 | 11
-coach: ^(?![\s\S]*[Oo][Vv][Ee][Rr]) => Without OVER, all rows are pressed into one.
+coach: ^(?![\s\S]*station_id) => Keep station 3 only.
+coach: ^(?![\s\S]*([Ss][Uu][Mm]|[Tt][Oo][Tt][Aa][Ll])) => The sum of the others is missing.
+coach: ^(?=[\s\S]*[Ss][Uu][Mm])(?![\s\S]*([Oo][Vv][Ee][Rr]|\(\s*[Ss][Ee][Ll]|[Gg][Rr][Oo][Uu][Pp])) => Without OVER, all rows are pressed into one.
 coach: worth\s*-\s*[Ss][Uu][Mm] => The other way round: the whole, minus its own.
 coach: ^(?![\s\S]*-\s*(\w+\.)?worth) => A find is not one of the others.
-miss: The sum over all, minus the worth of this one.
+miss: Thing, worth, and the whole sum minus its own worth.
 ```
 
 You can now set a row beside its neighbour, put it into a group, or hold it against the whole. Try <<qid:sql_mas_05>> and <<qid:sql_mas_09>>.
@@ -727,7 +755,7 @@ predict: Three stations have two platforms or more. Which groups come back?
   ( ) 1 2 2 | The extra one goes to the front.
   ( ) 1 2 1 | Group 1 is filled before group 2 begins.
 choose: `NTILE` cannot cut evenly. Which groups get one more?
-  (x) The first ones | Yes.
+  (x) The first ones | Yes. First in line, first to work.
   ( ) The last ones | They get what is left.
 ```
 
@@ -810,7 +838,7 @@ You can now turn a long list on its side, so that it reads like a chart. Try <<q
 
 ```checkpoint
 choose: What decides how many columns a pivot has?
-  (x) You do, by writing each one | Yes.
+  (x) You do, by writing each one | Yes. One sum for each column.
   ( ) The number of kinds in the table | SQL does not look for them.
 choose: Somebody hands in a hat. What does this pivot show?
   ( ) A new column for hats | Nobody has written one.
@@ -892,7 +920,7 @@ step: 1 > 1 is not true. No new row, so it ends.
     1 read
 ```
 
-The `WHERE` in the step is the brake. Without it, the numbers go down for ever. Try it. The page stops a query after 4 seconds, so nothing can happen to you.
+The `WHERE` in the step is the brake. Without it, the numbers go down for ever. Try it: take out `WHERE n > 1`, but leave the bracket behind it, and press Run. The page stops a query after 4 seconds, so nothing can happen to you.
 
 ```widget cell id=no-brake
 title: Take the brake out
@@ -930,6 +958,8 @@ Bram Tully | 1
 Ines Varga | 1
 Wilf Oakes | 2
 ```
+
+`depth` counts the steps down from Odile. She gets a 0, and each step adds 1.
 
 It starts with the one who has no boss. Each step finds the people who work for those found last. Nobody works for Wilf, so there it ends, and you need no other brake.
 
@@ -992,14 +1022,14 @@ step: And the second: one sock, forty days.
 
 ```widget spot id=half-a-row
 title: Half a row
-prompt: SQLite says: table shelf has 2 columns but 1 values were supplied. Which line do you mend?
+prompt: SQLite says: table shelf has 2 columns but 1 values were supplied. Which line has too few values?
 code:
   CREATE TABLE shelf (
     thing TEXT, days INTEGER);
   INSERT INTO shelf VALUES
     ('sock');
 answer: 4
-why: Two columns, but one value. The days are missing.
+why: The days are missing.
 fixed: ('sock', 40);
 ```
 
@@ -1007,7 +1037,7 @@ On this page your table lasts for one Run. The next one starts from fresh tables
 
 ```widget cell id=third-thing
 title: A hat arrives
-task: Put a third thing on the shelf: a hat, 12 days old. Then show all things, by name from A to Z.
+task: Put a hat on the shelf, 12 days old. Then show only the three names, from A to Z.
 code:
   CREATE TABLE shelf (
     thing TEXT NOT NULL,
@@ -1031,7 +1061,10 @@ expect:
   sock
 coach: ^(?![\s\S]*'hat') => There is no 'hat' in the INSERT yet.
 coach: ^(?![\s\S]*[Oo][Rr][Dd][Ee][Rr]) => All three are there. Now sort them.
-miss: One more row in the INSERT, and an ORDER BY at the end.
+coach: [Bb][Yy]\s+(?!(shelf\.)?(thing|THING|1)\b) => Sort by the column thing.
+coach: [Bb][Yy]\s+\S+\s+[Dd][Ee][Ss][Cc] => Leave out the DESC.
+coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+(\*|days|\w+\s*,) => Show only the name.
+miss: Three rows go in. Then show the names, in order.
 ```
 
 You can now make a table with a few rules of its own, and fill it with rows.
@@ -1042,10 +1075,10 @@ choose: What does a new table hold?
   (x) No rows | Yes. Only the columns are there.
 choose: `INSERT INTO shelf VALUES ('hat', 12)`. Why does 12 go into `days`?
   ( ) SQL sees that it is a number | It goes by position.
-  (x) It comes second, and so does days | Yes.
+  (x) It comes second, and so does days | Yes. Second value, second column.
 choose: You press Run again on this page. Is your table still there?
   (x) No | Right. Each Run starts from fresh tables.
-  ( ) Yes | In a real database, yes. Here it is tidied up.
+  ( ) Yes | In a real database, yes.
 ```
 
 ## Changing what is stored {#mas.changing}
@@ -1071,7 +1104,7 @@ Now think of what happens without a `WHERE`.
 
 ```widget spot id=all-of-them
 title: A bad morning
-prompt: The gnome turns out to be worth 5 crowns. Which line is the disaster?
+prompt: The gnome turns out to be worth 5 crowns. Behind which line is something missing?
 code:
   UPDATE finds
   SET worth = 5;
@@ -1081,30 +1114,34 @@ because: danger
 fixed: SET worth = 5 WHERE id = 9;
 ```
 
-SQL does not ask whether you are sure. `DELETE FROM finds;` empties the table. The table is still there, and very tidy. So make this a habit: write a `SELECT` with your `WHERE` first, look at the rows, and only then change the first line.
+SQL does not ask whether you are sure. `DELETE FROM finds;` empties the table. The table is still there, and very tidy. The claims now point at finds that are gone, and SQLite says nothing about that either. PostgreSQL would refuse. So make this a habit: write a `SELECT` with your `WHERE` first, look at the rows, and only then change the first line.
 
 Here you may delete everything, so go on and try it. The next Run brings it all back. Do not count on that anywhere else.
 
 ```widget cell id=pair-goes-home
 title: The gloves go home
-task: The two red gloves belong to Ines. Remove them from finds, and count what is left. This version removes a little too much.
+task: The two red gloves belong to Ines. Remove them from finds. Then count what is left, and add up its worth. This version removes a little too much.
 code:
   DELETE FROM finds;
-  SELECT COUNT(*) FROM finds;
+  SELECT COUNT(*), SUM(worth)
+  FROM finds;
 key:
   DELETE FROM finds
   WHERE thing LIKE '%glove'
     AND colour = 'red';
-  SELECT COUNT(*) FROM finds;
-accept: DELETE FROM finds WHERE id IN (3, 6); SELECT COUNT(*) FROM finds;
-reject: DELETE FROM finds WHERE colour = 'red'; SELECT COUNT(*) FROM finds;
-reject: DELETE FROM finds WHERE thing LIKE '%glove'; SELECT COUNT(*) FROM finds;
-expect: 10
+  SELECT COUNT(*), SUM(worth)
+  FROM finds;
+accept: DELETE FROM finds WHERE id IN (3, 6); SELECT COUNT(*), SUM(worth) FROM finds;
+reject: DELETE FROM finds WHERE colour = 'red'; SELECT COUNT(*), SUM(worth) FROM finds;
+reject: DELETE FROM finds WHERE thing LIKE '%glove'; SELECT COUNT(*), SUM(worth) FROM finds;
+reject: DELETE FROM finds WHERE thing = 'left glove'; SELECT COUNT(*), SUM(worth) FROM finds;
+expect: 10 | 363
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => Not even the tuba is left. Say which rows.
 coach: (glove'|\d)\s+[Aa][Nn][Dd]\s+(thing|id)\b => No find is both at once. That needs an OR.
-coach: ^(?![\s\S]*(glove|\bid\b|worth)) => The gnome is red too, and so is an umbrella.
-coach: ^(?![\s\S]*([Rr]ed|\bid\b|worth)) => One of the gloves is blue. It is not hers.
-miss: Two tests in the DELETE: a glove, and red. Then the count.
+coach: ^(?![\s\S]*(glove|\bid\b|worth\s*=)) => The gnome is red too, and so is an umbrella.
+coach: ^(?![\s\S]*([Rr]ed|\bid\b|worth\s*=)) => One of the gloves is blue. It is not hers.
+coach: ^(?![\s\S]*[Ss][Uu][Mm]) => Add up the worth that is left, too.
+miss: Two tests in the DELETE: a glove, and red. Then show the count, and the sum of the worth.
 ```
 
 ### A way back
@@ -1151,7 +1188,7 @@ choose: What do you do before a `DELETE`?
   (x) Run a SELECT with the same WHERE | Yes. Look at the rows first.
   ( ) Leave the WHERE for later | That is how offices end up empty.
 choose: What does `ROLLBACK` do?
-  (x) It takes back all changes since BEGIN | Yes.
+  (x) It takes back all changes since BEGIN | Yes. Everything since BEGIN is rubbed out.
   ( ) It takes back only the last change | It goes back to BEGIN.
 ```
 
@@ -1159,7 +1196,7 @@ choose: What does `ROLLBACK` do?
 
 A new halt opens on the line, Low Marsh. Wilf writes it down. He is in a hurry.
 
-```sql body id=low-marsh error="NOT NULL constraint failed"
+```sql body id=low-marsh error="NOT NULL constraint failed: stations.platforms"
 INSERT INTO stations (id, name)
 VALUES (6, 'Low Marsh');
 ```
@@ -1192,31 +1229,52 @@ The second `INSERT` would be refused, because `glove` is there already. `ON CONF
 
 [[returning|RETURNING]] at the end shows the rows that were touched. You save yourself a `SELECT`.
 
+Wilf is moving up. From today he works for Odile. Tap the pieces.
+
+```widget anatomy id=upsert-pieces
+title: Wilf has a new boss
+code:
+  INSERT INTO clerks
+  VALUES (4, 'Wilf Oakes', 1)
+  ON CONFLICT (id)
+  DO UPDATE SET
+    boss_id = excluded.boss_id
+  RETURNING name, boss_id;
+piece: INSERT INTO clerks | the try | Add a row to the clerks.
+piece: VALUES (4, 'Wilf Oakes', 1) | the new row | Clerk 4, and his boss is number 1.
+piece: ON CONFLICT (id) | the clash | There is a clerk 4 already. What now?
+piece: DO UPDATE SET | the way out | Keep the old row, and change it.
+piece: boss_id = excluded.boss_id | the change | The old row takes the boss from the row that was turned away.
+piece: RETURNING name, boss_id; | the look | Show the row as it is now.
+```
+
 In the brackets after `ON CONFLICT` goes a column that has a `UNIQUE` or `PRIMARY KEY` rule. SQLite took this clause over from PostgreSQL. Other databases have other words for it.
 
 ```widget cell id=nine-platforms
 title: Mirrow grows
-task: Station 1 is Mirrow, with 9 platforms. Add it, or change the platforms if station 1 is there already. Show its name and platforms.
+task: Station 1 is Mirrow, with 9 platforms. Add it, or change the platforms if station 1 is there already. Show its id, name and platforms.
 code:
   INSERT INTO stations
   VALUES (1, 'Mirrow', 9)
-  RETURNING name, platforms;
+  RETURNING id, name, platforms;
 key:
   INSERT INTO stations
   VALUES (1, 'Mirrow', 9)
   ON CONFLICT (id)
   DO UPDATE SET
     platforms = excluded.platforms
-  RETURNING name, platforms;
-accept: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO UPDATE SET platforms = 9 RETURNING name, platforms;
-accept: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO UPDATE SET platforms = 9; SELECT name, platforms FROM stations WHERE id = 1;
-reject: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO NOTHING; SELECT name, platforms FROM stations WHERE id = 1;
-reject: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO UPDATE SET platforms = platforms + excluded.platforms RETURNING name, platforms;
-expect: Mirrow | 9
+  RETURNING id, name, platforms;
+accept: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO UPDATE SET platforms = 9 RETURNING id, name, platforms;
+accept: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO UPDATE SET platforms = 9; SELECT * FROM stations WHERE id = 1;
+reject: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO NOTHING; SELECT * FROM stations WHERE id = 1;
+reject: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO UPDATE SET platforms = platforms + excluded.platforms RETURNING id, name, platforms;
+reject: INSERT INTO stations VALUES (6, 'Mirrow', 9) RETURNING id, name, platforms;
+expect: 1 | Mirrow | 9
+coach: \(\s*([02-9]|1\d)\s*, => That makes a second Mirrow. This station is number 1.
 coach: [Nn][Oo][Tt][Hh][Ii][Nn][Gg] => Then Mirrow keeps its 4. Update it.
 coach: platforms\s*\+ => It has 9 now, not 9 more.
-miss: ON CONFLICT (id) DO UPDATE SET, then show name and platforms.
-hint: The number is what clashes, so id goes in the brackets. The names have no rule of their own.
+miss: ON CONFLICT (id) DO UPDATE SET, then show id, name and platforms.
+hint: The number is what clashes, so id goes in the brackets. The names have no UNIQUE rule, so they cannot clash.
 ```
 
 You can now let a table guard itself, and add or change a row in one go.
@@ -1320,7 +1378,7 @@ option: tuba | tuba
 option: "tuba" | tuba (x)
   why: Yes. The short arrow gives JSON, the long one the value.
 option: tuba | "tuba"
-  why: It is the long arrow that gives the bare value.
+  why: The long arrow gives the bare value.
 ```
 
 ```widget cell id=write-a-label
@@ -1340,7 +1398,7 @@ reject: SELECT JSON_OBJECT('thing', 'thing', 'worth', 'worth') FROM finds WHERE 
 expect: {"thing":"garden gnome","worth":15}
 coach: ^(?![\s\S]*[Jj][Ss][Oo][Nn]_) => Those are two columns. Put them into JSON_OBJECT( ).
 coach: '\s*,\s*'(thing|worth)'\s*[,)] => The names take quote marks, the columns do not.
-miss: In turn: a name in quote marks, a comma, the column.
+miss: One JSON_OBJECT: a name in quote marks, a comma, the column.
 ```
 
 Do not put everything in boxes, though. If you often look for one of the parts, sort by it or join on it, give it a column. A label is for handing over, not for finding things.
@@ -1356,7 +1414,7 @@ choose: You ask a label with `->>` for a name that is not on it. What comes back
   (x) NULL | Yes. There is no value.
 choose: You often look for a colour. Where should it stand?
   ( ) In a label, with the rest | You would open every box.
-  (x) In a column of its own | Yes.
+  (x) In a column of its own | Yes. There you can sort by it.
 ```
 
 ## How the answer is found {#mas.indexes}
@@ -1389,7 +1447,7 @@ code:
   WHERE station_id = 4;
 ```
 
-Press Run. Where the plan said `SCAN`, it now says `SEARCH`, and names the index. `SEARCH` means: look it up. The query is the same, and so is its answer. Only the way there is shorter.
+Press Run. Where the plan said `SCAN`, it now says `SEARCH`, and names the index. `SEARCH` means: look it up. The query is the same, and it finds the same rows. Only the way there is shorter.
 
 ```widget scene id=card-index
 title: Walking, or looking it up
@@ -1435,13 +1493,14 @@ code:
   SELECT worth FROM finds
   WHERE UPPER(thing) = 'TUBA';
 answer: 5
-why: The list is sorted by thing, not by what UPPER makes of it.
+why 2: The index is fine. Look for the line that does not use it.
+why: The list is sorted by thing, not by what UPPER makes of it. Our tuba is written small, so the plain test finds it too.
 because: wrong result
 fixed: WHERE thing = 'tuba';
 output: 3 | 0 | 62 | SEARCH finds USING INDEX by_thing (thing=?)
 ```
 
-Do not guess which query is slow. Ask for the plan. In PostgreSQL the word is `EXPLAIN` alone, and its plans say more.
+Do not guess why a query is slow. Ask for the plan. In PostgreSQL the word is `EXPLAIN` alone, and its plans say more.
 
 You can now see how SQLite finds its rows, and give it a shorter way.
 
@@ -1451,7 +1510,7 @@ choose: Which word in the plan says that every row is looked at?
   ( ) SEARCH | That one goes to the right place.
 choose: Does an index change the answer?
   ( ) Yes, it leaves rows out | It holds an entry for each of them.
-  (x) No, only the way there | Yes. The same rows, found sooner.
+  (x) No, only the way there | Yes. The same rows. If you asked for no order, they may stand in another one.
 choose: What does an index cost?
   ( ) Nothing, so make one for each column | Each has to be kept up.
   (x) Room, and work on every change | Yes. It pays when you search often.
@@ -1461,18 +1520,21 @@ choose: What does an index cost?
 
 One chapter ago, an index was a finger.
 
-- `WITH` names a step: <<sec:sql:mas.cte>>.
-- A self-join reads one table twice: <<sec:sql:mas.self-join>>.
-- An order inside `OVER` adds up as it goes: <<sec:sql:mas.running>>.
+- `WITH` names a step: <<sec:sql:mas.cte>>. A step that reads itself needs a brake: <<sec:sql:mas.recursive>>.
+- A cross join pairs everybody with everybody: <<sec:sql:mas.cross-join>>. A self-join reads one table twice: <<sec:sql:mas.self-join>>.
+- A subquery after `SELECT` runs one errand for each row: <<sec:sql:mas.row-subqueries>>.
+- An order inside `OVER` adds up as it goes: <<sec:sql:mas.running>>. `LAG` looks back, `NTILE` cuts into groups: <<sec:sql:mas.whole-window>>.
 - One sum for each column makes a pivot: <<sec:sql:mas.pivot>>.
-- A recursive step needs a brake: <<sec:sql:mas.recursive>>.
-- `SELECT` first, then `DELETE`: <<sec:sql:mas.changing>>.
-- The plan says `SCAN` or `SEARCH`: <<sec:sql:mas.indexes>>.
+- `CREATE TABLE` makes a table, `INSERT INTO` fills it: <<sec:sql:mas.creating>>.
+- `SELECT` first, then `DELETE`: <<sec:sql:mas.changing>>. `ON CONFLICT` adds a row or changes it: <<sec:sql:mas.upsert>>.
+- JSON puts several values into one text: <<sec:sql:mas.json>>. The plan says `SCAN` or `SEARCH`: <<sec:sql:mas.indexes>>.
 
 The Master questions go from <<qid:sql_mas_01>> to <<qid:sql_mas_10>>.
 
 This was the last page. You came in by the front door, and now you know the way behind the counter.
 
 There is more: how to divide facts among tables, who may read what, how a program talks to a database. You will meet it when you need it, and you know enough to follow.
+
+At home you can use the same database for free. SQLite comes from sqlite.org, for Windows, Mac and Linux. A Mac has it already: open Terminal and type `sqlite3 office.db`. What you make there stays in that file.
 
 The office opens again tomorrow. Somebody is sure to lose something. And the parrot still will not say whose it is.

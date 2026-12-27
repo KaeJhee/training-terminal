@@ -171,7 +171,7 @@ section: mas.upsert
 def: A rule that a table checks for every row. NOT NULL wants a value, UNIQUE wants one that no other row has. A row that breaks a rule is refused.
 example:
   CREATE TABLE bays (
-    nr INTEGER UNIQUE,
+    num INTEGER UNIQUE,
     size TEXT NOT NULL);
 see: primary-key, create-table, upsert
 
