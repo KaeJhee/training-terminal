@@ -949,7 +949,7 @@ prompt: Which line does the compiler refuse?
 code:
   int place = threadIdx.x;
   int row[warpSize];
-  row[0] = place;
+  int next = place + 1;
 answer: 2
 why: A row needs its size while the compiler works.
 ```
