@@ -3,7 +3,7 @@
   "sql_am_10": {"names":["bracket"],"rows":["INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 1, 'Open', 2000.00)","Right for the rows of today. But a job of exactly 2000 has to be High."]},
   "sql_int_05": {"asks":["LEFT JOIN","\\bLEFT\\b"]},
   "sql_exp_01": {"asks":["a window function: RANK() with OVER","\\bOVER\\b"]},
-  "sql_exp_02": {"rows":["INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 7, 'Open', 5000.00), (1, 8, 'Open', 5000.50)","Right for the rows of today. But a mechanic with exactly 5000 stays out, and one with a little more comes in."]},
+  "sql_exp_02": {"rows":["INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 4, 'Open', 2000.00), (1, 5, 'Open', 3800.50)","Right for the rows of today. But a mechanic with exactly 5000 stays out, and one with a little more comes in."]},
   "sql_exp_04": {"asks":["ROW_NUMBER()","\\bROW_NUMBER\\b"],"names":["rn"]},
   "sql_exp_05": {"asks":["DENSE_RANK()","\\bDENSE_RANK\\b"],"names":["jobs","drnk"]},
   "sql_exp_06": {"names":["within_rank"]},

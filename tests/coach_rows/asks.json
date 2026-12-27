@@ -110,7 +110,16 @@
     ["js_am_10", "const argmax = (arr) => arr.indexOf(Math.max(...arr));"],
     ["js_exp_02", "class SportsCar extends Vehicle { constructor(make, year, topSpeed) { super(make, year); this.topSpeed = topSpeed; } is_fast() { return this.topSpeed > 150; } }"],
     ["js_exp_09", "function tiny_forward(x, W, b) { return W.map((row, i) => Math.max(0, row.reduce((acc, w, j) => acc + w * x[j], 0) + b[i])); }"],
-    ["js_mas_04", "function memoize(fn) { const cache = new Map; return x => { if (!cache.has(x)) cache.set(x, fn(x)); return cache.get(x); }; }"]
+    ["js_mas_04", "function memoize(fn) { const cache = new Map; return x => { if (!cache.has(x)) cache.set(x, fn(x)); return cache.get(x); }; }"],
+    ["sql_exp_02", "SELECT m.id AS mechanic_id, SUM(w.total_cost) AS revenue FROM mechanics m JOIN work_orders w ON w.mechanic_id = m.id GROUP BY m.id HAVING SUM(w.total_cost) > 5000"],
+    ["py_intro_04", "a = 10\nb = 5\ntotal = int(a) + int(b)"],
+    ["py_am_04", "nums = []\ni = 1\nwhile i <= n:\n    nums += [i]\n    i += 1"],
+    ["py_exp_01", "class WorkOrder:\n    def __init__(self, id, cost, status):\n        self.data = {'id': id, 'cost': cost, 'status': status}\n    def is_open(self):\n        return self.data['status'] == 'Open'"],
+    ["py_exp_01", "class WorkOrder:\n    def __init__(self, *values):\n        self.values = values\n    def is_open(self):\n        return self.values[2] == 'Open'"],
+    ["js_intro_10", "const greeting = `Welcome to ${String(shop_name)}`"],
+    ["js_am_04", "const [x, y] = Array.from(point);"],
+    ["js_am_06", "const all_mechanics = [...(primary), ...(backup)]"],
+    ["js_am_08", "const { name, phone } = { ...customer };"]
   ],
   "refused": [
     ["py_intro_02", "mechanics = 'Kris', 'Alex', 'Sam'", "Nothing holds the three names together. A list stands between square brackets: [ and ]"],
@@ -258,6 +267,13 @@
     ["js_exp_02", "class SportsCar extends Vehicle { constructor(make, year, topSpeed) { super(make, year); this.topSpeed = topSpeed; } is_fast() { return this.topSpeed > 151; } }", "At exactly 150"],
     ["js_exp_09", "function tiny_forward(x, W, b) { return W.map((row, i) => Math.max(0, row.reduce((acc, w, j) => acc + w * x[j], 0))); }", "Right while every b is 0."],
     ["js_exp_09", "function tiny_forward(x, W, b) { return W.map((row, i) => Math.max(0, row.reduce((acc, w, j) => acc + w * x[j], 0) - b[i])); }", "Right while every b is 0."],
-    ["js_mas_02", "function default_dict() { return new Proxy({}, { get: (t, k) => t[k] || 0 }); }", "An empty text that was stored"]
+    ["js_mas_02", "function default_dict() { return new Proxy({}, { get: (t, k) => t[k] || 0 }); }", "An empty text that was stored"],
+    ["js_intro_10", "const greeting = `Welcome to ${''}` + shop_name", "The result is right. This task also asks for a template literal"],
+    ["py_intro_04", "a = 10\nb = 5\ntotal = 15  # int(a) + int(b)", "15 is right, but let the computer work it out."],
+    ["py_am_04", "nums = []\nnums += [i for i in (1, 2, 3, 4, 5) if i <= n]", "The result is right. This task also asks for a while loop"],
+    ["py_exp_01", "class WorkOrder:\n    def __init__(self, id, cost, status):\n        self.data = [id, status]\n    def is_open(self):\n        return self.data[1] == 'Open'", "Store all three values on self"],
+    ["js_am_04", "const [x, y] = [3, 4];  // = point", "The result is right. This task also asks for array destructuring"],
+    ["js_am_04", "const [x, y] = [point.at(0), point.at(1)].map(Number).concat(point.at(0));", "The result is right. This task also asks for array destructuring"],
+    ["js_am_08", "const { name, phone } = { id: 5, name: 'Kara', phone: '555-0100' };", "The result is right. This task also asks for object destructuring"]
   ]
 }

@@ -16,26 +16,26 @@ App and engines
 8. The iPhone line of the lessons has no test.
 8b. `cpp_mas_05` in src/index.template.html says that `alignas(32)` in front of `struct` gives "only a warning". Clang refuses it (chapter 6 audit). Correct the text.
 Content
-9. Scenes taller than a small phone (667 px): 2.3 (789), 2.4 (760), one-key (698), leak (673), count (672). Tighten where the picture stays readable.
-10. Five longer code lines in the JavaScript and Rust Amateur lessons wrap on a phone; two book lines give the 37-character notice.
-11. The g++ narrowing warning statement was never compiled.
-12. Other tracks have no `coach` for the first Introductory questions (LQ1 put that off; test_walk-b.md 2 shows why it matters).
+9. **Done, 26 Dec 2026:** every scene is at most 656 px at 375 x 667 (seven lines in `book-reader.css`, shorter tiles). (Was: Scenes taller than a small phone (667 px): 2.3 (789), 2.4 (760), one-key (698), leak (673), count (672). Tighten where the picture stays readable.)
+10. **Done, 26 Dec 2026:** the longest line of these lessons has 41 columns. (Was: Five longer code lines in the JavaScript and Rust Amateur lessons wrap on a phone; two book lines give the 37-character notice.)
+11. **Done, 26 Dec 2026:** compiled with g++ 13.3: a value from another box in braces is a warning. (Was: The g++ narrowing warning statement was never compiled.)
+12. **Done, 26 Dec 2026:** coach tables for the first five questions of every track, `src/content/coach/`. (Was: Other tracks have no `coach` for the first Introductory questions (LQ1 put that off; test_walk-b.md 2 shows why it matters).)
 Not tested so far
 13. The untested parts that the ten testers name at the end of v5out/blast/test_*.md (core questions beyond the first five as a learner, all 252 exam questions with wrong answers, hints of the 350 one by one, C++ exam facts, cheat sheets compiled, sprint, daily and map on phones, two tabs, full storage and private mode in Firefox and WebKit, contrast of borders and focus rings, a finished bank of 350).
 Needs a person, not an agent: a real phone, a real screen reader, a real beginner.
 
 ## Added after the first blast (merged 22 Dec 2026). What its agents declined, deferred or marked "v5.1". There is no v5.1: fix these too.
-14. `py_intro_02` ("create a list") accepts a tuple. Refuse it with a kind reply (the ready line is in v5out/blast/fix_content.md, 10). Core keys do not change.
-15. `py_intro_04` accepts `total = 15` although the task asks for the names.
-16. JavaScript core questions accept a line without `const` or `let`: accept, but say "Start with const or let."
+14. **Done, 26 Dec 2026:** `src/content/asks/python.json`. (Was: `py_intro_02` ("create a list") accepts a tuple. Refuse it with a kind reply (the ready line is in v5out/blast/fix_content.md, 10). Core keys do not change.)
+15. **Done, 26 Dec 2026:** `src/content/asks/python.json`. (Was: `py_intro_04` accepts `total = 15` although the task asks for the names.)
+16. **Done, 26 Dec 2026:** the answer counts, with the note "This works here. Start with const or let." (Was: JavaScript core questions accept a line without `const` or `let`: accept, but say "Start with const or let.".)
 17. `start cpp` with a paused exam does not say that the exam waits.
 18. CUDA can still point at `blockIdx` when `gridDim` is wrong (needs an engine change).
-19. Techniques a prompt asks for that the grader does not check (`js_intro_10`, `sql_exp_08`, others: test_grade-core.md 5): check them, or let the prompt stop demanding them.
+19. **Done, 26 Dec 2026:** `src/content/asks/` checks it (`tests/asks.mjs`), or the prompt no longer demands it. (Was: Techniques a prompt asks for that the grader does not check (`js_intro_10`, `sql_exp_08`, others: test_grade-core.md 5): check them, or let the prompt stop demanding them.)
 20. If only fonts.css hangs on a first visit, no prompt for 15 to 20 s.
 21. Phone nits never checked (34 columns, wide landscape phones, headings, group names, button min-height): check and fix.
 22. ENGINEERING.md E41 says `back` runs behind a kept answer at core questions; it becomes text there. Make both agree.
 23. Two messages, one after the other, when storage is full.
 24. A cut or foreign page with status 200 is still seen once (never stored).
-25. Facts in the hints and prompts of the 350 core questions, and in the C++ exam: nobody has checked them.
+25. **Done, 26 Dec 2026:** all 350 questions and the C++ exam read against the official documentation, keys run or compiled. (Was: Facts in the hints and prompts of the 350 core questions, and in the C++ exam: nobody has checked them.)
 26. Outlines of buttons on the main page use `--h-border-strong` (about 1.7:1 dark, 1.9:1 paper): bring them to 3:1 with `--h-control`, as in the reader (found 24 Dec 2026).
 27. An imported JSON file has no length cap (found 24 Dec 2026): refuse an absurdly large one with a clear message.

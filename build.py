@@ -1328,7 +1328,7 @@ def pattern_question_errors(q: dict, label: str, *, errors: list[str]) -> None:
 
 def core_asks(track: str, content_dir: Path, valid_qids: set[str], *, errors: list[str]) -> dict:
     """v5.0: src/content/asks/<track>.json, what a core prompt asks for and the result cannot show (askOf in the page,
-    tests/asks.mjs). {id: {asks: [what, pattern], names: [column], again: [[setup, expression, value, reply?]]}}"""
+    tests/asks.mjs). {id: {asks: [what, pattern], names: [column], again: [[setup, expression, value, reply?]], rows: [INSERT, reply]}}"""
     path = content_dir / "asks" / f"{track}.json"
     if not path.is_file():
         return {}
@@ -1339,7 +1339,7 @@ def core_asks(track: str, content_dir: Path, valid_qids: set[str], *, errors: li
                 or len(a.get("rows", ["", ""])) != 2
                 or not all(isinstance(x, str) for x in asks + names)
                 or not all(3 <= len(x) <= 4 and isinstance(x[0], str) and isinstance(x[1], str) for x in again)):
-            errors.append(f"asks/{path.name}: {qid} is not a core question, or not of the form asks, names, again")
+            errors.append(f"asks/{path.name}: {qid} is not a core question, or not of the form asks, names, again, rows")
             continue
         try:
             re.compile(asks[1])
