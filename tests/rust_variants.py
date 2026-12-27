@@ -21,9 +21,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qa_harness import (  # noqa: E402
     TEMPLATE_PATH,
+    canonical_form,
     extract_alt_library,
     extract_rust_questions,
     grade_pattern,
+    mask_literals,
+    unmask_literals,
 )
 
 
@@ -300,6 +303,176 @@ COMMA_BAD = [
     ('rs_exp_09', EPOCH % 'if self.current >= self.max { return None; } return self.current += 1; Some(self.current - 1)', None),
 ]
 
+# The last comma in every other kind of list: type parameters and arguments, parameters, calls, macros, closures,
+# patterns, tuples, `where` (v5 leftovers, 29). Then the commas next door that are no Rust.
+LARGER = 'fn larger%s(a: T, b: T%s) -> T%s { if a > b { a } else { b } }'
+COMMA_OK += [
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd,>(a: T, b: T,) -> T { if a > b { a } else { b } }'),
+    ('rs_exp_07', LARGER % ('<T: Copy + PartialOrd , >', '\n', '')),
+    ('rs_exp_07', LARGER % ('<T,>', ',', ' where T: PartialOrd + Copy,')),
+    ('rs_exp_03', 'fn identity<T,>(x: T,) -> T { x }'),
+    ('rs_exp_04', "struct Doc<'a,> { text: &'a str, }"),
+    ('rs_exp_05', 'fn same_type<T: Copy,>(a: T, b: T,) -> (T, T,) { (a, b,) }'),
+    ('rs_exp_05', 'fn same_type<T,>(a: T, b: T,) -> (T, T,) where T: Copy, { (a, b,) }'),
+    ('rs_exp_02', 'impl Greeter for Person { fn greet(&self,) -> String { String::from("hi",) } }'),
+    ('rs_exp_08', 'impl Accumulator { fn add(&mut self, x: f64,) { self.total += x; } }'),
+    ('rs_exp_09', EPOCH.replace('<usize>', '<Self::Item,>') % 'if self.current < self.max { let e = self.current; self.current += 1; Some(e,) } else { None }'),
+    ('rs_exp_10', 'fn parse_lr(s: &str,) -> Result<f64, std::num::ParseFloatError,> { let v = s.parse::<f64,>()?; Ok(v,) }'),
+    ('rs_intro_04', 'println!("Shop open",);'),
+    ('rs_intro_05', 'let values: Vec<i32,>= vec![1, 2, 3,];'),
+    ('rs_intro_10', 'let position: (i32, i32,) = (3, 5,);'),
+    ('rs_ama_01', 'let mut scores = Vec::<i32,>::new(); scores.push(5,);'),
+    ('rs_ama_05', 'if let Some(c,) = confidence { println!("conf: {}", c,); }'),
+    ('rs_ama_06', 'let label = match kind { Some(_,) => "some", None => "none", };'),
+    ('rs_ama_07', 'fn load() -> Result<i32, String,> { Ok(42,) }'),
+    ('rs_int_01', 'fn count(items: &Vec<i32,>,) -> usize { items.len() }'),
+    ('rs_int_01', 'fn count(items: &[i32],) -> usize { items.len() }'),
+    ('rs_int_03', 'let total = xs.iter().sum::<i32,>();'),
+    ('rs_int_04', 'let doubled: Vec<_,> = xs.iter().map(|x,| x * 2,).collect();'),
+    ('rs_int_04', 'let doubled = xs.iter().map(|x: &i32,| x * 2,).collect::<Vec<i32,>,>();'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&&w,| w > 0.0,).count();'),
+    ('rs_int_07', 'let total: f64 = xs.iter().fold(0.0, |acc, &x,| acc + x,);'),
+    ('rs_mas_03', 'let layer: Box<dyn Activation,> = Box::new(Relu,);'),
+    ('rs_mas_08', 'let layers: Vec<Box<dyn Fn(f64,) -> f64,>,> = vec![Box::new(|x,| x * 2.0,),];'),
+    ('rs_mas_09', 'let predicted = logits.iter().enumerate().max_by(|(_, a,), (_, b,),| a.total_cmp(b,),).map(|(i, _,),| i,);'),
+    ('rs_mas_10', 'let dot: f64 = a.iter().zip(b.iter(),).map(|(x, y,): (&f64, &f64,),| x * y,).sum();'),
+]
+COMMA_BAD += [
+    ('rs_exp_07', LARGER % ('<T: Copy + PartialOrd,,>', '', ''), None),
+    ('rs_exp_07', LARGER % ('<T: Copy + PartialOrd, ,>', '', ''), None),
+    ('rs_exp_07', LARGER % ('<,T: Copy + PartialOrd>', '', ''), None),
+    ('rs_exp_07', LARGER % ('<T: Copy, + PartialOrd>', '', ''), None),
+    ('rs_exp_07', LARGER % ('<T: Copy + PartialOrd>,', '', ''), None),
+    ('rs_exp_07', LARGER % ('<T: Copy + PartialOrd>', ',,', ''), None),
+    ('rs_exp_07', LARGER % ('<T: Copy + PartialOrd>', '', ','), None),
+    ('rs_exp_07', LARGER % ('<T>', '', ' where T: Copy + PartialOrd,,'), None),
+    ('rs_exp_07', LARGER % ('<T>', '', ' where , T: Copy + PartialOrd'), None),
+    ('rs_exp_07', (LARGER % ('<T: Copy + PartialOrd>', '', '')).replace('a > b', 'a ,> b'), None),
+    ('rs_exp_07', (LARGER % ('<T: Copy + PartialOrd>', '', '')).replace('a > b', 'a >, b'), None),
+    ('rs_exp_07', (LARGER % ('<T: Copy + PartialOrd>', '', '')).replace('-> T', '-,> T'), None),
+    ('rs_exp_03', 'fn identity<T>(x: T) -> (T,) { x }', None),
+    ('rs_exp_03', 'fn identity<,>(x: T) -> T { x }', None),
+    ('rs_exp_04', "struct Doc<'a> { text: &'a str,, }", None),
+    ('rs_exp_05', 'fn same_type<T: Copy>(a: T, b: T) -> (T, T,,) { (a, b) }', None),
+    ('rs_exp_05', 'fn same_type<T: Copy>(a: T, b: T) -> (T, T) { (a, b), }', None),
+    ('rs_exp_02', 'impl Greeter for Person { fn greet(&self,,) -> String { String::from("hi") } }', None),
+    ('rs_exp_02', 'impl Greeter for Person { fn greet(,&self) -> String { String::from("hi") } }', None),
+    ('rs_intro_04', 'println!("Shop open",,);', None),
+    ('rs_intro_04', 'println!(,"Shop open");', None),
+    ('rs_intro_05', 'let values: Vec<i32,,> = vec![1, 2, 3];', None),
+    ('rs_intro_05', 'let values: Vec<,i32> = vec![1, 2, 3];', None),
+    ('rs_intro_05', 'let values: Vec<i32>, = vec![1, 2, 3];', None),
+    ('rs_intro_07', 'if cost ,> 1000 { println!("High"); } else { println!("Low"); }', None),
+    ('rs_intro_10', 'let position = (3, 5,,);', None),
+    ('rs_intro_10', 'let position = (, 3, 5);', None),
+    ('rs_ama_01', 'let mut scores: Vec<i32> = Vec::new(,); scores.push(5);', None),
+    ('rs_ama_06', 'let label = match kind { Some(_) => "some", None =,> "none" };', None),
+    ('rs_ama_06', 'let label = match kind { Some(_) => "some", None => "none",, };', None),
+    ('rs_int_03', 'let total = xs.iter().sum::<i32,,>();', None),
+    ('rs_int_03', 'let total: i32 = xs.iter().sum::<,>();', None),
+    ('rs_int_04', 'let doubled: Vec<i32> = xs.iter().map(|x,,| x * 2).collect();', None),
+    ('rs_int_04', 'let doubled: Vec<i32> = xs.iter().map(|,x| x * 2).collect();', None),
+    ('rs_int_04', 'let doubled: Vec<i32> = xs.iter().map(|x|, x * 2).collect();', None),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&&w| w ,> 0.0).count();', None),
+    ('rs_int_08', 'let weights = vec![0.1, 0.2, 0.3]; let print_weights = move |,| println!("{:?}", weights); print_weights();', None),
+    ('rs_int_08', 'let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!("{:?}", weights); print_weights(,);', None),
+    ('rs_mas_06', 'let x = 42; let p = &x as *const i32; let y = unsafe { *p, };', None),
+    ('rs_mas_10', 'let dot: f64 = a.iter().zip(b.iter()).map(|(x, y,,)| x * y).sum();', None),
+]
+
+# One comma, between « and », in code that no question asks for: True when the grader reads the code as if it were not
+# there. (False, reason) is Rust, but another program. tests/rust_compile_gate.py compiles these too.
+SPOTS = [
+    ('struct P<T«,»>(T);', True),
+    ('struct P<T>(T«,»);', True),
+    ('enum E<T> { A(T«,»), B }', True),
+    ('enum E { A, B«,» }', True),
+    ('struct P<T>(T); impl<T: Copy«,»> P<T> { fn get(&self) -> T { self.0 } }', True),
+    ('struct P<T>(T); impl<T: Copy> P<T«,»> { fn get(&self) -> T { self.0 } }', True),
+    ('trait Tr<A«,»> { type B; } struct S; impl Tr<i32> for S { type B = i32; }', True),
+    ('trait Tr<A> { type B; } struct S; impl Tr<i32«,»> for S { type B = i32; }', True),
+    ('type M<K«,»> = std::collections::HashMap<K, i32>;', True),
+    ('type M<K> = std::collections::HashMap<K, Vec<i32>«,»>;', True),
+    ('fn f<const N: usize«,»>(x: [i32; N]) -> usize { x.len() }', True),
+    ('fn f(g: &dyn Fn(i32, i32«,») -> i32) -> i32 { g(1, 2) }', True),
+    ('fn f(g: fn(i32«,») -> i32) -> i32 { g(1) }', True),
+    ("fn f<F>(g: F) -> usize where F: for<'a«,»> Fn(&'a str) -> usize { g(\"a\") }", True),
+    ('fn f(it: impl Iterator<Item = i32«,»>) -> usize { it.count() }', True),
+    ('fn f<T: Into<i32>>(x: T) -> i32 { <T as Into<i32«,»>>::into(x) }', True),
+    ('fn f<T: Into<i32>>(x: T) -> i32 { <T as Into<i32>«,»>::into(x) }', False),
+    ('fn f() -> usize { std::mem::size_of::<(i32, f64«,»)>() }', True),
+    ('fn f() -> usize { std::mem::size_of::<(i32, f64)«,»>() }', True),
+    ('fn f(m: (std::collections::HashMap<i32, i32>, i32«,»)) -> i32 { m.1 }', True),
+    ('fn f() { let (a, b«,») = (1, 2); }', True),
+    ('fn f() { let (a, ..«,») = (1, 2); }', True),
+    ('fn f() { let [a, b«,»] = [1, 2]; }', True),
+    ('fn f(a: i32, b: i32) -> (bool, i32) { (a < b, b«,») }', True),
+    ('fn f(g: [fn(i32) -> i32; 1]) -> i32 { g[0](1«,») }', True),
+    ('struct S { x: i32, y: i32 } fn f() -> S { S { x: 1, y: 2«,» } }', True),
+    ('struct S { x: i32, y: i32 } fn f(s: S) -> i32 { let S { x, y«,» } = s; x + y }', True),
+    ('struct S { x: i32, y: i32 } fn f(b: S) -> S { S { x: 1, ..b«,» } }', False),
+    ('struct S { x: i32, y: i32 } fn f(s: S) -> i32 { let S { x, ..«,» } = s; x }', False),
+    ('#[derive(Debug, Clone«,»)] struct S { x: i32 }', True),
+    ('#[allow(dead_code«,»)] fn f() {}', True),
+    ('#[inline«,»] fn f() {}', False),
+    ('use std::{fmt, rc::Rc«,»};', True),
+    ('fn f() { assert_eq!(1, 1«,»); }', True),
+    ('fn f(x: i32) -> i32 { match x { 1 => { 2 } _ => { 3 }«,» } }', True),
+    ('fn f(x: i32) -> (i32«,») { (x,) }', (False, 'one value and a comma is a tuple')),
+    ('fn f(x: (i32,)) -> i32 { let (a«,») = x; a }', (False, 'one name and a comma is a tuple')),
+    ('fn f(x: i32) { let y = (x«,»); }', (False, 'one value and a comma is a tuple')),
+    ('fn f(m: (std::collections::HashMap<i32, i32>«,»)) {}', (False, 'one type and a comma is a tuple')),
+    ('fn f(a: i32, b: i32) -> i32 { (a + b«,») * 2 }', False),
+    ('fn f(a: i32) -> i32 { if (a > 0«,») { 1 } else { 2 } }', False),
+    ('fn f(a: i32) -> i32 { if !(a > 0«,») { 1 } else { 2 } }', False),
+    ('fn f(a: &[i32]) -> i32 { a[0«,»] }', False),
+    ('fn f(a: Option<&[i32]>) -> Option<i32> { Some(a?[0«,»]) }', False),
+    ('fn f() -> [i32; 3] { [0; 3«,»] }', False),
+    ('fn f() -> Vec<i32> { vec![0; 3«,»] }', False),
+    ('fn f(a: [i32; 3«,»]) {}', False),
+    ("fn f<'a>(a: &'a [String«,»]) {}", False),
+    ("fn f<'a>(a: &'a mut [String«,»]) {}", False),
+    ("fn f<'a>(a: &'a (i32«,»)) {}", (False, 'one type and a comma is a tuple')),
+    ("fn f<'a>(a: &'a (i32, String«,»)) {}", True),
+    ('fn f(a: i32) -> i32 { { a«,» } }', False),
+    ('fn f(a: i32) -> i32 { loop { break a«,» } }', False),
+    ('fn f(a: i32) -> i32 { return { a«,» }; }', False),
+    ('fn f() { let a = async { 1«,» }; }', False),
+    ('fn f() { let a = const { 1«,» }; }', False),
+    ('fn f(a: bool, b: bool) -> bool { a |«,»| b }', False),
+    ('fn f(a: i32, b: i32) -> i32 { a | b«,»| 1 }', False),
+    ('fn g(a: bool, b: bool) {} fn f(a: i32, b: i32) { g(a < b, a«,» > b) }', False),
+    ('const MAX: i32 = 9; fn g(a: bool, b: bool) {} fn f(a: i32, b: i32) { g(MAX < b, a«,» > b) }', False),
+    ('fn f(a: i32) -> bool { a«,» >= 0 }', False),
+    ('fn f() -> Vec<i32> { vec![«,»] }', False),
+    ('enum E { «,» }', False),
+    ('pub(in crate«,») fn f() {}', False),
+]
+
+
+def spot_texts():
+    """[(with the comma, without it, True when both read the same, reason or None)]"""
+    for src, want in SPOTS:
+        same, reason = want if isinstance(want, tuple) else (want, None)
+        yield src.replace('«,»', ','), src.replace('«,»', ''), same, reason
+
+
+# Rust, but another program: T has no bound, and Copy is the name of a second type.
+KEY_COMMA_OTHER = {'fn same_type<T: ,Copy>(a: T, b: T) -> (T, T) { (a, b) }': 'an empty bound, and a second type called Copy'}
+
+
+def key_commas(key):
+    """The key with one comma more, in front of each of its signs and words in turn."""
+    m, lits = mask_literals(key)
+    for i in range(1, len(m)):
+        if m[i] not in ' \n' and m[i - 1] != '\x01' and m[i] != '\x02' and not (_word(m[i - 1]) and _word(m[i])):
+            yield unmask_literals(m[:i] + ',' + m[i:], lits)
+
+
+def _word(c):
+    return c.isalnum() or c in "_'"
+
+
 CASES = (
     BASIC
     + [(q, s, True, None) for q, s in CORPUS_OK]
@@ -326,12 +499,17 @@ def main():
             failed += 1
         first = detail.split('\n')[0]
         print(f'  {status:4}  {qid:12} ok={ok!s:5}  {src!r}' + (f'  -> {first}' if first else ''))
+    for src, bare, same, _ in spot_texts():
+        if (canonical_form(src) == canonical_form(bare)) != same:
+            failed += 1
+            print(f'  FAIL  the comma should {"go" if same else "stay"}: {src!r}')
     print()
     print(f'audit corpus: {ok_corpus}/{len(CORPUS_OK)} idiomatic answers accepted; '
           f'{len(CORPUS_INTENTIONAL)} compiling answers rejected on purpose; '
           f'{len(CORPUS_BAD)} non-compiling inputs checked')
     print(f'attributes, comments, white space: {len(LEX_OK)} good, {len(LEX_BAD)} bad lines')
     print(f'return and commas: {len(RETURN_OK)} good, {len(RETURN_BAD)} bad lines')
+    print(f'last commas: {len(COMMA_OK)} good, {len(COMMA_BAD)} bad lines, {len(SPOTS)} single places')
     if failed:
         print(f'{failed} variant case(s) failed')
         return 1

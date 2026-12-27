@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-v4w3QoqkAVe2nAgtjms673hokr3HAeM2FsoVQH4BSQU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XMyvZAYEgqo0uCCqaFwrTknx6dj5cMRptryp90whldU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -7037,7 +7037,7 @@
           "tags":["memory-layout"],
           "hints":[
             "One word with a number asks for that start. It belongs to the struct.",
-            "alignas(32) stands between the word struct and the name. In front of the word struct it is not C++: g++ ignores it with a warning, other compilers refuse it. See WHERE DATA STARTS.",
+            "alignas(32) stands between the word struct and the name. In front of the word struct it is not C++: g++ ignores it with a warning, and Clang refuses it. See WHERE DATA STARTS.",
             "`struct alignas(16) Quad { float v[4]; };` holds four floats and starts at a multiple of 16. Take the name and both numbers from the task." ],
           "prompt":"Define a struct named Lane8. Its only member is the built-in array float v[8], without first values. Use alignas(32), so that every Lane8 starts at a multiple of 32 bytes.",
           "ctx":{"kind":"item"},
@@ -19064,8 +19064,8 @@ function stringifyArg(v) {
 
      Whitespace normalization: outside string/char literals, collapse runs to
      a single space, then drop spaces unless both adjacent characters are
-     word-ish ([A-Za-z0-9_']). Trailing commas before `)`, `]` and the `}`
-     of a list or a match are dropped symmetrically. Lifetime apostrophes ('a, 'static) are part of
+     word-ish ([A-Za-z0-9_']). The last comma of a list, in any brackets, `<>`
+     and `||` too, is dropped symmetrically (_commaOk). Lifetime apostrophes ('a, 'static) are part of
      the token, not a literal delimiter.
 
      Canonicalisation (v4.0.6): the learner's answer AND the canonical
@@ -19758,17 +19758,55 @@ function stringifyArg(v) {
       }
       return true;
     }
-    static _listCommas(s) {
-      const R = RustEngine;
+    static _lastCommas(s) {
       let out = '';
       for (let i = 0; i < s.length; i++) {
-        if (s[i] === ',' && s[i + 1] === '}' && i > 0 && '([{,;'.indexOf(s[i - 1]) === -1) {
-          const o = R._opener(s, i), kind = o < 0 ? 'data' : R._braceKind(s, o);
-          if (kind === 'data' || kind.startsWith('match')) continue;
-        }
+        if (s[i] === ',' && i > 0 && i + 1 < s.length && ')]}>|'.indexOf(s[i + 1]) !== -1
+            && '([{<,;|'.indexOf(s[i - 1]) === -1 && RustEngine._commaOk(out, s[i + 1], s.slice(i + 2, i + 10))) continue;
         out += s[i];
       }
       return out;
+    }
+    static _commaOk(s, end, next) {
+      const R = RustEngine;
+      if (end === '>') return R._listOpen(s, s.length, next) >= 0;
+      const o = R._opener(s, s.length), body = s.slice(o + 1), head = s.slice(Math.max(0, o - 200), Math.max(0, o));
+      if (end === '|') {
+        const parts = R._splitTop(body, '|', false);
+        return parts.length > 1 && R._closureStart(s, s.length - parts[parts.length - 1].length - 1);
+      }
+      if (o < 0) return true;
+      if (end === '}') {
+        const kind = R._braceKind(s, o);
+        if (kind !== 'data') return kind.startsWith('match');
+        return !/(^|[^\w$'.])(async|const|return|break|in)$/.test(head) && !R._splitTop(body, ',', false).pop().startsWith('..');
+      }
+      const w = /([\w$']+)!?$|[)\]?\x02]$/.exec(head);
+      const value = !w || (w[1] && /^('.*|as|break|const|dyn|else|for|if|impl|in|let|match|move|mut|ref|return|unsafe|where|while)$/.test(w[1]));
+      if (end === ')') {
+        if (/(^|[^\w$])pub\((crate|self|super|in\b)[^()]*$|#\[unsafe\([^()]*$/.test(s.slice(-40))) return false;
+        if (!value || (head.endsWith('>') && R._listOpen(s, o - 1, '(') >= 0)) return true;
+        let at = o;   // a tuple: a comma that stands in no `<..>`
+        return R._splitTop(body, ',', false).slice(0, -1).some((p) => R._listOpen(s, at += p.length + 1, '') < 0);
+      }
+      if (/#!?$|'\w+( mut)?$/.test(head) || (!value && !head.endsWith('!')) || R._splitTop(body, ';', false).length > 1) return false;
+      return !(/(^|[^\w$'.])(bool|char|str|[iu](8|16|32|64|128|size)|f(32|64))(?![\w$:(])/.test(body) && !/ as /.test(body))
+        && !(/(->|<|[^:]:)&?(mut)?$/.test(head) && /^&?[A-Z]\w*(<.*>)?$/.test(body));
+    }
+    static _listOpen(s, k, next) {
+      let depth = 0, angles = 0, j = k - 1;
+      for (; j >= 0; j--) {
+        const c = s[j];
+        if (c === ')' || c === ']' || c === '}') depth += 1;
+        else if (c === '(' || c === '[' || c === '{') { if (!depth) return -1; depth -= 1; }
+        else if (depth) continue;
+        else if (c === ';') return -1;
+        else if (c === '>' && s[j - 1] !== '-') angles += 1;
+        else if (c === '<') { if (!angles) break; angles -= 1; }
+      }
+      const head = s.slice(Math.max(0, j - 200), Math.max(0, j));
+      if (/::$|(^|[^\w$'.])((fn|struct|enum|union|trait|type) \w+|impl|for)$/.test(head)) return j;
+      return /(^|[^\w$'.])[A-Z]\w*$/.test(head) && !/^(?!(for|where|as|if)(?!\w))[\w\x01]/.test(next) ? j : -1;
     }
     static _dropReturn(s) {
       const R = RustEngine;
@@ -20415,19 +20453,8 @@ function stringifyArg(v) {
       }
       let result = out.join('');
       const masked = RustEngine.maskLiterals(result);
-      const less = masked[0].replace(/([^(\[{,;]),(?=[\)\]])/g, (all, c, at, s) => RustEngine._commaOk(s, at + c.length) ? c : all);
-      result = RustEngine.unmaskLiterals(RustEngine._listCommas(less), masked[1]);
+      result = RustEngine.unmaskLiterals(RustEngine._lastCommas(masked[0]), masked[1]);
       return result.trim();
-    }
-
-    static _commaOk(s, k) {
-      if (/(^|[^\w$])pub\s*\(\s*(crate|self|super|in\b)[^()]*$|#\s*\[\s*unsafe\s*\([^()]*$/.test(s.slice(Math.max(0, k - 40), k))) return false;
-      const o = s[k + 1] === ']' ? RustEngine._opener(s, k) : -1;
-      if (o < 0) return true;
-      const head = s.slice(0, o), body = s.slice(o + 1, k), w = /([\w$']+|[)\]])$/.exec(head);
-      if (/#!?$/.test(head) || (w && !/^(in|return|mut|if|match|else|move|let|ref|break|while)$/.test(w[1]))) return false;
-      return !(/(^|[^\w$'.])(bool|char|str|[iu](8|16|32|64|128|size)|f(32|64))(?![\w$:(])/.test(body) && !/ as /.test(body))
-        && !(/(->|<|[^:]:)&?(mut)?$/.test(head) && /^&?[A-Z]\w*(<.*>)?$/.test(body));
     }
 
     static _splitToken(out, prev, s, j) {

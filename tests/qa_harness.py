@@ -240,8 +240,7 @@ def normalize(s):
         i += 1
     result = ''.join(out)
     masked, lits = mask_literals(result)
-    masked = re.sub(r"([^(\[{,;]),(?=[\)\]])", lambda m: m.group(1) if _comma_ok(m.string, m.end() - 1) else m.group(0), masked)
-    return unmask_literals(_list_commas(masked), lits).strip()
+    return unmask_literals(_last_commas(masked), lits).strip()
 
 
 
@@ -969,27 +968,77 @@ _RE_BRACE_BOUND = re.compile(r"let(?![A-Za-z0-9_$])|[A-Za-z0-9_$.*\[\]]+([-+*/%&
 _RE_BRACE_PATTERN = re.compile(r"(^|[^\w$'.])((if|while) let [^=]*|for (?!.*[^\w$'.]in(?![\w$])).*)\Z", re.ASCII)
 
 
-_RE_COMMA_WORD = re.compile(r"([\w$']+|[)\]])\Z", re.ASCII)
-_RE_COMMA_VALUE = re.compile(r'(in|return|mut|if|match|else|move|let|ref|break|while)\Z')
+_RE_COMMA_WORD = re.compile(r"([\w$']+)!?\Z|[)\]?\x02]\Z", re.ASCII)
+_RE_COMMA_VALUE = re.compile(r"('.*|as|break|const|dyn|else|for|if|impl|in|let|match|move|mut|ref|return|unsafe|where|while)\Z")
 _RE_COMMA_PRIM = re.compile(r"(^|[^\w$'.])(bool|char|str|[iu](8|16|32|64|128|size)|f(32|64))(?![\w$:(])", re.ASCII)
+_RE_LIST_HEAD = re.compile(r"::\Z|(^|[^\w$'.])((fn|struct|enum|union|trait|type) \w+|impl|for)\Z", re.ASCII)
 
 
-def _comma_ok(s, k):
-    """The comma at s[k] in front of a `]`: fine at the end of a list of values
-    or patterns, no Rust in a type, in an index, around an attribute or in
-    `pub(crate)` (mirror of RustEngine._commaOk)."""
-    if re.search(r'(^|[^\w$])pub\s*\(\s*(crate|self|super|in\b)[^()]*\Z|#\s*\[\s*unsafe\s*\([^()]*\Z', s[max(0, k - 40):k], re.ASCII):
-        return False
-    o = _opener(s, k) if s[k + 1:k + 2] == ']' else -1
+def _comma_ok(s, end, nxt):
+    """May a list end in a comma here? (mirror of RustEngine._commaOk)."""
+    if end == '>':
+        return _list_open(s, len(s), nxt) >= 0
+    o = _opener(s, len(s))
+    body, head = s[o + 1:], s[max(0, o - 200):max(0, o)]
+    if end == '|':
+        parts = _split_top(body, '|')
+        return len(parts) > 1 and _closure_start(s, len(s) - len(parts[-1]) - 1)
     if o < 0:
         return True
-    head, body = s[:o], s[o + 1:k]
+    if end == '}':
+        kind = _brace_kind(s, o)
+        if kind != 'data':
+            return kind.startswith('match')
+        return not re.search(r"(^|[^\w$'.])(async|const|return|break|in)\Z", head, re.ASCII) and not _split_top(body, ',')[-1].startswith('..')
     w = _RE_COMMA_WORD.search(head)
-    if re.search(r'#!?\Z', head) or (w and not _RE_COMMA_VALUE.match(w.group(1))):
+    value = not w or bool(w.group(1) and _RE_COMMA_VALUE.match(w.group(1)))
+    if end == ')':
+        if re.search(r'(^|[^\w$])pub\((crate|self|super|in\b)[^()]*\Z|#\[unsafe\([^()]*\Z', s[-40:], re.ASCII):
+            return False
+        if not value or (head.endswith('>') and _list_open(s, o - 1, '(') >= 0):
+            return True
+        at = o      # a tuple: a comma that stands in no `<..>`
+        for p in _split_top(body, ',')[:-1]:
+            at += len(p) + 1
+            if _list_open(s, at, '') < 0:
+                return True
+        return False
+    if re.search(r"#!?\Z|'\w+( mut)?\Z", head, re.ASCII) or (not value and not head.endswith('!')) or len(_split_top(body, ';')) > 1:
         return False
     if _RE_COMMA_PRIM.search(body) and ' as ' not in body:
         return False
     return not (re.search(r'(->|<|[^:]:)&?(mut)?\Z', head) and re.match(r'&?[A-Z]\w*(<.*>)?\Z', body, re.ASCII))
+
+
+def _list_open(s, k, nxt):
+    """The `<` of the list that a `>` at s[k] closes, or -1 (mirror of RustEngine._listOpen)."""
+    depth = angles = 0
+    j = k - 1
+    while j >= 0:
+        c = s[j]
+        if c in ')]}':
+            depth += 1
+        elif c in '([{':
+            if not depth:
+                return -1
+            depth -= 1
+        elif depth:
+            pass
+        elif c == ';':
+            return -1
+        elif c == '>' and not (j > 0 and s[j - 1] == '-'):
+            angles += 1
+        elif c == '<':
+            if not angles:
+                break
+            angles -= 1
+        j -= 1
+    head = s[max(0, j - 200):max(0, j)]
+    if _RE_LIST_HEAD.search(head):
+        return j
+    if re.search(r"(^|[^\w$'.])[A-Z]\w*\Z", head, re.ASCII) and not re.match(r'(?!(for|where|as|if)(?!\w))[\w\x01]', nxt, re.ASCII):
+        return j
+    return -1
 
 
 def _brace_kind(s, o):
@@ -1050,17 +1099,14 @@ def _tail_of_body(s, i):
     return True
 
 
-def _list_commas(s):
-    """A comma before the `}` of a list goes; at the end of a block it stays, because it is no Rust."""
-    out = []
+def _last_commas(s):
+    """The last comma of a list goes, in ( ) [ ] { } < > and | |, but only behind something (mirror of RustEngine._lastCommas)."""
+    out = ''
     for i, c in enumerate(s):
-        if c == ',' and s[i + 1:i + 2] == '}' and i > 0 and s[i - 1] not in '([{,;':
-            o = _opener(s, i)
-            kind = 'data' if o < 0 else _brace_kind(s, o)
-            if kind == 'data' or kind.startswith('match'):
-                continue
-        out.append(c)
-    return ''.join(out)
+        if c == ',' and i > 0 and i + 1 < len(s) and s[i + 1] in ')]}>|' and s[i - 1] not in '([{<,;|' and _comma_ok(out, s[i + 1], s[i + 2:i + 10]):
+            continue
+        out += c
+    return out
 
 
 _RE_NO_VALUE = re.compile(r"(fn|let|pub|type|const|static|use|struct|enum|trait|impl|mod|extern|mut|ref|where|else|in|as)(?![A-Za-z0-9_$])|[A-Za-z0-9_$]+:(?!:)")
