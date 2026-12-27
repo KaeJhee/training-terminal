@@ -1,6 +1,6 @@
 {
   "title": "The JavaScript book",
-  "final": false,
+  "final": true,
   "common_words": ["type", "name", "object", "key", "index", "copy", "run", "this", "class", "method", "text", "number", "element", "super", "return", "let", "mean", "note", "box"],
   "chapters": [
     {

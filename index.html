@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oybcRq6emolx+8SlWCJxxyAjpJCWF8A6Yc6VcFU/zKg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kBvaJC6Q3lnOAqAVV12R1O1cBnCnLvukOpjiOyE5u+0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2098,7 +2098,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"909273531b43","book_cpp":"344a57f04a8a","book_cuda":"","book_hip":"","book_javascript":"1c588cb11128","book_python":"1ef8b9145114","book_rust":"","book_sql":"133f87391f34","bundle":"0123d9bcdbd6","gloss_cpp":"3a5b6715c8a7","gloss_cuda":"5d478962421f","gloss_hip":"de4faa6fd55a","gloss_javascript":"0ebb85890556","gloss_python":"1b2908abd472","gloss_rust":"c7716f100a94","gloss_sql":"291e542053a4","pyworker":"4a51b6f3d98c","reader":"2861a3cc1058","readercss":"6c22d8288348","sqlworker":"cf89df3ba52f","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"909273531b43","book_cpp":"344a57f04a8a","book_cuda":"","book_hip":"","book_javascript":"8be26c454b12","book_python":"19f51ab7a89c","book_rust":"","book_sql":"9ba42579ffbc","bundle":"0123d9bcdbd6","gloss_cpp":"3a5b6715c8a7","gloss_cuda":"5d478962421f","gloss_hip":"de4faa6fd55a","gloss_javascript":"0ebb85890556","gloss_python":"1b2908abd472","gloss_rust":"c7716f100a94","gloss_sql":"291e542053a4","pyworker":"4a51b6f3d98c","reader":"2861a3cc1058","readercss":"6c22d8288348","sqlworker":"cf89df3ba52f","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -12340,7 +12340,7 @@
      achievements below and `reset` need them before it exists. */
   const BOOK_KEYS = ['ghost.book.v1', 'ghost.gloss.v1'];
   // The finished books (build.py). Empty: nothing of the reader shows.
-  const BOOKS_ON = /*@BOOKS_ON*/["cpp"]/*@END_BOOKS_ON*/;
+  const BOOKS_ON = /*@BOOKS_ON*/["cpp","javascript","python","sql"]/*@END_BOOKS_ON*/;
   /** [[track, record], ...] of one of them; [] for anything unreadable. */
   function bookRecords(key, field) {
     const o = begParse(PromoStore.get(key), 65536);

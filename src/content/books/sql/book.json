@@ -1,6 +1,6 @@
 {
   "title": "The SQL book",
-  "final": false,
+  "final": true,
   "common_words": ["from", "where", "select", "find", "return", "show", "only", "question", "answer", "result", "test", "filter", "condition", "number", "text", "between", "limit", "join", "round", "having", "union", "exists", "rank", "index", "insert", "update", "delete", "returning", "and", "or", "not", "in", "like", "case", "when", "else", "sum", "upper", "lower", "on", "over", "except", "not in", "lead"],
   "chapters": [
     {
