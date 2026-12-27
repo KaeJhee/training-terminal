@@ -32,7 +32,7 @@ Contents: 0 decisions, contract problems, open questions. 1 the beginner and the
 
 | # | Question | Default |
 |---|---|---|
-| LQ1 | Should coach text also cover the first Introductory questions? | Yes for `cpp_intro_01` to `cpp_intro_04` in v5.0.0 (the pilot track); other tracks in v5.1. It changes only the text after a failed grade. Done in chunk 11: the field `coach` of these four, as in a beginner item; without a text that fits, the grader's own detail stays (`tests/core_coach.mjs`). |
+| LQ1 | Should coach text also cover the first Introductory questions? | Yes for `cpp_intro_01` to `cpp_intro_04` in v5.0.0 (the pilot track). It changes only the text after a failed grade. Done in chunk 11: the field `coach` of these four, as in a beginner item; without a text that fits, the grader's own detail stays (`tests/core_coach.mjs`). |
 | LQ2 | Can a beginner get stuck on an item? | No. `show` works after 2 misses in every format, `write` included, and prints the answer and why. The learner still enters it to finish the item. |
 | LQ3 | A raw-pointer section in the C++ Amateur lesson? It would serve C++ Master, CUDA and HIP at once (5.7). | Yes, and it is required (L-51): L-30 does not let the book alone teach `pointer` for `cpp_mas_08` and `cpp_mas_09`. The CUDA and HIP beginner tiers teach pointers themselves either way. |
 | LQ4 | HIP learners have cleared CUDA Intermediate. Do they need GPU-from-zero? | F4 says yes. C3 marks the tier cleared once any HIP core item is done, and the exam is the fast way past. The first page says so in one line. |

@@ -567,7 +567,7 @@ choose: You write a function that only reads a Mixer. What should it take?
 
 ## 6. Glossary
 
-**Files:** `src/content/glossary/cpp/<chapter>.md`, one per chapter, joined and built like the book into a separately loaded file (C7). 161 entries. READER.md R125 owns the markup; the fields are fixed here, for all seven tracks. The other six tracks have only their beginner terms in v5.0.0 (E87).
+**Files:** `src/content/glossary/cpp/<chapter>.md`, one per chapter, joined and built like the book into a separately loaded file (C7). 161 entries. READER.md R125 owns the markup; the fields are fixed here, for all seven tracks. The other six tracks started with their beginner terms (E87); their books bring the rest (section 9).
 
 | id | Field | Rule | Check |
 |---|---|---|---|
@@ -905,18 +905,18 @@ One reviewer, not the writer, goes through each section with this list and write
 
 A second reviewer plays someone who has never coded. They read only the chapters so far, in order, and note every word they could not explain, every step that jumps, and every checkpoint they could answer without understanding or could not answer from the text. A chapter is done when no such note is open. For chapter 1, the reviewer also answers each checkpoint using only the section it belongs to.
 
-## 9. The other six books (v5.1.0)
+## 9. The other six books
 
-The same frame: `src/content/books/<track>/`, six chapters, the same section ids scheme, widgets, glossary schema, leak rules, reviews and `final` switch. What changes per track is the engine behind cells and the gate behind blocks.
+They ship in v5.0.0, with the C++ book: there is one release (product owner, 22 December 2026). The same frame: `src/content/books/<track>/`, six chapters, the same section ids scheme, widgets, glossary schema, leak rules, reviews and `final` switch. What changes per track is the engine behind cells and the gate behind blocks.
 
 | Track | Prose target | Cells | Block gate | Diagrams it leans on |
 |---|---|---|---|---|
-| python | 16,000 | run in Pyodide (offered as a button: it is a large download) | CPython 3.14, output compared | names and lists, call frames |
+| python | 16,000 | run in Pyodide (offered as a button: it is a large download) | CPython, output compared | names and lists, call frames |
 | sql | 13,000 | run in the SQL worker | sqlite3 on the seeded tables | tables that filter, join and group live |
-| javascript | 16,000 | run in the JS worker | the Node harness of `answer_leak.mjs` | boxes, closures, the event loop |
-| rust | 17,000 | checked by RustEngine, recorded output | `rustc`, as `rust_compile_gate.py` | moves and borrows |
-| cuda | 15,000 | checked by CudaEngine; no output unless recorded on a GPU | nvcc 12.9 | thread grids, tiles, warps |
-| hip | 12,000 | checked by HipEngine; no output unless recorded on a GPU | ROCm 10.0 `amdclang++`, `HIP_CHECK` prelude | wavefronts, lane masks |
+| javascript | 16,000 | run in the JS worker | Node; a cell also in the page's own worker | boxes, closures, the event loop |
+| rust | 17,000 | checked by RustEngine, recorded output | `rustc`, edition 2024 | moves and borrows |
+| cuda | 15,000 | checked by CudaEngine | nvcc 12.9; an `output` by g++ and `tests/lib/gpu_on_cpu.h` (B72) | thread grids, tiles, warps |
+| hip | 12,000 | checked by HipEngine | ROCm 10.0 `amdclang++`, `HIP_CHECK` prelude; an `output` as for cuda | wavefronts, lane masks |
 
 Together with C++ that is about 107,000 words, inside the plan's 80-120k.
 
@@ -932,8 +932,30 @@ Chapter themes (drawn from the present tier lessons, with the from-zero chapter 
 | hip | why a GPU, CUDA and HIP side by side, arrays and pointers, waves of threads | runtime API, launching, errors, wavefronts | 64-bit masks, streams, symbols, atomics | LDS, shuffles, what hipify leaves | events, lane masks, ranks | wave scans, cooperative groups, LDS budgets |
 
 - B55. CUDA and HIP assume only C++ Absolute Beginner and Introductory (F4). So their first chapter teaches the array, the pointer, `p[i]` and `const float*` from zero, and may link to `cpp:ama.pointers` but not lean on it.
-- B56. In v5.0.0, `book` in those six tracks says "The <track> book arrives in v5.1" and opens the lessons (C7). No empty book file ships.
-- B57. A section id that means the same in two tracks uses the same slug (`beg.variables`, `beg.decisions`, `beg.errors`), so a later version can offer "you read this in Python".
+- B56. Until a book is `final`, `book` in its track says "The <track> book is not ready yet. These are its lessons:" and opens the lessons (C7, R23). No text names a later version. No empty book file ships.
+- B57. A section id that means the same in two tracks uses the same slug (`beg.variables`, `beg.decisions`, `beg.errors`), so that the books can link to each other: `<<sec:python:beg.variables|the Python book>>`. A link to a book that is not switched on is plain text on the page.
+
+### 9.1 What is different for a writer
+
+The files, fences, widgets and rules are those of sections 2 to 8. These points change with the language.
+
+- B70. **Fences.** The language word is `python`, `sql`, `js`, `rust`, `cuda` or `hip`; the kinds are `body`, `item`, `program` and `danger`. `flags=` and `threads` are for C++ only. `warn=` needs a compiler, so not in Python, SQL and JavaScript. A `program` in Rust, CUDA and HIP has its own `main`; a `body` gets one.
+- B71. **Code that stops while it runs.** In Python, SQL, JavaScript and Rust an `error="phrase"` block may have an `output` fence below it: what the screen shows before it stops. It is required when something is printed. A message of the compiler has none, and neither has a Python or JavaScript `SyntaxError`, because then nothing ran.
+- B72. **CUDA and HIP outputs.** No machine of this project has a GPU. The GPU compiler accepts every block first; then g++ runs it with `tests/lib/gpu_on_cpu.h`, a stand-in that has blocks, threads, barriers, `__shared__` memory, shuffles, votes, atomics, copies and streams. It runs twice, with the threads and blocks in opposite order, and an output that differs is refused. The page says in the first cell that no GPU ran the code. What the stand-in cannot run (textures, cooperative groups, tensor cores, timings) gets no `output` fence; the gate says so by name.
+- B73. **Everything that prints is shown.** In Python, SQL and JavaScript a block without `output` must print nothing. In Python and SQL each block starts from nothing: an earlier block is there only with `uses=`. A SQL block runs on the site's own tables, freshly made.
+- B74. **SQL outputs.** One line for each row, values with ` | ` between them, `NULL` as `NULL`, numbers as the page shows them (`3`, not `3.0`). With the names of the columns and a line of `-` and `+` below them, the page draws a real table, and the gate checks the names too.
+- B75. **`run` cells** (Python, SQL, JavaScript). With `expect` a cell needs `task` and `key`: one program that prints it. The key is for the gate only and is not in the book's file. The starting code must not do the task already. A cell with neither is for playing, and must run. JavaScript cells run in the page's own worker: it does not wait for a timer, so `await` it, and it shows `[1,2,3]` where Node shows `[ 1, 2, 3 ]`. Print texts and numbers and the two agree.
+- B76. **`task` and `vary` cells.** Rust, CUDA and HIP have `task`. `vary` needs an engine that cuts code into tokens: C++, CUDA and HIP.
+- B77. **`spot` in SQL.** The gate points at the line with the word that SQLite names. Without `fixed:` the rest must run without the line, or with the line in another place (`FROM` behind `WHERE`).
+- B78. **Glossary examples** in Python, JavaScript and Rust may also say what a line prints: `print("Open")   # Open`. `name = expr` with its value behind the comment sign works in all of them; SQL has no value comments.
+- B79. **Leaks.** Each book is graded against the questions of its own track; CUDA and HIP books against C++, CUDA and HIP. B32 reserves the names of functions and types that the answers define; in Python, SQL, JavaScript and Rust a value may be called `total`.
+- B80. **Code width.** A phone of 375 px shows 34 characters. Longer lines are a notice, and the browser test refuses them in a written section (WRITTEN, READER.md 9).
+
+### 9.2 The gate
+
+`python tests/book_gate.py --book <track>` checks `src/content` and the fixture book of the track. `tests/book_bench.py` holds one bench per language and one set of rules for all six; `tests/book_bench_selftest.py` holds good and bad examples of each kind. Python, SQL and JavaScript need nothing but Python and Node, so `--dry-run` runs their books too. Rust, CUDA and HIP need `--godbolt --cache DIR` or a compiler; `--dry-run` uses `tests/fixtures/book_gate_selftest.<track>.json` for the self-test and checks the rest of the book as far as it goes without one. `--reasons` prints why each bad example is refused.
+
+The fixture books, two sections per track in `tests/fixtures/book/books/<track>` and `glossary/<track>`, show every kind once. `node tests/lib/book_site.mjs --serve 8790 --all` opens them in a browser, and `--content src/content` the real drafts.
 
 ## 10. Writing chunks
 

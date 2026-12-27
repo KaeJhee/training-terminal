@@ -17,7 +17,7 @@ If two files disagree, the owner is right and the other is a bug in the spec. Th
 
 **In:** Absolute Beginner in all seven tracks (10 graded items and 2-4 read pages each); the test-out exam (36-item pool per track); the concept map with its test; the audit of all 350 core questions; seven rewritten Introductory lessons; the reader with its transition; the C++ book (54 sections, 6 recaps, about 18,000 words) and full C++ glossary (161 entries); about 16 beginner glossary terms for each other track; six achievements; share code GT2.
 
-**Out, for v5.1:** the other six books and full glossaries, the SQL `table` diagram, `run` cells in use (fixtures only now). Core question ids, order, tiers, keys and share-code bits do not change (E1, E96, L-33).
+**Also in, since 22 December 2026:** the other six books with full glossaries (BOOK-CPP.md 9), the SQL `table` diagram and live `run` cells. There is one release and no v5.1. Core question ids, order, tiers, keys and share-code bits do not change (E1, E96, L-33).
 
 ## 2. Decisions and where they are met
 
@@ -28,10 +28,10 @@ If two files disagree, the owner is right and the other is a bug in the spec. Th
 | F3 | Guided formats | E62, E65-E70, L-12 to L-16 |
 | F4 | CUDA and HIP from zero, on C++ Beginner and Introductory only | L-21, L-22, LEARNING.md 3.5, 3.6, 4.2, B55 |
 | F5 | Audit of all 350; moving a question is the last resort | L-33 to L-37, L-47, L-51, E96 |
-| F6 | A book per track, one chapter per tier | B1-B6, B14, B15 (C++ now); BOOK-CPP.md 9 (v5.1) |
+| F6 | A book per track, one chapter per tier | B1-B6, B14, B15; BOOK-CPP.md 9 |
 | F7 | Interactive reader; scan-out and draw-in; Esc returns to the question | R1, R6, R30-R34, R40-R47 |
 | F8 | Progress saved, counts toward achievements | R54, R170, E75, E79 |
-| F9 | Slices: C++ pilot in v5.0.0, six books in v5.1.0 | R23, B56, E87, section 4 here |
+| F9 | One release: the C++ book is the model, the other six follow it in v5.0.0 | R23, B56, E87, section 4 here |
 | F10 | 12 items, own pool, no hints, 10 of 12, free retakes, sections to read | E73, E74, L-40 to L-46, R19 |
 | F11 | Four interactive features in the C++ pilot | R81-R84, R90-R93, R95-R98, R100-R107, B46-B49 |
 | F12 | Friendly coach | L-38, L-39, L-48, L-50, B10-B13 |
