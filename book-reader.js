@@ -1059,7 +1059,7 @@
   /** Which row of the picture a part stands in, and how it is drawn. */
   const PARTS = {
     box: ['boxes', (p) => [el('span', 'rd-nm', el('b', '', p.name), el('i', '', p.type)), value(p.value), markOf(p.marks) || el('span', 'rd-mark', '\u00a0')]],
-    row: ['', (p) => [el('span', 'rd-nm', el('b', '', p.name)), el('div', 'rd-cells', ...p.cells.map(([v, m], i) => named(el('div', 'rd-c' + (m ? ' is-' + m : '') + (v === '_' ? ' is-empty' : ''), value(v === '_' ? '' : v), el('small', '', String(i)), el('div', 'rd-tags'), m ? markOf([m]) : null), `${p.name}[${i}]`)))]],
+    row: ['', (p) => [el('span', 'rd-nm', el('b', '', p.name)), el('div', 'rd-cells', ...p.cells.map(([v, m], i) => named(el('div', 'rd-c' + (m ? ' is-' + m : '') + (v === '_' ? ' is-empty' : ''), value(v === '_' ? '' : v), p.cells.length > 1 || !/ /.test(p.name) ? el('small', '', String(i)) : null, el('div', 'rd-tags'), m ? markOf([m]) : null), `${p.name}[${i}]`)))]],
     object: ['boxes', (p, all) => [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks), el('i', '', p.type)), el('div', 'rd-fs', ...fieldsOf(p, all))]],
     stack: ['mem', (p, all) => [el('div', 'rd-f', el('b', '', p.name), markOf(p.marks), p.to ? pointer(p.to, p.name, all) : value(p.value, ' is-long'))]],
     heap: ['mem', (p, all) => [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks), el('i', '', p.type)), el('div', 'rd-fs', ...fieldsOf(p, all))]],
@@ -1101,7 +1101,7 @@
         return `${p.name}, a table with the columns ${p.cols.join(', ')}: ` + (p.rows.map((r, i) => r.map((v) => (v === null ? 'NULL' : v)).join(' ') + (p.on[i] ? ' ' + MARK[p.on[i]] : '') + (stays ? (stays[i] ? ' stays' : ' leaves') : '')).join('; ') || 'no rows');
       },
       box: (p) => `${p.name}, ${p.type}` + (p.marks.includes('moved') ? '' : `, holds ${held(p.value)}`), label: (p) => `${p.name}, a label on ${p.to}`,
-      row: (p) => `${p.name}, a row of ${p.cells.length}: ` + p.cells.map(([v, m]) => (v === '_' ? 'empty' : v) + (m ? ' ' + MARK[m] : '')).join(', '),
+      row: (p) => p.name + (p.cells.length > 1 || !/ /.test(p.name) ? `, a row of ${p.cells.length}: ` : ', ') + p.cells.map(([v, m]) => (v === '_' ? 'empty' : v) + (m ? ' ' + MARK[m] : '')).join(', '),
       object: (p) => `${p.name}, ${p.type}${fields(p)}`, stack: (p) => `${p.name}, on the stack` + (p.to ? ', ' + points(p.to) : p.value ? `, holds ${held(p.value)}` : ''),
       heap: (p) => `${p.name}, on the heap, ${p.type}${fields(p)}`, frame: (p) => `call of ${p.name}${fields(p)}${p === top ? ', on top' : ''}`,
       lane: (p) => `${p.name}: ${p.text}`, meter: (p) => `${p.name}, ${p.used} of ${p.total}`, tile: (p) => p.name + (p.text ? ', ' + p.text : ''),
