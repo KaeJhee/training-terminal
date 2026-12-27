@@ -31,6 +31,21 @@ function textsOf(d) {
 export const endless = (code) => /^\s*(?:while\s+(?:True|1)\s*:|while\s*\((?:true|1)\)|for\s*\(;;\))/m.test(code) &&
   !/\b(?:break|return|yield|raise|throw|await|exit)\b/.test(code);
 
+/** Code that stands in a sentence without backticks, cut behind each word, because prose does not say where it ends. */
+export function proseCode(track, text) {
+  const bare = String(text || '').replace(/`[^`]*`/g, ' ; '), out = new Set(), ends = '(?:(?!\\.\\s|\\.$|[;\\n]).)+';
+  const cut = (code, least) => code.trim().split(/(?=\s)/).slice(0, 40).reduce((s, w, k) => { if (k + 1 >= least) out.add((s + w).trim().replace(/[,:)?!]+$/, '')); return s + w; }, '');
+  if (track === 'sql') {
+    for (const m of bare.matchAll(new RegExp(`\\b(?:SELECT\\s(?=.*\\bFROM\\s)|WITH\\s(?=.*\\bSELECT\\s)|INSERT\\s+INTO\\s|UPDATE\\s+\\w+\\s+SET\\s|DELETE\\s+FROM\\s|CREATE\\s)${ends}`, 'g'))) cut(m[0], 3);
+    return [...out];
+  }
+  for (const m of bare.matchAll(new RegExp(`(?:\\b(?:let|const|var|auto|mut|int|double|float|bool)\\s+)*\\b[A-Za-z_][\\w.]*(?:\\s*,\\s*[A-Za-z_]\\w*)*\\s*=\\s*(?=[^\\s=])${ends}`, 'g'))) cut(m[0], 1);
+  for (const m of bare.matchAll(/\b[A-Za-z_][\w.:]*!?\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))+\);?/g)) out.add(m[0]);
+  const count = (x, c) => x.split(c).length;
+  const semi = (x) => (track === 'python' ? [x] : [x.replace(/;?$/, ';')]);
+  return [...out].flatMap(semi).filter((x) => /[=(].*[\w)\]}'"]\s*;?$/.test(x) && !/\w\s[a-z]+\s[a-z]+\s[a-z]+$/.test(x) && '() [] {}'.split(' ').every(([a, b]) => count(x, a) === count(x, b)));
+}
+
 /** { codes: [{ where, line, scope, code, whole, quoted }], texts: [{ where, line, text }] } of a dump.
  *  `whole` marks a piece that B31, B32 and B34 read line by line; the others join such pieces.
  *  `quoted` is a `text` fence or an output: prose that may hold code. */
@@ -45,6 +60,7 @@ export function bookPieces(E, dump) {
   };
   const quote = (at, scope, text) => { if (text) { add(at, scope, text, true, true); texts.push({ ...at, text }); } };
   const spans = (at, text) => {
+    proseCode(dump.track, text).forEach((x) => add(at, 'code in a sentence', x, false));
     const xs = spansOf(text).map((s) => s.trim()).filter(Boolean);
     xs.forEach((x) => add(at, 'inline code', x));
     if (xs.length > 1) { add(at, 'inline code joined', xs.join('\n'), false); add(at, 'inline code joined', xs.join(' '), false); }
@@ -65,7 +81,7 @@ export function bookPieces(E, dump) {
     if (w.kind === 'anatomy') { add(at, 'anatomy', d.code.join('\n')); add(at, 'anatomy', w.given); }
     if (w.kind === 'scene') d.steps.forEach((s) => s.parts.filter((p) => p.k === 'expr').forEach((p) => add(at, 'scene', p.text.replace(/[{}]/g, ''))));
     if (w.kind === 'scene') d.steps.forEach((s) => s.parts.filter((p) => p.k === 'screen').forEach((p) => add(at, 'scene', p.text, true, true)));
-    if (w.kind === 'cell' && w.key) add(at, 'the key of a cell', w.key);
+    if (w.kind === 'cell') [w.key, ...(w.accept || [])].forEach((x) => add(at, 'the key of a cell', x));
     if (w.kind === 'cell' && w.runs) w.runs.forEach((r) => { add(at, 'cell', r.code); quote(at, 'the output of a cell', r.output); });
     else if (w.kind === 'cell') {
       const given = (Array.isArray(d.given) ? d.given : [d.given || '']).join('\n');
@@ -87,6 +103,7 @@ export function bookPieces(E, dump) {
     const at = { where: file('books', p.file), line: p.line, section: p.section };
     texts.push({ ...at, text: p.text });
     spans(at, p.spans.map((s) => '`' + s + '`').join(' '));
+    proseCode(dump.track, p.text).forEach((x) => add(at, 'code in a sentence', x, false));
   }
   for (const e of dump.glossary) {
     const at = { where: file('glossary', e.file), line: e.line, section: e.id };

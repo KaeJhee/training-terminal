@@ -232,8 +232,9 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-p-box > .rd-v.is-long { font-size: 18px }
 .rd-p, .rd-c, .rd-label { --e: var(--r-control); --s: solid }
 .is-new, .is-read, .is-write { --e: var(--r-amber) }
-.is-gone, .is-wait { --s: dashed; color: var(--r-muted) }
-.rd-w .is-gone > .rd-nm i, .rd-w .is-gone .rd-mark { color: var(--r-muted) }
+.is-gone, .is-wait, .is-moved { --s: dashed; color: var(--r-muted) }
+.rd-w :is(.is-gone, .is-moved) > .rd-nm i, .rd-w :is(.is-gone, .is-moved) .rd-mark { color: var(--r-muted) }
+.rd-w .is-moved, .rd-w .is-moved > .rd-v { background: none }
 .rd-p-object, .rd-p-heap, .rd-p-tile, .rd-p-frame, .rd-p-lane, .rd-p-stack > .rd-f { border: 1px var(--s) var(--e); background: var(--r-panel); padding: 8px 12px }
 .rd-p-object, .rd-p-heap { min-width: 150px; padding-bottom: 6px }
 .rd-fs { display: grid; gap: 2px }

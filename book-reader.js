@@ -85,8 +85,9 @@
 
   /* ---------- the book ---------- */
   function book(t, data) {
+    if (data && data.track !== t) throw new Error(`the book of ${data.track} under the name of ${t}`);
     if (data && !books[t]) {
-      const b = books[t] = { title: data.title, welcome: data.welcome || [], chapters: [], list: [], by: {} };
+      const b = books[t] = { title: data.title, world: data.world || '', welcome: data.welcome || [], chapters: [], list: [], by: {} };
       data.chapters.forEach((c, i) => {
         const ch = { no: i + 1, title: c.title, tier: c.tier, list: [] };
         c.sections.forEach((s, k) => {
@@ -289,15 +290,17 @@
   function drawn(text) {
     const lines = text.split('\n').filter((x) => x.trim()), cells = (x) => x.split('|').map((c) => c.trim());
     if (lines.length < 2 || !/^\s*-+(\+-+)*\s*$/.test(lines[1])) return null;
-    return table({ columns: cells(lines[0]), rows: lines.slice(2).map((x) => cells(x).map((v) => (v === 'NULL' ? null : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v))) });
+    return table({ columns: cells(lines[0]), rows: lines.slice(2).map((x) => cells(x).map((v) => (v === 'NULL' ? null : String(Number(v)) === v ? Number(v) : v))) });
   }
   function codeBlock(b, t) {
     const box = el('div', 'rd-codebox');
     if (b.kind === 'danger') box.append(el('p', 'rd-k is-bad', 'Do not do this:'));
+    if (b.async) box.append(el('p', 'rd-k', 'Inside an async function:'));
     box.append(code(b.h, 'rd-code' + (b.kind === 'danger' ? ' is-bad' : '')));
     const rows = t === 'sql' && b.out ? drawn(b.out) : null, then = b.out != null;
     if (rows) box.append(el('p', 'rd-k', 'The answer:'), ...rows.filter(Boolean));
     else if (then) box.append(el('p', 'rd-k', t === 'sql' ? 'The answer:' : 'The screen shows:'), el('pre', 'rd-out', attrs(el('samp', '', b.out), { translate: 'no' })));
+    if (b.warn) box.append(el('p', 'rd-k', 'The compiler warns:'), el('pre', 'rd-out is-said', attrs(el('samp', '', b.warn), { translate: 'no' })));
     // Rust can refuse a program, or stop while it runs.
     const says = then ? 'Then it stops with an error:' : RUNS.includes(t) ? 'It stops with an error:' : t === 'rust' ? 'Rust stops here:' : 'The compiler refuses it:';
     if (b.error) box.append(el('p', 'rd-k is-bad', says), el('pre', 'rd-out is-said', attrs(el('samp', '', b.error), { translate: 'no' })));
@@ -722,10 +725,11 @@
     const lock = (yes) => { over = yes; options.forEach((o) => { o.r.disabled = yes; }); inputs.forEach((f) => { f.readOnly = yes; }); };
     const mark = (i, cls, word) => { if (options[i]) { options[i].l.classList.add(cls); options[i].mark.textContent = word; } };
     const unmark = () => options.forEach((o) => { o.l.classList.remove('is-right', 'is-tried'); o.mark.textContent = ''; });
+    const gives = ctx.track === 'sql' ? 'The answer is ' : 'It prints ';
     /** The words for the right answer: what it prints, or which line it is. */
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
-      : [item.fmt === 'predict' ? 'It prints ' : 'It is ', attrs(el('code', '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : ['It prints ', attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
-    const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : 'It prints this') : 'This one';
+      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
+    const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : ctx.track === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
     const why = () => String(item.why).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
     const fixed = () => item.fix && el('p', '', 'Put right: ', attrs(el('code', '', item.fix), { translate: 'no' }));
     const again = () => {
@@ -927,6 +931,8 @@
     };
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
+    /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. */
+    const hint = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1] || d.miss;
     if (d.form === 'vary') {
       const read = vary(ctx, d);
       act = () => {
@@ -935,17 +941,19 @@
         else tell(ctx, out, r.no ? 'no' : '', r.no ? 'Not yet' : '', para('', r.no || r.cannot), changed);
       };
     } else if (d.form === 'task') {
-      const q = { id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: d.key }, d.accept.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}) };
+      // The Rust engine compares with one line at a time, so it is asked once for each.
+      const alts = t === 'rust' ? d.accept : [], q = (key) => ({ id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: key }, d.accept.length && !alts.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}, d.closures ? { closure_types: d.closures } : {}) });
+      const graded = (code) => alts.reduce((was, key) => was.then((r) => (r.ok ? r : ctx.host.grade(t, code, q(key)).then((x) => (x.ok ? x : r)))), ctx.host.grade(t, code, q(d.key)));
       act = () => {
         const code = typed();
         if (!code.trim()) { tell(ctx, out, '', '', para('', 'The box is empty. Type your line first.')); return; }
-        ctx.host.grade(t, code, q).then(ctx.safe((r) => {
+        graded(code).then(ctx.safe((r) => {
           if (r.ok) {
             tell(ctx, out, 'ok', 'Yes', para('', d.says || 'That does what the task asks.'), ...(d.out ? [el('p', 'rd-k', (PROOF[t] || PROOF.other)[1]), samp(d.out)] : []), changed);
             right();
             return;
           }
-          const say = (d.coach.find(([re]) => new RegExp(re).test(code)) || [])[1] || d.miss, detail = String(r.detail || '');
+          const say = hint(code), detail = String(r.detail || '');
           // A shape that the engine cannot name is not wrong C++ (R81, B48).
           if (!say && (!detail || /structure mismatch|could not grade|too deeply nested/i.test(detail))) tell(ctx, out, '', 'I can\u2019t tell', para('', 'This page checks code by its shape, and I don\u2019t know this one.'), changed);
           else tell(ctx, out, 'no', 'Not yet', para('', say || detail[0].toUpperCase() + detail.slice(1)), changed);
@@ -953,12 +961,12 @@
       };
     } else {
       const idle = () => { job = null; clearTimeout(slow); label(); edited(); area.readOnly = false; box.removeAttribute('aria-busy'); };
-      const done = (r) => {
+      const done = (r, ran) => {
         python(ui.page || box);
         idle();
         const error = String(r.error || ''), late = TIMEOUT.exec(error);
         if (r.aborted) { tell(ctx, out, '', '', el('p', '', 'Stopped.')); return; }
-        if (late) { tell(ctx, out, 'no', `It ran for ${late[1]} seconds without finishing.`, el('p', '', 'Is there a loop that never ends?')); return; }
+        if (late) { tell(ctx, out, 'no', `It ran for ${late[1]} seconds without finishing.`, el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?')); return; }
         const text = String(r.stdout || ''), before = text ? printed(text) : [];
         if (/^(Python runtime|SQL engine) unavailable/.test(error)) { tell(ctx, out, 'no', lang + ' did not load.', el('p', '', 'Check the connection, then try again. The rest of the page works without it.')); main.textContent = 'Try again'; delete main.dataset.rLoads; return; }
         if (error) {
@@ -968,10 +976,11 @@
           return;
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;
-        const value = r.sets ? sets.map((s) => s.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : text, tidy = (x) => x.replace(/[ \t]+$/gm, '').replace(/\n+$/, '');
+        // `ordered: false`: the task asks for no order, so the rows may come in any (B48).
+        const value = r.sets ? sets.map((s) => s.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : text, tidy = (x) => { const s = x.replace(/[ \t]+$/gm, '').replace(/\n+$/, ''); return d.ordered === false ? s.split('\n').sort().join('\n') : s; };
         const fits = !d.expect.length || tidy(value) === tidy(d.expect.join('\n'));
         if (!shown.length) shown.push(el('p', '', t === 'sql' ? 'It ran, and gave no rows back.' : 'It ran, and printed nothing.'));
-        tell(ctx, out, d.expect.length && fits ? 'ok' : '', d.expect.length ? (fits ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
+        tell(ctx, out, d.expect.length && fits ? 'ok' : '', d.expect.length ? (fits ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', ...(!fits && hint(ran) ? [para('', hint(ran))] : []), ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
         if (d.expect.length && fits) right();
       };
       act = () => {
@@ -992,7 +1001,7 @@
           if (what === 'load') tell(ctx, out, '', '', el('p', '', t === 'python' ? 'Loading Python. The first time takes a little while.' : 'Getting ready.'));
           else { tell(ctx, out, ''); slow = setTimeout(ctx.safe(() => { if (job === mine) tell(ctx, out, '', '', el('p', '', 'Still running')); }), 1000); }
           return true;
-        }).then(ctx.safe((r) => { if (job === mine) done(r); }));
+        }, books[t] && books[t].world).then(ctx.safe((r) => { if (job === mine) done(r, code); }));
       };
     }
     const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { area.focus(); put(first); tell(ctx, out, ''); }), true);
@@ -1019,7 +1028,7 @@
   };
 
   /* ---------- scene: diagrams that move (READER.md 5.5) ---------- */
-  const MARK = { new: 'new', read: 'read', write: 'written', gone: 'gone', wait: 'waiting' };
+  const MARK = { new: 'new', read: 'read', write: 'written', gone: 'gone', wait: 'waiting', moved: 'moved out' };
   const EASE = 'cubic-bezier(.2, .8, .2, 1)';
   /** `data-r-k` names a part, so that the next step finds it again. */
   const named = (e, k) => { e.dataset.rK = k; return e; };
@@ -1091,7 +1100,7 @@
         const stays = p.where && kept(p, p.where[2]);
         return `${p.name}, a table with the columns ${p.cols.join(', ')}: ` + (p.rows.map((r, i) => r.map((v) => (v === null ? 'NULL' : v)).join(' ') + (p.on[i] ? ' ' + MARK[p.on[i]] : '') + (stays ? (stays[i] ? ' stays' : ' leaves') : '')).join('; ') || 'no rows');
       },
-      box: (p) => `${p.name}, ${p.type}, holds ${held(p.value)}`, label: (p) => `${p.name}, a label on ${p.to}`,
+      box: (p) => `${p.name}, ${p.type}` + (p.marks.includes('moved') ? '' : `, holds ${held(p.value)}`), label: (p) => `${p.name}, a label on ${p.to}`,
       row: (p) => `${p.name}, a row of ${p.cells.length}: ` + p.cells.map(([v, m]) => (v === '_' ? 'empty' : v) + (m ? ' ' + MARK[m] : '')).join(', '),
       object: (p) => `${p.name}, ${p.type}${fields(p)}`, stack: (p) => `${p.name}, on the stack` + (p.to ? ', ' + points(p.to) : p.value ? `, holds ${held(p.value)}` : ''),
       heap: (p) => `${p.name}, on the heap, ${p.type}${fields(p)}`, frame: (p) => `call of ${p.name}${fields(p)}${p === top ? ', on top' : ''}`,

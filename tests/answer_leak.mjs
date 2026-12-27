@@ -1433,7 +1433,7 @@ async function checkBook(track, dir) {
   const E = langFor(track, loadPatternEngines(TEMPLATE_TEXT)[{ cuda: 'CudaEngine', hip: 'HipEngine' }[track] || 'CppEngine']);
   const dump = JSON.parse(r.stdout), pieces = bookPieces(E, dump);
   if (!pieces.codes.length && !pieces.texts.length) return { ...at, skipped: 'nothing written yet' };
-  const units = gradingUnits(E, pieces.codes.filter((c) => !endless(c.code))).filter((u) => !endless(u.code));
+  const units = gradingUnits(E, pieces.codes).filter((u) => !endless(u.code));
   const bank = questionsFor(track).map(({ q }) => q);
   const tier = path.join(CONTENT, 'beginner', track);
   const load = (f) => (fs.existsSync(path.join(tier, f)) ? JSON.parse(fs.readFileSync(path.join(tier, f), 'utf8')).items : []);

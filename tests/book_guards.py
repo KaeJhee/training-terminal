@@ -675,6 +675,15 @@ OTHER_MUTATIONS = [
     ("cuda", "R100", "local numbers without groups", "groups=8 as=block ids=local", "ids=local", "whole part"),
     ("rust", "R70", "a `vary` cell", "key: println!(\"Closed\");\nreject: print(\"Closed\"); => structure mismatch\ncoach: ^\\s*print\\( => Rust wants println with a ! behind it.\n"
      "miss: The name, a !, brackets, a text and a semicolon.\noutput: Closed\n", "code: let a = {{n:int 1..9=2}};\noutput: {{n}}\n", ""),
+    ("python", "B40", "an `error=` of one letter", "error=\"NameError: name 'tray' is not defined\"", 'error="n"', "no phrase"),
+    ("python", "B47", "a wrong result without what the fixed code shows", "output: 6\n", "", "`output`"),
+    ("python", "B47", "a `because` that nobody knows", "because: wrong result", "because: it is slow", "`because`"),
+    ("rust", "B47", "`endless` where the page runs nothing", "widget spot id=no-mut\n", "widget spot id=no-mut\nbecause: endless\nfixed: let pans = 4;\n", "`because`"),
+    ("python", "B46", "`asks` outside SQL", "widget predict id=order\n", "widget predict id=order\nasks: rows\n", "`asks`"),
+    ("python", "R81", "a coach line in a cell without a task", "task: Show the word Closed.\ncode: print(\"Open\")\nkey: print(\"Closed\")\naccept: print('Closed')\nreject: print(\"closed\")\n",
+     "code: print(\"Open\")\n", "`coach`"),
+    ("rust", "B40", "an async function in a program", "body async id=wait-for-it", "item async id=wait-for-it", "the kind"),
+    ("cuda", "B40", "`async` outside Rust", "```cuda body id=", "```cuda body async id=", ""),
     ("hip", "R65", "a link to a section that is not there", "<<sec:cuda:beg.kernels|", "<<sec:cuda:beg.kernel|", ""),
 ]
 # A piece of each book that the gate must refuse, and what it says.
@@ -763,6 +772,14 @@ def other_cases() -> None:
         rows = [x for x in out.split("\n") if re.match(r"\s+B3\d ", x)]
         check(code == 1 and any("B30" in x and qid in x for x in rows), f"B30: an answer in the {track} book is found", out[-900:])
         check(any("B35" in x and qid in x for x in rows) or len(prompt.split()) < 8, f"B35: a prompt in the {track} book is found", out[-900:])
+        loop = {"python": "while True:\n    pass", "rust": "loop {}"}.get(track, "while (true) {}")
+        for what, text in (("beside a loop that never ends", f"```{fence} danger id=copy\n{answer}\n{loop}\n```"),
+                           ("in a sentence", f"Now write {answer.rstrip(';')} and look.")):
+            if track == "sql" and "loop" in what or "sentence" in what and "\n" in answer:
+                continue
+            dump(track, {rel: OTHERS[track][rel].replace("\n```checkpoint\n", f"\n{text}\n\n```checkpoint\n", 1)})
+            code, out = in_tree("node", "tests/answer_leak.mjs", "--track", track, "--book", "mutated")
+            check(code == 1 and re.search(rf"B30 .*{qid}", out), f"B30: an answer {what} in the {track} book is found", out[-900:])
 
 
 def main() -> int:

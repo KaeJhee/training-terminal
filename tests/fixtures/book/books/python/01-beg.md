@@ -39,6 +39,10 @@ title: Write your own sign
 task: Show the word Closed.
 code: print("Open")
 key: print("Closed")
+accept: print('Closed')
+reject: print("closed")
+coach: closed => Closed starts with a capital C.
+miss: Change the word between the quote marks.
 expect: Closed
 hint: Change the word between the quote marks.
 ```
@@ -53,6 +57,7 @@ predict: What does this print?
   why: Between quote marks, Python copies the letters.
 fill: Fill the gap so that the screen shows 9.
   code: [[1]](4 + 5)
+  output: 9
   blank: print | the name
   why: print shows what stands in the brackets.
 ```
@@ -136,14 +141,15 @@ fixed: print("pans")
 ```
 
 ```widget spot id=wrong-sum
-prompt: This should show 7. Which line has the mistake?
+prompt: This should show 6. Which line has the mistake?
 code:
   pans = "3"
-  print(pans + "4")
+  print(pans * 2)
 answer: 1
 because: wrong result
-why: Between quote marks, 3 is a letter and not a number. The two texts are put side by side.
-fixed: pans = "Shelf "
+output: 6
+why: Between quote marks, 3 is a text and not a number. Times 2 writes it twice, side by side.
+fixed: pans = 3
 ```
 
 You can now give a value a name and use it again.

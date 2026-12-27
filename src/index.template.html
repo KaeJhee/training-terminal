@@ -13580,7 +13580,7 @@
       return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
     },
     /** R85: a program of the reader, after the ones before it. `on` hears `load` and `run`; false calls it off. */
-    run(t, code, on) {
+    run(t, code, on, world) {
       const e = this.app._engineFor(t), el = this.layer;
       return this.runs = Promise.resolve(this.runs).then(async () => {
         const go = (what) => this.layer === el && on(what) !== false;
@@ -13590,7 +13590,7 @@
         // A load that failed before is tried again.
         if (failed && e._kill) { e._kill(); e.failed = false; }
         await e.init();
-        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : null) : { aborted: true };
+        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : t === 'sql' ? world : null) : { aborted: true };
         // A load that failed here is no reason for the Python track to give up.
         if (t === 'python' && e.failed && !failed) { Object.assign(e, { failed: false, requested }); e._changed(); }
         return r;
@@ -13601,7 +13601,7 @@
     host() {
       const app = this.app;
       return {
-        run: (t, code, on) => this.run(t, code, on),
+        run: (...a) => this.run(...a),
         abort: () => this.abort(),
         ready: (t) => app._engineFor(t).ready,
         grade: (t, code, item) => app._engineFor(t).evaluate(code, item),
@@ -15106,7 +15106,7 @@
       if (reply.kind === 'error') return { error: reply.detail || 'Python worker error' };
       const r = reply.result || {};
       if (r.setupError !== undefined) return { error: 'setup error: ' + r.setupError };
-      if (r.userError !== undefined) return { error: r.userError };
+      if (r.userError !== undefined) return { error: r.userError, stdout: r.stdout };
       let probe = null;
       if (a && r.probe) {
         const label = a.type === 'binding' ? a.name : (a.call || a.expression);
@@ -15255,10 +15255,10 @@
 
     /** Run a query and return every result set, without grading.
      *  { sets:[{columns,rows}], columns, rows } (columns/rows = first set). */
-    async preview(userQuery) {
+    async preview(userQuery, world) {
       const pre = await this._ensure();
       if (pre) return pre;
-      const r = await this._rpc({ kind:'exec', query:userQuery }, SQL_EVAL_TIMEOUT_MS);
+      const r = await this._rpc({ kind:'exec', query:userQuery, world }, SQL_EVAL_TIMEOUT_MS);
       if (r.kind === 'aborted') return { aborted:true, error:'Aborted.' };
       if (r.kind === 'timeout' || r.kind === 'error') return { error: r.detail };
       if (r.error !== undefined) return { error: r.error };

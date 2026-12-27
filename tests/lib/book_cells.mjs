@@ -25,7 +25,7 @@ let graded = 0;
 /** The throwaway question of R81. `given` goes to the engine as the prelude. */
 export function cellQuestion(d) {
   return { id: '_book', ctx: { ...d.ctx, ...(d.given.length ? { prelude: d.given.join('\n') } : {}) },
-    assertion: { type: 'pattern', structure: d.key, ...(d.accept.length ? { structure_alts: d.accept } : {}), ...(d.needs ? { required: d.needs } : {}) } };
+    assertion: { type: 'pattern', structure: d.key, ...(d.accept.length ? { structure_alts: d.accept } : {}), ...(d.needs ? { required: d.needs } : {}), ...(d.closures ? { closure_types: d.closures } : {}) } };
 }
 
 /** What a cell shows for a wrong answer: the first coach line that fits, else `miss`, else the engine. */
@@ -43,8 +43,12 @@ for (const w of JSON.parse(fs.readFileSync(0, 'utf8'))) {
     continue;
   }
   if (d.form !== 'task') continue;
-  const q = cellQuestion(d);
-  const grade = (code) => { graded += 1; try { return Engine.grade(code, q); } catch (e) { return { ok: null, detail: String(e) }; } };
+  // As KINDS.cell in book-reader.js: the Rust engine compares with one line at a time.
+  const each = track === 'rust' ? [d.key, ...d.accept].map((key) => cellQuestion({ ...d, key, accept: [] })) : [cellQuestion(d)];
+  const grade = (code) => {
+    graded += 1;
+    try { const all = each.map((q) => Engine.grade(code, q)); return all.find((r) => r.ok) || all[0]; } catch (e) { return { ok: null, detail: String(e) }; }
+  };
   for (const code of [d.key, ...d.accept]) {
     const r = grade(code);
     if (r.ok !== true) say(`[B48] ${JSON.stringify(code)} must pass, got: ${r.detail}`);

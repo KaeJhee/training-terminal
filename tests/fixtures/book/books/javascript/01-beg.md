@@ -51,6 +51,7 @@ predict: What does this print?
   why: A text and a number make one longer text.
 fill: Fill the gap so that the screen shows 9.
   code: console.[[1]](4 + 5);
+  output: 9
   blank: log | the name
   why: log shows what stands in the brackets.
 ```

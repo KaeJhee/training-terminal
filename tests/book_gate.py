@@ -634,6 +634,7 @@ def selftest_dump(build, text, track='cpp'):
     """One example through the real parser."""
     errors, notices = [], []
     lint = build.BookLint('selftest', False, errors, notices)
+    world, text = re.fullmatch(r'(?s)(?:world:\n(.*?)\n\n)?(.*)', text).groups()       # books/sql/world.sql, before a SQL example
     links = build.Links({track: {'beg.a': ('1.1', 'A')}}, track, {'aa': 'aa'})
     p = build.BookParser(track, lint, links, set())
     entries = []
@@ -645,7 +646,7 @@ def selftest_dump(build, text, track='cpp'):
         p.read('01-beg.md', '## A {#beg.a}\n' + text, 'beg')
     if errors:
         raise SystemExit(f'book_gate self-test: the parser refuses an example: {"; ".join(errors)}\n{text}')
-    return {'track': track, 'blocks': p.blocks, 'widgets': p.widgets, 'items': p.items, 'glossary': entries}
+    return {'track': track, 'blocks': p.blocks, 'widgets': p.widgets, 'items': p.items, 'glossary': entries, 'page': {'world': world or ''}}
 
 
 def selftest(backend, cache, jobs, record):

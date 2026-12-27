@@ -18,6 +18,7 @@ ask it. `bench.go(front, code, how)` puts the texts `front` (items and `given`) 
                prints comes from g++ and tests/lib/gpu_on_cpu.h, twice, with the threads in opposite order.
 """
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -39,6 +40,7 @@ def told(ok, stdout='', error='', line=None, ran=True, warnings=(), **more):
 class Bench:
     compiled = True         # has a step before it runs, which can refuse and warn
     says_all = False        # everything a block prints is in the book, also where no `output` stands
+    KINDS = {}              # the names a box may give a type, and what `show` prints for it
 
     def __init__(self, jobs=4):
         self.jobs, self.calls, self.name = jobs, 0, self.track
@@ -50,13 +52,32 @@ class Bench:
         """Lines that print the values of `names`, each behind a line `@`."""
         return [self.PRINT % '"@"', *(self.PRINT % (n,) for n in names)]
 
+    def holds(self, shown, value, kind=''):
+        """Is what `show` printed for a name the `value` that the book says? "7" is a text and 7 a number."""
+        has, _, got = shown.partition('\t') if self.KINDS else ('', '', shown)
+        bare = lambda x: x.strip().strip('"\'')
+        text = has in ('str', 'string') or not has and got[:1] == '"'
+        if self.KINDS.get(kind, has) != has or value[:1] in ('"', "'") and not text and (self.KINDS or self.track == 'rust'):
+            return False
+        if text and re.fullmatch(r'[-+]?\.?\d[\d_.]*|true|false|none|null|undefined|nan', value, re.I) and kind not in self.KINDS and kind not in ('String', '&str'):
+            return False
+        return bare(got) == bare(value) or not text and re.sub(r'\s', '', got) == re.sub(r'\s', '', value)
+
     def cell(self, code):
         """A `run` cell as the page runs it."""
         return self.go([], code, 'look')
 
+    def tidy(self, text, ordered=True):
+        """What a cell prints, as the page compares it with `expect` (KINDS.cell in book-reader.js)."""
+        text = re.sub(r'[ \t]+$', '', text, flags=re.M).rstrip('\n')
+        return text if ordered else '\n'.join(sorted(text.split('\n')))
+
     def repairs(self, lines, at):
         """The ways to repair code whose line `at` is the mistake, when the question gives no `fixed`."""
         return ['\n'.join(lines[:at] + lines[at + 1:])]
+
+    def meet(self, dump):
+        """What the code of this book finds there before it starts."""
 
     def scene(self, w, block, items):
         """More rules for one scene: problems, and how many of its pictures only a reader can check."""
@@ -65,12 +86,31 @@ class Bench:
 
 class Python(Bench):
     track, compiled, says_all, PRINT = 'python', False, True, 'print(%s)'
+    KINDS = {**{k: k for k in ('int', 'float', 'str', 'bool', 'list', 'dict', 'tuple', 'set')}, 'text': 'str', 'None': 'NoneType'}
+    # Python in the page is one thread in a worker, without programs beside it.
+    NOT_THERE = re.compile(r'^\s*(?:import|from)\s+(threading|multiprocessing|subprocess|socket|concurrent|tkinter|curses|signal)\b|\b(asyncio\.run)\s*\(', re.M)
 
     def __init__(self, jobs=4):
         super().__init__(jobs)
         self.name = 'Python ' + sys.version.split()[0]
 
+    def show(self, names):
+        return ['print("@")', *(f'print(type({n}).__name__, {n}, sep="\\t")' for n in names)]
+
+    def cell(self, code):
+        m = self.NOT_THERE.search(code)
+        return told(False, error=f'{m[1] or m[2]} does not work in the page', ran=False) if m else self.go([], code, 'look')
+
     def go(self, front, code, how):
+        """Twice, with other hashes: the order of a set, an address and a random number are no output for a book."""
+        r = self.once(front, code, how, '1')
+        if how != 'read' and r['stdout'] and not r['error'].startswith('no end'):
+            again = self.once(front, code, how, '2')
+            if again['stdout'] != r['stdout']:
+                return told(False, r['stdout'], f"the output changes from run to run: {r['stdout']!r} or {again['stdout']!r}")
+        return r
+
+    def once(self, front, code, how, seed):
         self.calls += 1
         head = '\n'.join(front)
         source, before = (head + '\n' if head else '') + code + '\n', len(head.split('\n')) if head else 0
@@ -83,49 +123,80 @@ class Python(Bench):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / 'book.py').write_text(source, encoding='utf-8', newline='\n')
             try:
-                r = subprocess.run([sys.executable, '-X', 'utf8', '-I', 'book.py'], cwd=d, capture_output=True, text=True, encoding='utf-8',
-                                   errors='replace', timeout=book.RUN_SECONDS, stdin=subprocess.DEVNULL)
+                r = subprocess.run([sys.executable, '-X', 'utf8', '-s', '-P', 'book.py'], cwd=d, capture_output=True, text=True, encoding='utf-8',
+                                   errors='replace', timeout=book.RUN_SECONDS, stdin=subprocess.DEVNULL,
+                                   env={**{k: v for k, v in os.environ.items() if not k.startswith('PYTHON')}, 'PYTHONHASHSEED': seed})
             except subprocess.TimeoutExpired:
                 return told(False, error=f'no end after {book.RUN_SECONDS} s')
         at = [int(x) - before for x in re.findall(r'book\.py", line (\d+)', r.stderr)]
         said = (r.stderr.strip().split('\n') or [''])[-1]
         warned = [] if r.returncode else [(None, x) for x in r.stderr.split('\n') if 'Warning:' in x]
+        if not r.returncode and not warned and said and how in ('run', 'check'):
+            return told(False, r.stdout, f'it writes {said!r} to stderr, which the page does not show')
         ok = r.returncode == 0 and not (warned and how == 'run')
         return told(ok, r.stdout, said, next((x for x in reversed(at) if x > 0), at[-1] if at else None),
-                    ran=not re.match(r'(Syntax|Indentation|Tab)Error', said), warnings=warned)
+                    ran=not re.match(r'(Syntax|Indentation|Tab)Error', said) or 'Traceback (most' in r.stderr, warnings=warned)
 
 
 class JavaScript(Bench):
     track, compiled, says_all, PRINT = 'javascript', False, True, 'console.log(%s);'
+    KINDS = {**{k: k for k in ('number', 'string', 'boolean', 'array', 'object', 'function', 'undefined', 'null')}, 'text': 'string'}
+    NODE_ONLY = re.compile(r'(?<![\w$.\'"`])(require\s*\(|module\.\w|exports\.\w|process\.\w|Buffer\.\w|__dirname\b|__filename\b|global\.\w|setImmediate\s*\()')
+    # What the clock and the country of the computer change.
+    HERE = re.compile(r'\b(?:Date|Intl|Math\.random|performance|crypto|toLocale\w*)\b')
+    AS_PAGE = 'console.error = console.warn = console.info = console.debug = console.log;\n'       # the page shows them all
 
     def __init__(self, jobs=4):
         super().__init__(jobs)
         self.name = 'node ' + subprocess.run(['node', '--version'], capture_output=True, text=True, check=True).stdout.strip()
         self.page = {}
 
+    def show(self, names):
+        return ['console.log("@");', *(f'console.log(({n} === null ? "null" : Array.isArray({n}) ? "array" : typeof {n}) + "\\t", {n});' for n in names)]
+
     def go(self, front, code, how):
+        whole = '\n'.join([*front, code])
+        m = self.NODE_ONLY.search(whole)
+        if m and not re.search(rf'\b(?:function|let|const|var|class)\s+{re.match(r"\w+", m[1])[0]}\b', whole):
+            return told(False, error=f"`{re.match(r'[$\w]+', m[1])[0]}` is in Node only: the page has none", ran=False)
+        kind = 'cjs'
+        r = self.once(front, code, how, kind)
+        if not r['ran'] and not r['ok'] and re.search(r'\bawait\b', whole):
+            kind = 'mjs'
+            r = self.once(front, code, how, kind)
+        if how != 'read' and self.HERE.search(whole) and r['stdout']:
+            again = self.once(front, code, how, kind, {'TZ': 'Pacific/Kiritimati', 'LANG': 'de_DE.UTF-8', 'LC_ALL': 'de_DE.UTF-8'})
+            if again['stdout'] != r['stdout']:
+                return told(False, r['stdout'], f"the output changes from run to run, or with the time zone: {r['stdout']!r} or {again['stdout']!r}")
+        return r
+
+    def once(self, front, code, how, kind, place=None):
         self.calls += 1
         head = '\n'.join(front)
         before = len(head.split('\n')) if head else 0
         with tempfile.TemporaryDirectory() as d:
             # As a module when it waits at the top, as the page allows; else a plain script, as the page runs it.
-            name = 'book.mjs' if re.search(r'^\s*(?:(?:const|let|var)\s[^=]*=\s*)?await\b', code, re.M) else 'book.cjs'
+            name = 'book.' + kind
             (Path(d) / name).write_text((head + '\n' if head else '') + code + '\n', encoding='utf-8', newline='\n')
+            (Path(d) / 'page.cjs').write_text(self.AS_PAGE, encoding='utf-8', newline='\n')
             try:
-                r = subprocess.run(['node', *(['--check'] if how == 'read' else []), name], cwd=d, capture_output=True, text=True, encoding='utf-8',
-                                   errors='replace', timeout=2 * book.RUN_SECONDS, stdin=subprocess.DEVNULL)
+                r = subprocess.run(['node', *(['--check'] if how == 'read' else ['--require', './page.cjs']), name], cwd=d, capture_output=True, text=True,
+                                   encoding='utf-8', errors='replace', timeout=2 * book.RUN_SECONDS, stdin=subprocess.DEVNULL,
+                                   env={**os.environ, 'TZ': 'America/Los_Angeles', 'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8', **(place or {})})
             except subprocess.TimeoutExpired:
                 return told(False, error=f'no end after {2 * book.RUN_SECONDS} s')
         said = re.search(r'^(?:Uncaught )?(\w*(?:Error|Exception)\b.*)$', r.stderr, re.M)
         at = [int(x) - before for x in re.findall(r'book\.[cm]js:(\d+)', r.stderr)]
         return told(r.returncode == 0, r.stdout, said.group(1) if said else r.stderr.strip()[:300], next((x for x in at if x > 0), None),
-                    ran=not (said and said.group(1).startswith('SyntaxError')))
+                    ran=not (said and said.group(1).startswith('SyntaxError')) or bool(re.search(r'^\s+at .*book\.[cm]js:\d+', r.stderr, re.M)))
 
     def cell(self, code):
         if code not in self.page:
             self.look([code])
         got = self.page[code]
         node = self.go([], code, 'look')
+        if not got['error'] and 'is in Node only' in node['error']:
+            return node
         bare = lambda text: re.sub(r'[\s"\']', '', text)
         if not got['error'] and node['ok'] and bare(got['stdout']) != bare(node['stdout']):
             got = {**got, 'error': f"the page shows {got['stdout']!r}, because it stops at the last line; Node goes on and shows {node['stdout']!r}. "
@@ -155,7 +226,10 @@ class Sql(Bench):
         super().__init__(jobs)
         self.name = 'sqlite3 ' + sqlite3.sqlite_version
         text = (ROOT / 'src' / 'index.template.html').read_text(encoding='utf-8')
-        self.site = '\n'.join(re.search(rf'\bconst {n} = `([^`]*)`', text).group(1) for n in ('SCHEMA_SQL', 'SEED_SQL'))
+        self.site = self.tables = '\n'.join(re.search(rf'\bconst {n} = `([^`]*)`', text).group(1) for n in ('SCHEMA_SQL', 'SEED_SQL'))
+
+    def meet(self, dump):
+        self.site = self.tables + '\n' + dump['page'].get('world', '')
 
     @staticmethod
     def shown(v):
@@ -178,7 +252,7 @@ class Sql(Bench):
 
     def go(self, front, code, how):
         self.calls += 1
-        db, sets = sqlite3.connect(':memory:'), []
+        db, sets = sqlite3.connect(':memory:', isolation_level=None), []
         steps = [0]
 
         def busy():
@@ -191,7 +265,11 @@ class Sql(Bench):
             db.set_progress_handler(busy, 10_000)
             for first, text in self.statements(code):
                 try:
-                    got = db.execute(('EXPLAIN ' if how == 'read' else '') + text)
+                    if how == 'read':
+                        db.execute('EXPLAIN ' + text)
+                    if how == 'read' and not re.match(r'\s*CREATE\b', text, re.I):
+                        continue
+                    got = db.execute(text)
                     rows = got.fetchall()
                 except (sqlite3.Error, sqlite3.Warning) as e:
                     said, lines = str(e), text.split('\n')
@@ -201,7 +279,7 @@ class Sql(Bench):
                     hit = [k for k in seen if word and re.search(rf'(?<!\w){re.escape(word)}(?!\w)', re.sub(r'--.*', '', lines[k]), re.I)]
                     # "near X": the parser stopped there, so at the last X that everything before it can lead to.
                     at = next((k for k in hit if said.startswith('near') and self.stops(db, lines, k, said)), hit[0] if hit else seen[-1])
-                    return told(False, self.text(sets), said, first + at, ran=how != 'read')
+                    return told(False, self.text(sets), said, first + at, ran=how != 'read', sets=sets)
                 if got.description and how != 'read':
                     sets.append(([c[0] for c in got.description], rows))
         except sqlite3.Error as e:
@@ -230,9 +308,10 @@ class Sql(Bench):
         return (cells(lines[0]) if head else None), [cells(x) for x in lines[2 if head else 0:]]
 
     def same(self, got, text):
+        # The rows themselves: a row of one empty text leaves no line, and a value may hold a `|`.
         head, rows = self.drawn(text)
         sets = got.get('sets') or []
-        return rows == self.drawn(got['stdout'])[1] and (head is None or len(sets) == 1 and head == sets[0][0])
+        return rows == [[self.shown(v).strip() for v in r] for _, s in sets for r in s] and (head is None or len(sets) == 1 and head == sets[0][0])
 
     def repairs(self, lines, at):
         """One question stands on several lines, so its mistake can also be a line in the wrong place."""
@@ -318,11 +397,20 @@ class GodboltRust(book.GodboltRunner):
 class Rust(Compiled):
     track, PRINT = 'rust', 'println!("{:?}", %s);'
     EDITION = ['--edition', '2024']
-    STRICT = ['-D', 'warnings', '-A', 'unused_variables', '-A', 'dead_code', '-A', 'unused_assignments', '-A', 'unused_mut']
+    STRICT = ['-D', 'warnings', '-A', 'unused_variables', '-A', 'dead_code', '-A', 'unused_assignments']
     MAIN = re.compile(r'^\s*(?:pub\s+)?(?:async\s+)?fn\s+main\s*\(', re.M)
     # Code that stands beside `main`. A `given` such as `let jars = 3;` goes in it.
     ITEM = re.compile(r'\s*(?://.*\n\s*)*(?:#!?\[|(?:pub|fn|struct|enum|impl|trait|use|const|static|mod|type|unsafe|async|macro_rules!)(?!\w))')
-    DIAGNOSTIC = re.compile(r'^(?:<source>:[\d:]+: )?(error|warning)(?:\[E\d+\])?: (.*)$', re.M)
+    DIAGNOSTIC = re.compile(r'^(?:<source>:[\d:]+: )?(error|warning)(?:\[(E\d+)\])?: (.*)$', re.M)
+    # For `body async`: the runtime that its page never shows. Enough for futures that are ready at once.
+    RUNTIME = '''fn block_on<F: std::future::Future>(f: F) -> F::Output {
+    let mut f = std::pin::pin!(f);
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    loop {
+        if let std::task::Poll::Ready(v) = f.as_mut().poll(&mut cx) { return v; }
+        std::thread::yield_now();
+    }
+}'''
 
     def __init__(self, args, recorded):
         super().__init__(1 if args.godbolt else args.jobs)
@@ -330,13 +418,14 @@ class Rust(Compiled):
         self.cache, self.asked = gate.Cache(None if recorded else args.cache), []
         self.name = 'recorded results' if recorded else self.backend.version().split('\n')[0]
 
-    def go(self, front, code, how):
+    def go(self, front, code, how, waits=False):
         whole = self.MAIN.search(code)
         above = [f for f in front if self.ITEM.match(f) and not re.search(r'^let\b', f, re.M)]
-        head = [*above, *([] if whole or how == 'item' else ['fn main() {']), *(f for f in front if f not in above)]
-        tail = [] if whole else ['fn main() {}'] if how == 'item' else ['}']
+        start = [] if whole or how == 'item' else [self.RUNTIME, 'async fn page() {'] if waits else ['fn main() {']
+        head = [*above, *start, *(f for f in front if f not in above)]
+        tail = [] if whole else ['fn main() {}'] if how == 'item' else ['}', 'fn main() {', 'block_on(page());', '}'] if waits else ['}']
         if not whole and how in ('run', 'look'):
-            tail.insert(0, f'print!("{ENDS}");')
+            tail.insert(-1, f'print!("{ENDS}");')
         source = '\n'.join([*head, code, *tail, ''])
         before = len('\n'.join(head).split('\n')) if head else 0
         flags = [*self.EDITION, *(self.STRICT if how in ('run', 'check', 'item') else []), *([book.RUN] if how in ('run', 'look') else [])]
@@ -345,11 +434,11 @@ class Rust(Compiled):
         said = []
         for m in self.DIAGNOSTIC.finditer(text):
             at = re.compile(r'^\s*--> .*?:(\d+):\d+', re.M).search(text, m.end())
-            said.append((m[1], int(at[1]) - before if at else None, m[2]))
-        warnings = [(line, x) for kind, line, x in said if kind == 'warning' and line is not None]
+            said.append((m[1], int(at[1]) - before if at else None, m[3], m[2] or ''))
+        warnings = [(line, x) for kind, line, x, _ in said if kind == 'warning' and line is not None]
         if not res['ok']:
-            line, error = next(((line, x) for kind, line, x in said if kind == 'error'), (None, text.strip()[:300]))
-            return told(False, error=error, line=line, ran=False, warnings=warnings)
+            line, error, number = next(((line, x, e) for kind, line, x, e in said if kind == 'error'), (None, text.strip()[:300], ''))
+            return told(False, error=error, line=line, ran=False, warnings=warnings, number=number)
         if book.RUN not in flags:
             return told(True, ran=False, warnings=warnings)
         out, panic = res['stdout'].removesuffix(ENDS), res['run_stderr'].strip()
@@ -448,12 +537,13 @@ def bench_for(track, args, recorded):
 # ------------------------------------------------------------------ rules
 
 quiet = lambda text: ' '.join(str(text).split())
-plain = lambda text: re.sub(r"""[\s"'`]""", '', str(text)).lower()
+# How `accept` may differ from what is printed: quote marks, and spaces at a comma, a bracket or an operator.
+plain = lambda text: re.sub(r"""\s*([^\w\s.])\s*""", r'\1', re.sub(r"""["'`]""", '', ' '.join(str(text).split())))
 
 
-def prints(bench, front, code, want, *, how='run'):
+def prints(bench, front, code, want, *, go=None):
     """None, or why `code` does not print `want`."""
-    r = bench.go(front, code, how)
+    r = (go or bench.go)(front, code, 'run')
     if not r['ok']:
         return f"stops: {r['error']}"
     if want is not None and not bench.same(r, want):
@@ -469,11 +559,21 @@ def stands(bench, front, code, item=False):
 
 def block_rule(bench, b, items):
     front, code = [i['code'] for i in items if i['id'] in b['uses']], b['code']
+    if b.get('async'):
+        go = lambda front, code, how: bench.go(front, code, how, True)
+    else:
+        go = bench.go
+    if b['warn'] and b['kind'] != 'danger':
+        r = go(front, code, 'look' if b['output'] is not None else 'read')
+        if not r['ok'] or not any(b['warn'] in x for _, x in r['warnings']):
+            return f"stops: {r['error']}" if not r['ok'] else f"no warning with {b['warn']!r}; got {[x for _, x in r['warnings']][:3]}"
+        return f"prints {r['stdout']!r}, the book says {b['output']!r}" if b['output'] is not None and not bench.same(r, b['output']) else None
     if b['error']:
-        r = bench.go(front, code, 'look')
+        r = go(front, code, 'look')
         if r['ok']:
             return 'runs to its end, but must not'
-        if b['error'] not in r['error']:
+        # Rust: `E0384 cannot assign twice` names the number too.
+        if b['error'] not in r['error'] and b['error'] not in f"{r.get('number')} {r['error']}":
             return f"the message is {r['error']!r}, without {b['error']!r}"
         if b['output'] is not None and not (r['ran'] and bench.same(r, b['output'])):
             return f"prints {r['stdout']!r} before it stops, the book says {b['output']!r}" if r['ran'] else \
@@ -488,8 +588,8 @@ def block_rule(bench, b, items):
     if b['kind'] == 'item' and bench.compiled:
         return stands(bench, front, code, True)
     if b['output'] is not None:
-        return prints(bench, front, code, b['output'])
-    r = bench.go(front, code, 'check')
+        return prints(bench, front, code, b['output'], go=go)
+    r = go(front, code, 'check')
     if not r['ok']:
         return f"{'does not compile' if bench.compiled else 'stops'}: {r['error']}"
     return f"prints {r['stdout']!r}, and the book does not show it" if bench.says_all and r['stdout'].strip() else None
@@ -500,7 +600,7 @@ def scene_rule(bench, w, b, items):
     more, _ = bench.scene(w, b, items)
     if more or not b:
         return '; '.join(more) or None
-    boxes = [p for p in w['d']['steps'][-1]['parts'] if p['k'] == 'box' and 'gone' not in p['marks'] and p['value'] != '?']
+    boxes = [p for p in w['d']['steps'][-1]['parts'] if p['k'] == 'box' and not {'gone', 'moved'} & set(p['marks']) and p['value'] != '?']
     if not boxes:
         return None
     if b['kind'] == 'item' or b['error'] or b['kind'] == 'danger':
@@ -515,8 +615,8 @@ def scene_rule(bench, w, b, items):
     if not r['ok']:
         return f"the last step has a box that is no variable at the end of the block: {r['error']}"
     got = r['stdout'].rstrip('\n').split('\n')[-len(boxes):]
-    return '; '.join(f"{p['name']} is {g}, the box says {p['value']}" for p, g in zip(boxes, got)
-                     if g.strip('"\'') != p['value'].strip('"\'')) or None
+    return '; '.join(f"{p['name']} is {' '.join(g.split())}, the box says {p['type']} {p['value']}" for p, g in zip(boxes, got)
+                     if not bench.holds(g, p['value'], p['type'])) or None
 
 
 def cell_rules(bench, w):
@@ -528,19 +628,26 @@ def cell_rules(bench, w):
     elif d['form'] == 'run':
         start, want = '\n'.join(d['code']), '\n'.join(d['expect'])
 
+        fits = lambda r: r['ok'] and bench.tidy(r['stdout'], d.get('ordered', True)) == bench.tidy(want, d.get('ordered', True))
+
         def first():
             r = bench.cell(start)
+            if r['error'].startswith('no end') or r['error'] == 'interrupted':
+                return 'the starting code never ends'
             if d['expect']:
-                return 'it does the task already' if r['ok'] and bench.same(r, want) else None
+                return 'it does the task already' if fits(r) else None
             return None if r['ok'] else f"stops: {r['error']}"
 
-        def key():
-            r = bench.cell(w['key'])
-            return (f"the key stops: {r['error']}" if not r['ok'] else
-                    None if bench.same(r, want) else f"the key prints {r['stdout']!r}, `expect` says {want!r}")
+        def does(what, code):
+            r = bench.cell(code)
+            return (f"{what} stops: {r['error']}" if not r['ok'] else None if fits(r) else f"{what} prints {r['stdout']!r}, `expect` says {want!r}")
         yield name, first
         if d['expect']:
-            yield name + ' key', key
+            yield name + ' key', lambda: does('the key', w['key'])
+        for k, code in enumerate(w.get('accept', []), 1):
+            yield f'{name} accept {k}', lambda k=k, code=code: does(f'accept {k}', code)
+        for k, code in enumerate(w.get('reject', []), 1):
+            yield f'{name} reject {k}', lambda k=k, code=code: f'reject {k} does the task: {code!r}' if fits(bench.cell(code)) else None
     else:
         given = ['\n'.join(d['given'])] if d['given'] else []
         for k, code in enumerate([d['key'], *d['accept']]):
@@ -576,9 +683,14 @@ def item_rules(bench, row):
     if row['kind'] == 'predict':
         def predict():
             said = quiet(it['expect'] if 'expect' in it else next(o['text'] for o in it['options'] if o.get('ok')))
-            fails = 'options' in it and re.search(r'\berror\b|not compile|\bpanic|\bstops\b', said, re.I)
+            if row.get('asks'):
+                return asked(said)
+            fails = 'options' in it and re.search(r'error\b|not compile|\bpanic|\bstops\b', said, re.I)
             r = bench.go(front, code, 'look' if fails else 'run')
             shows = quiet(r['stdout'])
+            named = re.search(r'\b[A-Z]\w*Error\b', said)
+            if fails and not r['ok'] and (r['error'].startswith('no end') or named and named[0] not in r['error']):
+                return f"it stops with {r['error']!r}, the answer is {said!r}"
             if fails and not r['ok'] or r['ok'] and bench.same(r, it.get('expect', '')):
                 pass
             elif not r['ok']:
@@ -590,6 +702,20 @@ def item_rules(bench, row):
                 return f'the wrong option {wrong[0]!r} is what it prints'
             odd = [x for x in it.get('accept', []) if (plain(x) != plain(shows) if shows else re.search(r'\d', x))]
             return f'`accept` {odd[0]!r} is not what it prints: {shows!r}' if odd else None
+
+        def asked(said):
+            """`asks: rows` is how many rows come back, `asks: columns` their names."""
+            r = bench.go(front, code, 'run')
+            if not r['ok'] or len(r['sets']) != 1:
+                return f"stops: {r['error']}" if not r['ok'] else f"gives {len(r['sets'])} answers, must be one"
+            cols, rows = r['sets'][0]
+            real = str(len(rows)) if row['asks'] == 'rows' else ', '.join(cols)
+            bare = lambda x: re.sub(r'rows?$', '', re.sub(r'[\s`]', '', x)) if row['asks'] == 'rows' else re.sub(r'[\s`]', '', x)
+            same = lambda x: bare(x) == bare(real)
+            if not same(said):
+                return f'its {row["asks"]}: {real!r}, the answer is {said!r}'
+            odd = [o['text'] for o in it.get('options', []) if not o.get('ok') and same(o['text'])] + [x for x in it.get('accept', []) if not same(x)]
+            return f'{odd[0]!r} is on the wrong side: the {row["asks"]} are {real!r}' if odd else None
         yield name, predict
     elif row['kind'] == 'fill':
         def fill():
@@ -601,6 +727,10 @@ def item_rules(bench, row):
                 r = bench.go(front, text, 'look' if bench.says_all else 'check')
                 if not r['ok']:
                     return f"with {', '.join(f)} it {'does not compile' if bench.compiled else 'stops'}: {r['error']}"
+                if row.get('output') and not bench.same(r if r['ran'] else bench.go(front, text, 'run'), row['output']):
+                    return f"with {', '.join(f)} it prints {r['stdout']!r}, the question says {row['output']!r}"
+                if bench.says_all and not row.get('output') and r['stdout'].strip() and re.search(r'\b(?:shows?|prints?|screen)\b', it['prompt']):
+                    return f"the prompt says what the program shows, and nothing checks it: add `output:` ({r['stdout']!r})"
                 seen.append(r['stdout'].rstrip())
                 if seen[-1] != seen[0]:
                     return f"with {', '.join(f)} it prints {seen[-1]!r}, with {', '.join(fills[0])} {seen[0]!r}"
@@ -608,7 +738,9 @@ def item_rules(bench, row):
         yield name, fill
     elif row['kind'] == 'spot':
         lines, at, why = it['code'], it['answer'] - 1, row['because']
-        repaired = ['\n'.join([*lines[:at], it['fix'], *lines[at + 1:]])] if it['fix'] else bench.repairs(lines, at)
+        # `fixed` stands on the line of its key, so the spaces in front of it are those of the old line.
+        repaired = (['\n'.join([*lines[:at], re.match(r'\s*', lines[at])[0] + it['fix'].lstrip(), *lines[at + 1:]])] if it['fix']
+                    else bench.repairs(lines, at))
 
         def spot():
             r = bench.go(front, code, 'look' if why != 'danger' else 'read')
@@ -618,17 +750,25 @@ def item_rules(bench, row):
                 if r['ok']:
                     return 'runs, so no line is a mistake'
                 if r['line'] not in (at + 1, near):
-                    return f"the first error is on line {r['line']}, not {at + 1}: {r['error']}"
+                    return f"the first error is on line {r['line']}, not {at + 1}: {r['error']} (`because: stops elsewhere` says so)"
+            elif why == 'endless':
+                if not r['error'].startswith(('no end', 'interrupted')):
+                    return 'it ends' + (f": {r['error']}" if r['error'] else '')
+            elif why == 'stops elsewhere':
+                if r['ok'] or r['line'] == at + 1:
+                    return 'runs, so no line is a mistake' if r['ok'] else 'it stops at that line: take `because` out'
             elif not r['ok']:
                 return f"stops: {r['error']}"
             elif why == 'warning' and not any(line == at + 1 for line, _ in r['warnings']):
                 return f"no warning on line {at + 1}; got {r['warnings'][:3]}"
             for text in repaired:
-                good = bench.go(front, text, 'run' if why == 'wrong result' or bench.says_all else 'check')
+                good = bench.go(front, text, 'run' if why == 'wrong result' or row.get('output') or bench.says_all else 'check')
                 if good['ok']:
                     break
             else:
                 return f"{'corrected' if it['fix'] else 'without its line, and without a `fixed`,'} it stops: {good['error']}"
+            if row.get('output') and not bench.same(good, row['output']):
+                return f"corrected it prints {good['stdout']!r}, the question says {row['output']!r}"
             return 'prints the same with and without the mistake' if why == 'wrong result' and book.same(good['stdout'], r['stdout']) else None
         yield name, spot
 
@@ -652,8 +792,8 @@ def glossary_rule(bench, e):
         cut = max(k for k, x in enumerate(out) if x.strip('"') == '@')       # Rust shows a text with its quote marks
         got, out = out[cut + 1:], out[:cut]
         for n, g, v in zip(names, got, (v for n, v in e['checks'] if n)):
-            if g.strip('"\'') != v.strip('"\''):
-                return f'{n} is {g}, the comment says {v}'
+            if not bench.holds(g, v):
+                return f"{n} is {' '.join(g.split())}, the comment says {v}"
     for v in (v for n, v in e['checks'] if not n):
         if v not in out:
             return f'the comment says that it prints {v!r}, it prints {r["stdout"]!r}'
@@ -664,6 +804,7 @@ def glossary_rule(bench, e):
 def rules(bench, dump):
     """[(name, a function that gives the problem or None)] for all code of a book."""
     out = []
+    bench.meet(dump)
     for sid in dict.fromkeys(b['section'] for b in dump['blocks'] + dump['widgets'] + dump['items']):
         blocks = [b for b in dump['blocks'] if b['section'] == sid]
         items = [b for b in blocks if b['kind'] == 'item']

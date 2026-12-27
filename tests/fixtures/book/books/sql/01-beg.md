@@ -159,6 +159,45 @@ answer: 3
 why: FROM stands before WHERE.
 ```
 
+The book brings a small table of its own, called jars:
+
+```sql body id=price-tags
+SELECT printf('%02d', id) AS id,
+  price, '007' AS code
+FROM jars WHERE id < 3;
+```
+
+```output
+id | price | code
+---+-------+-----
+01 | 3.50  | 007
+02 | 4.00  | 007
+```
+
+```widget cell id=plum-jars
+title: Find the plum jam
+task: Show the numbers of all jars with plum jam.
+code:
+  SELECT id FROM jars
+  WHERE jam = 'fig';
+key: SELECT id FROM jars WHERE jam = 'plum';
+accept: SELECT id FROM jars WHERE jam LIKE 'plum' ORDER BY id DESC;
+reject: SELECT jam FROM jars WHERE jam = 'plum';
+expect:
+  1
+  3
+coach: ^\s*SELECT\s+jam => That shows the jam. The task asks for the numbers.
+miss: Look at the word between the quote marks.
+```
+
+```widget predict id=how-many-come
+prompt: How many rows come back?
+code: SELECT jam FROM jars;
+asks: rows
+answer: 3
+why: There is no WHERE, so every row comes.
+```
+
 You can now keep the rows that you want.
 
 ```checkpoint

@@ -999,7 +999,7 @@ await part('T10', 'cells: tasks, outputs, programs that run', async () => {
   check(await app(p, (a) => !a.py.failed && !a.py.requested && !a.py.ready), 'R86: the Python track may still try for itself');
   await button(w, 'Try again').click(); await p.waitForTimeout(100); check(/Loading Python/.test(await out(w)) && await button(w, 'Stop').count() === 1, 'R86: it says that it loads', await out(w)); const other = box(p, 'A name that is not there'); await other.locator('textarea').fill('print(1)\nprint(loaves)'); check(true, 'R86: the page goes on meanwhile');
   await w.locator('.is-ok').waitFor({ timeout: 90000 }); check(/^Yes good bread$/.test(await out(w)) && await button(other, load).count() === 0 && await button(other, 'Run').count() === 1, 'R85, R86: Python; no cell says any more that it loads it', await out(w));
-  await other.locator('.rd-main-btn').click(); await other.locator('.is-no').waitFor({ timeout: 20000 }); t = await out(other); check(/^It stopped with an error NameError: name 'loaves' is not defined/.test(t) && await other.locator('details').count() === 1, 'R87: the message first, the rest behind it', t);
+  await other.locator('.rd-main-btn').click(); await other.locator('.is-no').waitFor({ timeout: 20000 }); t = await out(other); check(/^It stopped with an error 1 NameError: name 'loaves' is not defined/.test(t) && await other.locator('details').count() === 1, 'R87: what it printed, the message, the rest behind it', t);
   await type(other, 'raise ValueError("a\\nb")'); await button(other, 'Run').click(); await p.waitForFunction(() => /ValueError/.test(document.querySelector('.rd-page').innerText)); check(/^It stopped with an error ValueError: a The whole message/.test(await out(other)), 'R87: a message of two lines keeps its name', await out(other));
   await type(other, 's = """\u201cone\u201d\n\u2018two\u2019"""\nprint(s, \u201cx\u201d)'); await button(other, 'Run').click(); await other.locator('samp').waitFor(); check(/^It prints \u201cone\u201d \u2018two\u2019 x Your keyboard/.test(await out(other)), 'R88: a text over two lines keeps its quotes', await out(other));
   w = box(p, 'A loop that never ends'); await w.locator('.rd-main-btn').click(); await w.locator('.is-no').waitFor({ timeout: 12000 }); check(/^It ran for 5 seconds without finishing\. Is there a loop that never ends\?$/.test(await out(w)), 'R85: an endless loop in Python', await out(w)); await p.context().close();
@@ -1475,18 +1475,39 @@ await part('T20', 'the fixture books of the other six tracks', async () => {
     await p.goto(all.url + `#book/${g}/beg.kernels`); await title(p, 'Many small helpers'); w = box(p, 'Which helper am I?'); check(/No GPU ran it: an ordinary processor worked out what it prints\./.test(await words(w)), `R84: ${g} says where its outputs are from`, await words(w));
     t = await go(w, 'Check', 'int chair = threadIdx.x;'); check(/^Yes Every thread gets another number\.$/.test(t), `R81: ${g}`, t); await p.context().close();
   }
+  // An accepted line, a box that is empty now, a warning, and code that may wait.
+  p = await visit({ at: all, hash: '#book/rust/beg.variables' }); await shown(p); w = box(p, 'Your turn'); t = await go(w, 'Check', 'let lid: i32 = 6;'); check(/^Yes /.test(t), 'R81: Rust takes an `accept` line', t);
+  w = box(p, 'One box is empty now'); await w.getByRole('button', { name: 'Next', exact: true }).click(); t = await w.locator('.rd-stage').getAttribute('aria-label');
+  check(/jam, String, moved out/.test(t) && !/jam, String, holds/.test(t) && await w.locator('.is-now .rd-p-box.is-moved > .rd-v').evaluate((e) => getComputedStyle(e).borderTopStyle) === 'dashed', 'R105: a box whose value moved out', t);
+  t = (await p.locator('.rd-codebox .rd-k').allTextContents()).join(); check(/The compiler warns:/.test(t) && /Inside an async function:/.test(t), 'a warning, and code in an async function, say so', t); await p.context().close();
   // JavaScript and SQL run here; Python does in T10.
-  p = await label('javascript', 'beg.printing', 'Then it stops with an error:'); w = box(p, 'Write your own sign'); await go(w, 'Run', 'console.log("Closed");'); await w.locator('.is-ok').waitFor({ timeout: 9000 }); check(/^Yes Closed$/.test(await res(w)), 'R85: JavaScript', await res(w)); await p.context().close();
+  p = await label('javascript', 'beg.printing', 'Then it stops with an error:'); w = box(p, 'Write your own sign'); await go(w, 'Run', 'console.log("Closed");'); await w.locator('.is-ok').waitFor({ timeout: 9000 }); check(/^Yes Closed$/.test(await res(w)), 'R85: JavaScript', await res(w));
+  await go(w, 'Run', 'console.log([NaN, undefined], new Map([["rye", 4]]), new Set([1]));\nconsole.log(tray);'); await w.locator('.is-no').waitFor({ timeout: 9000 }); t = await res(w);
+  check(/^It stopped with an error \[NaN,undefined\] Map\(1\) \{"rye" => 4\} Set\(1\) \{1\} ReferenceError: tray is not defined$/.test(t), 'R87: JavaScript shows values as they are, and names the error', t); await p.context().close();
   p = await label('sql', 'beg.tables', 'It stops with an error:');
   check(await p.locator('.rd-codebox th').allTextContents().then((x) => x.join()) === 'id,name' && await p.locator('.rd-codebox tbody tr').count() === 3, 'R107: a drawn output is a table', await p.locator('.rd-codebox').first().innerHTML());
   w = box(p, 'Ask for something else'); await go(w, 'Run', "SELECT name FROM mechanics WHERE specialty = 'Brakes';"); await w.locator('table').waitFor({ timeout: 20000 }); check(/^Yes /.test(await res(w)), 'R85: SQL', await res(w));
-  await p.goto(all.url + '#book/sql/beg.filters'); await title(p, 'Keeping some rows'); w = box(p, 'WHERE keeps some rows'); await listen(p);
+  await p.goto(all.url + '#book/sql/beg.filters'); await title(p, 'Keeping some rows');
+  check((await p.locator('.rd-codebox tbody').filter({ hasText: '007' }).innerText()).replace(/\s+/g, ' ') === '01 3.50 007 02 4.00 007', 'R107: an output keeps its zeros', await p.locator('.rd-codebox tbody').filter({ hasText: '007' }).allInnerTexts());
+  w = box(p, 'Find the plum jam'); const ran = async (code) => { await go(w, 'Run', code); await w.locator('table').waitFor({ timeout: 20000 }); await p.waitForFunction((e) => /^(Yes|Not yet)/.test(e.innerText.trim()), await w.locator('.rd-res').elementHandle()); return res(w); };
+  t = await ran(); check(/^Not yet Look at the word between the quote marks\./.test(t), 'R81: a run cell says `miss`, and finds the table of the book', t);
+  t = await ran("SELECT jam FROM jars WHERE jam = 'plum';"); check(/^Not yet That shows the jam\./.test(t), 'R81: a run cell coaches', t);
+  t = await ran("DELETE FROM jars WHERE id = 1; SELECT id FROM jars WHERE jam = 'plum';"); check(/^Not yet /.test(t), 'one cell changes the table of the book', t);
+  t = await ran("SELECT id FROM jars WHERE jam = 'plum' ORDER BY id DESC;"); check(/^Yes /.test(t), 'B48: and the next one has it whole, with its rows in any order', t);
+  w = box(p, 'What comes back?'); await button(w, 'I\u2019m not sure, show me').click(); t = await res(w); check(/The answer is 3/.test(t) && !/print/i.test(await words(w)), 'R95: a question about SQL does not speak of printing', t);
+  w = box(p, 'WHERE keeps some rows'); await listen(p);
   const field = w.getByLabel('Keep the rows where year is more than'), off2 = () => w.locator('.is-now .rd-tr.is-off').count(), next = w.getByRole('button', { name: 'Next', exact: true });
   check(!await w.locator('.rd-test').isVisible(), 'R106: no test in the first step'); await next.click();
   check(await field.inputValue() === '1996' && await off2() === 2 && /2 of 4 rows stay\./.test(await words(w)), 'R106: the test drops two rows', await words(w));
   await heard(p); await field.fill('1990'); check(await off2() === 0 && /4 of 4 rows stay\./.test(await words(w)) && !/ leaves/.test(await w.locator('.rd-stage').getAttribute('aria-label')), 'R106: another number, other rows', await words(w)); await p.waitForTimeout(60); const said = await heard(p); check(said.some((x) => /4 of 4 rows stay/.test(x)), 'R102: and it is said', said);
   await field.fill(''); check(await off2() === 0, 'an empty box changes nothing'); await button(w, 'Reset').click(); check(await off2() === 2 && await field.inputValue() === '1996', 'R106: Reset');
   await field.fill('1990'); await next.click(); check(!await w.locator('.rd-test').isVisible() && await w.locator('.is-now .rd-tr').count() === 2, 'R106: the answer has its rows'); await button(w, 'Back').click(); check(await off2() === 2, 'R106: a step starts as it was written'); await p.context().close(); await all.close();
+});
+
+await part('T21', 'a book under the name of another', async () => {
+  const mixed = await bookSite({ all: true }); mixed.files.set('/books/book-sql.json', mixed.files.get('/books/book-python.json'));
+  const p = await visit({ at: mixed, hash: '#book/sql/beg.printing' }); await p.waitForTimeout(1500);
+  check(!await isOpen(p) || !/Putting words on the screen/.test(await p.locator('#reader').innerText()), 'the Python book does not open as the SQL book'); await p.context().close(); await mixed.close();
 });
 
 /* ---------- T19 ---------- */

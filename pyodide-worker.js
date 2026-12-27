@@ -201,10 +201,11 @@
 
   /* Run setup + learner code in a fresh namespace and read what the probe
      names. Returns one of:
-       { setupError }  { userError }  { stdout, probe }
+       { setupError }  { userError, stdout }  { stdout, probe }
      probe: { undef:true } | { value } | { error } | null */
   async function runOnce(userCode, setup, probe) {
     const out = resetRun();
+    const printed = () => { try { return StringCtor(out.getvalue()); } catch (_) { return ''; } };
     const ns = pyodide.toPy({});
     try {
       if (setup) {
@@ -212,9 +213,8 @@
         catch (e) { return { setupError: cleanError(e, 'tail') }; }
       }
       try { await pyodide.runPythonAsync(userCode, { globals: ns }); }
-      catch (e) { return { userError: cleanError(e, 'tail') }; }
-      let stdout = '';
-      try { stdout = StringCtor(out.getvalue()); } catch (_) {}
+      catch (e) { return { userError: cleanError(e, 'tail'), stdout: printed() }; }
+      const stdout = printed();
       let result = null;
       if (probe && probe.name) {
         const v = ns.get(probe.name);

@@ -72,12 +72,12 @@ step: The name jam owns the text.
   heap A String text=plum new
 step: Now shelf owns it. The old name has nothing any more.
   line: 2
-  stack jam moved wait
+  stack jam moved
   stack shelf -> A new
   heap A String text=plum
 step: The text is still there, so it can be shown.
   line: 3
-  stack jam moved wait
+  stack jam moved
   stack shelf -> A read
   heap A String text=plum
   screen plum
@@ -85,7 +85,7 @@ step: The text is still there, so it can be shown.
 
 The compiler watches this for you:
 
-```rust body id=gone error="borrow of moved value"
+```rust body id=gone error="E0382 borrow of moved value"
 let jam = String::from("plum");
 let shelf = jam;
 println!("{jam} {shelf}");
@@ -120,6 +120,65 @@ jar of fig
 
 ```rust danger id=unused warn="unused variable"
 let spare = 3;
+```
+
+A box can be emptied too:
+
+```rust body id=boxes
+let jam = String::from("plum");
+let shelf = jam;
+```
+
+```widget scene id=box-moves follows=boxes
+title: One box is empty now
+step: The box jam holds a text.
+  box jam String "plum" new
+step: The text moved to shelf. The box jam stays, without a value.
+  box jam String ? moved
+  box shelf String "plum" new
+```
+
+```widget cell id=closure
+title: A small helper
+task: Make a closure named twice. It takes a number m and gives back m times 2.0.
+key: let twice = |m: f64| m * 2.0;
+closure: f64
+reject: let twice = |m: f64| m * 3.0; => mismatch
+coach: ^\s*twice => Start the line with let.
+miss: let, the name, an equals sign, |m: f64| and then the sum.
+```
+
+A lazy change does nothing, and Rust says so:
+
+```rust body id=lazy warn="must be used"
+let jars = vec![1, 2];
+jars.iter().map(|n| n + 1);
+println!("{}", jars.len());
+```
+
+```output
+2
+```
+
+Some functions wait. You call them inside another one that may wait too:
+
+```rust item id=stir
+async fn stir() -> i32 {
+    println!("stirring");
+    7
+}
+```
+
+```rust body async id=wait-for-it uses=stir
+let later = stir();
+println!("nothing yet");
+println!("{}", later.await);
+```
+
+```output
+nothing yet
+stirring
+7
 ```
 
 ```widget cell id=lend

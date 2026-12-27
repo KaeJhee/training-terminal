@@ -3155,7 +3155,7 @@ def lint_book(track: str, book_dir: Path, *, core_ids: list[str], errors: list[s
             f"{label}: words: [B2] {planned} words planned, a {track} book has {BOOK_WORDS[track][0]} to {BOOK_WORDS[track][1]}")
     files = ["00-welcome.md"] + [f"{k:02d}-{stem}.md" for k, stem in enumerate(order, 1)]
     for f in sorted(book_dir.iterdir()):
-        if f.name not in files and f.name != "book.json":
+        if f.name not in files and f.name != "book.json" and (track, f.name) != ("sql", BOOK_WORLD):
             l("B60", f.name, f"unknown file (book.json, {', '.join(files)})")
     unwritten = [f for f in files if not (book_dir / f).is_file()]
     if unwritten:
@@ -3180,6 +3180,7 @@ BOOK_TITLES = {"beg": "Absolute Beginner", "intro": "Introductory", "ama": "Amat
 BOOK_FENCE = {"cpp": "cpp", "cuda": "cuda", "hip": "hip", "rust": "rust", "python": "python",
               "sql": "sql", "javascript": "js"}
 BOOK_CODE_KINDS = ("body", "item", "program", "danger")
+BOOK_WORLD = "world.sql"
 # The page runs the code of these tracks itself: a cell has a Run button (READER.md 5.2).
 BOOK_RUN_TRACKS = ("python", "sql", "javascript")
 # Here an `error=` can come while the code runs, so an `output` may stand above the message (BOOK-CPP.md 9.1).
@@ -3199,6 +3200,7 @@ BOOK_MARKDOWN_LINE_RE = re.compile(r"#|\||>|    |\t|\s*(?:[*+] |\d+[.)] |~~~|([-
 WIDGET_ID_RE = re.compile(r"[a-z0-9-]{2,40}")
 WIDGET_TITLES = {"anatomy": "Tap a piece to see what it does", "predict": "What does this print?",
                  "spot": "Find the mistake", "cell": "Your turn"}
+WIDGET_TITLES_SQL = {"predict": "What comes back?"}         # a query prints nothing
 WHY_OTHER_LINE = "That line is fine. Look at another one."                                # R95
 # The keys of each fence. `!` required, `*` may repeat, `n` takes a number (`why 2:`); the value
 # is one line (`1`), code on the line or as an indented block (`c`), or one line with more
@@ -3207,22 +3209,24 @@ WIDGET_KEYS = {
     "anatomy": {"title": "1", "given": "c", "code": "c!", "piece": "1!*", "because": "1"},
     "scene": {"title": "1!", "step": "b!*"},
     "predict": {"title": "1", "prompt": "1!", "given": "c", "code": "c!", "option": "b*", "answer": "1",
-                "accept": "1*", "wrong": "1*", "miss": "1", "why": "1"},
+                "accept": "1*", "wrong": "1*", "miss": "1", "why": "1", "asks": "1"},
     "spot": {"title": "1", "prompt": "1!", "given": "c", "code": "c!", "answer": "1!", "why": "1!*n",
-             "fixed": "1", "because": "1"},
+             "fixed": "1", "because": "1", "output": "c"},
     "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*",
              "reject": "1*", "coach": "1*", "miss": "1", "hint": "1*", "says": "1", "code": "c", "output": "c",
-             "expect": "c"},
+             "expect": "c", "closure": "1*"},
 }
 # (required, optional) keys of the three forms of a cell, R81 to R85.
 CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "reject", "coach", "miss", "start", "ctx", "given",
-                                         "hint", "output", "says")),
+                                         "hint", "output", "says", "closure")),
               "vary": (("code", "output"), ("title",)),
-              "run": (("code",), ("title", "task", "expect", "key", "hint"))}
+              "run": (("code",), ("title", "task", "expect", "key", "hint", "accept", "reject", "coach", "miss"))}
+# B47: what is wrong with a line that no error message names. Each needs the `fixed` line.
+SPOT_BECAUSE = ("warning", "danger", "wrong result", "stops elsewhere", "endless")
 CHECK_KEYS = {
     "choose": {},
     "predict": {k: v for k, v in WIDGET_KEYS["predict"].items() if k not in ("title", "prompt", "option")},
-    "fill": {"given": "c", "code": "c!", "blank": "1!*", "wrong": "1*n", "miss": "1*n", "why": "1!"},
+    "fill": {"given": "c", "code": "c!", "blank": "1!*", "wrong": "1*n", "miss": "1*n", "why": "1!", "output": "c"},
     "spot": {k: v for k, v in WIDGET_KEYS["spot"].items() if k not in ("title", "prompt")},
 }
 GLOSSARY_KEYS = {"id": "1!", "term": "1!", "also": "1", "section": "1!", "def": "1!", "kind": "1", "given": "c",
@@ -3247,7 +3251,7 @@ CHECKED_RESULT_IN = {"python": re.compile(r"(\w+)\s*=\s*[^=].*?\s#\s*(\S.*)"),
 PRINTED_RESULT_IN = {"python": re.compile(r"print\(.*\)\s+#\s*(\S.*)"), "javascript": re.compile(r"console\.log\(.*\);?\s+//\s*(\S.*)"),
                      "rust": re.compile(r"println!\(.*\);\s+//\s*(\S.*)")}
 SLOT_RE = re.compile(r"\{\{([a-z]\w*):int (-?\d+)\.\.(-?\d+)=(-?\d+)\}\}")
-SCENE_MARKS = ("new", "read", "write", "gone", "wait")
+SCENE_MARKS = ("new", "read", "write", "gone", "wait", "moved")
 CPP_WORDS_RE = re.compile(
     r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])+'|(?<!\w)\d[\w.']*|(?<!\w)#\w+|\b(?:"
     r"alignas|auto|bool|break|case|catch|char|class|const|constexpr|const_cast|continue|default|delete|do|double|"
@@ -3431,7 +3435,7 @@ def scene_part(track: str, text: str) -> dict:
         part.update(type=args[0], fields=pairs(args[1:]))
     elif kind == "stack" and len(args) == 2 and args[0] == "->":
         part.update(to=args[1])
-    elif kind == "stack" and (len(args) == 1 or not args and "gone" in marks):
+    elif kind == "stack" and (len(args) == 1 or not args and {"gone", "moved"} & set(marks)):
         part.update(value=args[0] if args else "")
     elif kind == "frame":
         good = all("=" in a for a in args)
@@ -3551,6 +3555,14 @@ def vary_value(formula: str, values: dict[str, int]) -> int | None:
 def section_info(at: str, name: str) -> dict:
     return {"at": at, "file": name, "words": 0, "widget_words": 0, "lengths": [], "texts": [], "bullets": [],
             "can_now": False, "ids": {}, "fences": []}
+
+
+def sql_ordered(key: str) -> bool:
+    """Does the last question of `key` put its rows in order? If not, a cell takes them in any order (B48)."""
+    text = re.sub(r"--[^\n]*|'(?:[^']|'')*'", " ", key)
+    while (less := re.sub(r"\([^()]*\)", " ", text)) != text:
+        text = less
+    return bool(re.search(r"\bORDER\s+BY\b", text.strip().rstrip(";").rpartition(";")[2], re.I))
 
 
 class BookParser:
@@ -3818,18 +3830,22 @@ class BookParser:
             l("B42", at, f"unknown fence `{info}`: use `{BOOK_FENCE[self.track]}`, `output`, `text`, `widget` or "
                          "`checkpoint`")
             return None
-        only("id", "uses", "error", "warn", "flags", extra=(*BOOK_CODE_KINDS, "threads"))
-        kind = next((w for w in words[1:] if w != "threads"), "")
+        more = ("async",) if self.track == "rust" else ("threads",)
+        only("id", "uses", "error", "warn", "flags", extra=(*BOOK_CODE_KINDS, *more))
+        kind = next((w for w in words[1:] if w not in more), "")
         uses = [u for u in attrs.get("uses", "").split(",") if u]
-        if kind not in BOOK_CODE_KINDS or len(words) > 2 + ("threads" in words):
+        if kind not in BOOK_CODE_KINDS or len(words) > 2 + (more[0] in words) or "async" in words and kind != "body":
             l("B40", at, f"the kind of a block is one of {', '.join(BOOK_CODE_KINDS)}")
         self.uses(at, state, uses)
         if attrs.get("flags", "avx2") != "avx2" or ("flags" in attrs or "threads" in words) and self.track != "cpp":
             l("B43", at, "`flags=` knows only avx2, and it and `threads` are for C++ alone")
         if "warn" in attrs and self.track in BOOK_RUN_TRACKS:
             l("B40", at, f"`warn=`: {self.track} has no compiler that warns")
-        if "warn" in attrs and kind != "danger" or "error" in attrs and (kind == "danger" or not attrs["error"]):
+        if "warn" in attrs and (kind != "danger" and self.track == "cpp" or "error" in attrs) or "error" in attrs and kind == "danger":
             l("B40", at, "`warn=` is for `danger` blocks, `error=` with a phrase of the message for the others")
+        for key in {"warn", "error"} & set(attrs):
+            if len(attrs[key]) < 8:         # the reader sees it, and one letter fits every message
+                l("B40", at, f"`{key}={attrs[key]}` is no phrase of a message: give its name or a few words, 8 characters or more")
         if not any(code):
             l("B40", at, "an empty block")
         self.code_width(at, code)
@@ -3837,11 +3853,17 @@ class BookParser:
         block = {"section": sec["id"], "id": bid, "file": name, "line": n, "kind": kind, "uses": uses,
                  "code": "\n".join(code), "output": None, "error": attrs.get("error"), "warn": attrs.get("warn"),
                  "flags": ["-mavx2"] if attrs.get("flags") else [], "threads": "threads" in words}
+        if "async" in words:        # the gate puts it in an async function (BOOK-CPP.md 9.1)
+            block["async"] = True
         self.blocks.append(block)
         state["ids"][bid] = block
         out = {"t": "code", "id": bid, "kind": kind, "h": "\n".join(colour_code(code, self.track))}
         if block["error"]:
             out["error"] = block["error"]
+        if block["warn"] and kind != "danger":
+            out["warn"] = block["warn"]
+        if "async" in words:
+            out["async"] = True
         return out
 
     def uses(self, at: str, state: dict, ids: list[str]) -> None:
@@ -3858,7 +3880,7 @@ class BookParser:
         if len(l.errors) > before:
             return None
         one = lambda key: f[key][0].value if key in f else ""
-        title = one("title") or WIDGET_TITLES.get(kind, "")
+        title = one("title") or (WIDGET_TITLES_SQL if self.track == "sql" else {}).get(kind) or WIDGET_TITLES.get(kind, "")
         self.says(sid, at, one("title"))
         row = {"section": sid, "id": wid, "file": name, "line": n, "kind": kind, "title": title, "follows": follows,
                "uses": uses}
@@ -3964,12 +3986,26 @@ class BookParser:
         self.says(sid, at, one("task"), one("miss"), one("says"), *hints)
         if len(hints) > 3:
             l("R70", at, "at most 3 hints")
+        coach = [(x, split_arrow(l, at, x)) for x in f.get("coach", [])]
+        for c, pair in coach:
+            problem = pair and coach_regex_problem(pair[0])
+            if problem:
+                l("R81", f"line {c.line}, {at}", f"`coach` {pair[0]!r} {problem}")
+            self.says(sid, at, pair[1] if pair else "", reply=True)
         if form == "run":
-            row["key"] = "\n".join(block("key"))       # for the gate: one program that does the task (B48)
-            if ("expect" in f) != ("key" in f) or "expect" in f and "task" not in f:
-                l("R81", at, "a cell with `expect` has a `task`, and a `key`: one program that prints it, for the gate only")
-            return ({"form": form, "task": one("task"), "code": block("code"), "expect": block("expect"), "hints": hints},
-                    "\n".join([one("task"), *block("code")]).strip())
+            # For the gate alone: programs that do the task, and programs that do not (B48).
+            row.update(key="\n".join(block("key")), **{k: [x.value for x in f[k]] for k in ("accept", "reject") if k in f})
+            if ("expect" in f) != ("key" in f) or "expect" in f and "task" not in f or "expect" not in f and set(f) & {"coach", "miss", "accept", "reject"}:
+                l("R81", at, "a cell with `expect` has a `task`, and a `key`: one program that prints it, for the gate only. "
+                             "`coach`, `miss`, `accept` and `reject` belong to such a cell")
+            d = {"form": form, "task": one("task"), "code": block("code"), "expect": block("expect"), "hints": hints}
+            if self.track == "sql" and "expect" in f:
+                d["ordered"] = sql_ordered(row["key"])
+            if coach:
+                d["coach"] = [list(p) for _, p in coach if p]
+            if "miss" in f:
+                d["miss"] = one("miss")
+            return d, "\n".join([one("task"), *block("code")]).strip()
         if form == "vary":
             return self.vary(at, block("code"), block("output"), row)
         kind, _, sig = (one("ctx") or whole).partition(" ")
@@ -3977,16 +4013,10 @@ class BookParser:
             l("R70", at, "`ctx` is `item`, or `fn` and the head of the function around the box")
         if "output" in f and one("ctx") not in ("", whole):
             l("B48", at, f"a cell with `output` runs as `{whole}`")
-        pairs = {k: [(x, split_arrow(l, at, x)) for x in f.get(k, [])] for k in ("coach", "reject")}
-        for c, pair in pairs["coach"]:
-            problem = pair and coach_regex_problem(pair[0])
-            if problem:
-                l("R81", f"line {c.line}, {at}", f"`coach` {pair[0]!r} {problem}")
-            self.says(sid, at, pair[1] if pair else "", reply=True)
-        row["reject"] = [list(p) for _, p in pairs["reject"] if p]
+        row["reject"] = [list(p) for p in (split_arrow(l, at, x) for x in f.get("reject", [])) if p]
         d = {"form": form, "task": one("task"), "hints": hints, "ctx": {"kind": kind, **({"sig": sig} if sig else {})},
              "given": block("given"), "start": "\n".join(block("start")), "key": "\n".join(block("key")),
-             "accept": [a.value for a in f.get("accept", [])], "coach": [list(p) for _, p in pairs["coach"] if p],
+             "accept": [a.value for a in f.get("accept", [])], "coach": [list(p) for _, p in coach if p],
              "miss": one("miss"), "says": one("says")}
         if d["given"]:
             d["h"] = colour_code(d["given"], self.track)
@@ -3994,6 +4024,10 @@ class BookParser:
             d["out"] = "\n".join(block("output"))
         if "needs" in f:      # a word that the engine lets go, such as constexpr in front of a function
             d["needs"] = [n.value for n in f["needs"]]
+        if "closure" in f:    # the types between the bars of each closure of the key, `f64 | &f64`
+            d["closures"] = [split_bar(x.value) for x in f["closure"]]
+            if self.track != "rust":
+                l("R70", at, "`closure` is for Rust")
         if sid.partition(".")[0] in ("beg", "intro") and not (d["miss"] and d["coach"]):
             l("R81", at, "in the first two chapters a cell needs `miss` and at least one `coach`")
         return d, "\n".join([d["task"], *d["given"], "One way to write it: " + d["key"]])
@@ -4076,8 +4110,12 @@ class BookParser:
             if not 1 <= n <= len(code) or len(code) < 2 or set(whys) - set(range(1, len(code) + 1)) or n in whys:
                 l("R95", at, "`answer` is the number of one of 2 or more lines, and `why N` belongs to another line")
                 return None
-            if one("because") not in ("", "warning", "danger", "wrong result") or one("because") and not one("fixed"):
-                l("B47", at, "`because` is warning, danger or wrong result, and needs the `fixed` line")
+            because = one("because")
+            if because not in ("", *SPOT_BECAUSE) or because and not one("fixed") or because == "endless" and self.track not in BOOK_RUN_TRACKS:
+                l("B47", at, f"`because` is one of {', '.join(SPOT_BECAUSE)}, and needs the `fixed` line; `endless` is for "
+                             "Python, SQL and JavaScript, `danger` for the others")
+            if because == "wrong result" and self.track != "cpp" and "output" not in f:
+                l("B47", at, "`because: wrong result` needs an `output`: what the code shows once the line is `fixed`")
             item.update(target="line", answer=n, fix=one("fixed"),
                         whys=[None if k == n else whys.get(k, WHY_OTHER_LINE) for k in range(1, len(code) + 1)])
             self.says(sid, at, *whys.values())
@@ -4103,6 +4141,8 @@ class BookParser:
             for line in beg_targets(item):
                 if beg_target_problem(self.track, line):
                     l("R110", at, f"E66: {line!r} holds {beg_target_problem(self.track, line)}")
+        if "asks" in f and (self.track != "sql" or one("asks") not in ("rows", "columns")):
+            l("B46", at, "`asks` is rows (how many come back) or columns (their names), in the SQL book")
         item["why"] = why
         if not why:
             l("R95", at, "the right answer has no `why`")
@@ -4111,7 +4151,8 @@ class BookParser:
             return None
         name, line = re.match(r"(.+?):(\d+)", at).groups()
         self.items.append({"section": sid, "file": name, "line": int(line), "kind": kind, "given": "\n".join(given),
-                           "because": one("because"), "item": item})
+                           "because": one("because"), "item": item, **({"asks": one("asks")} if "asks" in f else {}),
+                           **({"output": "\n".join(f["output"][0].lines())} if "output" in f else {})})
         shown = {**item, **({"h": colour_code(code, self.track)} if code and kind != "fill" else {})}
         return {**shown, "given": colour_code(given, self.track)} if given else shown
 
@@ -4445,6 +4486,10 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
                                              "blocks": blocks})
     page = {"schema": BOOK_SCHEMA, "track": track, "title": book["title"], "final": book["final"], "welcome": welcome,
             "chapters": chapters}
+    world = next((f for f in (d / "books" / track / BOOK_WORLD for d in (content_dir, fallback) if d) if f.is_file()), None)
+    if track == "sql" and world:
+        page["world"] = world.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
+        lint_world(l, page["world"])
     table = [[links.sections[track][s][0], s, i["words"], i["widget_words"], round(i["average"], 1)]
              for s, i in p.info.items() if s in homes]       # an unknown id is an error already (B60)
     if p.welcome["words"]:
@@ -4453,6 +4498,14 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
             "glossary": glossary_page(track, entries, links, planned, assumes or {}), "dump": {
         "schema": BOOK_SCHEMA, "track": track, "final": book["final"], "page": page, "blocks": p.blocks,
         "widgets": p.widgets, "items": p.items, "prose": p.prose, "texts": p.texts, "glossary": entries, "words": table}}
+
+
+def lint_world(l: BookLint, text: str) -> None:
+    """books/sql/world.sql: the tables that the SQL book brings along. Each of its cells makes them anew (B73)."""
+    bare = re.sub(r"--[^\n]*|'(?:[^']|'')*'", lambda m: " " if m[0][0] == "-" else "''", text)
+    odd = [s.strip()[:40] for s in bare.split(";") if s.strip() and not re.match(r"\s*(?:CREATE\s+(?:TABLE|VIEW|INDEX)|INSERT\s+INTO)\b", s, re.I)]
+    if odd or not bare.rstrip().endswith(";") or len(text) > 6000:
+        l("B73", BOOK_WORLD, f"CREATE and INSERT statements, each with its `;`, at most 6000 characters: {odd[:2] or len(text)}")
 
 
 def book_titles(content_dir: Path) -> dict[str, dict[str, tuple[str, str]]]:
