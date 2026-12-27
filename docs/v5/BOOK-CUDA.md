@@ -834,7 +834,7 @@ __global__ void postmark(int* mail, int count) {
     if (mine < count) { mail[mine] += 1; }
 }
 
-int night() {
+void night() {
     int h_mail[100] = {};
     int bytes = 100 * sizeof(int);
     int* d_mail;
