@@ -3595,6 +3595,22 @@ def sql_ordered(key: str) -> bool:
     return bool(re.search(r"\bORDER\s+BY\b", text.strip().rstrip(";").rpartition(";")[2], re.I))
 
 
+NUMBER_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+
+def number_words(answer: str, rows: bool) -> list[str]:
+    """B77: in the SQL book a whole number may be typed as a word, and a number of rows with the word rows."""
+    if not re.fullmatch(r"\d{1,2}", answer) or int(answer) >= len(NUMBER_WORDS):
+        return []
+    word = NUMBER_WORDS[int(answer)]
+    out = [word, word.capitalize()]
+    if rows:
+        out = [f"{x}{end}" for x in (answer, *out) for end in ("", " row" if answer == "1" else " rows")][1:]
+        if answer == "0":
+            out += ["none", "None", "no rows", "No rows", "nothing", "Nothing"]
+    return out
+
+
 class BookParser:
     """Reads the text files of one book: `sections` hold what the reader page gets, and the flat
     lists `blocks`, `widgets`, `items`, `prose` and `texts` add line numbers and gate fields to the same."""
@@ -4200,6 +4216,9 @@ class BookParser:
                            "because": one("because"), "item": item, **({"asks": one("asks")} if "asks" in f else {}),
                            **({"output": "\n".join(f["output"][0].lines())} if "output" in f else {})})
         shown = {**item, **({"h": colour_code(code, self.track)} if code and kind != "fill" else {})}
+        if self.track == "sql" and kind == "predict" and choices is None:
+            more = number_words(item["expect"], one("asks") == "rows")
+            shown["accept"] = item["accept"] + [x for x in more if x not in item["accept"]]
         return {**shown, "given": colour_code(given, self.track)} if given else shown
 
     @staticmethod
