@@ -24,7 +24,7 @@ id: println
 term: println!
 also: println, print, print macro, print!, printing, show, exclamation mark
 section: beg.printing
-def: The instruction that shows something on the screen and then moves down to a new line. The ! belongs to the word. What you want to show goes between the brackets. Its sister print! stays on the same line.
+def: The instruction that shows something on the screen and then goes down to a new line. The ! belongs to the word. What you want to show goes between the brackets. Its sister print! stays on the same line.
 example:
   println!("Bread");    // Bread
   println!("Butter");   // Butter
@@ -37,7 +37,7 @@ section: beg.printing
 def: Words or signs between double quote marks. Rust shows them without the marks. Programmers call a piece of text a string. A backslash begins an escape, such as \n for a new line or \" for a quote mark.
 example:
   println!("Two eggs");   // Two eggs
-see: println, placeholder
+see: println, placeholder, owned-string
 
 id: semicolon
 term: semicolon
