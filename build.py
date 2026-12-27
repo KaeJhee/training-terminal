@@ -3814,13 +3814,13 @@ class BookParser:
         l, at, state = self.l, f"{name}:{n}", self.info[sec["id"]]
         words: list[str] = []
         attrs: dict[str, str] = {}
-        for key, quoted, bare, word in re.findall(r'([a-z]+)=(?:"([^"]*)"|(\S+))|(\S+)', info):
+        for key, quoted, single, bare, word in re.findall(r"""([a-z]+)=(?:"([^"]*)"|'([^']*)'|(\S+))|(\S+)""", info):
             if word:
                 words.append(word)
             elif key in attrs:
                 l("R70", at, f"`{key}=` is there twice")
             else:
-                attrs[key] = quoted or bare
+                attrs[key] = quoted or single or bare
         what = words[0] if words else ""
         code = [t.rstrip() for _, t in body]
         state["fences"].append(what)
