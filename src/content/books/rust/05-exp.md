@@ -30,7 +30,7 @@ true
 
 The first block builds nothing. It adds a new type to the ones you know, and its name starts with a capital, by custom. Each line in it is a [[field]]: a name, a colon and a type.
 
-The second block makes one value of that type. Now a value stands behind each colon. None of them may be left out. To get at a field, write a point and its name, and no brackets. With `let mut`, you can also put a new value in.
+The second block makes one value of that type. Now a value stands behind each colon. None of them may be left out. To get at a field, write a dot and its name, and no brackets. With `let mut`, you can also put a new value in.
 
 ```widget scene id=drawing follows=first-boat
 title: From the drawing to the boat
@@ -40,7 +40,7 @@ step: One boat is built. Both fields get their first value.
 step: Into the water. One field gets a new value, and the other stays.
   line: 5
   object tern Boat seats=8 afloat=true write
-step: The point and the name reach one field.
+step: The dot and the name reach one field.
   line: 7
   object tern Boat seats=8 afloat=true read
   screen true
@@ -79,7 +79,7 @@ Crew { rowers: 4, cooks: 1 }
 
 A line that starts with `#` is an attribute, a note to the compiler. This one, [[derive]], says: write that part for me. `Clone` and `Copy` can stand in there too. Until you ask for `Copy`, a value of your own type moves, even if it holds nothing but numbers.
 
-A struct may have no fields at all. `struct Foghorn;` is a whole type, and [[unit-struct|its name alone]] is also its value. Two sections from here, that will make some noise.
+A struct may have no fields at all. `struct Foghorn;` is a whole type, and [[unit-struct|its name alone]] is also its value. Three sections from here, that will make some noise.
 
 ```widget cell id=draw-a-buoy
 title: Draw a buoy
@@ -106,7 +106,7 @@ You can now give a few values one name, and get at each of them. <<qid:rs_exp_08
 
 ```checkpoint
 choose: `tern` is a Boat. How do you read its seats?
-  (x) tern.seats | Yes. The value, a point, the field.
+  (x) tern.seats | Yes. The value, a dot, the field.
   ( ) Boat.seats | That is the drawing. Which boat do you mean?
   ( ) tern.seats() | Brackets call something. A field only lies there.
 predict: What does this print?
@@ -175,16 +175,16 @@ false
 
 The functions that belong to a type stand in its [[impl-block|impl block]]. You have called such functions since `push`. Now you write one.
 
-What is [[self-parameter|self]]? It is the value in front of the point. In `tern.takes(5)` it is `tern`, so `self.seats` is 8. You never hand it over yourself. That is why the head has two parameters, and the call has one value.
+What is [[self-parameter|self]]? It is the value in front of the dot. In `tern.takes(5)` it is `tern`, so `self.seats` is 8. You never hand it over yourself. That is why the head has two parameters, and the call has one value.
 
-The point does you another favour. The method wants a loan, but you write `tern`, and not `&tern`. Rust lends the boat out for you. It did the same for `pots.push(6)`, long ago.
+The dot does you another favour. The method wants a loan, but you write `tern`, and not `&tern`. Rust lends the boat out for you. It did the same for `pots.push(6)`, long ago.
 
 ```widget scene id=who-is-asking
 title: Who is self?
 step: Two boats, built from one drawing.
   object tern Boat seats=8 afloat=true
   object skiff Boat seats=2 afloat=true new
-step: The Tern stands in front of the point. So self is the Tern, and 5 is at most 8.
+step: The Tern stands in front of the dot. So self is the Tern, and 5 is at most 8.
   object tern Boat seats=8 afloat=true read
   object skiff Boat seats=2 afloat=true
   expr {tern}.takes(5)
@@ -299,7 +299,7 @@ You can now write a method that looks, one that changes, and a `new` that builds
 ```checkpoint
 choose: What is `&self` in a method?
   ( ) The type | The type stands behind impl.
-  (x) The value before the point, on loan | Yes. The method may look at it.
+  (x) The value before the dot, on loan | Yes. The method may look at it.
   ( ) A copy of the value | Nothing is copied. It is a loan.
 predict: What does this print?
   given:
@@ -541,7 +541,7 @@ trait Kind {
 }
 ```
 
-Take the `&` in `&str` as it stands. Its story comes three sections from here. And you see that the two sorts of method may come in any order.
+The `&` is a loan, as you know. Who lends the text, and for how long, comes three sections from here. And you see that the two sorts of method may come in any order.
 
 ```widget spot id=half-signed
 title: He forgot something
@@ -684,19 +684,19 @@ So a generic function is not slower than one that you write by hand. The price i
 ```widget scene id=lockers
 title: Two calls, two functions
 step: So far there is one text with an open type.
-  tile "swap<T>" "a pattern" new
+  tile "swap<T>" "T is open" new
 step: A call with whole numbers. The compiler writes a function for i32.
   expr {swap((2, 5))}
-  tile "swap<T>" "a pattern" read
+  tile "swap<T>" "T is open" read
   tile "for i32" "finished" new
 step: A call with texts. It writes one for &str.
   expr {swap(("bow", "aft"))}
-  tile "swap<T>" "a pattern" read
+  tile "swap<T>" "T is open" read
   tile "for i32" "finished"
   tile "for &str" "finished" new
 step: Whole numbers again. That one is there, so nothing new is written.
   expr {swap((7, 1))}
-  tile "swap<T>" "a pattern"
+  tile "swap<T>" "T is open"
   tile "for i32" "finished" read
   tile "for &str" "finished"
 ```
@@ -1344,7 +1344,7 @@ choose: Which function may use `?` on a `Result`?
 
 ## Recap {#exp.recap}
 
-One chapter ago, `<'a>` looked like something that a cat had typed.
+One chapter ago, `<'a>` looked like the footprint of a gull.
 
 - A struct gives a few values one name: <<sec:rust:exp.structs|Your own kind of box>>.
 - `&self` looks, `&mut self` changes: <<sec:rust:exp.methods|What a boat can do>>.

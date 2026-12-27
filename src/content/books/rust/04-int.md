@@ -322,7 +322,7 @@ fixed: show(&pots);
 
 ### Any row will do
 
-There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place in the bay. It walks through all places of the row, and keeps the best value so far. That is the pattern of the running total, only with an `if` and without a sum.
+There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place in the bay. It walks through all places of the row, and keeps the best value so far. It works like the running total, only with an `if` and without a sum.
 
 ```rust item id=deepest
 fn deepest(row: &[f64]) -> f64 {
@@ -505,7 +505,7 @@ step: The loan is over, and log has the new number.
 
 Rows have more such methods. `row.remove(0)` takes out the value at place 0, and the others close the gap. It also hands you that value, in case you want it. On an empty row it stops the program, as square brackets do.
 
-With a plain `&`, a function may look, and that is all:
+With a plain `&`, a function may look at your row, and that is all:
 
 ```widget spot id=no-pencil
 prompt: Which line does the compiler refuse?
@@ -867,7 +867,7 @@ miss: Two bars with m: f64 between them, then the question.
 hint: A question with > gives a bool.
 ```
 
-You can now write a closure, let it read its surroundings, and hand it its own copies with `move`. <<qid:rs_int_08>> wants exactly that, and <<qid:rs_int_10>> has a closure with a captured number. Much later, <<qid:rs_mas_08>> puts several closures in one row.
+You can now write a closure, let it read its surroundings, and let it take its things along with `move`. <<qid:rs_int_08>> wants exactly that, and <<qid:rs_int_10>> has a closure with a captured number. Much later, <<qid:rs_mas_08>> puts several closures in one row.
 
 ```checkpoint
 choose: What stands between the bars?
@@ -1437,7 +1437,7 @@ choose: The row is empty. What comes out of `fold(7, ...)`?
 
 ## Recap {#int.recap}
 
-One chapter ago, `|&&w| w > 0.0` looked like a cat had walked over the keyboard. Now you can tell which paw is which.
+One chapter ago, `|&&w| w > 0.0` looked like something the tide had washed up. Now you can name every piece of it.
 
 - One value, one owner. A row or a String moves: <<sec:rust:int.ownership|One owner>>.
 - Numbers copy themselves, for the rest there is `clone`: <<sec:rust:int.copies|Small things>>.

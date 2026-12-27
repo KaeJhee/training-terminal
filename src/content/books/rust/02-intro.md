@@ -500,7 +500,7 @@ red 12.5
 
 A few values in round brackets, with commas between them, make a [[tuple]]. It goes into one box and travels as one thing. The values may have different types, as here: a text and a number.
 
-To get at one of them, write a point and its place behind the name. This is a [[tuple-field|tuple field]]. The first place is 0, so `buoy.0` is the colour and `buoy.1` the depth. Sailors count from 1. Computers do not, and there is no talking them out of it.
+To get at one of them, write a dot and its place behind the name. This is a [[tuple-field|tuple field]]. The first place is 0, so `buoy.0` is the colour and `buoy.1` the depth. Sailors count from 1. Computers do not, and there is no talking them out of it.
 
 ### Unpacking
 
@@ -511,7 +511,7 @@ title: Packed and unpacked
 step: Two values go into one box, side by side.
   line: 1
   object buoy tuple 0=red 1=12.5 new
-step: The point and the 1 reach the second value.
+step: The .1 reaches the second value.
   line: 2
   object buoy tuple 0=red 1=12.5 read
   screen 12.5
@@ -542,7 +542,7 @@ option: 30
 option: 4 (x)
   why: Yes. Place 1 is the second value.
 option: 30.1
-  why: The point stands behind a name, not behind a number.
+  why: A dot like that stands behind a name, not behind a number.
 ```
 
 A tuple does not grow later. Ask for a place that is not there, and the compiler refuses:

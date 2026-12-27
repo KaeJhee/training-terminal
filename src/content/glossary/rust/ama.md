@@ -113,9 +113,9 @@ see: unwrap-or, option, panic
 
 id: reference
 term: reference
-also: references, &, borrow, borrowed, loan, loans
+also: references, &, borrow, borrowed, loan, loans, dangling reference @ exp.lifetimes
 section: ama.first
-def: A look at a value that belongs to somebody else. You make one with & in front of a name. A shared borrow only reads, and a function asks for one with & in its parameter.
+def: A look at a value that belongs to somebody else. You make one with &. A shared borrow only reads, and a function asks for one with & in its parameter. The compiler refuses a dangling reference, whose value is gone.
 example:
   let jars = vec![2, 5];
   let look = &jars;

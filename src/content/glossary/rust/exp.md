@@ -13,7 +13,7 @@ id: field
 term: field
 also: fields, struct field
 section: exp.structs
-def: One named value inside a struct. You reach it with a point and its name, without brackets.
+def: One named value inside a struct. You reach it with a dot and its name, without brackets.
 example:
   struct Cup { ml: i32 }
   let mug = Cup { ml: 300 };
@@ -48,7 +48,7 @@ id: self-parameter
 term: self
 also: &self, &mut self, self parameter
 section: exp.methods
-def: In a method, the value in front of the point. &self only looks at it, &mut self may change it, and a plain self takes it over. You never hand it over yourself.
+def: In a method, the value in front of the dot. &self only looks at it, &mut self may change it, and a plain self takes it over. You never hand it over yourself.
 kind: item
 example:
   struct Jar { figs: i32 }

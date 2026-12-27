@@ -100,7 +100,7 @@ id: tuple
 term: tuple
 also: tuples, tuple field, .0, .1
 section: intro.tuples
-def: A few values in one box, in round brackets. Their types may differ. A tuple field is one of them: write a point and its place behind the name. The first place is 0.
+def: A few values in one box, in round brackets. Their types may differ. A tuple field is one of them: write a dot and its place behind the name. The first place is 0.
 example:
   let jam = ("plum", 3);
   println!("{}", jam.0);   // plum

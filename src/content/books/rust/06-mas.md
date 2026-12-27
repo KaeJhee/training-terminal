@@ -1,8 +1,8 @@
 ## The big shed {#mas.box}
 
-There are trays on Marit's desk, for small things that she needs right now. A boat does not go on a desk. It goes into the big shed, and on the desk lies a ticket that says where to find it.
+You have known Marit's desk and the big shed since your first `String`. Small things lie on the desk. A boat does not. It goes into the shed, and on the desk lies a ticket that says where to find it. It is time for the proper names.
 
-Your program has both. The desk is called the [[stack]]. The boxes of `let` stand there, and their places are free again when their function ends. The shed is the [[heap]]. A thing may be of any size there, and it stays until its owner goes. You have used it all along: the row of a `Vec` and the letters of a `String` lie in the shed.
+The desk is called the [[stack]]. The boxes of `let` stand there, and their places are free again when their function ends. The shed is the [[heap]]. A thing may be of any size there, and it stays until its owner goes. You have used both all along. The row of a `Vec` and the letters of a `String` lie in the shed.
 
 You can put a single value there too, with a [[box|Box]]. With a capital B, that is a type that keeps one value on the heap. The box in this book's pictures is a variable.
 
@@ -29,7 +29,7 @@ println!("empty again");
 empty again
 ```
 
-What lies in `b` is an address. The point follows it for you, so `b.seats` works as always. For the whole value you write `*b`, as you do with a loan. But a `Box` is no loan. It owns the thing, and when `b` goes, the thing goes with it. You never have to clear out the shed yourself.
+What lies in `b` is an address. The dot follows it for you, so `b.seats` works as always. For the whole value you write `*b`, as you do with a loan. But a `Box` is no loan. It owns the thing, and when `b` goes, the thing goes with it. You never have to clear out the shed yourself.
 
 ```widget scene id=shed
 title: A ticket and a boat
@@ -70,7 +70,7 @@ fixed: below: Option<Box<Buoy>>,
 
 ```widget cell id=drop-anchor
 title: Into the shed
-task: Put the number 12.5 on the heap. Its ticket goes into a variable named anchor, of type Box<f64>.
+task: Put the number 12.5 on the heap. Bind a variable named anchor, of type Box<f64>, to its ticket.
 key:
   let anchor: Box<f64> =
       Box::new(12.5);
@@ -229,7 +229,7 @@ println!("{}", toll(6));
 
 ```widget cell id=safe-to-row
 title: A rule in a box
-task: Make a box named rule of type Box<dyn Fn(i32) -> bool>. Put a closure with one parameter, w, in it. It answers whether w is less than 9.
+task: Bind a variable named rule, of type Box<dyn Fn(i32) -> bool>, to a box with a closure in it. The closure has one parameter, w, and answers whether w is less than 9.
 key:
   let rule: Box<
       dyn Fn(i32) -> bool
@@ -354,7 +354,7 @@ title: A key for you
 given:
   use std::rc::Rc;
   let chart = Rc::new(vec![4, 2]);
-task: Make a box named mine with one more key to chart. Use Rc::clone.
+task: Bind a variable named mine to one more key to chart. Use Rc::clone.
 key: let mine = Rc::clone(&chart);
 accept: let mine = std::rc::Rc::clone(&chart);
 reject: let mine = Rc::clone(chart); => structure mismatch
@@ -432,7 +432,7 @@ How did the compiler know? By two traits, [[send-sync|Send and Sync]]. The first
 
 ### One key to the boathouse
 
-An `Arc` only lets you look. To change something together, put it in a [[mutex|Mutex]]. That is a room with a lock and one key.
+An `Arc` only lets you look. To change something together, put it in a [[mutex|Mutex]]. That is a room with a lock and one key. (The braces in the first line fetch two names from one address.)
 
 ```rust body id=two-rowers
 use std::sync::{Arc, Mutex};
@@ -512,7 +512,7 @@ predict: What does this print?
   code:
     let m = Mutex::new(0);
     let sum = Arc::new(m);
-    let mut team = vec![];
+    let mut team = Vec::new();
     for _ in 0..2 {
         let s = Arc::clone(&sum);
         team.push(thread::spawn(
@@ -566,7 +566,7 @@ home again
 
 Nobody was reading. The call has run none of its lines. It only gave you a [[future]], a value that stands for work still to come. The compiler warns you that this one was never used.
 
-What starts it is a point and the word [[await]]:
+What starts it is a dot and the word [[await]]:
 
 ```rust body async id=wait-for-it uses=read-depth
 let later = read_depth();
@@ -643,7 +643,7 @@ given:
   async fn read_depth() -> f64 {
       3.5
   }
-task: You are inside an async function. Call read_depth, wait for its answer, and keep it in a box named depth.
+task: You are inside an async function. Call read_depth, wait for its answer, and bind a variable named depth to it.
 ctx: fn page()
 key:
   let depth =
@@ -652,11 +652,11 @@ accept: let later = read_depth(); let depth = later.await;
 accept: let future = read_depth(); let depth = future.await;
 reject: let depth = read_depth(); => structure mismatch
 reject: let depth = await read_depth(); => structure mismatch
-coach: await\s+read_depth => In Rust it stands behind the call, with a point.
+coach: await\s+read_depth => In Rust it stands behind the call, with a dot.
 coach: =\s*read_depth\(\)\s*;?\s*$ => So far you have a future. What gets the answer out?
 coach: ^\s*let\s+mut\b => Nothing changes here, so leave the mut out.
 coach: [^;\s}]\s*$ => The mark at the end is missing.
-miss: let, the name, the call, a point and the word that waits.
+miss: let, the name, the call, a dot and the word that waits.
 hint: The word stands behind the call.
 says: 3.5 metres. Off she goes.
 ```
@@ -761,7 +761,7 @@ title: Your word for it
 given:
   let depth = 3.5;
   let at = &depth as *const f64;
-task: Read the number behind at, and keep it in a box named m. depth is still there, so you can promise it.
+task: Read the number behind at, and bind a variable named m to it. depth is still there, so you can promise it.
 key: let m = unsafe { *at };
 accept: let m; unsafe { m = *at; }
 accept: let m: f64; unsafe { m = *at; }
@@ -910,7 +910,7 @@ for (n, p) in both {
 3 at 4
 ```
 
-[[iter-zip|zip]] closes two rows like the zip on a jacket. The row in front of the point gives the left half, and the one in the brackets gives the right half. Each step makes one tuple of them. The pattern `(n, p)` [[tuple-pattern|takes it apart]] at once, so you have two names to work with.
+[[iter-zip|zip]] closes two rows like the zip on a jacket. The row in front of the dot gives the left half, and the one in the brackets gives the right half. Each step makes one tuple of them. The pattern `(n, p)` [[tuple-pattern|takes it apart]] at once, so you have two names to work with.
 
 What if one row is longer? Then `zip` stops with the shorter one. It says nothing about it, so check that the rows belong together.
 
@@ -949,7 +949,7 @@ step: Both rows are done.
 For one row and its places there is [[enumerate]]. It gives pairs too: first the place, then the value. The places start at 0, as always.
 
 ```rust body id=numbered
-let row = ["Tern", "Skarv"];
+let row = ["Tern", "Gull"];
 let list = row.iter().enumerate();
 for (i, boat) in list {
     println!("{}: {}", i, boat);
@@ -958,7 +958,7 @@ for (i, boat) in list {
 
 ```output
 0: Tern
-1: Skarv
+1: Gull
 ```
 
 ```widget cell id=the-bill
@@ -966,7 +966,7 @@ title: The bill
 given:
   let many = vec![2, 3];
   let price = vec![5, 4];
-task: Make a box named bill, of type i32. Walk many and price together, with iter on each. Take each pair apart as (n, p), work out n * p + 1, and add it all up. The 1 is for the bag.
+task: Bind a variable named bill, of type i32. Walk many and price together, with iter on each. Take each pair apart as (n, p), work out n * p + 1, and add it all up. The 1 is for the bag.
 key:
   let bill: i32 = many.iter()
       .zip(price.iter())
