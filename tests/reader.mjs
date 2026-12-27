@@ -1178,13 +1178,11 @@ await part('T13', 'the glossary page', async () => {
   const words = () => p.$$eval('.rd-words a', (l) => l.map((a) => a.textContent)), find = async (s) => { await p.fill('#rd-find', s); return words(); };
   for (const s of ['move', 'std::move', 'STD move', 'std_move']) check((await find(s))[0] === 'std::move', 'R126: finds std::move by ' + s, await words());
   check((await find('undefined-behaviour')).join() === (await find('Undefined behaviour')).join() && (await words())[0] === 'undefined behaviour', 'R126: case, spaces and signs do not matter');
-  check((await find('type'))[0] === 'type' && (await words()).length > 1 && /^\d+ of 16 words$/.test(await p.textContent('.rd-count')), 'R126: exact first, then the others, and the count', await words());
+  check((await find('type'))[0] === 'type' && (await words()).length > 1 && /^\d+ of 15 words$/.test(await p.textContent('.rd-count')), 'R126: exact first, then the others, and the count', await words());
   check((await find('variable-use')).includes('variable'), 'R126: the folded names (`keys`) too, as `glossary <word>` does', await words());
   await find('qqq');
   check(await p.textContent('.rd-count') === 'No word like that yet. Try a shorter part of it.' && await p.isVisible('.rd-clear'), 'R126: none found');
-  await p.click('.rd-clear'); check((await words()).length === 16 && await focus(p) === 'rd-find', 'R126: Clear');
-  check((await words()).join().includes('reference,std::,template'), 'R126: `std::` alone is a word, under S', await words());
-  check((await find('std::')).join() === 'std::', 'R126: and is found', await words()); await p.click('.rd-clear');
+  await p.click('.rd-clear'); check((await words()).length === 15 && await focus(p) === 'rd-find', 'R126: Clear');
   await p.keyboard.type('po'); await p.keyboard.press('ArrowDown'); check(await focus(p) === 'a:pointer', 'R127: Down goes to the first result', await focus(p));
   check(await p.$$eval('.rd-words a[tabindex="0"]', (l) => l.length) === 1, 'R127: one Tab stop');
   await p.keyboard.press('Enter'); check(await title(p, 'pointer') && (await where(p)).hash === '#glossary/cpp/pointer', 'R127: Enter opens');
@@ -1227,7 +1225,11 @@ await part('T13', 'the glossary page', async () => {
   // R128: 13 questions; one that is open and one that is locked.
   const g = JSON.parse(site.files.get('/books/glossary-cpp.json')), was = site.files.get('/books/glossary-cpp.json');
   g.entries[0].q = [...Array.from({ length: 7 }, (_, i) => `cpp_intro_0${i + 1}`), 'cpp_mas_01', ...Array.from({ length: 5 }, (_, i) => `cpp_ama_0${i + 1}`)];
+  g.entries.push({ ...g.entries[0], id: 'std-prefix', term: 'std::', also: [], keys: [], q: [] });   // the C++ book has this one: nothing is left without the prefix
   site.files.set('/books/glossary-cpp.json', JSON.stringify(g));
+  p = await visit({ hash: '#glossary/cpp' }); await p.waitForSelector('.rd-words a');
+  check((await words()).join().includes('reference,std::,template') && (await find('std::')).join() === 'std::', 'R126: `std::` alone is a word too, under S', await words());
+  await p.context().close();
   p = await visit({ hash: '#glossary/cpp/' + g.entries[0].id }); await shown(p);
   const used = await p.$$eval('.rd-page [data-r-qid]', (l) => l.map((a) => [a.dataset.rQid, a.getAttribute('tabindex')]));
   check(used.length === 8 && /and 5 more/.test(await p.textContent('.rd-page')) && used[0][1] === '0' && used[7][1] === null, 'R128: 8 and "and 5 more"; a locked one is text', used);
@@ -1573,6 +1575,17 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
     check(!changed.length, `reading changes nothing but the records of the book, its words and the badges, at ${width}`, changed.map((k) => [k, before[k], now[k]]));
     await p.context().close();
   }
+  // Its glossary: the whole list, and the page of every word.
+  const words = JSON.parse(real.files.get(`/books/glossary-${t}.json`)).entries, p = await visit({ at: real, hash: '#glossary/' + t });
+  await p.waitForSelector('.rd-words a');
+  const links = await p.$$eval('.rd-words a', (l) => l.map((x) => x.getAttribute('href')));
+  check(links.length === words.length, `${t}: the glossary lists every word`, [links.length, words.length]);
+  for (const e of words) {
+    await p.evaluate((h) => { location.hash = h; }, `#glossary/${t}/${e.id}`);
+    if (!await title(p, e.term)) { check(false, `${t}: the page of ${e.id}`); break; }
+    passed++;
+  }
+  await p.context().close();
   }
   await real.close();
 });
