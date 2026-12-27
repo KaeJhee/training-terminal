@@ -4,6 +4,8 @@
 // The threads of a block take turns: one runs until it reaches __syncthreads() or its end, then the next one.
 // With GPU_BACKWARDS the last thread and the last block go first, so an output that depends on the order differs
 // between the two runs, and the gate refuses it. GPU_TOGETHER is 1 for code with a barrier, a shuffle or a vote.
+// The memory of the card is closed to the lines of the CPU, and a kernel takes no pointer to the CPU's memory: both
+// stop the program with a sentence, as does an index outside a tray (-fsanitize=address).
 // API(x) puts `cuda` or `hip` in front of a name; WARP_SIZE is 32 or 64.
 #pragma once
 #include <algorithm>
@@ -12,8 +14,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <iostream>
+#include <map>
 #include <mutex>
+#include <sanitizer/asan_interface.h>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 #define __global__
@@ -32,6 +38,33 @@ static thread_local dim3 threadIdx;
 static constexpr int warpSize = WARP_SIZE;
 
 namespace on_cpu {
+// The trays on the card: where each starts, its size, and whether the CPU may use it too (Managed).
+struct Tray { size_t size; bool both; };
+static std::map<const char*, Tray> trays;
+inline const Tray* tray_of(const void* p) {
+  auto it = trays.upper_bound(static_cast<const char*>(p));
+  if (it == trays.begin()) return nullptr;
+  --it;
+  return static_cast<const char*>(p) < it->first + std::max<size_t>(it->second.size, 1) ? &it->second : nullptr;
+}
+inline void refuse(const char* why) {
+  std::cout.flush();
+  std::fprintf(stderr, "%s\n", why);
+  std::_Exit(1);
+}
+// While one of these lives, the card's memory is open.
+struct Open {
+  Open() { for (auto& t : trays) __asan_unpoison_memory_region(t.first, t.second.size); }
+  ~Open() { for (auto& t : trays) if (!t.second.both) __asan_poison_memory_region(t.first, t.second.size); }
+};
+template <class T> void look_at(const T& arg) {
+  if constexpr (std::is_pointer_v<T>) {
+    if constexpr (!std::is_function_v<std::remove_pointer_t<T>>)
+      if (arg && !tray_of(arg)) refuse("the kernel gets a pointer to the memory of the CPU; a GPU cannot use it");
+  }
+}
+template <class... T> void look(T... args) { (look_at(args), ...); }
+
 struct Crew {
   std::mutex m;
   std::condition_variable cv;
@@ -111,6 +144,7 @@ inline int width() { return std::min(warpSize, crew->n - me / warpSize * warpSiz
 
 // What stands behind the two sizes in <<<...>>> (shared memory, a stream) changes nothing here.
 template <class F, class... More> void launch(F kernel, dim3 grid, dim3 block, More...) {
+  Open open;
   gridDim = grid;
   blockDim = block;
   int blocks = grid.x * grid.y * grid.z;
@@ -184,12 +218,41 @@ using API(Stream_t) = int*;
 using API(Event_t) = int*;
 constexpr unsigned API(StreamNonBlocking) = 1, API(EventDefault) = 0;
 // Fresh memory of the card holds anything but the zeros that a beginner hopes for.
-template <class T> API(Error_t) API(Malloc)(T** p, size_t n) { *p = static_cast<T*>(std::malloc(n + 1)); std::memset(static_cast<void*>(*p), 0xCD, n); return API(Success); }
-template <class T> API(Error_t) API(MallocManaged)(T** p, size_t n, unsigned = 0) { return API(Malloc)(p, n); }
-inline API(Error_t) API(Free)(void* p) { std::free(p); return API(Success); }
-inline API(Error_t) API(Memcpy)(void* to, const void* from, size_t n, API(MemcpyKind)) { std::memcpy(to, from, n); return API(Success); }
+template <class T> API(Error_t) API(Malloc)(T** p, size_t n) {
+  char* got = static_cast<char*>(std::malloc(n));
+  std::memset(got, 0xCD, n);
+  on_cpu::trays[got] = {n, false};
+  on_cpu::Open();
+  *p = reinterpret_cast<T*>(got);
+  return API(Success);
+}
+template <class T> API(Error_t) API(MallocManaged)(T** p, size_t n, unsigned = 0) {
+  API(Malloc)(p, n);
+  on_cpu::trays[reinterpret_cast<char*>(*p)].both = true;
+  on_cpu::Open();
+  return API(Success);
+}
+inline API(Error_t) API(Free)(void* p) {
+  if (!p) return API(Success);
+  auto it = on_cpu::trays.find(static_cast<char*>(p));
+  if (it == on_cpu::trays.end()) on_cpu::refuse("the pointer to free is not one that the card gave out");
+  __asan_unpoison_memory_region(p, it->second.size);
+  on_cpu::trays.erase(it);
+  std::free(p);
+  return API(Success);
+}
+inline API(Error_t) API(Memcpy)(void* to, const void* from, size_t n, API(MemcpyKind) kind) {
+  const on_cpu::Tray *a = on_cpu::tray_of(to), *b = on_cpu::tray_of(from);
+  bool to_card = kind == API(MemcpyHostToDevice) || kind == API(MemcpyDeviceToDevice);
+  bool from_card = kind == API(MemcpyDeviceToHost) || kind == API(MemcpyDeviceToDevice);
+  if (kind != API(MemcpyDefault) && ((!(a && a->both) && to_card != !!a) || (!(b && b->both) && from_card != !!b)))
+    on_cpu::refuse("the direction of the copy does not fit its two pointers");
+  on_cpu::Open open;
+  std::memcpy(to, from, n);
+  return API(Success);
+}
 inline API(Error_t) API(MemcpyAsync)(void* to, const void* from, size_t n, API(MemcpyKind) k, API(Stream_t) = nullptr) { return API(Memcpy)(to, from, n, k); }
-inline API(Error_t) API(Memset)(void* p, int v, size_t n) { std::memset(p, v, n); return API(Success); }
+inline API(Error_t) API(Memset)(void* p, int v, size_t n) { on_cpu::Open open; std::memset(p, v, n); return API(Success); }
 inline API(Error_t) API(DeviceSynchronize)() { return API(Success); }
 inline API(Error_t) API(StreamCreate)(API(Stream_t)* s) { *s = new int(0); return API(Success); }
 inline API(Error_t) API(StreamSynchronize)(API(Stream_t)) { return API(Success); }

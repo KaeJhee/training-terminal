@@ -184,6 +184,8 @@ def gpu(track, card):
     launch = '__global__ void five(int* t) { t[threadIdx.x] = threadIdx.x * 5; }'
     show = f'int* t = nullptr;\n{track}Malloc(&t, 4 * sizeof(int));\nfive<<<1, 4>>>(t);\nint h[4];\n{track}Memcpy(h, t, sizeof(h), {track}MemcpyDeviceToHost);\n' \
            f"for (int v : h) std::cout << v << ' ';\n{track}Free(t);"
+    if track == 'hip':      # its functions want their answer looked at, as in the lessons
+        show = re.sub(r'^(hip\w+\(.*\));$', r'HIP_CHECK(\1);', show, flags=re.M).replace('sizeof(h), hip', 'sizeof(h),\n  hip')
     lines = lambda kernel: re.sub(r'^([^\n]*?\{) (.*) \}$', r'\1\n  \2\n}', kernel)
     block = lambda kernel, body, out: f'```{track} item id=aa\n{lines(kernel)}\n```\n```{track} body id=bb uses=aa\n{body}\n```\n```output\n{out}\n```'
     shared = ('__global__ void turn(int* t) {\n  __shared__ int s[4];\n  int i = threadIdx.x;\n  s[i] = i;\n  __syncthreads();\n  t[i] = s[3 - i];\n}')
@@ -201,6 +203,10 @@ def gpu(track, card):
         ('threads that wait for each other', True, block(shared.replace('turn', 'five'), show, '3 2 1 0')),
         ('threads that do not wait', False, block(shared.replace('turn', 'five').replace('  __syncthreads();\n', ''), show, '3 2 1 0')),
         ('output that depends on the order', False, block('__global__ void five(int* t) { t[0] = threadIdx.x; t[1] = t[2] = t[3] = 0; }', show, '3 0 0 0')),
+        ('a pointer to the memory of the CPU', False, block(launch, f"int h[4];\nfive<<<1, 4>>>(h);\nfor (int v : h) std::cout << v << ' ';", '0 5 10 15')),
+        ('the CPU reads the memory of the card', False, block(launch, show.replace("(int v : h) std::cout << v", "(int i = 0; i < 4; ++i) std::cout << t[i]"), '0 5 10 15')),
+        ('a copy in the wrong direction', False, block(launch, show.replace('MemcpyDeviceToHost', 'MemcpyHostToDevice'), '0 5 10 15')),
+        ('a thread beyond the tray', False, block(launch, show.replace('<<<1, 4>>>', '<<<1, 8>>>'), '0 5 10 15')),
         ('atomicAdd', True, block('__global__ void five(int* t) {\n  if (threadIdx.x == 0) t[0] = t[1] = t[2] = t[3] = 0;\n  __syncthreads();\n  atomicAdd(&t[0], 2);\n}', show, '8 0 0 0')),
         ('cell in a kernel', True, f'```widget cell id=aa\ntask: Do it.\nctx: fn __global__ void k(int* t)\nkey: int i = threadIdx.x;\ncoach: ^4 => No.\nmiss: No.\n```'),
         ('cell in a kernel that does not compile', False, f'```widget cell id=aa\ntask: Do it.\nctx: fn __global__ void k(int* t)\nkey: int i = threadIdx.q;\ncoach: ^4 => No.\nmiss: No.\n```'),

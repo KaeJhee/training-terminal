@@ -119,9 +119,9 @@ HIP_CHECK(hipMalloc(&tray, 4));
 ```widget cell id=change-both
 title: Change both numbers
 code:
-  int blocks = {{b:int 1..9=2}};
+  int groups = {{b:int 1..9=2}};
   int seats = {{s:int 1..64=8}};
-  std::cout << blocks * seats;
+  std::cout << groups * seats;
 output: {{b * s}}
 ```
 
@@ -131,13 +131,21 @@ prompt: What does thread 0 of the last block write?
 given:
   __global__ void last(int* tray) {
     if (threadIdx.x == 0) {
-      tray[0] = blockIdx.x;
+      tray[blockIdx.x] = blockIdx.x;
     }
   }
 code:
-  int n = 0;
-  last<<<3, 8>>>(&n);
-  std::cout << n;
+  int* tray = nullptr;
+  int bytes = 3 * sizeof(int);
+  HIP_CHECK(
+    hipMalloc(&tray, bytes));
+  last<<<3, 8>>>(tray);
+  int n[3];
+  HIP_CHECK(
+    hipMemcpy(n, tray, bytes,
+      hipMemcpyDeviceToHost));
+  std::cout << n[2];
+  HIP_CHECK(hipFree(tray));
 option: 3
   why: There are three blocks, but counting starts at 0.
 option: 2 (x)
@@ -163,8 +171,8 @@ choose: Two threads both have seat 0. How?
 spot: Which line has the mistake?
   given: __global__ void bell() {}
   code:
-    int blocks = 2;
-    bell<<<blocks, 4>>();
+    int groups = 2;
+    bell<<<groups, 4>>();
   answer: 2
   fixed: bell<<<blocks, 4>>>();
   why: Three signs open it, so three signs close it.

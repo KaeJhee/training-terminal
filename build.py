@@ -4410,7 +4410,7 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
                                      concepts=concepts)
     homes_of = concept_homes(planned)
     for c, v in concepts.items():
-        ref = next((x["ref"] for x in v["taught"] if x["kind"] == "book"), None)
+        ref = next((x["ref"] for x in v.get("taught", []) if x["kind"] == "book"), None)
         if ref and planned and homes_of.get(c) != ref:
             l("B63", "terms.json", f"{c!r} is taught in {ref} (concepts.json), and terms.json says {homes_of.get(c)}")
     links = Links(links.sections, track, resolve)

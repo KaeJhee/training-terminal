@@ -415,13 +415,14 @@ class Gpu(Compiled):
         for order in ('', '#define GPU_BACKWARDS\n'):
             source = (order + f'#define API(x) {self.track}##x\n#define WARP_SIZE {self.WARP}\n#define GPU_TOGETHER {together}\n' + self.crew
                       + '\n'.join(f'#include <{h}>' for h in gate.HEADERS_CPP) + '\n' + gate.PRELUDE.get(self.track, '') + '\n'
-                      + self.LAUNCH.sub(r'on_cpu::launch([&] { \1\3; }, \2);', rest))
-            res = self.ask(self.on_cpu, source, ['-std=c++17', '-O1', '-pthread', '-w', book.RUN])
+                      + self.LAUNCH.sub(r'on_cpu::look\3, on_cpu::launch([&] { \1\3; }, \2);', rest))
+            res = self.ask(self.on_cpu, source, ['-std=c++17', '-O1', '-g', '-pthread', '-w', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', book.RUN])
             if not res['ok']:
                 why = next(iter(book.diagnostics(res, 'error')), res['stderr'].strip()[:300])
                 return told(False, error=f'tests/lib/gpu_on_cpu.h cannot run this, so the book cannot show an output for it: {why}', ran=False)
             if res['code'] != 0:
-                return told(False, res['stdout'], res['run_stderr'].strip()[:300], warnings=warnings)
+                why = res['run_stderr'].strip().lstrip('=').strip()
+                return told(False, res['stdout'], 'the CPU uses the memory of the card' if 'use-after-poison' in why else why[:300], warnings=warnings)
             out.append(res['stdout'])
         if out[0] != out[1]:
             return told(False, out[0], f'the output depends on which thread goes first: {out[0]!r} or {out[1]!r}')
