@@ -149,7 +149,6 @@ reject: println!(Low tide at six); => structure mismatch
 reject: println!('Low tide at six'); => structure mismatch
 reject: println!("low tide at six"); => structure mismatch
 reject: print!("Low tide at six"); => structure mismatch
-coach: [“”„] => These quotes are curly. Rust wants the straight ones: "
 coach: ^\s*print!\s*\( => print! stays on the line. Use println! here.
 coach: ^\s*println\s*[("'] => The ! is missing.
 coach: ^\s*(?!println\b)[A-Za-z]+\s*!?\s*\( => Letter for letter: println!
@@ -677,7 +676,6 @@ coach: =\s*\([^()]*\)\s*;?\s*$ => It runs, but Rust warns about the brackets.
 coach: " => Leave the quotes out.
 coach: ^\s*Crabs|CRABS => Letter for letter: crabs
 coach: -=\s*\d => That takes crabs out again.
-coach: == => One = stores. Two of them ask a question.
 coach: ^\s*crabs\s*\+=\s*crabs => That adds all the crabs once more, and not 4.
 coach: ^\s*(crabs\s*\+\s*4|4\s*\+\s*crabs)\s*;?\s*$ => That works out 10, and stores it nowhere.
 coach: ^\s*crabs\s*=\s*(?!.*\bcrabs\b)\d+(\s*\+\s*\d+)?\s*;?\s*$ => That throws the 6 away. We want to add to it.
@@ -745,7 +743,7 @@ step: The star goes first, although it stands last.
   expr 2 + {3 * 4}
 step: 3 * 4 has become 12. The answer will be 14.
   expr {2 + 12}
-step: The same numbers with brackets. Now the plus goes first.
+step: The same with brackets. Now the plus goes first.
   expr {(2 + 3)} * 4
 step: 2 + 3 has become 5. The answer will be 20.
   expr {5 * 4}
@@ -755,7 +753,7 @@ step: 2 + 3 has become 5. The answer will be 20.
 prompt: What does this print?
 code: println!("{}", 20 - 3 * 4);
 option: 68
-  why: That is the sum from left to right.
+  why: That goes from left to right.
 option: 8 (x)
   why: Yes. 3 * 4 is 12, and 20 - 12 is 8.
 option: 20 - 3 * 4
@@ -786,18 +784,18 @@ reject: let cost = people x 3 + 2; => structure mismatch
 reject: cost = people * 3 + 2; => structure mismatch
 reject: let cost = people * 3 + 2 => missing `;`
 coach: \(\s*(3\s*\+\s*2|2\s*\+\s*3)\s*\)|\bpeople\s*\*\s*5\b|\b5\s*\*\s*people\b => That pays for the boat once per person.
-coach: \(\s*(people\s*\+\s*2|2\s*\+\s*people)\s*\) => That adds two people. The 2 is for the boat.
+coach: \(\s*(people\s*\+\s*2|2\s*\+\s*people)\s*\) => The 2 is for the boat.
 coach: \b(People|persons?|peoples|Cost|price)\b => Letter for letter: cost and people.
 coach: ^\s*(cost|int|var)\b => A new box starts with let.
 coach: =\s*(14|4\s*\*\s*3\s*\+\s*2|3\s*\*\s*4\s*\+\s*2|12\s*\+\s*2|2\s*\+\s*(4\s*\*\s*3|3\s*\*\s*4|12))\s*;?\s*$ => Right for four only. Use the name.
-coach: \bmut\b => Nothing changes here. Leave out mut.
+coach: \bmut\b => Leave out mut.
 coach: =\s*\([^()]*\)\s*;?\s*$ => It runs, but Rust warns about the brackets.
-coach: \d\s*x?\s*people|people\s*x\s*\d => Times is a star in Rust: *
+coach: \d\s*x?\s*people|people\s*x\s*\d => Times is a star: *
 coach: =\s*(people\s*\*\s*3|3\s*\*\s*people)\s*;?\s*$ => And the 2 for the boat?
 coach: " => Leave the quotes out.
 coach: ^\s*let\s+cost\s*=\s*(people\s*\*\s*3\s*\+\s*2|3\s*\*\s*people\s*\+\s*2|2\s*\+\s*people\s*\*\s*3|2\s*\+\s*3\s*\*\s*people)\s*$ => Only the ; is missing.
 miss: Write let cost = and the sum: people times 3, plus 2.
-hint: Use the name of the box, not its number.
+hint: Use the name, not the number.
 says: The box now holds 14.
 ```
 
@@ -846,15 +844,12 @@ step: The water is 4 metres deep.
   box depth i32 4 new
 step: Now the question. The road splits.
   line: 2
-  box depth i32 4 read
   fork "depth < 3?" open
 step: 4 is not below 3. The first road stays dark.
   line: 5
-  box depth i32 4
   fork "depth < 3?" no
 step: Only the line after else runs.
   line: 6
-  box depth i32 4
   fork "depth < 3?" no
   screen Come on in.
 ```
@@ -937,16 +932,15 @@ reject: if wind > 8 println!("stay in"); => structure mismatch
 reject: if wind = 9 { println!("stay in"); } => structure mismatch
 reject: println!("stay in"); => structure mismatch
 coach: ^\s*println => That prints in any weather. Put the question in front.
-coach: ^\s*let\b => The box is there already. Start with if.
+coach: ^\s*(wind|let)\b => Start with the word if.
 coach: =>\s*\d => At least is written >=
 coach: ^\s*if\s*\([^()]*\)\s*\{ => It runs, but Rust warns about the brackets.
 coach: ^\s*(If|IF)\b => Small letters: if
 coach: \bwind\s*=\s*\d => One = stores. Ask with >
 coach: ==\s*9 => That is true at 9 only.
-coach: wind\s*>\s*9 => That leaves out 9, and 9 is above 8.
-coach: >=\s*8\b(?!\s*\+)|\b8\s*<= => That lets 8 itself through. The task says above.
+coach: wind\s*>\s*9 => But 9 is above 8 too.
+coach: >=\s*8\b(?!\s*\+)|\b8\s*<= => That lets 8 itself through.
 coach: wind\s*<|\b[89]\s*> => That asks for less wind, not for more.
-coach: ^\s*wind => Start with the word if.
 coach: \bif\s+wind\s*\{ => What about the wind? Ask with > 8
 coach: ^\s*if\s+[^{;"]*; => A ; right after the question ends it there.
 coach: ^[^"]*\bthen\b => Rust has no then. Braces do that job.
@@ -954,9 +948,9 @@ coach: ^\s*if\s+[^{]*println => Braces go around the line that prints.
 coach: \bprintln\s*\( => The ! is missing.
 coach: \belse\b => The task needs no else.
 coach: \(\s*stay => Text needs quotes around it.
-coach: \bprint!\s*\( => print! stays on the line. Use println! here.
+coach: \bprint!\s*\( => Use println! here.
 coach: "\s*S|\bIn" => Small letters: stay in
-coach: \{[^}]*$ => The { has no partner yet. Close it with }
+coach: \{[^}]*$ => Close the { with a }
 miss: Fill this in: if question { print line }
 hint: Take the program at the top of this section, without its else half.
 output: stay in
