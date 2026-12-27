@@ -107,8 +107,8 @@ also: closures, |x|, function on the spot
 section: int.closures
 def: A small function without a name of its own, written on the spot. Its parameters stand between two bars. It can use the boxes around it.
 example:
-  let double = |eggs| eggs * 2;
-  println!("{}", double(3));   // 6
+  let twice = |eggs| eggs * 2;
+  println!("{}", twice(3));   // 6
 see: capture, move-closure, function
 
 id: capture
@@ -129,8 +129,8 @@ section: int.closures
 def: A closure with the word move in front of its bars. It becomes the owner of what it uses. Values that copy themselves are copied into it.
 example:
   let buns = vec![4, 6];
-  let count = move || buns.len();
-  println!("{}", count());   // 2
+  let how_many = move || buns.len();
+  println!("{}", how_many());   // 2
 see: closure, capture, ownership
 
 id: option-map
@@ -208,9 +208,9 @@ section: int.filter
 def: Lets only the values pass for which the closure says true. After iter, the closure gets a reference to a reference, so a pattern needs two & signs.
 example:
   let eggs = vec![6, 1, 8];
-  let big = eggs.iter()
-      .filter(|&&e| e > 5).count();
-  println!("{}", big);   // 2
+  let big: i32 = eggs.iter()
+      .filter(|&&e| e > 5).sum();
+  println!("{}", big);   // 14
 see: iter-map, iter-consumer, dereference
 
 id: iter-fold

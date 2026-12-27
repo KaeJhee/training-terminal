@@ -1066,7 +1066,6 @@
   "let kilos: f64 = catch.iter().sum::<f64>();": "Yes",
   "let kilos: f64 = (catch.iter().sum());": "Yes",
   "let kilos: f64 = catch.iter().sum(); // 24": "Yes",
-  "let kilos: f64 = catch.iter().fold(0.0, |a, b| a + b);": "Yes",
   "let walk = catch.iter(); let kilos: f64 = walk.sum();": "Yes",
   "let kilos: f64 = catch.iter().cloned().sum();": "Yes",
   "let kilos: f64 = catch.into_iter().sum();": "Yes",

@@ -121,12 +121,12 @@ choose: What stands in front of `::`, and what in front of the dot?
 predict: What does this print?
   code:
     let mut eggs = Vec::new();
-    eggs.push(5);
+    eggs.push(8);
     eggs.push(1);
-    eggs.push(5);
+    eggs.push(8);
     println!("{:?}", eggs);
-  answer: [5, 1, 5]
-  why: Three pushes, three values, one 5 at each end.
+  answer: [8, 1, 8]
+  why: Three pushes, three values, one 8 at each end.
 choose: Where does `push` put the new value?
   ( ) At the start | The others would have to move up.
   (x) At the end | Yes, behind the last one.
@@ -319,10 +319,10 @@ Where does a text go while it grows? Think of Marit's desk. It is tidy, and ever
 
 ```widget scene id=chalk follows=paint-and-slate
 title: On the desk, and in the shed
-step: The desk is on the one side. sign only says where the painted text is.
+step: sign only says where the painted text is.
   line: 1
   stack sign "part of the program" new
-step: String::from puts a text of your own in the shed. The ticket for it lies on the desk.
+step: String::from puts a text in the shed, and its ticket on the desk.
   line: 3
   stack sign "part of the program"
   stack slate -> S new
@@ -744,13 +744,13 @@ spot: This match forgets a case. Which arm should be another one?
 
 ## A spare, or a gamble {#ama.fallback}
 
-Tamsin asks how many people are waiting on the other side. Sometimes nobody has an answer. Then she reckons with 2, because that is how many there usually are.
+Tamsin asks how many people are waiting on the other side. Sometimes nobody has an answer. Then she reckons with 2, because that is how many there usually are. At noon she has been told. At dusk she has not.
 
 ```rust body id=how-many-wait
-let known = Some(5);
-let unknown: Option<i32> = None;
-println!("{}", known.unwrap_or(2));
-println!("{}", unknown.unwrap_or(2));
+let noon = Some(5);
+let dusk: Option<i32> = None;
+println!("{}", noon.unwrap_or(2));
+println!("{}", dusk.unwrap_or(2));
 ```
 
 ```output
@@ -758,23 +758,23 @@ println!("{}", unknown.unwrap_or(2));
 2
 ```
 
-[[unwrap-or|unwrap_or]] lifts the lid. Is there a value? Then you get it, without its pot. Is there none? Then you get the spare from the brackets. The spare has the same type as the value, so you hold a plain number either way. It is a `match` with two arms, in one word. The pot itself stays as it is: `unknown` is a `None` afterwards, too.
+[[unwrap-or|unwrap_or]] lifts the lid. Is there a value? Then you get it, without its pot. Is there none? Then you get the spare from the brackets. The spare has the same type as the value, so you hold a plain number either way. It is a `match` with two arms, in one word. The pot itself stays as it is: `dusk` is a `None` afterwards, too.
 
 ```widget scene id=spare follows=how-many-wait
 title: Two pots and one spare
-step: One pot is full, one is empty. The spare is 2 for both.
+step: noon is a full pot, dusk an empty one. The spare is 2.
   line: 2
-  box known Option<i32> Some(5) new
-  box unknown Option<i32> None new
+  box noon Option<i32> Some(5) new
+  box dusk Option<i32> None new
 step: The 5 comes out, and nobody needs the spare.
   line: 3
-  box known Option<i32> Some(5) read
-  box unknown Option<i32> None
+  box noon Option<i32> Some(5) read
+  box dusk Option<i32> None
   screen 5
-step: unknown is empty. So the spare steps in.
+step: dusk is empty. So the spare steps in.
   line: 4
-  box known Option<i32> Some(5)
-  box unknown Option<i32> None read
+  box noon Option<i32> Some(5)
+  box dusk Option<i32> None read
   screen 2
 ```
 
@@ -822,7 +822,9 @@ given: let answer = Some(3);
 task: answer is the number of rowers, if we know it. Bind a variable named crew to that number, with unwrap_or. The spare is 2.
 ctx: fn _q()
 start: let crew =
-key: let crew: i32 = answer.unwrap_or(2);
+key:
+  let crew: i32 =
+      answer.unwrap_or(2);
 accept: let crew: i32 = Option::unwrap_or(answer, 2);
 accept: let crew: i32 = answer.unwrap_or(2i32);
 accept: let crew: i32 = answer.unwrap_or(2_i32);
@@ -1077,7 +1079,7 @@ code:
   let reply: Result<i32, String> =
       Ok(6);
   match reply {
-      Ok(n) => println!("{}", n * 2),
+      Ok(n) => print!("{}", n * 2),
       Err(why) => println!("{why}"),
   }
 option: Ok(12)
@@ -1171,8 +1173,8 @@ predict: What does this print?
     let post: Result<i32, String> =
         Err(String::from("lost"));
     match post {
-        Ok(n) => println!("{}", n),
-        Err(why) => println!("{}", why),
+        Ok(n) => println!("{n}"),
+        Err(why) => println!("{why}"),
     }
   answer: lost
   why: post is an Err, so the second arm runs.

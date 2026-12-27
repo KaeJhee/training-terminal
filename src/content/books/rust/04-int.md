@@ -157,9 +157,9 @@ Sometimes you do need a second row. Then ask for it:
 
 ```rust body id=tomorrow
 let day = vec![2, 5];
-let mut next = day.clone();
-next.push(9);
-println!("{:?} {:?}", day, next);
+let mut later = day.clone();
+later.push(9);
+println!("{:?} {:?}", day, later);
 ```
 
 ```output
@@ -247,13 +247,13 @@ choose: Which of these does not copy itself?
   (x) A String | Yes. Its text lies in the shed, so it moves.
 predict: What does this print?
   code:
-    fn twice(n: i32) -> i32 {
-        n * 2
+    fn refill(n: i32) -> i32 {
+        n + 4
     }
     let crabs = 8;
-    let more = twice(crabs);
+    let more = refill(crabs);
     println!("{} {}", crabs, more);
-  answer: 8 16
+  answer: 8 12
   why: The function got a copy.
 choose: What does `clone` do with a row?
   (x) It makes a second one | Yes, because you ask for it.
@@ -267,7 +267,8 @@ Marit's chart hangs on the wall, and the captains come in to read it. If each of
 
 ```rust item id=report
 fn report(row: &Vec<f64>) {
-    println!("{} so far", row.len());
+    let n = row.len();
+    println!("{} so far", n);
 }
 ```
 
@@ -509,11 +510,11 @@ With a plain `&`, a function may look, and that is all:
 ```widget spot id=no-pencil
 prompt: Which line does the compiler refuse?
 code:
-  fn add(row: &Vec<f64>) {
+  fn note(row: &Vec<f64>) {
       row.push(1.5);
   }
   let log = vec![2.0];
-  add(&log);
+  note(&log);
 answer: 2
 why: row is a loan to read, and push changes something.
 why 5: This call fits the head.
@@ -955,8 +956,8 @@ A `for` loop is a consumer as well. It calls `next` for you until there is a `No
 
 ```rust body id=for-each-boat
 let boats = vec!["Tern", "Gull"];
-for name in &boats {
-    println!("{}", name);
+for boat in &boats {
+    println!("{}", boat);
 }
 println!("{}", boats.len());
 ```
@@ -967,17 +968,17 @@ Gull
 2
 ```
 
-Mind the `&`. With `for name in &boats`, the loop only borrows, and the row is still there below. Without it, the loop [[into-iter|takes the row for good]].
+Mind the `&`. With `for boat in &boats`, the loop only borrows, and the row is still there below. Without it, the loop [[into-iter|takes the row for good]].
 
 ```widget spot id=what-kind-of-sum
 prompt: Which line does the compiler refuse?
 code:
-  let tolls = vec![2, 5, 1];
+  let tolls = vec![2.5, 5.0, 1.5];
   let coins = tolls.iter().sum();
   println!("{}", coins);
 answer: 2
 why: sum could give several kinds of number, and nothing here says which.
-fixed: let coins: i32 = tolls.iter().sum();
+fixed: let coins: f64 = tolls.iter().sum();
 ```
 
 ```widget predict id=how-many-how-much
@@ -1010,7 +1011,6 @@ accept: let kilos: f64 = catch.iter().cloned().sum();
 accept: let kilos: f64 = catch.into_iter().sum();
 accept: let walk = catch.iter(); let kilos: f64 = walk.sum();
 accept: let kilos: f64 = (catch.iter().sum());
-accept: let kilos: f64 = catch.iter().fold(0.0, |a, b| a + b);
 reject: let kilos = catch.iter().sum(); => needs its type here
 reject: let kilos: i32 = catch.iter().sum(); => should be `f64`
 reject: let kilos: f64 = catch.sum(); => structure mismatch
@@ -1064,7 +1064,8 @@ Every crab pot gets a paper sign with its weight. The weights stand in one row. 
 
 ```rust body id=paper-signs
 let pots = vec![4, 6];
-let signs: Vec<String> = pots.iter()
+let signs: Vec<String> = pots
+    .iter()
     .map(|p| format!("{} kg", p))
     .collect();
 println!("{:?}", signs);
@@ -1076,22 +1077,18 @@ println!("{:?}", signs);
 
 Read it from left to right. `iter` walks along the row. [[iter-map|map]] uses your closure on each value, and passes on what comes out. `collect` picks up the results and puts them in a new row. `pots` stays as it was. The new row has as many values as the old one, for `map` drops nothing and adds nothing.
 
-```widget scene id=stamp follows=paper-signs
+```widget scene id=stamp
 title: One pot, one sign
 step: Two pots, and no signs yet.
-  line: 1
   row pots 4 6
 step: The closure makes a sign from the 4.
-  line: 3
   row pots 4!read 6
   tile "the rule" "4 kg" new
 step: collect takes the sign, and the 6 has its turn.
-  line: 4
   row pots 4 6!read
   row signs "4 kg!new" _
   tile "the rule" "6 kg" new
 step: Both signs are done, in the order of the pots.
-  line: 5
   row pots 4 6
   row signs "4 kg" "6 kg!new"
 ```
@@ -1120,7 +1117,8 @@ It builds, and nothing happens. Nobody has asked for the results, so the closure
 
 ```rust body id=deep-or-not
 let depths = vec![2.5, 4.0];
-let deep: Vec<bool> = depths.iter()
+let deep: Vec<bool> = depths
+    .iter()
     .map(|m| *m > 3.0)
     .collect();
 println!("{:?}", deep);
@@ -1233,23 +1231,19 @@ println!("{}", kept);
 
 The pieces fit together as you like. You can put a `map` behind a `filter`: first the sieve, then the stamp. Each value goes through the whole chain before the next one has its turn. The row at the start is only borrowed, and keeps its small crabs.
 
-```widget scene id=sieve follows=market-crabs
+```widget scene id=sieve
 title: The sieve
 step: Four crabs, and one question for each: more than 6?
-  line: 1
   row sizes 9 4 12 7
 step: The 9 passes.
-  line: 3
   fork "9 > 6?" yes
   row sizes 9!read 4 12 7
   tile "sum so far" 9 new
 step: The 4 does not. Back into the water.
-  line: 3
   fork "4 > 6?" no
   row sizes 9 4!read 12 7
   tile "sum so far" 9
 step: The 12 and the 7 pass as well.
-  line: 4
   row sizes 9 4 12!read 7!read
   tile "sum so far" 28 write
 ```
@@ -1274,9 +1268,9 @@ prompt: Which line does the compiler refuse?
 code:
   let tides = vec![5, 1, 4];
   let high = 3;
-  let n = tides.iter()
+  let n: i32 = tides.iter()
       .filter(|&t| t > high)
-      .count();
+      .sum();
   println!("{}", n);
 answer: 4
 why: One & comes off, but there were two. So t is still a loan, and high is a number.
@@ -1309,12 +1303,12 @@ choose: What does the closure of `filter` have to give back?
 predict: What does this print?
   code:
     let fares = vec![2, 9, 9, 1];
-    let dear = fares.iter()
-        .filter(|&&f| f > 5)
+    let odd = fares.iter()
+        .filter(|&&f| f % 2 == 1)
         .count();
-    println!("{}", dear);
-  answer: 2
-  why: Both 9s pass, and count says how many.
+    println!("{}", odd);
+  answer: 3
+  why: Both 9s and the 1 are odd.
 choose: Why does the closure of `map` get one `&`, and that of `filter` two?
   (x) filter lends what it got once more | Yes. It only asks.
   ( ) filter looks at two values at a time | One value, through two loans.
@@ -1327,8 +1321,8 @@ Odd walks along the pots with a basket. There are 10 crabs in it, from yesterday
 
 ```rust body id=basket
 let pots = vec![5, 4, 3];
-let all = pots.iter()
-    .fold(10, |basket, &k| basket + k);
+let all = pots.iter().fold(
+    10, |basket, &k| basket + k);
 println!("{}", all);
 ```
 
@@ -1392,8 +1386,8 @@ task: 50 litres are in the tank, and each trip takes some. Bind a variable named
 ctx: fn _q()
 start: let left = trips.iter()
 key:
-  let left = trips.iter()
-      .fold(50, |fuel, &t| fuel - t);
+  let left = trips.iter().fold(
+      50, |fuel, &t| fuel - t);
 accept: let left = trips.iter().fold(50, |fuel, t| fuel - t);
 accept: let left: i32 = trips.iter().fold(50, |fuel, &t| fuel - t);
 accept: let left: i32 = trips.iter().fold(50, |fuel, t| fuel - t);
