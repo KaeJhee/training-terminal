@@ -87,7 +87,7 @@ section: mas.half
 def: A decimal number in 2 bytes. It keeps about three digits, and its largest number is 65504. Store in half, and add up in float.
 example:
   __half small = __float2half(0.5f);
-  int room = sizeof(small);   // 2
+  float back = __half2float(small);
 see: byte
 
 id: tensor-core
