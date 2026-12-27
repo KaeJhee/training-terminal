@@ -85,7 +85,7 @@ see: kernel, task-words
 id: block
 term: block
 also: blocks, thread block, team
-section: beg.teams
+section: beg.blocks
 def: A team of threads. All blocks of one launch have the same size, and that size is the second number of the launch.
 given:
   __global__ void wax(int* cars) {}
@@ -98,7 +98,7 @@ see: grid, block-size, block-index
 id: grid
 term: grid
 also: grids, all blocks
-section: beg.teams
+section: beg.blocks
 def: All the blocks of one launch together. The number of threads in it is the number of blocks times the threads in each block.
 given:
   __global__ void vac(int* seats) {}

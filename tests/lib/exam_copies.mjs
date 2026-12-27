@@ -74,7 +74,7 @@ export function examParts(it, G, lang) {
   // What is asked, names masked: words that also stand in the code or look like a name.
   const asked = (prompt.match(/[A-Za-z_]\w*|\d+/g) || []).map((w) => (/^\d/.test(w) ? '#' : /_/.test(w) || new RegExp(`\\b${w}\\b`).test(own) ? 'ID' : w.toLowerCase()));
   const near = (ask, str) => (codes.length ? codes : [[]]).map((c) => [...ask, '|', ...mask(c, str)]).concat(opts.length ? [[...ask, '|', ...opts.flatMap((o) => mask([o], str))]] : []).filter((t) => t.length >= NEAR_MIN_TOKENS);
-  // The question without the texts of the code: "Make this line show Wash bay free".
+  // The question without the texts of the code: "Make this line show the words Wash bay free".
   const quoted = new Set((own.match(/"[^"\n]*"|'[^'\n]*'/g) || []).join(' ').toLowerCase().match(/[a-z_]\w*|\d+/g) || []);
   const bare = (prompt.match(/[A-Za-z_]\w*|\d+/g) || []).map((w, i) => (quoted.has(w.toLowerCase()) ? '' : asked[i])).filter(Boolean);
   return {

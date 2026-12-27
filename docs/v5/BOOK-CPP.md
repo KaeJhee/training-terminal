@@ -954,6 +954,7 @@ The files, fences, widgets and rules are those of sections 2 to 8. These points 
 - B82. **HIP: 64 lanes.** `32`, `31` or `0xffffffff` beside the name of a lane, a mask or a wave is an error. Only a `spot` and a `danger` block may show that mistake.
 - B83. **More reasons in `because:`.** `wrong result` needs an `output`: what the code shows once the line is `fixed` (not in C++). `stops elsewhere`: the marked line is the mistake, and the program or the message stops at another one. `endless` (Python, SQL, JavaScript): the code never ends, and the fixed one does. A `fill` whose prompt says that something shows or prints needs an `output` too.
 - B84. **Borrowed ideas.** CUDA and HIP teach ideas that have their row in the map of C++ or CUDA (L-28: no second row). Their home in this book is a place on that row, `{"kind": "book", "ref": "hip:intro.memory", "probe": ""}`. K2, B28 and B63 read it as a place of the HIP book.
+- B85. **Probes.** Whoever writes a section also fills the empty `probe` of its book places in `concepts.json`: a few words that stand in the finished text and in no other section by accident. Until then K2 gives a notice, and a book with `final: true` gives an error.
 
 ### 9.2 The gate
 
@@ -961,19 +962,21 @@ The files, fences, widgets and rules are those of sections 2 to 8. These points 
 
 The fixture books, two sections per track in `tests/fixtures/book/books/<track>` and `glossary/<track>`, show every kind once. `node tests/lib/book_site.mjs --serve 8790 --all` opens them in a browser, and `--content src/content` the real drafts.
 
-### 9.3 Seven worlds
+### 9.3 The seven worlds
 
-No two books share a place, a person or an animal. A new name is searched here and in all plans first.
+A reader who opens a second book should be somewhere else. No two books share a place, a person or an animal, and a writer takes no word from another row. A new name is searched here and in all plans first. The plan of each book has its world in full; where this table and a plan disagree, change both.
 
-| Book | Place | People | Animal | Taken by it |
+| Book | Place | People | Animal | Words that are taken |
 |---|---|---|---|---|
-| cpp | a small bakery | the baker, without a name; "your cousin" with a second bakery | none | bread, trays, ovens, recipes, chalkboard |
-| python | the cloakroom of a small theatre in Little Wending | Mrs Thimble, Pip, Mr Bellows; Olive, Hugo, Maud, Ravi, Ingrid, Tomas | Monty the tortoise | tags, hooks, shelf, register, claim ticket, the late curtain |
-| sql | the lost property office of the Mirrow line, a railway | Odile Plum, Bram Tully, Ines Varga, Wilf Oakes; Mr Finch, Captain Moss, Ada Lund, Reverend Dole, Mrs Quince | the parrot (a find) | stations, finds, claims, clerks, crowns |
-| javascript | the Grand Pigeon, a small hotel by the sea | Mabel, Igor, Theo, Mrs Pettigrew; Bell and Reed as guests | Semicolon the cat | corridor, drawers, slips, night safe, doorman, lift |
-| rust | Pinch, a small harbour | Marit, Odd, Juno, Tamsin, Gustav | Gustav is a gull | moorings, crab pots, log book, ferry |
-| cuda | a postal sorting hall at night | Mrs Quill, Barnaby, Ida, Mr Penhaligon | Parcel the dog | post, letters, stamps, chutes, benches of 32 |
-| hip | the football ground of Ditchwater Rovers | Mrs Okonkwo, Bernard, Young Tim, the robot | none | stands, cards, benches of 64 (a wave), turnstile, whistle |
+| cpp | a small bakery (B12) | the baker, without a name; "your cousin" with a second bakery | none | bread, loaves, trays, ovens, orders, recipes, chalkboard |
+| python | the cloakroom of a small theatre in Little Wending | Mrs Thimble, Pip, Mr Bellows; Olive, Hugo, Maud, Ravi, Ingrid, Tomas | Monty, a tortoise | tags, numbered hooks, shelf, register, claim ticket, the late curtain |
+| sql | the lost property office of the Mirrow line, a small railway | Odile Plum, Bram Tully, Ines Varga, Wilf Oakes; Mr Finch, Captain Moss, Ada Lund, Reverend Dole, Mrs Quince | a parrot that two people claim | stations, finds, claims, clerks, crowns, the slip across the counter |
+| javascript | the Grand Pigeon, a small hotel by the sea | Mabel, Igor, Theo, Mrs Pettigrew; Bell and Reed as guests | Semicolon, a cat | corridor, drawers, the breakfast slip, night safe, doorman, lift |
+| rust | Pinch, a small harbour | Marit, Odd, Juno, Tamsin | Gustav, a gull | boats, moorings, crab pots, log book, ferry, tides, signal flags |
+| cuda | a postal sorting hall, at night | Mrs Quill, Barnaby, Ida, Mr Penhaligon | Parcel, a dog | post, letters, stamps, chutes, the tub, teams of sorters |
+| hip | the football ground of Ditchwater Rovers | Mrs Okonkwo, Bernard, Young Tim | none; there is a robot | fans, cards, stands, scarves, turnstile, tea hut, whistle |
+
+The lessons and the exams have a garage and the beginner glossary a kitchen: no book uses those either. Some small things stand in two places and mean different ones (the umbrella, a slip of paper, a counter); that is fine as long as the picture for an idea is not the same. Two pictures are shared on purpose: a warp is a *bench of 32* in the CUDA book and a wave is a *bench of 64* in the HIP book.
 
 ## 10. Writing chunks
 

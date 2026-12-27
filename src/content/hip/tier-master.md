@@ -1,10 +1,10 @@
 # HIP · TIER 5 CONCEPTS (MASTER)
 
-  Read this once. To see it again, type <<purple>>concepts<</purple>>.
-
   The last questions put the pieces together. A wave acts as one, a
   kernel gets types and numbers filled in, and you finish a port that a
   script began.
+
+  Read this once. To see it again, type <<purple>>concepts<</purple>>.
 
 # ONE ATOMIC FOR A WHOLE WAVE
 

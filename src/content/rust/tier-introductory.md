@@ -45,7 +45,7 @@
       <<amber>>let<</amber>> hourly = <<blue>>95.5<</blue>>;         <<dim>>// 95.5<</dim>>
       <<amber>>let<</amber>> discount: <<teal>>f64<</teal>> = <<blue>>20.0<</blue>>;  <<dim>>// 20.0<</dim>>
 
-  An <<teal>>f64<</teal>> always needs its point. So 20 is a whole number and 20.0 is an
+  Write an <<teal>>f64<</teal>> with its point: 20 is a whole number and 20.0 is an
   <<teal>>f64<</teal>>. Rust never turns one into the other behind your back.
 
 # PRINTING

@@ -120,10 +120,17 @@ accept: template <typename T> auto triple(const T& x) { return x + x + x; }
 accept: template <typename T> T triple(const T& x) { T all = x + x + x; return all; }
 accept: template <typename T> T triple(T x) { T all = x + x + x; return all; }
 accept: template <typename T> T triple(const T& x) { T all = x; all += x; all += x; return all; }
+accept: template <typename T> T triple(T x) { T all = x; all += x; all += x; return all; }
+accept: template <typename T> T triple(const T& x) { T all = x + x; return all + x; }
+accept: template <typename T> T triple(T x) { T all = x + x; return all + x; }
+accept: template <typename T> T triple(const T& x) { T all = x + x; return x + all; }
+accept: template <typename T> T triple(T x) { T all = x + x; return x + all; }
+free: all
 reject: int triple(const int& x) { return x + x + x; } => structure mismatch
 reject: T triple(const T& x) { return x + x + x; } => structure mismatch
 reject: template <typename T> T triple(const T& x) { return 3 * x; } => structure mismatch
 reject: template <typename T> T triple(const T& x) { return x + x; } => structure mismatch
+reject: template <typename T> T triple(const T& x) { T all = x + x; return all + all; } => structure mismatch
 reject: template <typename T> T triple(const T& x) { return x + x + x } => missing `;`
 reject: template <typename T> int triple(const T& x) { return x + x + x; } => structure mismatch
 reject: template <typename T>; T triple(const T& x) { return x + x + x; } => structure mismatch
@@ -134,6 +141,8 @@ coach: template\s*(<\s*>|<\s*T\b|[^<\s]) => Between < and > goes typename T.
 coach: >\s*; => No ; behind the first line.
 coach: (3\s*\*\s*x|x\s*\*\s*3) => A text has a + but no star. Stay with +.
 coach: >\s*(int|double|void|float|std::string)\s+triple => What comes back is a T as well.
+coach: <\s*(typename|class)\s+(?!T\b)\w|\(\s*(const\s+T|T\s+const|T)\s*&?\s*(?!x\b)\w+\s*\)\s*\{ => Use the names T and x.
+coach: return\s*\{ => With a short, braces are refused.
 coach: \bT\s+(?!triple\b)\w+\s*\( => Call it triple.
 coach: \(\s*(const\s+)?(int|double|float|std::string)\b => Any type should fit in there, so write T.
 coach: \{\s*std::cout => Do not print it. Return it.
@@ -626,6 +635,11 @@ accept: std::unique_ptr<Mixer> mixer = std::make_unique<Mixer>(3);
 accept: std::unique_ptr<Mixer> mixer(std::make_unique<Mixer>(3));
 accept: std::unique_ptr<Mixer> mixer{std::make_unique<Mixer>(3)};
 accept: std::unique_ptr<Mixer> mixer; mixer = std::make_unique<Mixer>(3);
+accept: std::unique_ptr<Mixer> mixer = nullptr; mixer = std::make_unique<Mixer>(3);
+accept: std::unique_ptr<Mixer> mixer{}; mixer = std::make_unique<Mixer>(3);
+accept: std::unique_ptr<Mixer> mixer{nullptr}; mixer = std::make_unique<Mixer>(3);
+accept: int s = 3; auto mixer = std::make_unique<Mixer>(s);
+free: s
 accept: const auto mixer = std::make_unique<Mixer>(3);
 accept: auto mixer{std::make_unique<Mixer>(3)};
 accept: auto mixer(std::make_unique<Mixer>(3));
@@ -639,6 +653,7 @@ reject: auto mixer = std::make_unique<Mixer>(3) => missing `;`
 reject: auto mixer = std::make_shared<Mixer>(3); => structure mismatch
 reject: Mixer mixer = std::make_unique<Mixer>(3); => structure mismatch
 coach: std::unique_ptr\s*<[^>]*>\s*\w*\s*[({]\s*new\b => That owner is fine, but the task asks for std::make_unique.
+coach: auto\s*& => Leave out the &. The variable itself is the owner.
 coach: \bnew\b => With a bare new, somebody has to remember the delete.
 coach: make_shared => That maker is for several owners. This mixer has one.
 coach: make_unique\s*\( => What should it build? The type goes between < and >.
@@ -1390,6 +1405,13 @@ accept: std::lock_guard<std::mutex> turn(rail); orders.emplace_back(number);
 accept: std::lock_guard<std::mutex> turn{rail}; orders.emplace_back(number);
 accept: std::lock_guard turn(rail); orders.emplace_back(number);
 accept: const std::lock_guard<std::mutex> turn(rail); orders.push_back(number);
+accept: auto turn = std::lock_guard(rail); orders.push_back(number);
+accept: auto turn = std::lock_guard<std::mutex>(rail); orders.push_back(number);
+accept: auto turn = std::lock_guard{rail}; orders.push_back(number);
+accept: auto turn = std::lock_guard<std::mutex>{rail}; orders.push_back(number);
+accept: std::lock_guard<std::mutex> turn(rail); orders.push_back({number});
+accept: std::lock_guard turn(rail); orders.push_back({number});
+accept: std::lock_guard<std::mutex> turn(rail); orders.insert(orders.end(), number);
 accept: { std::lock_guard<std::mutex> turn(rail); orders.push_back(number); }
 accept: { std::lock_guard turn(rail); orders.push_back(number); }
 reject: orders.push_back(number); => structure mismatch
@@ -1398,17 +1420,19 @@ reject: std::lock_guard<std::mutex>{rail}; orders.push_back(number); => structur
 reject: std::lock_guard<std::mutex> turn; orders.push_back(number); => structure mismatch
 reject: std::lock_guard<std::mutex> turn(orders); orders.push_back(number); => structure mismatch
 reject: { std::lock_guard<std::mutex> turn(rail); } orders.push_back(number); => structure mismatch
+reject: { auto turn = std::lock_guard(rail); } orders.push_back(number); => structure mismatch
 reject: rail.lock(); orders.push_back(number); rail.unlock(); => structure mismatch
 reject: std::lock_guard<std::mutex> turn(rail); orders.push_back(number) => missing `;`
 reject: std::lock_guard<std::mutex> turn(rail) orders.push_back(number); => structure mismatch
-coach: (^|[;{])\s*std::lock_guard\s*(<\s*std::mutex\s*>)?\s*[({] => It needs a name, or it lets go at the end of its own line.
+coach: (^|;|^\s*\{)\s*std::lock_guard\s*(<\s*std::mutex\s*>)?\s*[({] => It needs a name, or it lets go at the end of its own line.
 coach: rail\s*\.\s*lock => Then you have to remember unlock. Let a std::lock_guard do it.
 coach: push_back[\s\S]*lock_guard => First the lock, then the work.
 coach: scoped_lock => That one works too, but the task asks for std::lock_guard.
 coach: lock_guard\s*(<[^>]*>)?\s+(?!turn\b)\w => Call it turn.
-coach: turn\s*(;|[({]\s*(?!rail\b)) => Which mutex should it take?
-coach: turn\s*[({]\s*rail\s*[)}]\s*;\s*\} => That brace gives the lock back too early.
-coach: turn\s*[({]\s*rail\s*[)}]\s*[^;\s] => The first line needs its own ;
+coach: auto\s+(?!turn\b)\w+\s*[={(] => Call it turn.
+coach: turn\s*(;|[({]\s*(?!rail\b|std\b))|lock_guard\s*(<[^>]*>)?\s*[({]\s*(?!rail\b) => Which mutex should it take?
+coach: rail\s*[)}]\s*;\s*\} => That brace gives the lock back too early.
+coach: rail\s*[)}]\s*orders => The first line needs its own ;
 coach: ^\s*orders => Nobody holds the rail yet. Lock first.
 coach: (^|[^:\w])(lock_guard|mutex)\b => Put std:: in front of it.
 coach: push_back\s*\(\s*number\s*\)\s*$ => One mark is missing at the very end.

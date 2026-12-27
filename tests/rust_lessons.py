@@ -3,7 +3,7 @@
 a learner copies what a lesson shows, so each piece of code must compile and do what the text beside it says.
 
   code     each code block of a section compiles and runs, all blocks of the section in one program. A comment states
-           a fact: behind a `let` it is the value of the box (as {:?} shows it), `// queue is [7, 12]` the value of
+           a fact: behind a `let` it is the value of the box (as {:?} shows it), `// ids is [7, 12]` the value of
            that box now, any other one what the line prints. A comment that starts with "fine" is a remark
   signs    the table of ASKING QUESTIONS: what stands under `true` is true, what stands under `false` is false
   refused  what a lesson says the compiler refuses (REFUSED), with the error it gives
@@ -45,7 +45,7 @@ REFUSED = [
     ("introductory#CHOOSING WITH IF AND ELSE", 'let cars = 9;\nif cars >= 8 println!("Long day");', "expected `{`"),
     ("introductory#CHOOSING WITH MATCH", 'let free = 3;\nlet sign = match free { 0 => "full", 3 => "empty" };', "E0004"),
     ("introductory#FUNCTIONS FROM ZERO", "fn with_tip(bill: i32) -> i32 { bill + 5; }", "E0308"),
-    ("amateur#GROWING A VEC", "let queue: Vec<i32> = Vec::new();\nqueue.push(7);", "E0596"),
+    ("amateur#GROWING A VEC", "let ids: Vec<i32> = Vec::new();\nids.push(7);", "E0596"),
     ("amateur#OPTION: MAYBE A VALUE", "let found = Some(10);\nlet more = found + 1;", "E0369"),
     ("amateur#RESULT: MAYBE A FAILURE", "fn order(parts: i32) -> Result<i32, String> { parts }", "E0308"),
     ("intermediate#WHO OWNS A VALUE", 'let parts = vec![3, 8];\nlet shelf = parts;\nprintln!("{:?}", parts);', "E0382"),
@@ -91,9 +91,9 @@ SHEET = {
     "ITERATORS": "let xs = vec![0.5_f64]; @0 @1",
     "OPTION AND RESULT": "fn a(s: &str, x: Option<f64>) -> Result<f64, std::num::ParseFloatError> { @0 let y = @1; Ok(v + y) } "
                          "fn b(x: Option<f64>) { @2 } fn c(x: Option<f64>) { @3 }",
-    "TRAITS AND GENERICS": "struct Relu; @0 @1<fn apply(&self, x: f64) -> f64 { x }> @2",
+    "TRAITS AND GENERICS": "struct Tanh; @0 @1<fn apply(&self, x: f64) -> f64 { x }> @2",
     "LIFETIMES": "@0",
-    "SMART POINTERS": "use std::rc::Rc; trait Activation {} struct Relu; impl Activation for Relu {} let table = vec![1]; @0 @1",
+    "SMART POINTERS": "use std::rc::Rc; trait Activation {} struct Tanh; impl Activation for Tanh {} let table = vec![1]; @0 @1",
     "ASYNC AND UNSAFE": "async fn load_checkpoint() -> i32 { 1 } async fn a(p: *const i32) { @0 let v = @1; }",
     "EDITION 2024": "@0",
 }
@@ -250,7 +250,7 @@ def main() -> int:
     one = lambda hint: check_hints([{**bank[0], "hints": ["", "", hint]}], run)
     cases = [
         ("a wrong value", broken("introductory", "// 45", "// 46"), "[code] introductory#FUNCTIONS FROM ZERO: the comments say"),
-        ("a wrong row", broken("amateur", "queue is [7, 12]", "queue is [7]"), "[code] amateur#GROWING A VEC: the comments say"),
+        ("a wrong row", broken("amateur", "ids is [7, 12]", "ids is [7]"), "[code] amateur#GROWING A VEC: the comments say"),
         ("a wrong print", broken("introductory", "// Long day", "// Short day"), "[code] introductory#CHOOSING WITH IF AND ELSE: the comments say"),
         ("a missing semicolon", broken("introductory", "let shift = (9, 17);", "let shift = (9, 17)"), "[code] introductory#A SMALL GROUP: TUPLE: "),
         ("a remark behind a let", broken("introductory", "// 95.5", "// the price"), "[code] introductory#NUMBERS: the comment"),

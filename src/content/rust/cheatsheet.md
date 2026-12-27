@@ -70,7 +70,7 @@
   <<amber>>fn<</amber>> declares a function; the final expression (no <<amber>>;<</amber>>) is the
   return value. Closures use <<amber>>|args|<</amber>> and capture their environment.
 
-      <<amber>>fn<</amber>> <<teal>>double<</teal>>(x: <<teal>>i32<</teal>>) -> <<teal>>i32<</teal>> { x * <<blue>>2<</blue>> }
+      <<amber>>fn<</amber>> <<teal>>triple<</teal>>(x: <<teal>>i32<</teal>>) -> <<teal>>i32<</teal>> { x * <<blue>>3<</blue>> }
       <<amber>>let<</amber>> add = |a: <<teal>>i32<</teal>>, b: <<teal>>i32<</teal>>| a + b;
       <<amber>>move<</amber>> || weights      <<dim>>move: the closure owns weights; needed when it outlives this scope<</dim>>
 
@@ -109,7 +109,7 @@
   for a type. Generics use <<amber>><T><</amber>> with bounds like <<amber>>T: Copy + PartialOrd<</amber>>.
 
       <<amber>>trait<</amber>> <<teal>>Activation<</teal>> { <<amber>>fn<</amber>> <<teal>>apply<</teal>>(&self, x: <<teal>>f64<</teal>>) -> <<teal>>f64<</teal>>; }
-      <<amber>>impl<</amber>> <<teal>>Activation<</teal>> <<amber>>for<</amber>> <<teal>>Relu<</teal>> { <<dim>>...<</dim>> }
+      <<amber>>impl<</amber>> <<teal>>Activation<</teal>> <<amber>>for<</amber>> <<teal>>Tanh<</teal>> { <<dim>>...<</dim>> }
 
   <<amber>>impl<</amber>> <<teal>>Trait<</teal>> stands for "some type implementing Trait". Stable allows it
   as an argument type, a return type, and (1.75+) a trait method's return
@@ -122,9 +122,9 @@
   A lifetime <<amber>>'a<</amber>> ties a borrow's validity to a scope. A struct holding a
   reference must name one, so the borrow can't outlive the data it points to.
 
-      <<amber>>struct<</amber>> <<teal>>Doc<'a><</teal>> { text: &<<amber>>'a<</amber>> <<teal>>str<</teal>> }
+      <<amber>>struct<</amber>> <<teal>>Note<'a><</teal>> { body: &<<amber>>'a<</amber>> <<teal>>str<</teal>> }
           owner --> "..."   <<dim>>the string the slice points into<</dim>>
-          Doc<'a> borrows it; Doc must not outlive owner
+          Note<'a> borrows it; Note must not outlive owner
 
 # SMART POINTERS
 
@@ -132,7 +132,7 @@
   <<teal>>Rc<T><</teal>> is single-threaded shared ownership; <<teal>>Arc<T><</teal>> is its atomic,
   thread-safe twin.
 
-      <<amber>>let<</amber>> layer: <<teal>>Box<dyn Activation><</teal>> = <<teal>>Box<</teal>>::new(<<teal>>Relu<</teal>>);
+      <<amber>>let<</amber>> unit: <<teal>>Box<dyn Activation><</teal>> = <<teal>>Box<</teal>>::new(<<teal>>Tanh<</teal>>);
       <<amber>>let<</amber>> shared = <<teal>>Rc<</teal>>::new(table);    <<teal>>Rc<</teal>>::clone(&shared);
 
 # ASYNC AND UNSAFE
