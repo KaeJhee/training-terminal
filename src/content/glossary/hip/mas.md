@@ -54,9 +54,9 @@ def: Compares one value across the wave. Each lane gets a mask of the lanes that
 kind: item
 example:
   __device__ int friends(int c) {
-    return __popcll(__match_any_sync(
-        __activemask(), c));
-  }
+    auto m = __match_any_sync(
+        __activemask(), c);
+    return __popcll(m); }
 see: reduce-call
 
 id: template-kernel
@@ -134,8 +134,8 @@ def: Asks every thread of a tile one question. Place k in the answer belongs to 
 kind: item
 example:
   template <typename Tile>
-  __device__ int yes(Tile t, int v) {
-    return __popcll(t.ballot(v));
+  __device__ int yes(Tile t, int v)
+  { return __popcll(t.ballot(v));
   }
 see: thread-rank, lower-bits
 
@@ -193,8 +193,8 @@ section: mas.fences
 def: Puts my own writes in order for those who look on. What I wrote before it is there before what I write after it. It does not wait for other threads.
 kind: item
 example:
-  __device__ void put(int* h, int v) {
-    *h = v;
+  __device__ void put(int* h) {
+    *h = 1;
     __threadfence_system();
   }
 see: system-scope, publish-flag

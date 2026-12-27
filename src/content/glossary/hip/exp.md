@@ -18,8 +18,8 @@ def: A stream that does not wait for [[null-stream|stream 0]], and stream 0 does
 example:
   hipStream_t songs;
   HIP_CHECK(
-      hipStreamCreateWithFlags(
-      &songs, hipStreamNonBlocking));
+      hipStreamCreateWithFlags(&songs,
+      hipStreamNonBlocking));
 see: null-stream, stream
 
 id: event

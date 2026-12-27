@@ -47,7 +47,7 @@ step: Lane 1 asks for five. The number goes up to 45, and the old 40 comes back.
 step: The shuffle passes the 40 along.
   box next_cup int 45
   row wish 0 1 0 1 1 0 1 1
-  row start 40!write 40!read 40!write 40!write 40!write 40!write 40!write 40!write
+  row start 40!new 40!read 40!new 40!new 40!new 40!new 40!new 40!new
 step: Each thirsty lane counts the thirsty lanes below it.
   row start 40 40 40 40 40 40 40 40
   row before _ 0!new _ 1!new 2!new _ 3!new 4!new
@@ -66,9 +66,10 @@ given:
 code:
   int start = 0;
   if (lane_no == first)
-    start = atomicAdd(next_cup, 5);
+    start =
+      atomicAdd(next_cup, 5);
   int cup = start + before_me;
-answer: 4
+answer: 5
 why: Only one lane has the real start here. Nobody told the others.
 because: danger
 fixed: int cup = __shfl(start, first) + before_me;
@@ -145,11 +146,11 @@ title: Eight pieces of one metre
 step: Everybody knows only the own piece.
   row sum 1 1 1 1 1 1 1 1
 step: Distance 1. Add what the neighbour below has. Lane 0 has none.
-  row sum 1 2!write 2!write 2!write 2!write 2!write 2!write 2!write
+  row sum 1 2!new 2!new 2!new 2!new 2!new 2!new 2!new
 step: Distance 2. The neighbour's sum already stands for two pieces, so now it is up to four.
-  row sum 1 2 3!write 4!write 4!write 4!write 4!write 4!write
+  row sum 1 2 3!new 4!new 4!new 4!new 4!new 4!new
 step: Distance 4. Eight lanes are done in three rounds.
-  row sum 1 2 3 4 5!write 6!write 7!write 8!write
+  row sum 1 2 3 4 5!new 6!new 7!new 8!new
 ```
 
 ### Nobody below
@@ -221,7 +222,8 @@ __global__ void whole_bench(
     const int* scarf, int* out) {
   int place = threadIdx.x;
   int all_day = __reduce_add_sync(
-      __activemask(), metres[place]);
+      __activemask(),
+      metres[place]);
   unsigned long long friends =
       __match_any_sync(
           __activemask(),
@@ -231,7 +233,7 @@ __global__ void whole_bench(
 }
 ```
 
-[[reduce-call|__reduce_add_sync]] adds up one number from each lane, and all lanes get the sum. Its sisters say `max` and `min` where it says `add`. As in <<sec:hip:int.votes>>, a mask comes first. `__activemask()` means the lanes that are here. In a full wave, `~0ull` will do as well. That is every place in the mask, and there is somebody in each.
+[[reduce-call|__reduce_add_sync]] adds up one number from each lane, and all lanes get the sum. Its sisters say `max` and `min` where it says `add`. As in <<sec:hip:int.votes>>, a mask comes first. `__activemask()` means the lanes that are here. In a full wave, `~0ull` will do as well. That is every place in the mask, and in a full wave there is somebody in each of them. A block of 8 threads fills only 8 places, so there you ask with `__activemask()`.
 
 Mind who is in that sum. It is one wave, not the block, and not the whole launch. If your block has four waves, you get four sums. To add those up, you still need an atomic or the whiteboard.
 
@@ -267,13 +269,17 @@ key:
       __reduce_max_sync(
           ~0ull, metres);
 accept: int long_way = __reduce_max_sync(__activemask(), metres);
+accept: auto long_way = __reduce_max_sync(~0ull, metres);
+accept: int long_way; long_way = __reduce_max_sync(~0ull, metres);
 reject: int long_way = __reduce_add_sync(~0ull, metres); => missing `__reduce_max_sync`
 reject: int long_way = __reduce_max_sync(metres, ~0ull); => mismatch
 reject: int long_way = __reduce_max_sync(~0ull, metres) => missing `;`
 coach: __reduce_add => That one adds. You want the largest.
 coach: __reduce_min => That is the smallest.
-coach: 0x[fF]+ => Write ~0ull for the full mask.
-coach: \(\s*metres => A mask first.
+coach: 0x[fF]+|~0u?\s*, => Write ~0ull for the full mask.
+coach: sync\s*\(\s*metres => A mask first.
+coach: ^(?![\s\S]*\blong_way\b) => The name is long_way.
+coach: ^\s*long => It needs a type in front.
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: The call for the largest, then the mask, then the number.
 ```
@@ -434,13 +440,13 @@ piece: (stand); | of what | Of my block.
 As in `std::vector<int>`, what stands between `<` and `>` belongs to the type. The compiler has to know the number. So `warpSize` cannot stand there, as you saw in <<sec:hip:int.lds-budget>>.
 
 ```widget scene id=cutting
-title: A block of 64 threads
+title: A small block of 16 threads
 step: The block. Each cell is a thread.
-  grid stand 4x16
-step: Cut into tiles of 16. That makes four.
-  grid stand 4x16 groups=16 as=tile
-step: Cut into tiles of 4. That makes sixteen.
-  grid stand 4x16 groups=4 as=tile
+  grid stand 2x8
+step: Cut into tiles of 8. That makes two.
+  grid stand 2x8 groups=8 as=tile
+step: Cut into tiles of 4. That makes four.
+  grid stand 2x8 groups=4 as=tile
 ```
 
 ### Is a tile a wave?
@@ -471,7 +477,7 @@ predict: A block of 128, cut into tiles of 16.
 
 Sixteen friends want something to eat, and some of them say pies. That is a vote as in <<sec:hip:ama.votes>>, only in a smaller group. Nobody else on the bench is asked.
 
-A tile can do it. [[tile-ballot|friends.ballot]] gives a mask, and place k in it belongs to the thread with number k in the tile. That number is its [[thread-rank|thread_rank()]].
+A tile can do it. [[tile-ballot|friends.ballot]] gives a mask, and place k in it belongs to the thread with number k in the tile. Everybody in the tile gets the same mask. That number is its [[thread-rank|thread_rank()]].
 
 Now the old question: how many before me? For a wave, `__lanemask_lt()` made the mask of everybody below. A tile has no such call. So you make [[lower-bits|the lower bits]] yourself, and it is a lovely little trick:
 
@@ -485,12 +491,16 @@ std::cout << (1ull << 5) - 1;
 
 31 is 16 + 8 + 4 + 2 + 1. These are the places 0 to 4, all five below 5. It works like 1000 - 1, which is 999. Take 1 from a round number, and every place below it fills up.
 
-```widget cell id=fill-up
-title: Everybody below 5
+```widget predict id=fill-up
+prompt: Everybody below 6. What does it print?
 code:
-  std::cout << (1ull << 5) - 1;
-  std::cout << ' ' << {{a:int 1..40=3}} + 1;
-output: 31 {{a + 1}}
+  std::cout << (1ull << 6) - 1;
+option: 32
+  why: That is 1ull << 5. Move it by 6, then take 1 away.
+option: 63 (x)
+  why: Yes. 32 + 16 + 8 + 4 + 2 + 1, the places 0 to 5.
+option: 64
+  why: Nearly. One has to go.
 ```
 
 The brackets matter. Without them, C++ takes the 1 away first, and shifts by 4.
@@ -502,9 +512,11 @@ namespace cg = cooperative_groups;
 
 __global__ void pies_first(
     const int* pies, int* queue) {
+  auto stand =
+      cg::this_thread_block();
   auto friends =
       cg::tiled_partition<16>(
-          cg::this_thread_block());
+          stand);
   int r = friends.thread_rank();
   int mine = pies[threadIdx.x];
   unsigned long long wish =
@@ -514,7 +526,8 @@ __global__ void pies_first(
   int before_me =
       __popcll(wish & lower);
   if (mine) {
-    queue[threadIdx.x] = before_me;
+    queue[threadIdx.x] =
+        before_me;
   }
 }
 ```
@@ -661,7 +674,8 @@ step: In here one lane is left, so it votes alone.
 
 ```hip item id=all-on-time
 __global__ void all_on_time(
-    const int* late, int* d_count) {
+    const int* late,
+    int* d_count) {
   int lane_no =
       threadIdx.x % warpSize;
   unsigned long long on_list =
@@ -676,7 +690,7 @@ __global__ void all_on_time(
 
 It says `~0ull` and lets the last lane write, so it wants full benches.
 
-The compiler finds the first of the five by itself. About the others it keeps quiet, unless you ask it for more warnings. That is why you go through the list with a finger, like Mrs Okonkwo.
+The compiler finds the first of the five by itself. About the others it keeps quiet, unless you ask it for more warnings. Repair only the one it complains about, and the program builds, runs, and counts 32 lanes at most. That is worse than an error, because it looks fine. That is why you go through the list with a finger, like Mrs Okonkwo.
 
 ```widget cell id=on-time
 given: unsigned long long wake_up;
@@ -685,11 +699,20 @@ ctx: fn __global__ void _q(unsigned long long wake_up)
 start: int on_time =
 needs: __popcll
 key: int on_time = __popcll(wake_up);
+accept: unsigned int on_time = __popcll(wake_up);
+accept: auto on_time = __popcll(wake_up);
+accept: int on_time; on_time = __popcll(wake_up);
+accept: int on_time = 0; on_time += __popcll(wake_up);
 reject: int on_time = __popc(wake_up); => missing `__popcll`
 reject: int on_time = __ffsll(wake_up); => missing `__popcll`
 reject: int on_time = __popcll(wake_up) => missing `;`
 coach: __popc\s*\( => That counts 32 bits. The mask has 64.
 coach: __ffs => That looks for the lowest lane. You want a count.
+coach: =\s*wake_up => That is the mask itself. Count its ones.
+coach: ^(?![\s\S]*\bon_time\b) => The name, letter for letter: on_time
+coach: ^\s*on_time => It needs a type in front.
+coach: ballot => The vote is over. wake_up is its result.
+coach: &\s*wake => Hand over the mask, not its address.
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: A whole number, and the call that counts ones in 64 bits.
 ```
@@ -732,7 +755,8 @@ But a GPU does not promise that others see your writes in the order in which you
 
 ```hip item id=board-and-whistle
 __global__ void full_time(
-    float* h_board, int* h_ready) {
+    float* h_board,
+    int* h_ready) {
   h_board[threadIdx.x] = 0.5f;
   __threadfence_system();
   __syncthreads();

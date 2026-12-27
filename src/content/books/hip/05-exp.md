@@ -266,10 +266,10 @@ step: A one at place 0. The mask is worth 1.
   row bits 1!read 0 0 0 0 0 0 0
   expr {1ull}
 step: One place along. It is worth 2.
-  row bits 0 1!write 0 0 0 0 0 0
+  row bits 0 1!new 0 0 0 0 0 0
   expr 1ull << {1}
 step: Three places from the start. It is worth 8.
-  row bits 0 0 0 1!write 0 0 0 0
+  row bits 0 0 0 1!new 0 0 0 0
   expr 1ull << {3}
 step: Place 40 is there too, far outside this picture. A plain 1 has only the places 0 to 31.
   row bits 0 0 0 0 0 0 0 0
@@ -385,12 +385,20 @@ start: unsigned long long
 key:
   unsigned long long loud_scarves =
       scarves & drums;
+accept: auto loud_scarves = scarves & drums;
+accept: uint64_t loud_scarves = scarves & drums;
+accept: unsigned long long loud_scarves = scarves; loud_scarves &= drums;
+accept: unsigned long long loud_scarves; loud_scarves = scarves & drums;
 reject: unsigned long long loud_scarves = scarves && drums; => mismatch
 reject: unsigned long long loud_scarves = scarves | drums; => mismatch
 reject: unsigned long long loud_scarves = scarves + drums; => mismatch
 reject: unsigned long long loud_scarves = scarves & drums => missing `;`
-coach: && => One & lays the masks over each other.
-coach: \| => That keeps lanes that are in one list only.
+coach: &&|\band\b => One & lays the masks over each other.
+coach: \| => That also keeps lanes that are in one list only.
+coach: \^|\+ => The sign for and is &.
+coach: ^(?![\s\S]*\bloud_scarves\b) => The name, letter for letter: loud_scarves
+coach: ^\s*loud => It needs a type in front.
+coach: ^\s*unsigned\s+long\s+loud => On Windows that has 32 bits. One more long.
 coach: ^\s*(int|unsigned\s+int|unsigned)\s+loud => A mask needs 64 bits.
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: The type of a mask, the name, and both lists with one sign between them.
@@ -462,7 +470,8 @@ First, leave out everybody who is not below you. [[lower-lanes|__lanemask_lt()]]
 
 ```hip item id=take-a-stool
 __global__ void take_a_stool(
-    const int* drum, int* stools) {
+    const int* drum,
+    int* stools) {
   int lane_no =
       threadIdx.x % warpSize;
   int mine = drum[lane_no];
@@ -478,7 +487,8 @@ __global__ void take_a_stool(
 ```
 
 ```hip body id=four-stools uses=take-a-stool
-int h[8] = {0, 1, 0, 1, 1, 0, 1, 0};
+int h[8] = {0, 1, 0, 1,
+            1, 0, 1, 0};
 int* drum = nullptr;
 int* stools = nullptr;
 HIP_CHECK(hipMallocManaged(
@@ -564,7 +574,8 @@ This lane is the [[leader-lane|leader]] of a mask. You look for the lowest bit t
 
 ```hip item id=who-goes
 __global__ void who_goes(
-    const int* thirsty, int* out) {
+    const int* thirsty,
+    int* out) {
   int lane_no =
       threadIdx.x % warpSize;
   unsigned long long wish =
