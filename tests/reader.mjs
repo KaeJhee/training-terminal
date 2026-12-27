@@ -1471,7 +1471,7 @@ await part('T20', 'the fixture books of the other six tracks', async () => {
   for (const g of ['cuda', 'hip']) {
     p = await label(g, 'beg.blocks', 'The compiler refuses it:'); w = box(p, 'The same seat in each block');
     check(await w.locator('.is-now .rd-g').allTextContents().then((x) => x.join('')) === '0123456701234567' && /the numbers start again in each one/.test(await w.locator('.rd-stage').getAttribute('aria-label')), `R106: ${g}: each block starts again at 0`, await w.locator('.is-now .rd-g').allTextContents());
-    w = box(p, 'Change both numbers'); t = await go(w, 'Show output', 'int blocks = 3;\nint seats = 5;\nstd::cout << blocks * seats;'); check(t === 'It prints 15', `R82: ${g}`, t);
+    w = box(p, 'Change both numbers'); t = await go(w, 'Show output', 'int groups = 3;\nint seats = 5;\nstd::cout << groups * seats;'); check(t === 'It prints 15', `R82: ${g}`, t);
     await p.goto(all.url + `#book/${g}/beg.kernels`); await title(p, 'Many small helpers'); w = box(p, 'Which helper am I?'); check(/No GPU ran it: an ordinary processor worked out what it prints\./.test(await words(w)), `R84: ${g} says where its outputs are from`, await words(w));
     t = await go(w, 'Check', 'int chair = threadIdx.x;'); check(/^Yes Every thread gets another number\.$/.test(t), `R81: ${g}`, t); await p.context().close();
   }
