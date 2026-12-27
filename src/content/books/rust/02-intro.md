@@ -69,9 +69,9 @@ step: So nothing is cut off. The boxes still hold whole numbers.
 
 ### Every type has an end
 
-An `i32` goes up to a little over two billion. A sum that goes past the end is an [[overflow]]. While you are building and trying things, Rust stops the program there. In the fast version that you hand to others, a release build, it goes on with a wrong number.
+An `i32` goes up to a little over two billion. A sum that goes past the end is an [[overflow]]. While you are building and trying things, Rust stops the program there. In the fast version that you hand to others, a release build, it normally goes on with a wrong number.
 
-And `as` never warns you. So use it when you know that the number fits. A `u8` holds 0 to 255. Watch it take 300:
+And `as` does not check what is in the box. So use it when you know that the number fits. A `u8` holds 0 to 255. Watch it take 300:
 
 ```rust body id=squeeze
 let big = 300;
@@ -125,11 +125,13 @@ coach: ^\s*share\b => A new box starts with let.
 coach: \(\s*kilos\s*/\s*4(\.0)?\s*\)\s*as => Too late. The .5 is gone before as gets its turn.
 coach: =\s*(2\.5|10) => True today. Use the box kilos, and let Rust divide.
 coach: =\s*\(\s*kilos\s+as\s+f64\s*/ => It runs, but Rust warns about the brackets.
-coach: 4(\.0)?\s*/ => Turn it round. The kilos get divided.
+coach: share\s*:\s*(i32|f32|int|float)\b => The type is f64.
+coach: 4,\s*0 => A point in a number, not a comma.
+coach: \b4(\.0)?\s*/ => Turn it round. The kilos get divided.
 coach: kilos\s*/ => kilos is a whole number. Put as f64 behind it first.
 coach: kilos\s+as\s+f64\s*/\s*4\s*;?\s*$ => A plain 4 is a whole number. Write 4.0.
 coach: \bas\s+(i32|u8|i64|int|float|double)\b => The type is f64.
-coach: ^\s*let\s+share\s*(:\s*f64\s*)?=\s*kilos\s+as\s+f64\s*/\s*4\.0\s*$ => Only the ; is missing.
+coach: ^\s*let\s+share\s*(:\s*f64\s*)?=[\s(]*kilos\s+as\s+f64[\s)]*/\s*4\.0\s*$ => Only the ; is missing.
 miss: From left to right: the box, as f64, the slash, 4.0, the semicolon.
 hint: Look at the crabs. Yours has a plain number behind the slash.
 says: 2.5 kilos each, and no quarrel.
@@ -150,7 +152,7 @@ choose: `boats` and `piers` are i32. Which of these keeps the part behind the po
   ( ) boats as f64 / piers | One side is still whole, so the compiler refuses.
 choose: A box holds 300. What does `as u8` make of it?
   ( ) 255, the largest that fits | That would be polite.
-  ( ) A message, and the program stops | as never complains.
+  ( ) A message, and the program stops | as does not look whether it fits.
   (x) 44, without a word | Yes. It starts again at 0 after 255.
 ```
 
@@ -300,16 +302,20 @@ reject: if wind > 8 { "red" } else { "green" } => missing `;`
 reject: let flag = if wind > 8 { "green" } else { "red" }; => structure mismatch
 reject: let flag = if (wind > 8) { "red" } else { "green" }; => structure mismatch
 coach: ^\s*if\b => Start with the box: let flag =
+coach: \bmatch\b => That can work too. Here, take an if.
 coach: \bflag\s*=\s*"|"\s*;\s*flag\b => Write let flag = once, in front of the if.
-coach: \bif\s*\( => It runs, but Rust warns about the brackets.
+coach: \bif\s*\([^()]*\)\s*\{ => It runs, but Rust warns about the brackets.
 coach: "red"\s*(:|else)|\? => Each text stands in its own braces.
 coach: '\s*(red|green) => A word takes double quotes.
 coach: ^\s*flag\b => A new box starts with let.
 coach: "(red|green)"\s*;\s*\} => No ; behind the texts, or the value is lost.
 coach: \{\s*(red|green)\b => Text needs quotes around it.
 coach: "(Red|Green|RED|GREEN) => Small letters: red and green.
+coach: wind\s*>\s*9 => That leaves out 9, and 9 is above 8.
 coach: >=\s*8\b|\b8\s*<= => That lets 8 itself through.
 coach: wind\s*>\s*8\s*\{\s*"green"|wind\s*<=?\s*\d+\s*\{\s*"red" => The colours have changed places.
+coach: ==\s*9 => That is true at 9 only.
+coach: \bmut\b => Nothing changes here. Leave out mut.
 coach: println => Only the text belongs in the braces.
 coach: ^[^}]*\}\s*;?\s*$ => And when the wind is lower? The else is missing.
 coach: \}\s*$ => The let still needs its ; at the end.
@@ -427,7 +433,7 @@ To show a curly bracket, write it twice: `{{` or `}}`.
 ```widget cell id=ferry-sign
 title: A sign for the ferry
 given: let ferry = "Tern";
-task: Print Tern sails at 8. Let the name come from the box ferry.
+task: Print the line Tern sails at 8. Let the name come from the box ferry.
 start: println!(
 key: println!("{} sails at 8", ferry);
 accept: println!("{} sails at {}", ferry, 8);
@@ -449,7 +455,8 @@ coach: \(\s*' => A text takes double quotes.
 coach: \bTern => The name should come from the box.
 coach: \bThe\b|\}sails|Sails|8\s*\. => Letter for letter: Tern sails at 8
 coach: ^\s*print! => print! stays on the line. Use println! here.
-coach: \(\s*ferry => The text goes first.
+coach: !\s*\(\s*ferry => The text goes first.
+coach: "\(ferry => Curly brackets make the hole: {ferry}
 coach: "\s+ferry => A comma goes between the two.
 coach: "ferry sails => Only letters. Put it in a hole: {ferry}
 coach: ,\s*"ferry" => In quotes, ferry is only letters.
@@ -565,6 +572,9 @@ key:
   let tide: (&str, i32) =
       ("high", 6);
 accept: let tide: (&str, i32) = ("high", 6i32);
+accept: let tide: (&str, u8) = ("high", 6);
+accept: let tide: (&str, u32) = ("high", 6);
+accept: let tide: (&str, i64) = ("high", 6);
 reject: let tide = (6, "high"); => structure mismatch
 reject: let tide = "high", 6; => structure mismatch
 reject: let tide = (high, 6); => structure mismatch
@@ -579,6 +589,7 @@ coach: "(High|HIGH) => Small letters: high.
 coach: "\s*6\s*" => A number takes no quotes.
 coach: \(\s*"high"\s+6 => A comma goes between the two.
 coach: =\s*" => Put round brackets around the two values.
+coach: \bmut\b => Nothing changes here. Leave out mut.
 coach: "high"\s*,\s*6\s*\)\s*$ => Only the ; is missing.
 miss: Fill this in: let name = (text, number);
 hint: Look at the line with the buoy.
@@ -618,7 +629,7 @@ println!("{:?}", jetty);
 [3, 5, 7, 1]
 ```
 
-A row like this is a [[vec|Vec]], short for vector. You make one with `vec!` and square brackets. Round ones would make a tuple. All its values have the same type. (And yes, `vec!` is a macro. You can hear it.)
+A row like this is a [[vec|Vec]], short for vector. You make one with `vec!` and square brackets. Round brackets by themselves make a tuple. All its values have the same type. (And yes, `vec!` is a macro. You can hear it.)
 
 To reach one value, write its place in square brackets behind the name. That number is the [[index]]. It starts at 0, as in a tuple. So the row has four values, and the last one stands at place 3. That feels odd for a day or two.
 
@@ -700,6 +711,8 @@ key:
       vec![2.5, 4.0, 3.5];
 accept: let depths: Vec<f64> = vec![2.5, 4., 3.5];
 accept: let depths: Vec<f64> = vec!(2.5, 4.0, 3.5);
+accept: let depths: Vec<f64> = vec!{2.5, 4.0, 3.5};
+accept: let depths: Vec<f32> = vec![2.5, 4.0, 3.5];
 accept: let depths: Vec<_> = vec![2.5, 4.0, 3.5];
 accept: let depths: Vec<f64> = Vec::from([2.5, 4.0, 3.5]);
 reject: let depths = vec![2.5, 4, 3.5]; => structure mismatch
@@ -711,11 +724,13 @@ reject: let depths = vec![2.5, 4.0, 3.5] => missing `;`
 coach: ^\s*depths\b => A new box starts with let.
 coach: \bVec!|\bVec\s*\[ => Small letters, and a !, make the row: vec!
 coach: \bvec\s*[\[(] => The ! is missing: vec!
+coach: :\s*vec\b => The type has a capital: Vec<f64>
+coach: Vec\s*= => Say what the row holds: Vec<f64>
 coach: Vec\s*<\s*[iu] => These numbers have a point: Vec<f64>
 coach: \bmut\b => Nothing changes here. Leave out mut.
 coach: "\s*\d => Numbers take no quotes.
 coach: =\s*\( => That is a tuple. A row starts with vec!
-coach: =\s*\[ => That makes another kind of row. Put vec! in front of the bracket.
+coach: =\s*\[[^\]]*\]\s*;?\s*$ => That makes another kind of row. Put vec! in front of the bracket.
 coach: 2,\s*5 => A point in a number, not a comma.
 coach: \b4\s*[,\]] => 4 is a whole number. Write 4.0, like its neighbours.
 coach: \d\s+\d => Commas go between the values.
@@ -883,6 +898,7 @@ accept: for k in 0..=4 { sum += k; }
 accept: for k in 0..=4 { sum = sum + k; }
 accept: for k in 1..5 { sum += k; }
 accept: for k in 1..=4 { sum += k; }
+accept: for k in 0..5 { sum += k; };
 reject: for k in 0..=5 { sum += k; } => structure mismatch
 reject: for k in 0..5 { sum = k; } => structure mismatch
 reject: for k in 0..5 { sum += 1; } => structure mismatch
@@ -892,15 +908,16 @@ coach: ^\s*(while|loop)\b => That can work too. Here, take a for loop.
 coach: \bi\b => The task calls the box k.
 coach: ^\s*sum => Start with for.
 coach: ^\s*for\s+k\s*(=|0) => The word in goes between k and the range.
-coach: 0\s*[,-]\s*5|\bin\s+5 => A range has two full stops: 0..5
-coach: in\s*\( => It runs, but Rust warns about the brackets.
+coach: 0\s*[,-]\s*5|\bin\s+5|\.{3} => A range has two full stops: 0..5
+coach: in\s*\([^()]*\)\s*\{ => It runs, but Rust warns about the brackets.
 coach: \{\s*sum\s*\+\s*k => That is stored nowhere.
 coach: \bfor\s*\( => A for loop takes no round brackets here.
-coach: \.\.=\s*5 => The range is 0..5, so the 5 stays outside.
+coach: \.\.=\s*5|\.\.\s*6 => The range is 0..5, so the 5 stays outside.
 coach: \blet\s+(mut\s+)?sum => The box is there. Leave out let.
 coach: sum\s*\+=\s*1\b => That counts the rounds. Add k.
 coach: =\s*\+ => The plus goes first: +=
 coach: sum\s*=\s*k\s*;?\s*\} => That throws the old total away.
+coach: ^[^{]*$ => Braces go around what it repeats.
 coach: \{[^}]*$ => Close the { with a }
 miss: Fill this in: for k in range { add k to sum }
 hint: Look at the seats. You add k, where they add 8.
@@ -1061,6 +1078,7 @@ accept: fn change(paid: i32, price: i32) -> i32 { return paid - price; }
 accept: fn change(paid: i32, price: i32) -> i32 { -price + paid }
 accept: fn change(paid: i32, price: i32) -> i32 { let coins = paid - price; coins }
 accept: fn change(paid: i32, price: i32) -> i32 { -(price - paid) }
+accept: fn change(paid: i32, price: i32) -> i32 { let coins = paid - price; return coins; }
 reject: fn change(paid: i32, price: i32) -> i32 { paid - price; } => structure mismatch
 reject: fn change(paid: i32, price: i32) { paid - price } => structure mismatch
 reject: fn change(paid, price) -> i32 { paid - price } => structure mismatch
@@ -1069,11 +1087,14 @@ reject: fn change(price: i32, paid: i32) -> i32 { paid - price } => structure mi
 coach: ^\s*(function|func|def|let|int|i32)\b => A function starts with fn.
 coach: \(\s*price => The task wants paid first, then price.
 coach: ^\s*change => Define it first, with fn.
-coach: i32\s+(paid|price) => The name comes first: paid: i32
-coach: \)\s*(=>|i32) => The arrow is written ->
+coach: ^\s*(pub\s+)?fn\s+(?!change\b)\w+ => Letter for letter: change
+coach: [(,]\s*i32\s+(paid|price) => The name comes first: paid: i32
+coach: i32\s*\)\s*(=>|i32|:|-\s) => The arrow is written ->
+coach: ->\s*\{ => Name the type behind the arrow: i32
+coach: \(\s*(?!paid\b)\w+\s*: => Letter for letter: paid and price.
 coach: \bf64\b => Coins are whole. Take i32.
 coach: paid\s*\+\s*price => Take the price away.
-coach: \{\s*\( => It runs, but Rust warns about the brackets.
+coach: \{\s*(return\s*)?\([^()]*\)\s*;?\s*\} => It runs, but Rust warns about the brackets.
 coach: \(\s*paid\s*, => Each parameter needs its type: paid: i32
 coach: paid\s*:\s*i32\s*,\s*price\s*\) => price needs its type too.
 coach: \{\s*(return\s+)?price\s*-\s*paid => Turn it round. The passenger paid more.
@@ -1081,6 +1102,7 @@ coach: paid\s*:\s*i32\s*;|paid\s*:\s*i32\s+price => A comma goes between the par
 coach: \{\s*paid\s*-\s*price\s*; => That ; throws the answer away.
 coach: \)\s*\{ => Announce the type of the answer with ->
 coach: println => Hand the coins back instead.
+coach: ^[^{]*$ => Braces go around what it does.
 coach: \{[^}]*$ => Close the { with a }
 miss: Fill this in: fn change(name: type, name: type) -> type { value }
 hint: Look at fare. Yours has two parameters.
@@ -1127,7 +1149,7 @@ fn feet(metres: i32) -> i32 {
 
 The `;` eats the answer. Rust works it out, [[lost-value|throws the result away]], and comes to the end with empty hands. But an `i32` was promised, so the compiler refuses. It points at the promise, and its help says: remove this semicolon.
 
-So look at the end of the braces. Is there a value without a `;`? Then that is the answer. Otherwise there is none.
+So look at the end of the braces. Is there a value without a `;`? Then that is the answer. Otherwise there is none, unless a `return` hands one back.
 
 ### Nothing to hand back
 
@@ -1212,7 +1234,7 @@ option: Nothing, it is an error
 
 ```widget cell id=ring-the-bell
 title: Ring the bell
-task: Define a function named ring. It takes an i32 named times, and prints ding, a space and that number. It returns nothing.
+task: Define a function named ring. It takes an i32 named times, and prints one line: ding, a space and that number. It returns nothing.
 ctx: item
 start: fn ring(
 key:
@@ -1236,12 +1258,15 @@ coach: ^\s*ring => Define it first, with fn.
 coach: ring\s*\(\s*(i32|\)) => The name comes first: times: i32
 coach: \)\s*println => Braces go around what it does.
 coach: \bprintln\s*\( => The ! is missing.
+coach: \bprint!\s*\( => print! stays on the line. Use println! here.
+coach: ^\s*(pub\s+)?fn\s+(?!ring\b)\w+ => Letter for letter: ring
+coach: \(\s*(?!times\b)\w+\s*:\s*i32 => Letter for letter: times.
 coach: "Ding => Small letters: ding.
 coach: ding times => There, times is only letters. It needs a hole.
 coach: \{\}"\s*\) => Nothing fills the hole. Add a comma and times.
-coach: "ding\s*"\s*[,)] => And the number? It needs a hole in the text.
+coach: "ding\s*"\s*[,)+t] => And the number? It needs a hole in the text.
 coach: "ding\{ => A space goes between ding and the number.
-coach: \{[^}]*$ => Close the { with a }
+coach: \{[^}]*$|^[^{]*\{[^{}]*\{\w*\}[^}]*$ => Close the { with a }
 miss: Fill this in: fn ring(name: type) { print line }
 hint: Look at lamp. Yours needs no if.
 ```
@@ -1402,6 +1427,12 @@ key:
 accept: let crew: i32 = match wind { 0 => 1, 1 | 2 | 3 | 4 | 5 => 2, _ => 4 };
 accept: let crew: i32 = match wind { 1..=5 => 2, 0 => 1, _ => 4 };
 accept: let crew: i32 = match wind { 0 => 1, 1..6 => 2, _ => 4 };
+accept: let crew: i32 = match wind { 0 => { 1 } 1..=5 => { 2 } _ => { 4 } };
+reject: let crew = match wind { 0 => 1, 1..5 => 2, _ => 4 }; => structure mismatch
+reject: let crew = match wind { 0 => 1, 1..=5 => 2 }; => structure mismatch
+reject: let crew = match wind { 0 -> 1, 1..=5 -> 2, _ -> 4 }; => structure mismatch
+reject: let crew = match wind { _ => 4, 0 => 1, 1..=5 => 2 }; => structure mismatch
+reject: let crew = match wind { 0 => 1, 1..=5 => 2, _ => 4 } => missing `;`
 coach: ^\s*match\b => Start with the box: let crew =
 coach: =\s*if\b => That can work too. Here, take a match.
 coach: match\s*\( => It runs, but Rust warns about the brackets.
@@ -1410,10 +1441,12 @@ coach: wind\s*== => A shape is enough: 0
 coach: -> => The arrow here is =>
 coach: \belse\b => The rest has a sign of its kind here: _
 coach: \b1\s*\.\.\s*5\b => That stops before 5. Write 1..=5
-coach: \b1\s*(-|to)\s*5\b => From 1 to 5 is written 1..=5
-coach: ^[^_]*$ => And all the other winds? The last arm is _
+coach: \b1\s*(-|to|\.{3})\s*5\b => From 1 to 5 is written 1..=5
+coach: println => Only the number belongs behind the arrow.
+coach: =>\s*" => Numbers take no quotes.
+coach: ^[^_]*$ => The last arm is _, for all the other winds.
 coach: _\s*=>\s*[^,}]*,\s*\d => The _ goes last.
-coach: =>\s*\d+\s*; => A comma goes between the arms.
+coach: =>\s*\d+\s*;\s*\S => A comma goes between the arms.
 coach: =>\s*\d+\s+[\d_] => A comma goes between the arms.
 coach: \{[^}]*$ => Close the { with a }
 coach: \}\s*$ => The let still needs its ; at the end.

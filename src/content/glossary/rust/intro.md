@@ -21,7 +21,7 @@ id: type-conversion
 term: as
 also: type conversion, conversion, convert, cast
 section: intro.numbers
-def: The word that makes a number of one type out of a number of another. It never warns you, so a number that does not fit comes out changed.
+def: The word that makes a number of one type out of a number of another. It does not check what is in a box, so a number that does not fit comes out changed.
 example:
   let buns = 7;
   let each = buns as f64 / 2.0;
@@ -32,7 +32,7 @@ id: overflow
 term: overflow
 also: too large a number, integer overflow
 section: intro.numbers
-def: A sum whose result does not fit in its type. A debug build, the one you try things with, stops the program there. A release build goes on with a wrong number.
+def: A sum whose result does not fit in its type. A debug build, the one you try things with, stops the program there. A release build normally goes on with a wrong number.
 example:
   // a u8 ends at 255
   let cups: u8 = 255;
@@ -66,7 +66,7 @@ id: if-expression
 term: if expression
 also: if as a value, block value, value of a block
 section: intro.branches
-def: An if that gives a value, for example to a box. Each road needs an else and a value of the same type. The block value is the last thing in the braces, without a semicolon.
+def: An if that gives a value, for example to a box. It needs an else, and both roads give a value of the same type. The block value is the last thing in the braces, without a semicolon.
 example:
   let guests = 5;
   let pots = if guests > 4 { 2 }

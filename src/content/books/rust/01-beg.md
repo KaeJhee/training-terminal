@@ -132,7 +132,7 @@ Here is the slip that catches everybody:
 println("The ferry is late");
 ```
 
-The compiler refuses it. Without its `!`, this is a word that Rust has never heard of. The message says what is missing, and the repair takes a second. You will meet it again. We still do.
+The compiler refuses it. Without the `!`, Rust looks for another kind of thing with that name, and there is none. The message says what is missing, and the repair takes a second. You will meet it again. We still do.
 
 ```widget cell id=low-tide
 title: Write the board at the jetty
@@ -149,6 +149,7 @@ reject: println!(Low tide at six); => structure mismatch
 reject: println!('Low tide at six'); => structure mismatch
 reject: println!("low tide at six"); => structure mismatch
 reject: print!("Low tide at six"); => structure mismatch
+coach: [“”„] => These quotes are curly. Rust wants the straight ones: "
 coach: ^\s*print!\s*\( => print! stays on the line. Use println! here.
 coach: ^\s*println\s*[("'] => The ! is missing.
 coach: ^\s*(?!println\b)[A-Za-z]+\s*!?\s*\( => Letter for letter: println!
@@ -672,10 +673,11 @@ coach: ^\s*(let|mut)\b => The box is there already. Start with its name.
 coach: \+\+ => Rust has no ++. Write += and the number.
 coach: =\s*\+ => The plus goes first: +=
 coach: \+\s+= => No space inside +=
-coach: =\s*\( => It runs, but Rust warns about the brackets.
+coach: =\s*\([^()]*\)\s*;?\s*$ => It runs, but Rust warns about the brackets.
 coach: " => Leave the quotes out.
 coach: ^\s*Crabs|CRABS => Letter for letter: crabs
-coach: -= => That takes crabs out again.
+coach: -=\s*\d => That takes crabs out again.
+coach: == => One = stores. Two of them ask a question.
 coach: ^\s*crabs\s*\+=\s*crabs => That adds all the crabs once more, and not 4.
 coach: ^\s*(crabs\s*\+\s*4|4\s*\+\s*crabs)\s*;?\s*$ => That works out 10, and stores it nowhere.
 coach: ^\s*crabs\s*=\s*(?!.*\bcrabs\b)\d+(\s*\+\s*\d+)?\s*;?\s*$ => That throws the 6 away. We want to add to it.
@@ -788,6 +790,8 @@ coach: \(\s*(people\s*\+\s*2|2\s*\+\s*people)\s*\) => That adds two people. The 
 coach: \b(People|persons?|peoples|Cost|price)\b => Letter for letter: cost and people.
 coach: ^\s*(cost|int|var)\b => A new box starts with let.
 coach: =\s*(14|4\s*\*\s*3\s*\+\s*2|3\s*\*\s*4\s*\+\s*2|12\s*\+\s*2|2\s*\+\s*(4\s*\*\s*3|3\s*\*\s*4|12))\s*;?\s*$ => Right for four only. Use the name.
+coach: \bmut\b => Nothing changes here. Leave out mut.
+coach: =\s*\([^()]*\)\s*;?\s*$ => It runs, but Rust warns about the brackets.
 coach: \d\s*x?\s*people|people\s*x\s*\d => Times is a star in Rust: *
 coach: =\s*(people\s*\*\s*3|3\s*\*\s*people)\s*;?\s*$ => And the 2 for the boat?
 coach: " => Leave the quotes out.
@@ -912,7 +916,7 @@ Now one for you. Sailors count the wind from 0 to 12. At 0 the smoke goes straig
 ```widget cell id=stay-in
 title: Warn the ferry
 given: let wind = 9;
-task: Print stay in, but only when wind is above 8.
+task: Print the line stay in, but only when wind is above 8.
 start: if
 key:
   if wind > 8 {
@@ -933,11 +937,14 @@ reject: if wind > 8 println!("stay in"); => structure mismatch
 reject: if wind = 9 { println!("stay in"); } => structure mismatch
 reject: println!("stay in"); => structure mismatch
 coach: ^\s*println => That prints in any weather. Put the question in front.
-coach: ^\s*if\s*\( => It runs, but Rust warns about the brackets.
+coach: ^\s*let\b => The box is there already. Start with if.
+coach: =>\s*\d => At least is written >=
+coach: ^\s*if\s*\([^()]*\)\s*\{ => It runs, but Rust warns about the brackets.
 coach: ^\s*(If|IF)\b => Small letters: if
 coach: \bwind\s*=\s*\d => One = stores. Ask with >
 coach: ==\s*9 => That is true at 9 only.
-coach: >=\s*8\b|\b8\s*<= => That lets 8 itself through. The task says above.
+coach: wind\s*>\s*9 => That leaves out 9, and 9 is above 8.
+coach: >=\s*8\b(?!\s*\+)|\b8\s*<= => That lets 8 itself through. The task says above.
 coach: wind\s*<|\b[89]\s*> => That asks for less wind, not for more.
 coach: ^\s*wind => Start with the word if.
 coach: \bif\s+wind\s*\{ => What about the wind? Ask with > 8
@@ -947,6 +954,7 @@ coach: ^\s*if\s+[^{]*println => Braces go around the line that prints.
 coach: \bprintln\s*\( => The ! is missing.
 coach: \belse\b => The task needs no else.
 coach: \(\s*stay => Text needs quotes around it.
+coach: \bprint!\s*\( => print! stays on the line. Use println! here.
 coach: "\s*S|\bIn" => Small letters: stay in
 coach: \{[^}]*$ => The { has no partner yet. Close it with }
 miss: Fill this in: if question { print line }

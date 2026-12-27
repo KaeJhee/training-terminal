@@ -31,7 +31,8 @@
   "println!(\"Low  tide at six\");": "Copy the four words",
   "print(\"Low tide at six\")": "Letter for letter: println!",
   "println!(\"Low tide at 6\");": "Copy the four words",
-  "println!();": "From left to right:"
+  "println!();": "From left to right:",
+  "println!(“Low tide at six”);": "These quotes are curly."
  },
  "beg.variables/nine-buoys": {
   "let buoys = 9;": "Yes",
@@ -128,8 +129,9 @@
   "Crabs += 4;": "Letter for letter: crabs",
   "add 4 to crabs;": "Fill this from left",
   "let mut crabs = 10;": "The box is there",
-  "crabs == 10;": "Fill this from left",
-  "crabs = (crabs + 4);": "It runs, but Rust"
+  "crabs == 10;": "One = stores. Two",
+  "crabs = (crabs + 4);": "It runs, but Rust",
+  "crabs = (crabs) + 4;": "Fill this from left"
  },
  "beg.math/ferry-fare": {
   "let cost = people * 3 + 2;": "Yes",
@@ -157,10 +159,11 @@
   "let cost = 3 * People + 2;": "Letter for letter: cost",
   "let cost = 3 * 4 + 2;": "Right for four only.",
   "let price = people * 3 + 2;": "Letter for letter: cost",
-  "let mut cost = people * 3 + 2;": "Write let cost =",
+  "let mut cost = people * 3 + 2;": "Nothing changes here. Leave",
   "let cost = people * 3 + people * 2;": "Write let cost =",
   "int cost = people * 3 + 2;": "A new box starts",
-  "let cost = 12 + 2;": "Right for four only."
+  "let cost = 12 + 2;": "Right for four only.",
+  "let cost = (people * 3 + 2);": "It runs, but Rust"
  },
  "beg.decisions/stay-in": {
   "if wind > 8 { println!(\"stay in\"); }": "Yes",
@@ -192,10 +195,12 @@
   "if wind > 8 { println!(\"stay in\");": "The { has no",
   "if wind > 8: println!(\"stay in\");": "Braces go around the",
   "wind > 8 { println!(\"stay in\"); }": "Start with the word",
-  "if wind > 9 { println!(\"stay in\"); }": "Fill this in: if",
+  "if wind > 9 { println!(\"stay in\"); }": "That leaves out 9,",
   "if wind > 8 { println!(\"stay in\"); } else { println!(\"go out\"); }": "The task needs no",
   "if wind { println!(\"stay in\"); }": "What about the wind?",
-  "if wind > 8 { print!(\"stay in\"); }": "Fill this in: if"
+  "if wind > 8 { print!(\"stay in\"); }": "print! stays on the",
+  "let wind = 9; if wind > 8 { println!(\"stay in\"); }": "The box is there",
+  "if wind => 9 { println!(\"stay in\"); }": "At least is written"
  },
  "intro.numbers/fair-share": {
   "let share: f64 = kilos as f64 / 4.0;": "Yes",
@@ -212,22 +217,24 @@
   "let share: f64 = kilos / 4.0;": "kilos is a whole",
   "let share: f64 = kilos / 4;": "kilos is a whole",
   "let share: f64 = (kilos / 4) as f64;": "Too late. The .5",
-  "let share: f64 = kilos as f64 / 4;": "Turn it round. The",
+  "let share: f64 = kilos as f64 / 4;": "A plain 4 is",
   "let share: f64 = (kilos as f64 / 4.0);": "It runs, but Rust",
   "let share: f64 = 2.5;": "True today. Use the",
   "let share: f64 = 10.0 / 4.0;": "True today. Use the",
   "share = kilos as f64 / 4.0;": "A new box starts",
-  "let share: f64 = kilos as f64 / 4.0": "Turn it round. The",
+  "let share: f64 = kilos as f64 / 4.0": "Only the ; is",
   "let share: f64 = kilos as i32 / 4;": "The type is f64.",
   "let share: f64 = f64 kilos / 4.0;": "kilos is a whole",
-  "let share: f64 = kilos.as f64 / 4.0;": "Turn it round. The",
-  "let share: f64 = kilos as f64 / 5.0;": "Turn it round. The",
+  "let share: f64 = kilos.as f64 / 4.0;": "From left to right:",
+  "let share: f64 = kilos as f64 / 5.0;": "From left to right:",
   "let share: f64 = kilos as f64 * 4.0;": "From left to right:",
-  "let share: i32 = kilos / 4;": "kilos is a whole",
+  "let share: i32 = kilos / 4;": "The type is f64.",
   "let share: f64 = (f64) kilos / 4.0;": "kilos is a whole",
   "let share: f64 = 4.0 / kilos as f64;": "Turn it round. The",
   "let share: f64 = kilos / 4 as f64;": "kilos is a whole",
-  "let share: f64 = kilos as float / 4.0;": "The type is f64."
+  "let share: f64 = kilos as float / 4.0;": "The type is f64.",
+  "let share: f64 = kilos as f64 / 4,0;": "A point in a",
+  "let share: f64 = (kilos as f64) / 4.0": "Only the ; is"
  },
  "intro.branches/which-flag": {
   "let flag = if wind > 8 { \"red\" } else { \"green\" };": "Yes",
@@ -252,7 +259,7 @@
   "let flag = if wind >= 8 { \"red\" } else { \"green\" };": "That lets 8 itself",
   "let flag = if wind > 8 { \"Red\" } else { \"Green\" };": "Small letters: red and",
   "let flag = if wind > 8 { println!(\"red\") } else { println!(\"green\") };": "Only the text belongs",
-  "let flag = if wind == 9 { \"red\" } else { \"green\" };": "Fill this in: let",
+  "let flag = if wind == 9 { \"red\" } else { \"green\" };": "That is true at",
   "let flag = wind > 8 ? \"red\" : \"green\";": "Each text stands in",
   "let flag = \"red\";": "Write let flag =",
   "let flag: String = if wind > 8 { \"red\" } else { \"green\" };": "Fill this in: let",
@@ -261,7 +268,9 @@
   "let flag = if wind > 8 { \"red\" } else { \"green\";": "Fill this in: let",
   "let flag = if wind > 8 { 'red' } else { 'green' };": "A word takes double",
   "let flag; if wind > 8 { flag = \"red\"; } else { flag = \"green\"; }": "Write let flag =",
-  "let mut flag = if wind > 8 { \"red\" } else { \"green\" };": "Fill this in: let"
+  "let mut flag = if wind > 8 { \"red\" } else { \"green\" };": "Nothing changes here. Leave",
+  "let flag = if wind > 9 { \"red\" } else { \"green\" };": "That leaves out 9,",
+  "let flag = match wind > 8 { true => \"red\", false => \"green\" };": "That can work too."
  },
  "intro.text/ferry-sign": {
   "println!(\"{} sails at 8\", ferry);": "Yes",
@@ -295,7 +304,7 @@
   "println!(\"{} sails at\", ferry);": "The text with its",
   "println!(\"{}sails at 8\", ferry);": "Letter for letter: Tern",
   "print!(\"{} sails at 8\", ferry);": "print! stays on the",
-  "println!(\"(ferry) sails at 8\");": "The text goes first.",
+  "println!(\"(ferry) sails at 8\");": "Curly brackets make the",
   "println!('{} sails at 8', ferry);": "A text takes double",
   "println!(\"{} sails at 8\" ferry);": "A comma goes between"
  },
@@ -330,7 +339,9 @@
   "let tide = (\"high\", 6.0);": "Fill this in: let",
   "let tide = (\"high\", 7);": "Fill this in: let",
   "let tide: (i32, &str) = (\"high\", 6);": "Fill this in: let",
-  "let tide (\"high\", 6);": "Fill this in: let"
+  "let tide (\"high\", 6);": "Fill this in: let",
+  "let tide: (&str, u8) = (\"high\", 6);": "Yes",
+  "let mut tide = (\"high\", 6);": "Nothing changes here. Leave"
  },
  "intro.vectors/three-depths": {
   "let depths = vec![2.5, 4.0, 3.5];": "Yes",
@@ -356,7 +367,7 @@
   "let depths = (2.5, 4.0, 3.5);": "That is a tuple.",
   "depths = vec![2.5, 4.0, 3.5];": "A new box starts",
   "let depths = vec![2.5, 3.5, 4.0];": "Fill this in: let",
-  "let depths = vec!{2.5, 4.0, 3.5};": "Fill this in: let",
+  "let depths = vec!{2.5, 4.0, 3.5};": "Yes",
   "let depth = vec![2.5, 4.0, 3.5];": "Fill this in: let",
   "let depths = vec![\"2.5\", \"4.0\", \"3.5\"];": "Numbers take no quotes.",
   "let depths: Vec<i32> = vec![2.5, 4.0, 3.5];": "These numbers have a",
@@ -364,7 +375,11 @@
   "let depths = vec![2.5; 4.0; 3.5];": "Fill this in: let",
   "let depths = vec![2.5, 4.0, 3.5;": "Fill this in: let",
   "let mut depths = vec![2.5, 4.0, 3.5];": "Nothing changes here. Leave",
-  "let depths = vector[2.5, 4.0, 3.5];": "Fill this in: let"
+  "let depths = vector[2.5, 4.0, 3.5];": "Fill this in: let",
+  "let depths: Vec<f32> = vec![2.5, 4.0, 3.5];": "Yes",
+  "let depths: vec<f64> = vec![2.5, 4.0, 3.5];": "The type has a",
+  "let depths: Vec = vec![2.5, 4.0, 3.5];": "Say what the row",
+  "let depths = [2.5, 4.0, 3.5].to_vec();": "Fill this in: let"
  },
  "intro.loops/add-up": {
   "for k in 0..5 { sum += k; }": "Yes",
@@ -390,7 +405,7 @@
   "for k in 0,5 { sum += k; }": "A range has two",
   "for k in 0-5 { sum += k; }": "A range has two",
   "for k in (0..5) { sum += k; }": "It runs, but Rust",
-  "for k in 0..5: sum += k;": "Fill this in: for",
+  "for k in 0..5: sum += k;": "Braces go around what",
   "while k < 5 { sum += k; }": "That can work too.",
   "sum += k;": "Start with for.",
   "For k in 0..5 { sum += k; }": "Fill this in: for",
@@ -400,7 +415,11 @@
   "for (int k = 0; k < 5; k++) { sum += k; }": "A for loop takes",
   "for k in 0..5 { k += sum; }": "Fill this in: for",
   "for k in 5 { sum += k; }": "A range has two",
-  "for k in 0..4 { sum += k; }": "Fill this in: for"
+  "for k in 0..4 { sum += k; }": "Fill this in: for",
+  "for k in 0..5 sum += k;": "Braces go around what",
+  "for k in 0..6 { sum += k; }": "The range is 0..5,",
+  "for k in 0..5 { sum += k; };": "Yes",
+  "for k in (0..5).rev() { sum += k; }": "Fill this in: for"
  },
  "intro.functions/small-change": {
   "fn change(paid: i32, price: i32) -> i32 { paid - price }": "Yes",
@@ -430,11 +449,16 @@
   "fn change(paid: i32, price: i32) -> i32 { change = paid - price }": "Fill this in: fn",
   "fn change(paid: i32, price: i32) -> i32 { paid + price }": "Take the price away.",
   "fn change() -> i32 { paid - price }": "Fill this in: fn",
-  "fn give(paid: i32, price: i32) -> i32 { paid - price }": "Fill this in: fn",
+  "fn give(paid: i32, price: i32) -> i32 { paid - price }": "Letter for letter: change",
   "fn change(paid: f64, price: f64) -> f64 { paid - price }": "Coins are whole. Take",
   "fn change(paid: i32, price: i32) -> i32 { (paid - price) }": "It runs, but Rust",
   "change(paid, price)": "Define it first, with",
-  "fn change(paid: i32, price: i32) -> i32 { 10 - 7 }": "Fill this in: fn"
+  "fn change(paid: i32, price: i32) -> i32 { 10 - 7 }": "Fill this in: fn",
+  "fn change(paid: i32 price: i32) -> i32 { paid - price }": "A comma goes between",
+  "fn change(paid: i32, price: i32) -> i32 paid - price": "Braces go around what",
+  "fn change(a: i32, b: i32) -> i32 { a - b }": "Letter for letter: paid",
+  "fn change(paid: i32, price: i32) - > i32 { paid - price }": "The arrow is written",
+  "fn change(paid: i32, price: i32) -> i32 { (paid) - price }": "Fill this in: fn"
  },
  "intro.unit/ring-the-bell": {
   "fn ring(times: i32) { println!(\"ding {}\", times); }": "Yes",
@@ -456,18 +480,20 @@
   "fn ring(times: i32) { println!(\"Ding {}\", times); }": "Small letters: ding.",
   "fn ring(times: i32) { println!(\"ding{}\", times); }": "A space goes between",
   "fn ring(times: i32) { println!(\"ding {}\"); }": "Nothing fills the hole.",
-  "fn ring(times: i32) { println!(\"ding {}\", times);": "Fill this in: fn",
+  "fn ring(times: i32) { println!(\"ding {}\", times);": "Close the { with",
   "function ring(times: i32) { println!(\"ding {}\", times); }": "A function starts with",
   "fn ring() { println!(\"ding {}\", times); }": "The name comes first:",
   "fn ring(times: i32) { println!(\"ding {}\", 3); }": "Fill this in: fn",
   "fn ring(times: i32) { println!(\"ding \", times); }": "And the number? It",
   "fn ring(i32 times) { println!(\"ding {}\", times); }": "The name comes first:",
   "fn ring(times: i32) { ding times }": "There, times is only",
-  "fn bell(times: i32) { println!(\"ding {}\", times); }": "Fill this in: fn",
+  "fn bell(times: i32) { println!(\"ding {}\", times); }": "Letter for letter: ring",
   "fn ring(times: i32) { for k in 0..times { println!(\"ding\"); } }": "And the number? It",
   "ring(3);": "Define it first, with",
-  "fn ring(times: i32) { print!(\"ding {}\", times); }": "Fill this in: fn",
-  "fn ring(times: i32) println!(\"ding {}\", times);": "Braces go around what"
+  "fn ring(times: i32) { print!(\"ding {}\", times); }": "print! stays on the",
+  "fn ring(times: i32) println!(\"ding {}\", times);": "Braces go around what",
+  "fn ring(n: i32) { println!(\"ding {}\", n); }": "Letter for letter: times.",
+  "fn ring(times: i32) { println!(\"ding {times}\");": "Close the { with"
  },
  "intro.match/how-many-rowers": {
   "let crew = match wind { 0 => 1, 1..=5 => 2, _ => 4 };": "Yes",
@@ -480,7 +506,7 @@
   "let crew = match wind { 0 => 1, 1..=5 => 2, _ => 4, };": "Yes",
   "let crew=match wind{0=>1,1..=5=>2,_=>4};": "Yes",
   "let crew = match wind { 0 => 1, 1 ..= 5 => 2, _ => 4 };": "Yes",
-  "let crew = match wind { 0 => 1, 1..=5 => 2 };": "And all the other",
+  "let crew = match wind { 0 => 1, 1..=5 => 2 };": "The last arm is",
   "let crew = match wind { 0 => 1, 1..5 => 2, _ => 4 };": "That stops before 5.",
   "let crew = match wind { 0 => 1, 1..=5 => 2, _ => 4 }": "The let still needs",
   "let crew = match wind { 0 -> 1, 1..=5 -> 2, _ -> 4 };": "The arrow here is",
@@ -490,16 +516,20 @@
   "let crew = match wind { 0 => 1; 1..=5 => 2; _ => 4; };": "A comma goes between",
   "let crew = match wind { 0 => 1 1..=5 => 2 _ => 4 };": "A comma goes between",
   "let crew = match wind { _ => 4, 0 => 1, 1..=5 => 2 };": "The _ goes last.",
-  "let crew = match wind { 0 => 1, 1..=5 => 2, _ => 4;": "A comma goes between",
+  "let crew = match wind { 0 => 1, 1..=5 => 2, _ => 4;": "Close the { with",
   "let crew = match wind { 0 => 1, 1 to 5 => 2, _ => 4 };": "From 1 to 5",
   "let crew = match (wind) { 0 => 1, 1..=5 => 2, _ => 4 };": "It runs, but Rust",
   "let crew = match wind { 0 => 1, 1..=5 => 2, _ => 3 };": "Each arm: a shape,",
   "let crew = match wind { wind == 0 => 1, 1..=5 => 2, _ => 4 };": "A shape is enough:",
   "let crew = if wind == 0 { 1 } else if wind <= 5 { 2 } else { 4 };": "That can work too.",
   "let crew = match wind { 0: 1, 1..=5: 2, _: 4 };": "Each arm: a shape,",
-  "let crew = 4;": "And all the other",
+  "let crew = 4;": "The last arm is",
   "let crew = match { 0 => 1, 1..=5 => 2, _ => 4 };": "Name the box behind",
   "let crew = match wind { 0 => 1, 1, 2, 3, 4, 5 => 2, _ => 4 };": "Each arm: a shape,",
-  "let crew = match wind { 0 = 1, 1..=5 = 2, _ = 4 };": "Each arm: a shape,"
+  "let crew = match wind { 0 = 1, 1..=5 = 2, _ = 4 };": "Each arm: a shape,",
+  "let crew = match wind { 0 => 1, 1..=5 => 2, other => 4 };": "The last arm is",
+  "let crew = match wind { 0 => { 1 } 1..=5 => { 2 } _ => { 4 } };": "Yes",
+  "let crew = match wind { 0 => \"1\", 1..=5 => \"2\", _ => \"4\" };": "Numbers take no quotes.",
+  "let crew = match wind { 0 => 1, 1...5 => 2, _ => 4 };": "From 1 to 5"
  }
 }
