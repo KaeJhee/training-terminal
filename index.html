@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6O70/ncGz0Yp8zP//Yf0ipajrfrdx1MnJlHJl2neioY=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-egvm98VDZNBtOCQuJdEPq3oUBTluAxqEh4Qvlhak2xs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2098,7 +2098,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"83153f72b9f1","book_cpp":"e8dda3bc0a62","book_cuda":"","book_hip":"","book_javascript":"","book_python":"","book_rust":"a768d48fd551","book_sql":"3f87e834491e","bundle":"0123d9bcdbd6","gloss_cpp":"a484369748fc","gloss_cuda":"5d478962421f","gloss_hip":"de4faa6fd55a","gloss_javascript":"046b40d37d94","gloss_python":"c5592e90eed4","gloss_rust":"6f0deb59dd26","gloss_sql":"291e542053a4","pyworker":"08474a72e285","reader":"0916589ccc52","readercss":"f2fbaaa960a5","sqlworker":"cf89df3ba52f","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"83153f72b9f1","book_cpp":"e8dda3bc0a62","book_cuda":"","book_hip":"","book_javascript":"","book_python":"","book_rust":"5aeb8ff78fc5","book_sql":"3f87e834491e","bundle":"0123d9bcdbd6","gloss_cpp":"a484369748fc","gloss_cuda":"5d478962421f","gloss_hip":"de4faa6fd55a","gloss_javascript":"046b40d37d94","gloss_python":"c5592e90eed4","gloss_rust":"6f0deb59dd26","gloss_sql":"291e542053a4","pyworker":"08474a72e285","reader":"0916589ccc52","readercss":"f2fbaaa960a5","sqlworker":"cf89df3ba52f","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';

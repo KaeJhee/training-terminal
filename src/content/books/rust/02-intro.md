@@ -28,7 +28,7 @@ What if you do want 3.4 crabs? Then the numbers need a point. But Rust keeps the
 println!("{}", 2 * 1.5);
 ```
 
-To you, 2 is 2. To Rust, 2 is a whole number, 1.5 is not, and no sum may hold both. (Float is its word for a number with a point.) It does not change one of them behind your back. You have to ask, with the word `as`:
+To you, 2 is 2. To Rust, 2 is a whole number and 1.5 is a float, a number with a point. No sum may hold both. Rust does not change one of them behind your back. You have to ask, with the word `as`:
 
 ```rust body id=cut-the-crab
 let crabs = 17;
@@ -133,6 +133,7 @@ coach: \b4(\.0)?\s*/ => Turn it round.
 coach: kilos\s*/ => kilos is a whole number. Put as f64 behind it first.
 coach: kilos\s+as\s+f64\s*\)?\s*/\s*4\s*\)?\s*;?\s*$ => A plain 4 is a whole number. Write 4.0.
 coach: ^\s*let\s+share\s*(:\s*f64\s*)?=[\s(]*kilos\s+as\s+f64[\s)]*/\s*4\.0\s*$ => Only the ; is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: From left to right: the box, as f64, the slash, 4.0, the semicolon.
 hint: Look at the crabs. Yours has a plain number behind the slash.
 says: 2.5 kilos each, and no quarrel.
@@ -319,6 +320,7 @@ coach: \bmut\b => Leave out mut.
 coach: println => Only the text goes there.
 coach: ^[^}]*\}\s*;?\s*$ => The else is missing.
 coach: \}\s*$ => The let needs its ; at the end.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Fill this in: let flag = if question { value } else { value };
 hint: Look at the group price.
 says: Red. The Tern stays at the jetty.
@@ -459,6 +461,7 @@ coach: ^\s*let\s+ferry\b => ferry is there already. Start with println!
 coach: \bprintln\s*\( => The ! is missing.
 coach: \(\s*' => A text takes double quotes.
 coach: \bTern => The name should come from the box.
+coach: \bprint!\s*\([\s\S]*\bprintln!\s*\( => Two prints can do it as well. Here, one println! is enough.
 coach: \bThe\b|\}sails|Sails|8\s*\. => Letter for letter: Tern sails at 8
 coach: ^\s*print!(?![\s\S]*println!) => Use println! here.
 coach: !\s*\(\s*ferry => The text goes first.
@@ -600,6 +603,7 @@ coach: \(\s*"high"\s+6 => A comma goes between the two.
 coach: =\s*" => Round brackets go around them.
 coach: \bmut\b => Leave out mut.
 coach: ^\s*let\b[^;]*"high"\s*,\s*6\s*\)\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Fill this in: let name = (text, number);
 hint: Look at the line with the buoy.
 says: High water at six. Mind your boots.
@@ -748,6 +752,7 @@ coach: 2,\s*5 => A point, not a comma.
 coach: \b4\s*[,\]] => 4 is a whole number. Write 4.0, like its neighbours.
 coach: \d\s+\d => Commas go between the values.
 coach: ^\s*let\b[^;]*vec!\s*\[[^;]*\]\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Fill this in: let name = vec![value, value, value];
 hint: Look at the row for the jetty.
 says: Three depths, and nobody got wet.
@@ -1281,6 +1286,7 @@ coach: ^\s*ring => Define it first, with fn.
 coach: ring\s*\(\s*(i32|\)) => The name comes first: times: i32
 coach: \)\s*println => Braces go around what it does.
 coach: \bprintln\s*\( => The ! is missing.
+coach: \bprint!\s*\([\s\S]*\bprintln!\s*\( => Two prints can do it as well. Here, one println! is enough.
 coach: ^(?![\s\S]*println!)[\s\S]*\bprint!\s*\( => Use println! here.
 coach: ^\s*(pub\s+)?fn\s+(?!ring\b)\w+ => Letter for letter: ring
 coach: \(\s*(?!times\b)\w+\s*:\s*i32 => Letter for letter: times.
@@ -1477,6 +1483,7 @@ coach: =>\s*\d+\s*;\s*\S => A comma goes between the arms.
 coach: =>\s*\d+\s+[\d_] => A comma goes between the arms.
 coach: \{[^}]*$ => Close the { with a }
 coach: \}\s*$ => The let still needs its ; at the end.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Each arm: a shape, => and a number.
 hint: Look at the ticket price. Yours has three arms.
 says: At wind 7, four rowers and some tea.

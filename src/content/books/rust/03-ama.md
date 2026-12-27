@@ -219,7 +219,7 @@ println!("{}", pots.len() - 1);
 counting
 ```
 
-The length is 0. One less would be below 0, and a `usize` [[usize-underflow|cannot go there]]. So the program is built, and then it stops halfway. That is the build in which you try things. A release build normally goes on, with a giant number, and that is no better.
+The length is 0. One less would be below 0, and a `usize` [[usize-underflow|cannot go there]]. So the program is built, and then it stops halfway. That happens in the build in which you try things. A release build normally goes on, with a giant number, and that is no better.
 
 So look first: `if pots.len() > 0`. A friendlier way comes in <<sec:rust:ama.first>>.
 
@@ -283,6 +283,7 @@ coach: =\s*pots\s*\.\s*len\s*\(\s*\)\s*-\s*1\s*;?\s*$ => That is the place. Now 
 coach: pots\s*\(\s*pots => A place goes in square brackets.
 coach: \.\s*(last|first)\b => Here, use len.
 coach: ^\s*let\b[^;]*\[[^;]*\]\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: From left to right: pots, [, the length minus 1, ].
 hint: Look at the program with end in it. Put its two let lines together in one.
 says: It is 2 today. With more pots, it is still the last one.
@@ -441,6 +442,7 @@ coach: \}is|\}\s{2} => One space goes behind the hole.
 coach: Is|Open|\. *" => Letter for letter: is open
 coach: \{\}[^"]*"\s*\) => Nothing fills the hole.
 coach: ^\s*let\b[^;]*format!\s*\([^;]*\)\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: let sign = format!( the text with its hole, a comma, place );
 hint: Look at the tide. Your hole comes first.
 says: Pinch is open. The gull knew already.
@@ -562,6 +564,7 @@ coach: Option\s*(=|\(|\[|i32) => Use angle brackets: Option<i32>
 coach: Option\s*<\s*(?!i32\s*>) => The task says Option<i32>.
 coach: ^\s*let\s+pot\s*=\s*None\s*;?\s*$ => Rust cannot see what is missing. Write the type.
 coach: ^\s*let\b[^;]*=\s*None\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Fill this in: let pot: type = the word for empty;
 hint: Look at other.
 says: An empty pot, and nobody has to guess.
@@ -722,7 +725,7 @@ coach: ^\s*let\s+pot\b => pot is there already. Start with let sold =
 coach: =>\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(match|sold)\b => Start with the box: let sold =
 coach: \bmut\b => Leave out mut.
-coach: =\s*if\b|\bunwrap => Here, take a match.
+coach: =\s*if\b|\b(unwrap|map_or) => Here, take a match.
 coach: match\s*\( => Rust warns about the brackets.
 coach: -> => The arrow here is =>
 coach: \b(some|none)\b => Capital letters: Some and None
@@ -738,6 +741,7 @@ coach: ^(?![\s\S]*Some) => And when it is full?
 coach: 2\s+None|0\s+Some|;\s*(None|Some) => A comma goes between the arms.
 coach: \{[^}]*$ => Close the { with a }
 coach: \}\s*$ => The let still needs its ;
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Two arms: shape, => and value.
 hint: Look at the ropes.
 says: Six coins. A good day.
@@ -880,6 +884,7 @@ coach: unwrap_or\s*\(\s*(?!2(_?i32)?\b)\d+ => The task says that the spare is 2.
 coach: "\s*2 => Leave the quotes out.
 coach: unwrap_or\s*\d => The spare goes in round brackets.
 coach: ^\s*let\b[^;]*unwrap_or\s*\([^;]*\)\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Fill this in: name, dot, unwrap_or, the spare in brackets.
 hint: Look at the people on the quay.
 says: Three rowers tonight. The spare stays at home.
@@ -1021,6 +1026,7 @@ coach: \.\s*(first|last)\b => That is one end of the row. Use get.
 coach: get\s*\(\s*\) => Which place? It goes in the brackets.
 coach: Option\s*<\s*f64 => get only looks: Option<&f64>
 coach: ^\s*let\b[^;]*get\s*\([^;]*\)\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Name, dot, get, the place in round brackets.
 hint: Count from 0.
 says: Some(3.5), with the lid still on.
@@ -1183,6 +1189,28 @@ accept: fn load_boat(people: i32) -> Result<i32, String> { match people > 8 { tr
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err("full".to_string()) } Ok(people) }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err("full".to_string()) } else { return Ok(people) } }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people); } else { return Err("full".to_string()); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err(String::from("full")); } else { return Ok(people); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err(String::from("full")) } else { return Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err(String::from("full")) } Ok(people) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people) } else { return Err(String::from("full")) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people) } Err(String::from("full")) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people); } else { return Err(String::from("full")); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people) } else { return Err(String::from("full")) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people) } Err(String::from("full")) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { match people { 9.. => Err(String::from("full")), _ => Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err("full".to_string()); } else { return Ok(people); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err("full".to_string()) } else { return Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err("full".to_string()); } Ok(people) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err("full".to_string()) } Ok(people) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people) } else { return Err("full".to_string()) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people) } Err("full".to_string()) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people); } else { return Err("full".to_string()); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people) } else { return Err("full".to_string()) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people); } Err("full".to_string()) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people) } Err("full".to_string()) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { match people { ..=8 => Ok(people), _ => Err("full".to_string()) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { match people { 9.. => Err("full".to_string()), _ => Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { match people > 8 { true => Err("full".to_string()), false => Ok(people) } }
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full") } else { Ok(people) } } => structure mismatch
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(String::from("full")) } else { people } } => structure mismatch
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people >= 8 { Err(String::from("full")) } else { Ok(people) } } => structure mismatch
@@ -1193,6 +1221,7 @@ coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!load_boat\b)\w+ => Letter for letter: load_boat
 coach: ^[^{]*\(\s*(?!people\b)\w+\s*: => Letter for letter: people.
 coach: if\s*\([^()]*\)\s*\{ => Rust warns about the brackets.
+coach: \b0\s*\.\. => Below 0 is not more than 8 either. Start with ..=8
 coach: people\s*>=\s*8|people\s*<\s*8|8\s*<=\s*people|8\s*>\s*people => Eight people still have a seat.
 coach: Err\s*\(\s*"[^"]*"\s*\) => That is a &str. Make a String of it.
 coach: "\s*Full|"FULL => Small letters: full

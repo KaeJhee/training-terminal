@@ -132,7 +132,7 @@ Here is the slip that catches everybody:
 println("The ferry is late");
 ```
 
-The compiler refuses it. Without the `!`, Rust looks for another kind of thing with that name, and there is none. The box shows only a piece of the message. The full one is longer, and it ends with some help: use `!`. So the repair takes a second. You will meet it again. We still do.
+The compiler refuses it. Without the `!`, Rust looks for another kind of thing with that name, and there is none. The box shows only a piece of the message. The full one is longer, and further down it has some help: use `!`. So the repair takes a second. You will meet it again. We still do.
 
 ```widget cell id=low-tide
 title: Write the board at the jetty
@@ -150,6 +150,7 @@ reject: println!('Low tide at six'); => structure mismatch
 reject: println!("low tide at six"); => structure mismatch
 reject: print!("Low tide at six"); => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: \bprint!\s*\([\s\S]*\bprintln!\s*\( => Two prints can do it as well. Here, one println! is enough.
 coach: ^\s*print!\s*\( => print! stays on the line. Use println! here.
 coach: ^\s*println\s*[("'] => The ! is missing.
 coach: ^\s*(?!println\b)[A-Za-z]+\s*!?\s*\( => Letter for letter: println!
@@ -431,6 +432,7 @@ coach: buoys\s*(:\s*9|:=|==|9) => One equals sign goes between the name and the 
 coach: ^\s*let\s+9\s*= => Turn it round. The name goes on the left.
 coach: ^\s*let\s+buoys\s*;?\s*$ => Now put the 9 in it, on the same line.
 coach: ^\s*let\s+buoys\s*(:\s*\w+\s*)?=\s*9\s*$ => One mark is missing at the very end.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Fill this from left to right: let name = value;
 hint: Look back at the line with the boats.
 says: Nine buoys, all accounted for.
@@ -558,6 +560,7 @@ coach: ^\s*let\s+depth\s+f64 => A colon goes between the name and the type.
 coach: ^\s*let\s+depth\s*=\s*3\.5\s*;?\s*$ => Rust would work it out, but the task wants the type written down.
 coach: ^\s*let\s+depth\s*:\s*f64\s*;?\s*$ => Now the value: an equals sign and 3.5.
 coach: ^\s*let\s+depth\s*:\s*f64\s*=\s*3\.50*\s*$ => One mark is missing at the very end.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Fill this from left to right: let name: type = value;
 hint: Look at the line with the tide.
 says: 3.5 metres. Enough for a swim.
@@ -804,6 +807,7 @@ coach: \d\s*x?\s*people|people\s*x\s*\d => Times is a star: *
 coach: =\s*(people\s*\*\s*3|3\s*\*\s*people)\s*;?\s*$ => And the 2 for the boat?
 coach: " => Leave the quotes out.
 coach: ^\s*let\s+cost\s*(:\s*i32\s*)?=\s*(people\s*\*\s*3\s*\+\s*2|3\s*\*\s*people\s*\+\s*2|2\s*\+\s*people\s*\*\s*3|2\s*\+\s*3\s*\*\s*people)\s*$ => Only the ; is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Write let cost = and the sum: people times 3, plus 2.
 hint: Use the name, not the number.
 says: The box now holds 14.
@@ -939,6 +943,7 @@ accept: if wind > 8 { println!("stay in"); };
 accept: if !(wind < 9) { println!("stay in"); }
 accept: if wind <= 8 {} else { println!("stay in"); }
 accept: if wind < 9 {} else { println!("stay in"); }
+accept: if wind >= 9 { print!("stay in\n"); }
 reject: if wind >= 8 { println!("stay in"); } => structure mismatch
 reject: if wind < 8 { println!("stay in"); } => structure mismatch
 reject: if (wind > 8) { println!("stay in"); } => structure mismatch
@@ -963,6 +968,7 @@ coach: ^\s*if\s+[^{]*println => Braces go around the line that prints.
 coach: \bprintln\s*\( => The ! is missing.
 coach: \belse\b => The task needs no else.
 coach: \(\s*stay => Text needs quotes around it.
+coach: \bprint!\s*\([\s\S]*\bprintln!\s*\( => Two prints can do it as well. Here, one println! is enough.
 coach: \bprint!\s*\( => Use println! here.
 coach: "\s*S|\bIn" => Small letters: stay in
 coach: \{[^}]*$ => Close the { with a }

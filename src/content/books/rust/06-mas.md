@@ -90,6 +90,7 @@ coach: ^\s*let\s+mut\b => Leave out mut.
 coach: ^\s*let\s+anchor\b[\s\S]*Box::new\s*\(\s*12\.5\w*\s*\)\s*$ => The ; at the end is missing.
 coach: Box::from => That works too. Here, write Box::new.
 coach: =\s*new\b|=\s*[Bb]ox\s*\(|\bNew\b => Letter for letter: Box::new( )
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: let, the name, a colon, the type, and then Box::new with the value.
 hint: Look at how the boat went in.
 says: The anchor is in the shed, and the ticket is on the desk.
@@ -252,14 +253,24 @@ accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(move |w: i32| w < 9);
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| !(w >= 9));
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| -> bool { w < 9 });
 accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| if w < 9 { true } else { false });
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| { if w < 9 { return true; } else { return false; } });
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| { if w < 9 { return true } else { return false } });
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| { if w < 9 { return true; } false });
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| { if w < 9 { return true } false });
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| return w < 9);
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| match w { 9.. => false, _ => true });
+accept: let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| !(w > 8));
 needs: : Box<dyn Fn(i32) -> bool>
 closure: i32
 reject: let rule: Box<dyn Fn(i32) -> bool> = |w| w < 9; => structure mismatch
 reject: let rule = Box::new(|w| w < 9); => dyn
 reject: let rule: Box<_> = Box::new(|w| w < 9); => dyn
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
+coach: ^\s*let\s+\w+[^=|]*=\s*(move\s*)?\|[\s\S]*;\s*let\s+rule\b => That can work too. Here, write the closure inside the brackets.
+coach: ^\s*fn\b => A function can go in too. Here, write a closure inside the brackets.
 coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*rule\b => A new box starts with let.
+coach: ^\s*let\s+rule\s*=[\s\S]*\bas\s+Box\b => That can work too. Here, write the type at the box.
 coach: ^\s*let\s+rule\s*(=|:\s*Box\s*<\s*_\s*>) => Write the type at the box, dyn and all. It is what makes this a dyn.
 coach: rule\b[^|]*=\s*(move\s*)?\| => The note goes into the shed: Box::new( )
 coach: \|\s*\( => Rust warns about the outer brackets.
@@ -269,6 +280,7 @@ coach: new\s*\(\s*(w|fn)\b => A closure has bars: |w|
 coach: w\s*(>|<=)\s*9 => Less than 9.
 coach: ^\s*let\s+mut\b => Leave out mut.
 coach: ^\s*let\s+rule\b[\s\S]*Box::new\s*\([\s\S]*\|[\s\S]*\)\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: The type is in the task. After the = comes Box::new with the closure.
 hint: Look at toll. Yours answers with a question.
 says: At wind 8 it says true. At 9, you stay at home.
@@ -401,6 +413,7 @@ coach: Rc\s*\. => Two colons: Rc::clone
 coach: ^\s*let\s+mut\b => Leave out mut.
 coach: ^\s*let\s+mine\b[\s\S]*Rc::clone\s*\(\s*&\s*chart\s*\)\s*$ => The ; at the end is missing.
 coach: Rc::Clone => clone has a small c.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: let mine = and then the call. In the brackets stands a loan of chart.
 hint: Odd got his key in the same way.
 says: Two keys now, and still one chart.
@@ -709,6 +722,7 @@ coach: \)\s*await => A dot goes in front of await.
 coach: :\s*[iu]\d => The answer is an f64.
 coach: ^\s*let\s+mut\b => Leave out mut.
 coach: ^\s*let\b[\s\S]*\.\s*await\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: let, the name, the call, a dot and the word that waits.
 hint: The word stands behind the call.
 says: 3.5 metres. Off she goes.
@@ -832,6 +846,7 @@ coach: ^\s*let\s+mut\b => Leave out mut.
 coach: ^\s*let\s+m\b[\s\S]*\bunsafe\s*\{[^;{}]*\}\s*$ => The ; at the end is missing.
 coach: unsafe\s*[*(] => The block has braces.
 coach: \{\s*\*?\s*at\s*;\s*\} => That ; eats the value.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: let m =, then the block. In its braces: the star and at.
 hint: A block can stand on the right of the =.
 says: 3.5, and the plank held.
@@ -1063,6 +1078,7 @@ coach: count|collect => Add it up with sum.
 coach: ^\s*let\s+mut\b => Leave out mut.
 coach: ^\s*let\s+bill\b[\s\S]*\.\s*sum\s*\(\s*\)\s*$ => The ; at the end is missing.
 coach: \|\s*\((?![^()]*\)\s*\|) => Rust warns about the outer brackets.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: iter, zip, map with the pair, and sum at the end.
 hint: The four steps are iter, zip, map and sum.
 says: 24 coins, bags included.

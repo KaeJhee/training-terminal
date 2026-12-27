@@ -309,6 +309,14 @@ free: ok
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } else { self.litres = self.litres - litres; return true; } } }
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres = self.litres - litres; true } else { false } } }
 accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false } else { self.litres -= litres; return true } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; return true } else { return false } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; return true } false } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false } self.litres = self.litres - litres; true } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false } else { self.litres = self.litres - litres; return true } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres = self.litres - litres; return true; } else { return false; } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres = self.litres - litres; return true } else { return false } } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres = self.litres - litres; return true; } false } }
+accept: impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres = self.litres - litres; return true } false } }
 reject: impl Tank { fn burn(&self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres -= litres; true } } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ^\s*struct\b => Tank is there already. Start with impl.
@@ -319,6 +327,7 @@ coach: \bif\s+litres\s*<\s*litres => The field is self.litres.
 coach: self\s*\.\s*litres\s*<=\s*litres => Exactly enough will do: <
 coach: \b(True|False)\b => Small letters: true, false
 coach: f64\s*\)\s*\{ => Announce the bool with ->
+coach: \bif\s+self\s*\.\s*litres\s*-\s*litres => Compare the two straight, with <
 coach: \+= => Take them out, with -=
 coach: -=\s*litres\s*;\s*\}\s*\}\s*$ => Now hand back true.
 coach: \}\s*;\s*$ => No ; after the last brace.
@@ -637,6 +646,10 @@ accept: impl Loud for Foghorn { fn times(&self) -> i32 { 3 } fn call(&self) -> S
 free: s
 accept: impl Loud for Foghorn { fn call(&self) -> String { return "ooo".to_string(); } fn times(&self) -> i32 { return 3; } }
 accept: impl Loud for Foghorn { fn times(&self) -> i32 { return 3; } fn call(&self) -> String { "ooo".to_string() } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { return 3 } fn call(&self) -> String { String::from("ooo") } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { return String::from("ooo") } fn times(&self) -> i32 { 3 } }
+accept: impl Loud for Foghorn { fn times(&self) -> i32 { return 3 } fn call(&self) -> String { "ooo".to_string() } }
+accept: impl Loud for Foghorn { fn call(&self) -> String { return "ooo".to_string() } fn times(&self) -> i32 { 3 } }
 reject: impl Foghorn for Loud { fn call(&self) -> String { String::from("ooo") } fn times(&self) -> i32 { 3 } } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: impl\s+Foghorn => The trait comes first: impl Loud for Foghorn
@@ -800,6 +813,7 @@ accept: fn keep_left<L, R>(left: L, right: R) -> L { return left; }
 reject: fn keep_left<T>(left: T, right: T) -> T { left } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: keep_left\s*\( => Announce the types first: keep_left<L, R>
+coach: \{\s*let\b => It needs no box. Hand left back at once.
 coach: \{\s*left\s*; => That ; throws it away.
 coach: \}\s*;\s*$ => No ; after the last brace.
 miss: The name, <L, R>, the two parameters, an arrow and L.
@@ -948,6 +962,9 @@ free: ok
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true } else { return false } }
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true } false }
 accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size > room { return false; } true }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size > room { return false; } else { return true; } }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size > room { return false } else { return true } }
+accept: fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size > room { return false } true }
 reject: fn fits<T>(size: T, room: T) -> bool { size <= room } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: \{\s*(return\s*)?\(\s*(size|room) => Rust warns about the outer brackets.
@@ -962,6 +979,7 @@ coach: \{\s*size\s*<=\s*room\s*;\s*\} => That ; throws the answer away.
 coach: size\s*<\s*room(?!\s*\|)|room\s*>\s*size(?!\s*\|) => Exactly as big fits too.
 coach: let\s+(\w+)\b[^;]*;\s*\1\s*;\s*\} => That ; throws the answer away.
 coach: \|\|\s*(size|room)\s*==|==\s*(size|room)\s*\|\| => One sign asks both: <=
+coach: (?<!\w)!\s*\( => Ask it straight, without the !
 coach: T\s*:\s*Ord\b => Ord keeps every f64 out. Take PartialOrd.
 coach: \}\s*;\s*$ => No ; after the last brace.
 miss: The name, the bound in < >, two parameters, -> bool, and the question.
@@ -1425,6 +1443,8 @@ free: all
 reject: fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse(); Ok(n * 2) } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: parse\s*\(\s*\)\s*; => parse hands you a Result. Open it with a ?
+coach: \bmatch\b => That can do it as well. Here, let the ? do the work.
+coach: \btrim\s*\( => That is a good habit. Here, leave it out.
 coach: unwrap => That stops the program. Take ?
 coach: i32\s*,\s*ParseIntError => Write its whole path.
 coach: (?<!return\s)Ok\s*\([^;]*\)\s*;\s*\} => That ; throws the Ok away.

@@ -240,6 +240,7 @@ coach: clone\s*;?\s*$ => Round brackets follow clone.
 coach: :\s*&\s*str => A second text of your own is a String.
 coach: ^\s*let\b[^;]*clone\s*\([^;]*\)\s*$ => The ; at the end is missing.
 coach: Clone::clone\s*\(\s*list => clone only looks at the text: &list
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Name, dot, clone, round brackets.
 hint: Look at the row for tomorrow.
 says: Lose one list, and you still have the rope.
@@ -371,7 +372,7 @@ piece: { | the opening brace | The job begins.
 
 - A whole `Vec`: `&log`.
 - A part of one: `&log[0..2]` lends the places 0 and 1. As in a `for` loop, the last number of the range is not in.
-- An [[array]], which is a row whose length is fixed. You write it like a `vec!`, without the `vec!`: `[2.5, 4.0]`.
+- An [[array]], which is a row whose length is fixed. You write it like a `vec!`, without the `vec!`, and lend it: `&[2.5, 4.0]`.
 
 Take the slice in your own programs, because more fits in. The questions in the terminal write `&Vec<...>`, so you should know both.
 
@@ -443,6 +444,40 @@ accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true } else 
 accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true } false }
 accept: fn is_long(log: &[f64]) -> bool { if log.len() <= 9 { return false; } true }
 accept: fn is_long(log: &[f64]) -> bool { if log.len() >= 10 { true } else { false } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() >= 10 { return true; } else { return false; } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() >= 10 { return true } else { return false } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() >= 10 { return true; } false }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() >= 10 { return true } false }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() <= 9 { return false; } else { return true; } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() <= 9 { return false } else { return true } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() <= 9 { return false } true }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() < 10 { false } else { true } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() < 10 { return false; } else { return true; } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() < 10 { return false } else { return true } }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() < 10 { return false; } true }
+accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() < 10 { return false } true }
+accept: fn is_long(log: &Vec<f64>) -> bool { if 9 < log.len() { true } else { false } }
+accept: fn is_long(log: &Vec<f64>) -> bool { !(log.len() < 10) }
+accept: fn is_long(log: &Vec<f64>) -> bool { match log.len() { 0..=9 => false, _ => true } }
+accept: fn is_long(log: &Vec<f64>) -> bool { match log.len() > 9 { true => true, false => false } }
+accept: fn is_long(log: &Vec<f64>) -> bool { let n = log.len(); if n > 9 { true } else { false } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() >= 10 { return true; } else { return false; } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() >= 10 { return true } else { return false } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() >= 10 { return true; } false }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() >= 10 { return true } false }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() <= 9 { return false; } else { return true; } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() <= 9 { return false } else { return true } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() <= 9 { return false } true }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() < 10 { false } else { true } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() < 10 { return false; } else { return true; } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() < 10 { return false } else { return true } }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() < 10 { return false; } true }
+accept: fn is_long(log: &[f64]) -> bool { if log.len() < 10 { return false } true }
+accept: fn is_long(log: &[f64]) -> bool { if 9 < log.len() { true } else { false } }
+accept: fn is_long(log: &[f64]) -> bool { !(log.len() < 10) }
+accept: fn is_long(log: &[f64]) -> bool { match log.len() { 0..=9 => false, _ => true } }
+accept: fn is_long(log: &[f64]) -> bool { match log.len() > 9 { true => true, false => false } }
+accept: fn is_long(log: &[f64]) -> bool { let n = log.len(); if n > 9 { true } else { false } }
 reject: fn is_long(log: Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &mut Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() > 9; } => structure mismatch
@@ -462,6 +497,7 @@ coach: len\s*\(\s*\)\s*<(?!=) => That is true for a short one.
 coach: len\b(?!\s*\() => len needs its round brackets.
 coach: \)\s*\{\s*(return\s+)?(log|9|if) => Announce the bool with ->
 coach: \{\s*log\s*\.\s*len\s*\(\s*\)\s*>\s*9\s*;\s*\} => That ; throws the answer away.
+coach: \bcount\s*\( => That can do it as well. Here, ask for the len.
 coach: println => Hand the answer back instead.
 coach: \{[^}]*$ => Close the { with a }
 coach: let\s+(\w+)\b[^;]*;\s*\1\s*;\s*\} => That ; throws the answer away.
@@ -605,6 +641,7 @@ reject: fn drop_first(log: &mut Vec<f64>) { log.remove(0) } => structure mismatc
 reject: fn drop_first(log: mut &Vec<f64>) { log.remove(0); } => structure mismatch
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: \{\s*let\s+\w+\s*=\s*log\s*\.\s*remove\s*\(\s*0\s*\)\s*;\s*\} => That works too. Here, leave out the box.
+coach: \bdrain\b => That can do it as well. Here, take remove.
 coach: \bif\b => A check is a good habit. Here, write log.remove(0); alone.
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!drop_first\b)\w+ => Letter for letter: drop_first
@@ -894,6 +931,13 @@ accept: let is_deep = |m: f64| { return m > limit };
 accept: let is_deep = |m: f64| { let deep: bool = m > limit; deep };
 accept: let is_deep = |m: f64| -> bool { return m > limit; };
 accept: let is_deep = |m: f64| if m > limit { return true; } else { return false; };
+accept: let is_deep = |m: f64| { if m > limit { return true; } else { return false; } };
+accept: let is_deep = |m: f64| { if m > limit { return true } else { return false } };
+accept: let is_deep = |m: f64| { if m > limit { return true; } false };
+accept: let is_deep = |m: f64| { if m > limit { return true } false };
+accept: let is_deep = |m: f64| { if m > limit { return true; } return false; };
+accept: let is_deep = |m: f64| { if m > limit { return true } return false };
+accept: let is_deep = |m: f64| { return if m > limit { true } else { false }; };
 free: deep
 reject: let is_deep = |m: f64| m < limit; => structure mismatch
 reject: let is_deep = |m: f64| m >= limit; => structure mismatch
@@ -913,10 +957,12 @@ coach: =\s*(move\s*)?\(\s*m => A closure has bars, no brackets: |m: f64|
 coach: is_deep\s*=\s*m\b => What goes in stands between two bars first.
 coach: m\s*<\s*limit|limit\s*>\s*m => That is true in shallow water.
 coach: >= => More than limit, so without the =
+coach: (?<!\w)!\s*\( => Ask it straight, without the !
 coach: limit\s*\| => limit is there already. Only m goes in.
 coach: \|\s*m\s*>\s*3 => Take limit from its box.
 coach: \|\s*(=>|->)\s*m => No arrow is needed.
 coach: limit\s*\}?\s*$ => The let still needs its ; at the end.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: Two bars with m: f64 between them, then the question.
 hint: A question with > gives a bool.
 says: At 4 metres, it says true. Come on in.
@@ -1085,6 +1131,7 @@ coach: \.\s*count => count tells you how many. You want how much.
 coach: iter\s*\.|(iter|sum)\s*;?\s*$ => Round brackets go behind iter and behind sum.
 coach: ^\s*let\s+kilos\s*= => sum has to know the kind of number: let kilos: f64 =
 coach: ^\s*let\b[^;]*sum\s*\(\s*\)\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: The box with its type, then catch, iter and sum, with dots.
 hint: Write iter and sum in one line, a dot between them.
 says: 24 kilos. Somebody has to carry them.
@@ -1237,6 +1284,7 @@ reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect() => missin
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+depths\b => depths is there already. Start with let ropes
+coach: ^\s*let\s+\w+[^=|]*=\s*(move\s*)?\|[\s\S]*;\s*let\s+ropes\b => That can work too. Here, write the closure inside the brackets.
 coach: \bfor\b => A loop can do it as well. Here, use map and collect.
 coach: \|\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(ropes|depths)\b => Start with the box: let ropes: Vec<f64> =
@@ -1251,6 +1299,7 @@ coach: ^(?![\s\S]*([cC]ollect|sum|vec!)) => Nobody asks for the results. What fi
 coach: collect\s*;?\s*$ => Round brackets go behind collect.
 coach: ^\s*let\s+ropes\s*=(?![\s\S]*::) => collect must be told what to fill: Vec<f64>
 coach: ^\s*let\b[^;]*collect\s*\(\s*\)\s*$ => The ; at the end is missing.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: depths, iter(), map with a closure, collect(), and the dots.
 hint: Look at the paper signs.
 says: 3 metres and 4.5 metres. Nobody gets pulled under.
@@ -1470,6 +1519,8 @@ reject: let left = trips.iter().fold(50, |fuel, &t| fuel - t) => missing `;`
 coach: \bfn\s+main\b => Leave main out. Only the missing part goes here.
 coach: ;\s*(e?print|dbg)\w*\s*! => The let line is enough here.
 coach: ^\s*let\s+trips\b => trips is there already. Start with let left =
+coach: ^\s*let\s+\w+[^=|]*=\s*(move\s*)?\|[\s\S]*;\s*let\s+left\b => That can work too. Here, write the closure inside the brackets.
+coach: 50\s*-[^|]*\bsum\b => That can do it as well. Here, use fold.
 coach: \bfor\b => A loop can do it as well. Here, let fold do the walking.
 coach: \|\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(left|trips)\b => Start with the box: let left =
@@ -1482,6 +1533,7 @@ coach: \|\s*&?\w+\s*\| => It needs two names.
 coach: \|\s*(\w+)\s*,\s*&?(\w+)\s*\|\s*\*?\2\s*-\s*\1 => Turn it round: fuel first.
 coach: ^\s*let\b[^;]*fold\s*\([^;]*\|[^;]*\|[^;]*\)\s*$ => The ; at the end is missing.
 coach: \|[^|]*:[^|]*\| => Leave out the types between the bars.
+coach: ^\s*let\s+(\w+)\b[^=;]*;\s*\1\s*=(?!=) => That can work too. Here, do it in one line.
 miss: fold( 50, a closure with a minus )
 hint: Look at the basket.
 says: 25 litres left. That gets you home.
