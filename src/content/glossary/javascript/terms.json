@@ -1,0 +1,254 @@
+{
+ "beg.program": {
+  "program": ["run-program", "source-code"],
+  "run-order": [],
+  "js-engine": []
+ },
+ "beg.printing": {
+  "console-log": [],
+  "string-literal": ["escape @ intro.text"],
+  "line-end": [],
+  "comment": []
+ },
+ "beg.variables": {
+  "variable": [],
+  "const": [],
+  "name": [],
+  "number": [],
+  "initialisation": [],
+  "variable-use": [],
+  "task-words": [],
+  "keyword": []
+ },
+ "beg.changing": {
+  "let": [],
+  "assignment": ["compound-assignment"]
+ },
+ "beg.types": {
+  "type": [],
+  "boolean": [],
+  "text-vs-number": [],
+  "decimal": [],
+  "typeof": [],
+  "literal": []
+ },
+ "beg.math": {
+  "arithmetic-operator": ["division"],
+  "expression": [],
+  "precedence": [],
+  "remainder": []
+ },
+ "beg.decisions": {
+  "condition": ["boundary"],
+  "comparison": [],
+  "equality": ["loose-equality"],
+  "if-statement": ["else-branch", "else-if @ intro.logic"]
+ },
+ "beg.errors": {
+  "error-message": [],
+  "syntax-error": [],
+  "reference-error": [],
+  "type-error": [],
+  "run-time": []
+ },
+ "intro.arrays": {
+  "array": ["element"],
+  "index": ["last-element @ intro.length"]
+ },
+ "intro.length": {
+  "array-length": [],
+  "undefined": ["out-of-range"]
+ },
+ "intro.objects": {
+  "object": ["nested-data"],
+  "property": ["key", "dot-notation"]
+ },
+ "intro.text": {
+  "concatenation": [],
+  "string-methods": ["string-length"],
+  "method-call": [],
+  "type-conversion": []
+ },
+ "intro.templates": {
+  "template-literal": ["interpolation"]
+ },
+ "intro.logic": {
+  "conditional-operator": [],
+  "logical-operators": ["short-circuit"],
+  "truthy": []
+ },
+ "intro.functions": {
+  "function": ["function-call"],
+  "parameter": ["argument"],
+  "return-value": ["missing-return"]
+ },
+ "ama.loops": {
+  "for-loop": ["loop-counter"],
+  "accumulator": [],
+  "while-loop": ["endless-loop"],
+  "off-by-one": []
+ },
+ "ama.best": {
+  "argmax": [],
+  "for-of": []
+ },
+ "ama.arrows": {
+  "arrow-function": ["implicit-return"],
+  "function-value": ["function-expression"]
+ },
+ "ama.map": {
+  "array-map": ["callback-index"],
+  "callback": []
+ },
+ "ama.filter": {
+  "array-filter": [],
+  "method-chaining": []
+ },
+ "ama.reduce": {
+  "array-reduce": ["start-value"]
+ },
+ "ama.unpacking": {
+  "array-destructuring": [],
+  "object-destructuring": []
+ },
+ "ama.defaults": {
+  "default-parameter": [],
+  "null-value": []
+ },
+ "ama.spread": {
+  "spread": ["shallow-copy"],
+  "mutable": ["shared-reference"],
+  "array-push": []
+ },
+ "ama.building": {
+  "array-from-length": [],
+  "one-hot": []
+ },
+ "int.scope": {
+  "block-scope": ["global-variable"],
+  "shadowing": [],
+  "var-keyword": []
+ },
+ "int.closures": {
+  "closure": ["private-state"],
+  "factory-function": []
+ },
+ "int.objects": {
+  "bracket-property": ["property-assignment"],
+  "object-iteration": []
+ },
+ "int.json": {
+  "json": ["json-limits"]
+ },
+ "int.numbers": {
+  "math-functions": [],
+  "exponent-operator": [],
+  "nan": ["infinity"],
+  "floating-point": []
+ },
+ "int.vectors": {
+  "vector": [],
+  "dot-product": []
+ },
+ "int.distance": {
+  "magnitude": [],
+  "euclidean-distance": [],
+  "cosine-similarity": []
+ },
+ "int.softmax": {
+  "softmax": [],
+  "probability-distribution": [],
+  "exponential": []
+ },
+ "int.promises": {
+  "promise": [],
+  "await": ["top-level-await", "forgotten-await"],
+  "async-function": [],
+  "timer": []
+ },
+ "int.event-loop": {
+  "call-stack": ["blocking"],
+  "event-loop": ["task-queue"]
+ },
+ "int.together": {
+  "promise-all": [],
+  "concurrency": []
+ },
+ "int.errors": {
+  "try-catch": [],
+  "throw": ["error-object"],
+  "rejection": []
+ },
+ "exp.classes": {
+  "class": ["instance"],
+  "constructor": ["new-keyword"],
+  "this": ["lost-this"],
+  "method": []
+ },
+ "exp.inheritance": {
+  "inheritance": [],
+  "super": []
+ },
+ "exp.accessors": {
+  "accessor": []
+ },
+ "exp.then": {
+  "then-chaining": ["promise-catch"],
+  "resolved-promise": [],
+  "microtask": []
+ },
+ "exp.fetch": {
+  "fetch-body": ["http-status"]
+ },
+ "exp.element-wise": {
+  "element-wise": [],
+  "mean": []
+ },
+ "exp.stable-softmax": {
+  "stable-softmax": [],
+  "overflow": []
+ },
+ "exp.layer": {
+  "nested-array": [],
+  "linear-layer": [],
+  "relu": []
+ },
+ "exp.loss": {
+  "cross-entropy": [],
+  "logarithm": []
+ },
+ "mas.generators": {
+  "generator": ["lazy"],
+  "yield": [],
+  "iterator": []
+ },
+ "mas.proxy": {
+  "proxy": ["proxy-trap"],
+  "in-operator": []
+ },
+ "mas.typed-arrays": {
+  "typed-array": ["float32-rounding"]
+ },
+ "mas.wrapping": {
+  "map-object": [],
+  "memoisation": [],
+  "wrapper-function": []
+ },
+ "mas.sorting": {
+  "compare-function": ["default-sort"],
+  "sort-in-place": [],
+  "array-slice": [],
+  "top-k": []
+ },
+ "mas.normalising": {
+  "variance": ["standard-deviation"],
+  "layer-normalisation": []
+ },
+ "mas.embeddings": {
+  "embedding-lookup": ["token"],
+  "matrix-vector": []
+ },
+ "mas.search": {
+  "semantic-search": []
+ }
+}

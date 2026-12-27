@@ -227,7 +227,7 @@ LEARNING.md section 4 owns the file's shape, the reach of each tier and the chec
 
 `sections` is every section id and title of `book.json`, in order, so the page works out "1.4". `of` for a core question is the section that lists it in `for` (B60); for a BEG item it is the book place of its first concept in `concepts.json` (so BEG items have entries from chunk 9 on; the fixture has its own small map, `tests/fixtures/beginner/concepts.json`). Budget 8 KB raw, 3 KB gzip. A track without a book has no entry. *Accept:* each of the 50 C++ questions and 10 C++ items has exactly one entry that exists in `sections`; with the bundle blocked, the "Read more" lines are missing and nothing else changes.
 
-**E85, notices and warnings.** `build.py` main has one `errors` list, and `--check` fails if it is not empty. A second list, `notices`, is printed and never changes the exit code. It takes: book code lines over 37 characters (R73), everything B2, B10 and B62 allow while `final` is `false`, and the tier lints of a track that is not in `ready` (E77.8). Chunk 1 has the last two; B62's first notice, "no text yet", is there. *Accept:* a fixture with one notice exits 0 and prints it; the same fixture with `final: true` exits 1.
+**E85, notices and warnings.** `build.py` main has one `errors` list, and `--check` fails if it is not empty. A second list, `notices`, is printed and never changes the exit code. It takes: book code lines over 34 characters (R73), everything B2, B10 and B62 allow while `final` is `false`, and the tier lints of a track that is not in `ready` (E77.8). Chunk 1 has the last two; B62's first notice, "no text yet", is there. *Accept:* a fixture with one notice exits 0 and prints it; the same fixture with `final: true` exits 1.
 
 ## 5. GuidedEngine
 
@@ -454,7 +454,7 @@ All existing checks (canonical form, CRC, counts, set tags, pad bits, no echo of
 |---|---|---|---|---|
 | `tested_out` | Tested out | `x.p > 0` for any track | end of an exam | yes: carried by a code or JSON |
 | `basic_training` | From zero | `d` holds 1-10 for any track | the 10th item | yes |
-| `first_page` | First page | the reader has shown a section of a book that exists; the "coming in v5.1" page does not count | on open | yes, from `ghost.book.v1` |
+| `first_page` | First page | the reader has shown a section of a book that exists; the message of a book that is not ready does not count | on open | yes, from `ghost.book.v1` |
 | `chapter_done` | Chapter done | every checkpoint of one chapter answered right | last checkpoint | yes |
 | `bookworm` | Bookworm | every chapter of one book done | last checkpoint | yes |
 | `lexicon` | Lexicon | 25 distinct terms in `ghost.gloss.v1`, all tracks together. A term counts when its card or `glossary <term>` output is shown; the index list does not | on lookup | yes |
@@ -477,9 +477,9 @@ The bundle is `{"v":1, "tracks":{"cpp":{"groups", "pages", "items", "exam"}}, "b
 
 `connect-src 'self'` and `script-src 'self'` already allow these, so the CSP does not change. File names must be unique by last path segment: `versionedKey` in `sw.js` matches on it, so `book/cpp.json` and `glossary/cpp.json` would collide.
 
-**E81, hashes.** `ASSET_V` gains `beginner`, `reader`, `readercss`, `book_cpp` and one entry per glossary (template default, `stamp_output`, the `sw.js` registration query, `VERSIONED` in `sw.js`). `beginner` came in chunk 1; each other key comes with its file, and `check_template_tokens` fails when the template and `build.py` disagree about the keys. The hash of a book or glossary that is not built is empty. `check_template_tokens` learns the `BEG_TRACKS` and `BOOKS_ON` markers. `VERSIONED_WORKERS` gains the hand-written two. CI's rebuild step adds `beginner-bundle.js` and `books/` to its `git diff --exit-code` list.
+**E81, hashes.** `ASSET_V` gains `beginner`, `reader`, `readercss`, and one entry per book and per glossary (template default, `stamp_output`, the `sw.js` registration query, `VERSIONED` in `sw.js`). `beginner` came in chunk 1; each other key comes with its file, and `check_template_tokens` fails when the template and `build.py` disagree about the keys. The hash of a book or glossary that is not built is empty. `check_template_tokens` learns the `BEG_TRACKS` and `BOOKS_ON` markers. `VERSIONED_WORKERS` gains the hand-written two. CI's rebuild step adds `beginner-bundle.js` and `books/` to its `git diff --exit-code` list.
 
-**E82, offline.** `beginner-bundle.js` is stored at install too, but in its own list, `PRECACHE_OPTIONAL`: each file there is added by itself, and the install waits for it at most 5 s, so one that fails or hangs costs nothing but itself (`tests/lib/sw_selfcheck.mjs`). `versionedFirst` stores it on a later visit. The page itself (`networkFirst`): the stored copy of the same address answers when the network does not within 4 s or answers with an error; offline any address gets the app; and only a whole page with our CSP tag is stored, so a sign-in page or half a download never replaces it. The reader's two files, books and glossaries are cached by `versionedFirst` when first opened (never an answer of the type HTML, such as the sign-in page of a network, and without the `&r=<n>` of a second try, READER.md R46), because `cache.addAll` fails the whole install on one bad file and v5.1 will have seven books. Opening an uncached book offline says "Connect once to download this book".
+**E82, offline.** `beginner-bundle.js` is stored at install too, but in its own list, `PRECACHE_OPTIONAL`: each file there is added by itself, and the install waits for it at most 5 s, so one that fails or hangs costs nothing but itself (`tests/lib/sw_selfcheck.mjs`). `versionedFirst` stores it on a later visit. The page itself (`networkFirst`): the stored copy of the same address answers when the network does not within 4 s or answers with an error; offline any address gets the app; and only a whole page with our CSP tag is stored, so a sign-in page or half a download never replaces it. The reader's two files, books and glossaries are cached by `versionedFirst` when first opened (never an answer of the type HTML, such as the sign-in page of a network, and without the `&r=<n>` of a second try, READER.md R46), because `cache.addAll` fails the whole install on one bad file and there are seven books. Opening an uncached book offline says "Connect once to download this book".
 
 `activate` in `sw.js` deletes every other cache, so a new release removes all four files a book needs. When `ghost.book.v1` or `ghost.gloss.v1` shows that they were used, the page fetches them again when idle after boot: `book-reader.js`, `book-reader.css`, and the book and glossary of the last track read. *Accept:* open the book, install a build with another `CACHE` name, load once online and wait for idle, go offline: book, glossary card and glossary page open.
 
@@ -506,10 +506,10 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 |---|---|---|
 | `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (measured after chunk 13: 22 KB / 6.7 KB, history and loading cost more than the 12 / 4 first planned) | 160 KB | 48 KB (80 / 22 at first, 130 / 40 after chunk 2, 160 / 48 after chunk 13, for the audit's prompts and small fixes; that is 11% over v4.5.0. Do not raise it again: trim. After chunk 11 the build leaves the comment lines of `js-worker.js` and `grade-helpers.js` out of the page, and the long note on the progress mirror moved to `docs/PROGRESS-MIRROR.md`) |
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
-| `book-reader.js` | 100 KB | 30 KB |
-| `book-reader.css` | 30 KB | 8 KB |
-| `books/book-cpp.json` (from the two samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
-| `books/glossary-cpp.json` (161 entries; 138 of them took 118 KB, so the first 120 KB were too few for the last chapter) | 145 KB | 35 KB |
+| `book-reader.js` | 108 KB (100 before the tables and the words of the other six books) | 34 KB |
+| `book-reader.css` | 32 KB | 9 KB |
+| `books/book-<track>.json`, each (from the two C++ samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
+| `books/glossary-<track>.json`, each (C++: 161 entries; 138 of them took 118 KB, so the first 120 KB were too few for the last chapter) | 145 KB | 35 KB |
 | each other `books/glossary-<track>.json` | 30 KB | 9 KB |
 
 The first prompt must not wait for any new file. *Accept:* with `beginner-bundle.js` blocked, the prompt appears and `start sql` works for a cleared learner.
@@ -539,7 +539,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/audit_check.py` (new) | E96 and the pins of L-33 for all tracks; for a track in `HARD`: the rows of `AUDIT.md` (L-35, L-36), no reading called closed while a tier has more than 1 of 10 different (L-37), the sentence lengths and the code width of L-47, and each section that a hint names is a header of that lesson; each rule red on a broken copy | `test` |
 | `tests/lessons_sql.py`, `tests/lesson_javascript.mjs` (new) | the tier lessons of SQL and JavaScript: each example runs and gives the result written beside it; for SQL also that a prompt names the tables, texts and numbers of its key (L-34); each rule red on a broken copy | `test` |
-| `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
+| `tests/book_gate.py`, `tests/book_bench.py` (new) | BOOK-CPP.md, B50 and 9.2; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`, `rust`, `cuda`, `hip`; `content` with `--dry-run`, all seven tracks |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples; the real concept map reaches the cards of all seven tracks and the question index (B26, E84) | `content` |
 | `tests/reader.mjs` (new) | READER.md section 9 | `test` |
 | `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; the shipped `open` list, an empty one and one with a track less differ in that list alone (E101; `engine_regress` shows the empty one behaves as v4.5.0) | `content` |

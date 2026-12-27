@@ -34,6 +34,7 @@ const G = globalThis;
 const ObjectKeys = Object.keys;
 const defineProperty = Object.defineProperty;
 const isArray = Array.isArray;
+const toStr = Object.prototype.toString;
 const jsonStringify = JSON.stringify;
 const StringCtor = String;
 const indirectEval = G.eval;
@@ -318,7 +319,8 @@ async function runUserCode(userCode, setupCode, read) {
     hideSourceOf(fn);
     ret = await fn(seal);
   } catch (e) {
-    return { kind: 'result', error: cleanError(e), stdout: stdoutText() };
+    const name = e && e.stack && e.name;      // ReferenceError and the like, as a console shows it
+    return { kind: 'result', error: (name ? name + ': ' : '') + cleanError(e), stdout: stdoutText() };
   }
   if (ret !== SEAL_TOKEN || sealCount !== 1) {
     return {
@@ -379,6 +381,8 @@ function toPlain(v, depth, seen) {
 // but NaN, Infinity, -0 and undefined print as themselves: JSON.stringify
 // turns them into null, which hides exactly the bug some questions teach
 // (js_mas_07's NaN from a shadowed parameter).
+const brand = (x) => reflectApply(toStr, x, []).slice(8, -1);
+
 function showValue(v) {
   const seen = [];
   const fmt = (x, depth) => {
@@ -392,11 +396,19 @@ function showValue(v) {
     if (t === 'symbol') return StringCtor(x);
     if (t === 'function') return '[Function' + (x.name ? ' ' + x.name : '') + ']';
     if (seen.indexOf(x) !== -1) return '[Circular]';
+    const kind = brand(x);
+    if (kind === 'Error') return StringCtor(x);
+    if (kind === 'Date') return jsonStringify(x);
     const listy = isArray(x) || (ArrayBufferIsView(x) && typeof x.length === 'number');
     if (depth > 4) return listy ? '[…]' : '{…}';
     if (typeof x.then === 'function') return 'a Promise: wait for it with await';
     seen.push(x);
     const parts = [];
+    if (kind === 'Map' || kind === 'Set') {
+      x.forEach((v, k) => { if (parts.length < 50) parts.push((kind === 'Map' ? fmt(k, depth + 1) + ' => ' : '') + fmt(v, depth + 1)); });
+      seen.pop();
+      return kind + '(' + x.size + ') {' + parts.join(', ') + '}';
+    }
     if (listy) {
       const n = x.length;
       for (let i = 0; i < n && i < 50; i++) parts.push(fmt(x[i], depth + 1));
@@ -417,10 +429,7 @@ function showValue(v) {
 }
 
 function stringifyArg(v) {
-  if (v === undefined) return 'undefined';
-  if (v === null)      return 'null';
-  if (typeof v === 'string') return v;
-  try { return jsonStringify(v); } catch (_) { return StringCtor(v); }
+  return typeof v === 'string' ? v : showValue(v);
 }
 
 })();

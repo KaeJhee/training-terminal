@@ -1,0 +1,1397 @@
+{
+"0157aa567fa486d089a618c45539e455d72ca14b9ec075d08254cc8f5d74d927": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 1 1 ",
+"timed_out": false
+},
+"0207d9292fc154fb33fdcdf99dd36b212a203dcaa02b47d6da19277ed033a8da": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"021790fe075fcf41be1f26dde58db17a07a898f97318263b905cec186007570a": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"02f2efc345841a160758a2718e57cd90ff99fa19c1c9ca9caaf6fdd0e67ce7f2": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"0640c5db381e6d5849c4277ec406c6ff3b77b46aab4df142512cbca055cd3e8e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"06930af1941889f886687afcc28296d15014f25fa98e0437d947bff84d8c6d70": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): warning #177-D: variable \"a\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"06bd2f85fd6dc5a4961e2313272f3739e7ca77f8015e1e31e35b7f3fad216c3a": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(2): error: class \"uint3\" has no member \"q\"\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"079f8eca3816eedd87be1176583ec66ddf719f7363d64cffcc6870bd50dd48c8": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 3 ",
+"timed_out": false
+},
+"093e304e7f638165cb8a0becf157e1b02841930b55cea67ead8b016742d23a2e": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"0a8d483a70b1ca43efbb6319566d285467bda1a139539c1cdd58bc30ff72e11a": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"0b34d4241975cde7d720c83e808d7eb7245c5e93df010de569e565816380334d": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): warning #1835-D: attribute \"__global__\" does not apply here\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"\nbook(1): error: incomplete type \"void\" is not allowed\nAt end of source: error: expected a \")\"\nAt end of source: error: expected a \";\"\n3 errors detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"0caa8fa74b16fee845200ca1e20328268ffadcefe462bd578da130382242af8d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 1 2 3 ",
+"timed_out": false
+},
+"0cea2b8462098c1165d413ce3bce4181a44ea9d80068e8f0019e138843f71467": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"0cf27005c4147b65527a2fa74ac7825253b8cbfd4ab91ca1aff75ce8f909684b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"1012b5c455a1419e63e80545851f9cf3a20e44b9e53b46f843df1915b51817c5": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150445 -842150445 -842150445 -842150445 ",
+"timed_out": false
+},
+"11deb976d469b017bac17dcf6cf6cbfd5e436ddaf8fdab852260bda862457786": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"13624cd8e9d6b94ff80ac215baf977a5f3fe5219de5e11674fd9b4dc0b17ab81": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 1 1 ",
+"timed_out": false
+},
+"14a62f58c566f9991af8eec6eed0c52f56f43591634d84a5d7d835c8f41ec70e": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"1891974dbf34ce685ebd1a4a8f1725aef214db5bec6a35ebd91bf94d4d42e27b": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"18f4b7e29fa527a8904f8cb299e8f7ae5c24befe85212d2c956660be5da79690": {
+"code": 1,
+"ok": true,
+"run_stderr": "the kernel gets a pointer to the memory of the CPU; a GPU cannot use it",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"1b951b3746f9f20266a271878613fffacd4422216952d83c2d20b3f39dbdea20": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"1d04d2c6bae4da48ae7bc649606999ed99e6a2b220a9692ecf864030cd529656": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"21f0a15935b335d82c98f3944ed6006f5f54a585fc9cf65f381a041f7745b3cd": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"2278525555342ef08689a3a879b8ab32ede36b15a0a5b6fec348d708aef3197a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"23ee432398452f4314775088cddd69c3946ea9a5d3008f87e43fbc68f137b4f9": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"24cfa364ed23fd0ef786603d4ec798ee9349bc130811bf4f78af5928cb132b9c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "5 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"2533a36451fc8caec2af0b7161a450a1e8b1b0fd28e3aaf1d5bdc484510428fc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"2539d8e2b0e9f9e08cc191790a53ae8a21faf1de9390609710cbce4497ae1df9": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"25a943127df176cc01ec0e2070f1e01790f9fa468bf1dbdda378138fd2b16ff2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"271fc1525f916f37a7e3fb69cafe138d3d7f556ec932905e2013c81f65e39c9a": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(2): warning #177-D: variable \"i\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"2a20592a00c2ab5834e537ac4e8814d7993fda91eeb1656a89942f73d69cbc43": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"2a92aea7c61e6160f06b7c42157f23eaabb37d57c99c12449df55ce6e24d7425": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"2a9ba229da66b6a744479d5ac516e15b9d7376c5c7ef585d16390e44c5bc780a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n8",
+"timed_out": false
+},
+"2af65d05bbf1e4f509956f5a4c54a8604c5407953d986809fc126ecbafb64f9d": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"2b3fd121e608b08783b7924ecdf79c02e3155cca30d7d100762e28b9d5931719": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"2da0cd2b049b5a5a4e304d5411f42576099d4ea4f53a3ed612b27dfedfcba5de": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"2ebad0c62020854635b34c6aebca22e055cb740474f8c7c329762dbbf29a9173": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"2ee81dbaef83fc6a605562e85578e70b3acecfe44195c3d022952a29ec81ed42": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"3024f7bdcb0e6a7d70eef09e73722cbbce94c7f46cb5f9c7d5256e95af7eb757": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"312726378862b50e20d1b6d0c2a68e224199cdfe8311088f236a717061e7a2fa": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"3743246af14161d86409c94e6f2e92c0730a18641c4d5bed9381906369a7d44f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"388c743ec0274b9a08254f62ee9021684bbc600b7e76b1d50164481e30fdee67": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"3a17205636780f66482cd918d330a06f2d5d0e6ed7e522d11b15ba0d9b2ae02b": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\n<source>(21): warning #177-D: variable \"i\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"3a5c2d80077b57edeb553b3a3e17ced27a1aef7e653e953c4d8c78cfe5a603c8": {
+"code": 1,
+"ok": true,
+"run_stderr": "a block has at most 1024 threads",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"3da817168d7e8a58843ce83359e88c7054a332d618c1c40e92bea9c45cf75f41": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "77",
+"timed_out": false
+},
+"3e416e203875666fcbc2d24ea2a27375eb1c998924dbd482ba325b9e433056f2": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"3e77b8104d04ae918842b387a116ec89904e0f09a614aa75f6f9ecf0925a7fcb": {
+"code": 1,
+"ok": true,
+"run_stderr": "the direction of the copy does not fit its two pointers",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"3f493126c4fe4026deca756877f2832ac3f323e189f925f44744717a3586528d": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): warning #177-D: variable \"a\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"3f9ca73d0b5de3232bf9306ff94c67662f22ae50ae920a6b0b70fcc39c402af7": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"41886f715800ad7e46e88f5edf4426321f503137f17b46f97487b76a6c1fe428": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): warning #177-D: variable \"a\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"419a325899048327fdc1016efadbd5c6d62f4bb7f39e356b13d8998d67bf4260": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"41dd71b716bf39fc872bd9089aaad646870f970d156bffce0d478f6c0a399cf7": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): error: a __global__ function must have a void return type\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"4218385a87ac8b4cda980c193db36f996bb896792edb475ad885b8c246535661": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "10 10 10 10 ",
+"timed_out": false
+},
+"445684c6f9a0860f31f85d83e8fc81522977b1572f47a00d3488268f18376b58": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"456afcbc3a924c0bede61ac267328b4fdb830c075689079fec697babce12a69f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"45dc2af0f4df99cb0a4e814ec19f95dd283bdb766539f13eba3427b2633ccdcb": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"4628bdff57f30358084ff64f00654b0883aa1c01de9396ca076957b05e4bf1f1": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"46942f2a32ee29e6de8a116599488088e18521bb76361cc82d12c294f5caa363": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"495e206d0bf97f689d1a79f24eabb17310e12d3b77c5c22696cab838d7f12892": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"4a239432df89995541a762a064d3e648089259ddbb821027f6480c2d8ff2861a": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"4c922764840aa928b622b9e44ac1156724c73de80b4874247579f0bb91acb33a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"4cba2e1b79a02e41e187b401b0d06037dd6ae94f85c9a07ae72bf3e1f6ebce4c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 1 0 ",
+"timed_out": false
+},
+"4d16e33877ffdaa709afec0765fd28b534ef3940ae5362520df29d6015052812": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"4daaea08d8d023454e66b18b55a6d4029aaa4ca5b38401333bcccb62c9dffb56": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 1 0 ",
+"timed_out": false
+},
+"4de10353b28d8432271e158706128310020832a3fc8ad50a1d6d0345332b41e7": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"4dfb25d017ac4d428c105c7f37428a5bb67dfc843622792317cc0f9f5aacaf02": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"4f28299e229d099417e58e21bc2ab53bcf58264b30fc37881214f05525cd4f83": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"4fe0060fc78441b8cb127eec8a145d15f02735faae21d5730b2f0aea94fb0062": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"53067a476b0a511dbd83b7fd709d76ae3037ec4bc51f9e1a49035b72c39053a3": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"532fbf3ed34aad97dba53733ead5aeee8ecfdaa2417492a96b885b7895178a1f": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"560037ce9d1d60996269ed4f1bd72e3b283926d6b453ca330d0f632d2e82d73a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"5604a62e68a967ea34b0ed8f01ce4537590192fd8e39a7d0e0ed1bdf65624ab6": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"5648ee8a065c65774520bc99c4a1e408110481902faabedcc600b70b623d9f8e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"57033a73fde0ab101a3c2e28815a244f705e04b89b960a78336c792c4a1771ab": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): error: expected an identifier\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"570357df372d181cea64bed5a6d3514d4380ea3d78c1c0e2cf4ad29548d4f841": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"584e3b275a36c8f52a3cbc31eb15396ab5fe2d60a83f763c14d19afecdabe439": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"5a7187bf44c77e4b1bb5dbf138ff6478ff006ffe72f13feb48f7fa48fbde8962": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"5d046ad739c520a6b66cf2583f26a49135edaeb8061842f57ca8fe2fb9e0d0aa": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 -842150451 9 ",
+"timed_out": false
+},
+"5e69c74156da65e88dba2ca2527283b6d117e4d46b3adba2aac76565018b1e67": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): error: expected a \")\"\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"5f838d878aff8f06ec76d20ddbabfb96a25c25e8bcf4c1e29d439c2227a56606": {
+"code": 1,
+"ok": true,
+"run_stderr": "two threads write different values to the same place, and nothing says which one",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"5fa913b23aa4aeaf679061e73be64385a2c07dd000364fafcd2a668278197f25": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"61e3f5f941c7ae81135b09b6a0f1eb6afdf7dd6e5f479ee245825f6a17a1dd92": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "77",
+"timed_out": false
+},
+"6365d903737a8d85338c29b444ac9955f3fc7ec948e7205288b427eeedf8af74": {
+"code": 1,
+"ok": true,
+"run_stderr": "not every thread of the block reaches this __syncthreads(); on a GPU the others ",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"64bb91283ae3477e638cb7fb6b95a3875698018711152a0c5cf10c8ba771a263": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"64c5404c017c9ee13d5ebfb2975639591fedc608489492f29b5385e39e4530d4": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150445 -842150445 -842150445 -842150445 ",
+"timed_out": false
+},
+"66317294245e05772e6893b8021cadb02f123ccba1f85e377346766d63902b7b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4 0 0 0 ",
+"timed_out": false
+},
+"670de8e54e8ec189496822f062dec9fafa0b49fe7ab6dce95dca75da2fb17b65": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"674d24ce614b0f279b1b5e3419241625d0d115c54008642db9b14c81cd451159": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"68e6e6d0bc34226bfee27ec919e8e6a0030f18c6b75b90e0b205dea92d81132a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 1 0 ",
+"timed_out": false
+},
+"6dd15b6e517bfa9c8848a22a6efa2e80eafc56183bb19cfe22b73d493f74e0b5": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 -842150451 -842150451 ",
+"timed_out": false
+},
+"716b4ccfbb48f03ceb69edd749755f700354dcb01fc2dc82e8bc2215d5936ddb": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): error: identifier \"twice\" is undefined\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"7205d641c371a3708087d878a40b94f77cd91fdab08d9451de56f97af1538622": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"751d394abebcd2b7bc65aa524945ad91ead3699f403b9517604f499eaca059b9": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "5 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"75adf71d14a63ed81bd9aab50f28784745f04d8cae2304b5064fbfeaec48e9a0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 -842150451 9 ",
+"timed_out": false
+},
+"77cc9a3eef3b7cffcafaafbad0f5987381efeae108bfe96d73727c3a85d1314c": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"7872ddd53d4374748211b2d6ff6237445c12963514069632d50fabe48226b061": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "10 10 10 10 ",
+"timed_out": false
+},
+"7a2a1fa5ee04a1dff625b94b3925c121bc3e827b8661e9413a2713087d2e94a4": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"7a65115f85e0db8ab5c139bae0c8faeb24e586efc3747b22225ef8aaf7a53a0e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"7c5dfc8be575b09f28389d286c2cc1658719f180f34235bec6edbd730ec05911": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"7ce1d2b279d5f7f91f53138d07083d288a1410404aa47d5bf26a0a5fef893d29": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"7dd59047c4e2fa7ae8c7e6c36cceb8b7c81fd1ce2ab7740f892d4ab6f2c5d4d8": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"7f1385e514bad3adea894fa24424040f2cecd199537de3d5c7fc1a02aab36657": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"8073593785fae61c1e2baa7daad35e6afba00dbf9979dd9a26b13a78c374b79e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "10 10 10 10 ",
+"timed_out": false
+},
+"8077f7868c4b5310dc501c26166b6361be09a82e038e92e38b1e7d604b0aabbb": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 1 1 ",
+"timed_out": false
+},
+"81c087b3b6d44cd3df1a47e714ca4887fdd1183f43192cc196ed980ebace38eb": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 3 3 3 ",
+"timed_out": false
+},
+"82a8e2e5bde6838b0ca9ce7d2db9e57d6a29bcd06af89c402c2f8f7fbd3e8ef1": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"82f0265781deedb79afa5439032a0112d7ce6ce9eb3d10564b0d2d8c6eddb180": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"832e524a4669fea35fde80f78b9800d96de2b37967eda96af2ef365ddd45b0af": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(2): warning #177-D: variable \"i\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"851cbf6b3d9b604cfb1b390a645abbee8d46da564df114121a33ccaca895a151": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"853a207e7bf7395e89d3df83cae4297f4a6c787ec70df02905e54b6ad2ebe45a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "9 9 9 9 ",
+"timed_out": false
+},
+"87e22a026ff3542b2a2861d32f97068613ecb6655fd1833d909bf5c7b03d3cf6": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"8839c8605b791eb2de4f42efdd6102be07a8092de0424167cbdf23dad134607f": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"888cb866ccff3035bb83bf3afbc3e5c1b8a897b379b126c3dffcad7b195fcc4f": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"88a645696d95fa36dd37187b870b3be91b70b7dacebf7a410058a03e766389b0": {
+"code": 1,
+"ok": true,
+"run_stderr": "two threads write different values to the same place, and nothing says which one",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"88e8667b4d0ac160f47ff7098f303d9b10b5fd7ca858801c00135b7b27af640f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"89246cff3cb82d3d558cdca5f384a4f3b8e7db1028bfc72b2b9f35d9a8d6b754": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"8a8a6928e2e354368edf2399ec6bd364372bf3245022ff9e1e33b4b44056bae1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"8a937545d281f820cabdfc19c425a30842dd76ca3984a523cf6445e23acfd101": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"8bfb10b1471c7e7d19d42aaebc3502af6d995e7fd08606425322c6cbfae6387b": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"8dc19406cbc27f88f08093f0076900086b46ac4a85d338af407b2e21f0d578f8": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"8e291ff14c3a0dfa75ada0e0a2ddd2e32e7ae58f5a0e9411fea55fa137d7f335": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 0 0 0 ",
+"timed_out": false
+},
+"8fad7126ab07541605a52855fe41886536c851d2ac5c5cb30fdb5825fe6c1834": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"90ebe6f5b9db38b8bd915ccf9f9a520198b3531a646eb25520e1243e3e41ae00": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"916db2f72d25d81dc71660f4fb290ee59d47e203470b41e67bc2812f2efb1e9e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 3 ",
+"timed_out": false
+},
+"9334ba225fd1e3bb79e6b822426524bdc666c5a35e71f1c0c39f84fecbe86fc3": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"93fbf5e645b139b0a42e730223d72d4ff18c4fd720ec2887ad54b5b6c3a40e6f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"940b8b5a4e66a189dea30591d835c7ba076331a7702ceb0a6165681a6541926d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n8",
+"timed_out": false
+},
+"955df147499b25d1cd9481bc7e03c6fb289690cea50a3fcfb742494fae8e2627": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"96e3481fea9b54a408b193234b871e2da82bd257df03d65467c1eaf19bf49aa2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4 0 0 0 ",
+"timed_out": false
+},
+"989eff8c52b521975185dec54662c74170d4b4df356cf2975aea12b82f1ae4ab": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\n<source>(21): warning #177-D: variable \"i\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"9928cefa186ecfa7cf9554ed6aa94313320fe75a6e579f03d5312fa9845adab7": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"9cc22100d4921163f8fa34ab86fecebe0dc565ab7e2475cbb81015e2e809e0aa": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"9ce20bb35930906ae5b6611e0daaefbab59432f59daad0153474b636ba11416c": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"9ee52a3c680756f694ce50447475b4c2ef27a8e018befe1ac2e1860be7442857": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 3 ",
+"timed_out": false
+},
+"9f8582c5df8cfdbdc7c41a8ba670bdc0fd8b3731ecf42cc1feb92bd4fbedbd0f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"a5ebff4d27db56a13f992d80934bad76bbfeeda6ac3e718147bec509db028213": {
+"code": 1,
+"ok": true,
+"run_stderr": "=================================================================\n\u001b[1m\u001b[31m==2==",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"a82eda9c258541f8458be6f08cc29bb1bf88c939de1273f8a0975bd19b4bdbc8": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"a9d8dc2498e165ee1f69ea53996559584fd6699040bace11a7310188eaa38890": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"ad08ffc802d58e44132c5fdcf0145b8e18d5a832fe70d70c184c266a38627987": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"ad45a4181866ea64c9926c21d420a9efcab87505fd65b1096d49dbf39e43b7b5": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"b2197a0566845ddc549a0b6e2fb5a815fbb91978a54963ca7136e822fa5f9ff5": {
+"code": 1,
+"ok": true,
+"run_stderr": "only some lanes reach this call (shuffle, vote or reduction); what the others ha",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"b4fd4e4ae855f46a164fbf9d0396c2b8f2efc776d31fad248be0587eca991bd9": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): error: identifier \"tray\" is undefined\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"b5e2d1ac3056e4110afbf6180be7429735942e9c52575e2af55c44e8533b5925": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"b62b549b9a00fa56a55d7ef80e7202b4f530b452a04668223aa910b6037582d5": {
+"code": 1,
+"ok": true,
+"run_stderr": "two threads write different values to the same place, and nothing says which one",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"b64052805c4bad515b6c0ab0ed51e287ba8afdf120dbdbf1dab9d825f8a9e0c7": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"b6babe43530aba99afac5a2fcb18f4a823ace3d868d79546ba251e81e5eaa979": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): warning #2506-D: a user-provided literal suffix must begin with \"_\"\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"\nbook(1): error: expected an identifier\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"b9ae0245465e6dc619d857e6a08c8f8eab8d986051cfd7f3fdec77236cea74a2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"b9ed6b1c2e39a6e06dccd62d0d3650e8eaf0d3f308f8238e0081d80688d0ef43": {
+"code": 1,
+"ok": true,
+"run_stderr": "=================================================================\n\u001b[1m\u001b[31m==2==",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"ba436953153b64f73e54a0ff9023afc8e4f4bc80486947af5f96c7906d641fe0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"bae13e4833b1b6d2abb575901eb38fec3f78c3a28151f9f78b28d9e335cd98f2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 3 3 3 ",
+"timed_out": false
+},
+"bb0ff3097f141d1fa0fe69949ce440a308bb40e0da698687fc702f4ec719ff1b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"bb315cae95d314d567d5eb6812dad3988a8a64b23e2c06144d65f6416b0f0aa3": {
+"code": 1,
+"ok": true,
+"run_stderr": "the mask leaves out lanes that make this call",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"bccecfce57125d2f6fae7c2e694270945d95b1e890331dca9565d2209538000d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 0 0 0 ",
+"timed_out": false
+},
+"c1fff28acd3413626e3884acf0e9f6c52235c708e8141a429d0d220d839b6dc9": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"c24ea44b5024d6cd0a4e411f699bf6462d6893a677f73ddc30e35d7239272932": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(2): warning #177-D: variable \"i\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"",
+"timed_out": false
+},
+"c2a4049ed9b2da1df0c95541d3c73f490de4b861c0893d40a4621cb88a03ec71": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"c2d4024fe3de59005081beca0901cb340147166f7aaa8bca5568e4665be2f447": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"c34e66689b10682106b0695789a3042bfda5a8ea2605cffd46cb29d6652300bc": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): warning #177-D: variable \"a\" was declared but never referenced\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"\nbook(2): warning #177-D: variable \"c\" was declared but never referenced",
+"timed_out": false
+},
+"c69add7640611da2ff2ba7ffdd704c3e4eee22a9ca5b3f0b79c589650065c7b0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n8",
+"timed_out": false
+},
+"c76769af6c6c1a9c0304e37e732fc48f2761cb7de3e7de4fe8665d95a9a8b55d": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(1): error: identifier \"real\" is undefined\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"c7e1387330b8458bdeca36fdd2a22006614b8a3609d3d329ce5b92e63a53104c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150445 -842150445 -842150445 -842150445 ",
+"timed_out": false
+},
+"c846a2cbbcb0bde8682345921fcc27f374a9358f6022762b1d0ca1a68f4f7540": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"cb9e358caeb1f13c280b18dc0649c0e57f1832bb2b4c5f27647463564527d71d": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"cbdb0c3143be7ee2aa6006dfe4f80984eeb992498852cb30e448428b9a3e3068": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"ce58296073636bd7e5f9ae6d6c07d7039b5586563346426a02c34d29ca4622a7": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"cfa241bc4ae1331fa984b4e6077c7a319c7a9331e31a5a41734e1b2a416bb1f9": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8 0 0 0 ",
+"timed_out": false
+},
+"cfbab1d7165868e7e37b76457d8dd5e9461f52c4685ddd0374084b3eb2983077": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"d0cce142f40c3f767e8b73610ec63c0c870ae86a1b18dbdfa1382dc06686115e": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"d17ff1c370024812d0a92065986eac504b672b9e1fd55b00532520ff6e74ea05": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"d24be7f7e629bcaa717a4cfc784f06c0b4586ae68e8267b43418d18f43c3f61b": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"d44030c7edb21c81188e9284227dc2e7170fd4e11368ad697fe3c965a2e14336": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"d4afd0d1b10d6d63d016f0fbf0f13bb6c0a8170672ed61fe79a387bb080cf5e7": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nbook(2): warning #2506-D: a user-provided literal suffix must begin with \"_\"\nRemark: The warnings can be suppressed with \"-diag-suppress <warning-number>\"\nbook(2): error: expected an identifier\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"d78141033f0a0276242f8cab00e89ad83ecf43b162020b753592c0e732bee48d": {
+"ok": false,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used\nAt end of source: error: expected a \"}\"\n1 error detected in the compilation of \"<source>\".",
+"timed_out": false
+},
+"d8ad117eacdd1ca940c0d905a51ed269c5e726b7c89c9302be8486b71c5cdc62": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"d992325b7dc1cc1b464c67ab5f6f5ade3500262334ee844ffcb3137d29e1da78": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"d9c7495ab6e62c8c5bb79ff82bab74cfad8a8b965a2f02b583a659bfc195adb6": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"daee49a6a8702455e4fac2f3a0bb11f08903b7199e8a99bad90297c9d7b521b8": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"dbb2ba57dc5105a98309e77d15fe17992239130e6f5f42cf4643f341b8fa63a2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"dbe980a73997049e9e702fcaef87066dbf7d4881fbd6985dc939dc0720d6a38c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 3 3 3 ",
+"timed_out": false
+},
+"dcccf9cc78cc1e1fb31b0ce54d6e32270ea6648b241e36bd16d745a51a72b2ec": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"dd6405e7c9523c58a0ccabf2dbaac471edc47b0b69a4f335e1913a68223f86f0": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"e0226d1656639f8dcb2474ffc17a4310f7524a17df2a9db45ea22fb16af462c9": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"e0de2041e68e1b24aea8d8785c27c34d85ef306eebc5e139f3bc99f7759dc9d1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"e2027515bcf15181b11e97a73c9a3c23cc65c6e81294aa86eeaea899c6bd6122": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"e23dfba34d08d271a7dbdbd4ba51dd4c94b3d4cb12e9104ff989a24ac159d87b": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"e2fda7a88e135fd3ded82e3a79d7fdc34ff1742ff693680db6407f3d9a07221d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"e33112c85f11777d3e97b1b314f1d991045aedbb28075cfe398adec9956a0451": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8 0 0 0 ",
+"timed_out": false
+},
+"e346f405f38e7c9cc89feeab7ea824d40dcca09983d7e9e50f415ae3657e07c5": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"e6eb0c78e2ca5427928955aedd4046a0b83e2fda6c52845484d8f229faf59d4d": {
+"code": 1,
+"ok": true,
+"run_stderr": "=================================================================\n\u001b[1m\u001b[31m==2==",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"e716d78eb2147b29cba574f93962ca918399e3d37bf6118f9bb1a9f68283122f": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"e78a7aea615b47ab6f329e11a04fef1dc8d13ccab8800c4d34675da96e33476c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 1 0 ",
+"timed_out": false
+},
+"ea3b8ffbf51c9df84e7b3aef032cf2d432cd3b8e8c853199718305064a49950e": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"edb70b172dad3c83dfa314ca60f59ae88d177cf810859338f509d65c02d3eef2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "77",
+"timed_out": false
+},
+"efd0b7988545ec9915c7a41a2f2c23500e74fcc236cf1aeefdbec2c6d25bc4fa": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4 0 0 0 ",
+"timed_out": false
+},
+"f10e8dd162beadca76fed917703b2e830e8202e7a3af82d7bc606809d0452849": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"f2a006fcafe6dd7ad4210e0c8496cf37d0c4cb0c026fea84aa4b3ccca600e8fb": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"f2a33216f11bc1e9be32abd52ef5e5feb72803b7c66bd0bd402207ec82f93561": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"f6c7825ecc1b236839b671fcaa7e90714a39a345f957a1ab22a2d16f0ba0a760": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"f820abbde32efbdbc2e2f79bda0c668c30857a216cfa9878c8387f62bb643edc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "5 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"f91771d622a88d05e4e439be2be15198928ac5033dc58a9bffa8dc8942ab7814": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"f962f2b6f5b6b212bd83d177cd6f089dfac558929c1de601cac3c37f35b2f73b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 0 0 0 ",
+"timed_out": false
+},
+"fb922d26ab4aeff5c6d6507cb8af1ec489572ce366dc8d994e84e1b749836964": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 1 2 3 ",
+"timed_out": false
+},
+"fc838a4fae5ff6eef19f81b9bdec5e5be361fc57743f7191b01f10229c2a37f4": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"fd417b4d03e1c6f57429115d73335f7cce5ae1526bd3e7a5e6062bb404c1c60b": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"fe3f142bcdd56a2347dd5d385cf72ba5c630a698f92a43b97e59b46d8805bb3a": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
+"timed_out": false
+},
+"ff8d851da508a0265db1d9d2f0f667c3b8bc5f196d62cf67ee67de0918858e76": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8 0 0 0 ",
+"timed_out": false
+},
+"ff92a40c731d81d77a5c27409a10f4521c7e695d01d020c4b049f7cd2a6cd8f0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+}
+}

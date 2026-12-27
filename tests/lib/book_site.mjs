@@ -12,11 +12,12 @@
  *   site.asked                                    // the paths that were asked for
  *
  * `on` takes cuda, sql, javascript and python too: small books that hold only widgets
- * (tests/fixtures/book/widgets), without an index in beginner-bundle.js.
+ * (tests/fixtures/book/widgets), without an index in beginner-bundle.js. With `all`, every track has its
+ * own fixture book of two sections, with a glossary and an index (tests/fixtures/book/books).
  *
  * By hand, for reading a draft in the page:
- *   node tests/lib/book_site.mjs --serve 8790 [--content src/content] [--open cpp]
- * `--content`: a folder like src/content, instead of the fixture. `--open`: the Absolute
+ *   node tests/lib/book_site.mjs --serve 8790 [--content src/content] [--all] [--open cpp]
+ * `--content`: a folder like src/content, instead of the fixture; every book in it is switched on. `--open`: the Absolute
  * Beginner tier of these tracks (fixture items), comma between them.
  */
 import { createHash } from 'crypto';
@@ -32,8 +33,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const TRACKS = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda', 'hip'];
 const PREFIX = { python: 'py', sql: 'sql', javascript: 'js', rust: 'rs', cuda: 'cuda', hip: 'hip' };
 
-export function fixture(content) {
-  const args = [path.join(REPO, 'tests', 'lib', 'book_fixture.py'), ...(content ? ['--content', path.resolve(content)] : [])];
+export function fixture(content, all) {
+  const args = [path.join(REPO, 'tests', 'lib', 'book_fixture.py'), ...(content ? ['--content', path.resolve(content)] : []), ...(all ? ['--all'] : [])];
   let last = '';
   for (const python of process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python']) {
     const r = spawnSync(python, args, { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
@@ -59,15 +60,16 @@ function fill(book) {
 const smallGlossary = (t) => ({ schema: 1, track: t, entries: ['input', 'output'].map((w, i) => ({
   id: w, term: w, also: [], keys: [], section: `${PREFIX[t]}_beg_0${i + 2}`, def: `What goes ${i ? 'out' : 'in'}.`, h: `What goes ${i ? 'out' : 'in'}.`, example: w, x: w, see: [i ? 'input' : 'output'], q: [] })) });
 
-export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] } = {}) {
-  const made = fixture(content), files = new Map(), wait = new Map(), type = new Map(), fail = new Set(), asked = [];
+export async function bookSite({ port = 0, beg = [], content = '', all = false, on = null } = {}) {
+  const made = fixture(content, all), files = new Map(), wait = new Map(), type = new Map(), fail = new Set(), asked = [];
   const book = content ? JSON.parse(made['books/book-cpp.json']) : fill(JSON.parse(made['books/book-cpp.json']));
   const put = (name, body) => files.set('/' + name, body);
   put('beginner-bundle.js', made['beginner-bundle.js']);
   put('books/book-cpp.json', JSON.stringify(book));
+  if (!on) on = content || all ? TRACKS.filter((t) => made[`books/book-${t}.json`]) : ['cpp'];
   const small = on.filter((t) => t !== 'cpp');
   small.forEach((t) => put(`books/book-${t}.json`, made[`books/book-${t}.json`]));
-  TRACKS.forEach((t) => put(`books/glossary-${t}.json`, t === 'cpp' ? made['books/glossary-cpp.json'] : JSON.stringify(smallGlossary(t))));
+  TRACKS.forEach((t) => put(`books/glossary-${t}.json`, made[`books/glossary-${t}.json`] || JSON.stringify(smallGlossary(t))));
 
   let html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
   const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
@@ -109,13 +111,13 @@ export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] 
     if (ms) setTimeout(send, ms); else send();
   });
   await new Promise((ok, no) => { server.on('error', no); server.listen(port, '127.0.0.1', ok); });
-  return { url: `http://127.0.0.1:${server.address().port}/`, files, wait, type, fail, asked, book, glossary: JSON.parse(made['books/glossary-cpp.json']), html,
+  return { url: `http://127.0.0.1:${server.address().port}/`, files, wait, type, fail, asked, book, books: { ...Object.fromEntries(small.map((t) => [t, JSON.parse(made[`books/book-${t}.json`])])), cpp: book }, glossary: JSON.parse(made['books/glossary-cpp.json']), html,
     close: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : ''; };
-  if (!arg('--serve')) { console.error('node tests/lib/book_site.mjs --serve PORT [--content DIR] [--open cpp]'); process.exit(2); }
-  const site = await bookSite({ port: Number(arg('--serve')), content: arg('--content'), on: arg('--content') ? ['cpp'] : ['cpp', 'cuda', 'sql', 'javascript', 'python'], beg: arg('--open') ? arg('--open').split(',') : [] });
+  if (!arg('--serve')) { console.error('node tests/lib/book_site.mjs --serve PORT [--content DIR] [--all] [--open cpp]'); process.exit(2); }
+  const site = await bookSite({ port: Number(arg('--serve')), content: arg('--content'), all: process.argv.includes('--all'), on: arg('--content') || process.argv.includes('--all') ? null : ['cpp', 'cuda', 'sql', 'javascript', 'python'], beg: arg('--open') ? arg('--open').split(',') : [] });
   console.log(`${site.url}#book/cpp  (Ctrl+C stops it)`);
 }

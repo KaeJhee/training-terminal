@@ -1,28 +1,31 @@
 /**
- * The cells of the C++ book in the page's own engine (docs/v5/BOOK-CPP.md B48, READER.md R81, R82).
- * tests/book_gate.py sends the `cell` widgets of `build.py --dump-book cpp` as JSON on stdin.
+ * The cells of a book in the page's own engine (docs/v5/BOOK-CPP.md B48, READER.md R81, R82).
+ *   node tests/lib/book_cells.mjs [cpp|rust|cuda|hip]
+ * tests/book_gate.py sends the `cell` widgets of `build.py --dump-book <track>` as JSON on stdin.
  *
  *   task  `key` and every `accept` pass; each `reject` fails with its part of the engine's
  *         message; in the chapters beg and intro a coach line or `miss` answers each reject,
  *         so the reader never sees the engine's own words.
  *         tests/fixtures/book_replies.json holds what readers typed into the cells of every written chapter, right
- *         and wrong, and the start of the reply each must get (chunk 15's reviews, B51 and B52).
+ *         and wrong, and the start of the reply each must get (chunk 15's reviews, B51 and B52): by
+ *         section/id for C++, and in tests/fixtures/book_replies.<track>.json for another book.
  *   vary  the code lexes for every slot value that the gate runs, and with one `;` taken out.
  *
  * One problem per line; exit 1 when there is any, or when nothing was graded.
  */
 import fs from 'fs';
-import { loadPatternEngines } from './template_extract.mjs';
+import { loadCellEngine } from './template_extract.mjs';
 
-const { CppEngine } = loadPatternEngines();
-const REPLIES = JSON.parse(fs.readFileSync(new URL('../fixtures/book_replies.json', import.meta.url), 'utf8'));
+const track = process.argv[2] || 'cpp', Engine = loadCellEngine(track);
+const replies = new URL(`../fixtures/book_replies${track === 'cpp' ? '' : '.' + track}.json`, import.meta.url);
+const REPLIES = fs.existsSync(replies) ? JSON.parse(fs.readFileSync(replies, 'utf8')) : {};
 const problems = [];
 let graded = 0;
 
 /** The throwaway question of R81. `given` goes to the engine as the prelude. */
 export function cellQuestion(d) {
   return { id: '_book', ctx: { ...d.ctx, ...(d.given.length ? { prelude: d.given.join('\n') } : {}) },
-    assertion: { type: 'pattern', structure: d.key, ...(d.accept.length ? { structure_alts: d.accept } : {}), ...(d.needs ? { required: d.needs } : {}), ...(d.free ? { free_names: d.free } : {}) } };
+    assertion: { type: 'pattern', structure: d.key, ...(d.accept.length ? { structure_alts: d.accept } : {}), ...(d.needs ? { required: d.needs } : {}), ...(d.free ? { free_names: d.free } : {}), ...(d.closures ? { closure_types: d.closures } : {}) } };
 }
 
 /** What a cell shows for a wrong answer: the first coach line that fits, else `miss`, else the engine. */
@@ -35,13 +38,17 @@ for (const w of JSON.parse(fs.readFileSync(0, 'utf8'))) {
   if (d.form === 'vary') {
     for (const { code } of w.runs) {
       graded += 1;
-      try { CppEngine.lex(code); CppEngine.lex(code.replace(';', '')); } catch (e) { say(`[R82] ${e.message}`); }
+      try { Engine.lex(code); Engine.lex(code.replace(';', '')); } catch (e) { say(`[R82] ${e.message}`); }
     }
     continue;
   }
   if (d.form !== 'task') continue;
-  const q = cellQuestion(d);
-  const grade = (code) => { graded += 1; try { return CppEngine.grade(code, q); } catch (e) { return { ok: null, detail: String(e) }; } };
+  // As KINDS.cell in book-reader.js: the Rust engine compares with one line at a time.
+  const each = track === 'rust' ? [d.key, ...d.accept].map((key) => cellQuestion({ ...d, key, accept: [] })) : [cellQuestion(d)];
+  const grade = (code) => {
+    graded += 1;
+    try { const all = each.map((q) => Engine.grade(code, q)); return all.find((r) => r.ok) || all[0]; } catch (e) { return { ok: null, detail: String(e) }; }
+  };
   for (const code of [d.key, ...d.accept]) {
     const r = grade(code);
     if (r.ok !== true) say(`[B48] ${JSON.stringify(code)} must pass, got: ${r.detail}`);

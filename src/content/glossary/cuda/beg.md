@@ -1,7 +1,7 @@
 id: cpu-gpu
 term: CPU and GPU
 also: CPU, GPU, graphics card, processor
-section: cuda_beg_r1
+section: beg.why-gpu
 def: The two chips that a CUDA program uses. The CPU has a few very fast workers. The GPU has thousands of slower ones, so it is better at a job that splits into many small pieces.
 kind: item
 example:
@@ -14,8 +14,8 @@ see: thread, host-device
 id: thread
 term: thread
 also: threads, worker, workers
-section: cuda_beg_r1
-def: One worker on the GPU. It runs the kernel once, from start to end, and thousands of threads can do that at the same time.
+section: beg.why-gpu
+def: One worker on the GPU. It does the whole job once, from start to end, and thousands of threads can do that at the same time.
 given:
   __global__ void wash(int* cars) {}
   int* cars = nullptr;
@@ -27,8 +27,8 @@ see: kernel, block, same-code
 id: same-code
 term: same job for all
 also: job card, data-parallel, one kernel for many threads
-section: cuda_beg_r1
-def: Every thread of a launch runs the same kernel. What differs is the piece of the data that it works on. That suits a job in which no piece has to wait for another.
+section: beg.why-gpu
+def: Every thread of a launch runs the same code. What differs is the piece of the data that it works on. That suits a job in which no piece has to wait for another.
 kind: item
 example:
   __global__ void brighten(int* dots) {
@@ -40,7 +40,7 @@ see: thread, thread-index, kernel
 id: data-row
 term: row of numbers
 also: row, array, places, square brackets, [], float, floats
-section: cuda_beg_r2
+section: beg.rows
 def: Many numbers side by side, each with a numbered place. The first place is number 0. Square brackets after the name pick one place.
 given:
   float* oil = nullptr;
@@ -52,8 +52,8 @@ see: pointer
 id: pointer
 term: pointer
 also: float*, int*, star, *, address
-section: cuda_beg_r2
-def: A value that says where something is. In a kernel it mostly says where a row of numbers starts. The `*` stands right after the type of the numbers.
+section: beg.pointers
+def: A value that says where something is. In CUDA it mostly says where a row of numbers starts. The `*` stands right after the type of the numbers.
 kind: item
 example:
   // wheels says where a row of ints starts
@@ -63,7 +63,7 @@ see: data-row, kernel
 id: kernel
 term: kernel
 also: kernels, GPU function
-section: cuda_beg_r2
+section: beg.kernel
 def: A function that the GPU runs in many threads at once. It is marked with `__global__` and gives nothing back, so it leaves its results in a row.
 kind: item
 example:
@@ -75,7 +75,7 @@ see: global, launch-read, thread
 id: global
 term: __global__
 also: global, void
-section: cuda_beg_r2
+section: beg.kernel
 def: The word in front of a kernel. It has two underscores on each side. After it comes `void`, because a kernel gives nothing back.
 kind: item
 example:
@@ -85,7 +85,7 @@ see: kernel, task-words
 id: block
 term: block
 also: blocks, thread block, team
-section: cuda_beg_r3
+section: beg.blocks
 def: A team of threads. All blocks of one launch have the same size, and that size is the second number of the launch.
 given:
   __global__ void wax(int* cars) {}
@@ -98,7 +98,7 @@ see: grid, block-size, block-index
 id: grid
 term: grid
 also: grids, all blocks
-section: cuda_beg_r3
+section: beg.blocks
 def: All the blocks of one launch together. The number of threads in it is the number of blocks times the threads in each block.
 given:
   __global__ void vac(int* seats) {}
@@ -111,8 +111,8 @@ see: block, launch-read
 id: host-device
 term: host and device
 also: host, device
-section: cuda_beg_r3
-def: The two sides of a CUDA program. The host is the CPU, where your normal program runs. The device is the GPU, where the kernels run.
+section: beg.two-sides
+def: The two sides of a CUDA program. The host is the CPU, where your normal program runs. The device is the GPU, where the threads run.
 given:
   __global__ void buff(int* doors) {}
   int* doors = nullptr;
@@ -125,7 +125,7 @@ see: cpu-gpu, launch-read
 id: launch-read
 term: launch
 also: launch line, <<<, >>>, start a kernel, triple chevrons
-section: cuda_beg_r3
+section: beg.launch
 def: The line on the host that starts a kernel on the device. Between `<<<` and `>>>` stand the number of blocks and the threads in each block, in this order.
 given:
   __global__ void dry(int* cars, int n) {}
@@ -139,7 +139,7 @@ see: block, grid, host-device
 id: block-index
 term: blockIdx
 also: blockIdx.x, block number, block index
-section: cuda_beg_r4
+section: beg.who-am-i
 def: Says which block a thread is in. `blockIdx.x` counts from 0, so the first block has the number 0.
 example:
   int my_block = blockIdx.x;
@@ -148,7 +148,7 @@ see: thread-index, component, global-index
 id: thread-index
 term: threadIdx
 also: threadIdx.x, thread index, place in the block
-section: cuda_beg_r4
+section: beg.who-am-i
 def: Says where a thread stands in its own block. `threadIdx.x` counts from 0 and starts again in every block.
 example:
   int my_place = threadIdx.x;
@@ -157,8 +157,8 @@ see: block-index, global-index, component
 id: block-size
 term: blockDim
 also: blockDim.x, block size, threads per block
-section: cuda_beg_r4
-def: Says how big a block is. `blockDim.x` is the number of threads in each block, and it is the same for every thread.
+section: beg.who-am-i
+def: Says how big a block is. `blockDim.x` is the count of threads in one block, and it is the same for every thread.
 example:
   int team_size = blockDim.x;
 see: block, block-index
@@ -166,7 +166,7 @@ see: block, block-index
 id: component
 term: the dot in blockIdx.x
 also: component, .x, dot, bundle
-section: cuda_beg_r4
+section: beg.who-am-i
 def: The dot picks one number out of a small bundle of numbers. `blockIdx.x` is the one called x in the bundle `blockIdx`. For a single row of data, x is all you need.
 example:
   int block_no = blockIdx.x;
@@ -176,7 +176,7 @@ see: block-index, thread-index
 id: global-index
 term: own place in the whole row
 also: global index, index
-section: cuda_beg_07
+section: beg.own-place
 def: The one place in the row that belongs to a thread. Skip all threads of the blocks before yours, then add your own place in the block.
 example:
   int skip = blockIdx.x * blockDim.x;
@@ -186,7 +186,7 @@ see: block-index, block-size, thread-index
 id: task-words
 term: task words
 also: declare, takes, empty body, named
-section: cuda_beg_r4
+section: beg.own-place
 def: Words that come back in tasks. Declare: write the kernel itself. Takes: what stands between the ( ). Empty body: nothing between { and }. Launch: start the kernel from the host.
 kind: item
 example:

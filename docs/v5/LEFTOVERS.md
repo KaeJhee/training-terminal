@@ -39,3 +39,7 @@ Needs a person, not an agent: a real phone, a real screen reader, a real beginne
 25. **Done, 26 Dec 2026:** all 350 questions and the C++ exam read by two fact checkers, with the keys run or compiled and doubtful points looked up in the official documentation. (Was: Facts in the hints and prompts of the 350 core questions, and in the C++ exam: nobody has checked them.)
 26. **Done, 26 Dec 2026:** at least 3:1 in both themes (`tests/page_rows.mjs`, outlines). (Was: Outlines of buttons on the main page use `--h-border-strong` (about 1.7:1 dark, 1.9:1 paper): bring them to 3:1 with `--h-control`, as in the reader (found 24 Dec 2026).)
 27. **Done, 26 Dec 2026:** more than 262,144 characters are refused with a reason. (Was: An imported JSON file has no length cap (found 24 Dec 2026): refuse an absurdly large one with a clear message.)
+
+## Found by the final check of the second blast (27 Dec 2026)
+28. A hint of `cpp_mas_05` says "other compilers refuse it"; the evidence covers only Clang. Name Clang.
+29. RustEngine refuses the legal last commas in `<T: Copy + PartialOrd,>(a: T, b: T,)`. Accept them, with malformed commas in the red-team set.

@@ -1,0 +1,16 @@
+{
+  "title": "The HIP book",
+  "final": false,
+  "common_words": [],
+  "chapters": [
+    {"tier": "beginner", "sections": [
+      {"id": "beg.kernels", "title": "Many small helpers", "words": 60, "for": ["hip_intro_01", "hip_intro_02", "hip_intro_03", "hip_intro_04", "hip_intro_05", "hip_intro_06", "hip_intro_07", "hip_intro_08", "hip_intro_09", "hip_intro_10", "hip_ama_01", "hip_ama_02", "hip_ama_03", "hip_ama_04", "hip_ama_05", "hip_ama_06", "hip_ama_07", "hip_ama_08", "hip_ama_09", "hip_ama_10", "hip_int_01", "hip_int_02", "hip_int_03", "hip_int_04", "hip_int_05", "hip_int_06", "hip_int_07", "hip_int_08", "hip_int_09", "hip_int_10", "hip_exp_01", "hip_exp_02", "hip_exp_03", "hip_exp_04", "hip_exp_05", "hip_exp_06", "hip_exp_07", "hip_exp_08", "hip_exp_09", "hip_exp_10", "hip_mas_01", "hip_mas_02", "hip_mas_03", "hip_mas_04", "hip_mas_05", "hip_mas_06", "hip_mas_07", "hip_mas_08", "hip_mas_09", "hip_mas_10"]},
+      {"id": "beg.blocks", "title": "Blocks and seats", "words": 60, "for": []}
+    ]},
+    {"tier": "introductory", "sections": []},
+    {"tier": "amateur", "sections": []},
+    {"tier": "intermediate", "sections": []},
+    {"tier": "experienced", "sections": []},
+    {"tier": "master", "sections": []}
+  ]
+}

@@ -24,7 +24,7 @@ Today's Introductory lessons are 500-700 words per track and read as a recap for
 | F6 | **A full book per track,** with one chapter per tier (Absolute Beginner to Master), written for zero prior knowledge. |
 | F7 | **Interactive and fun, not just text.** A HUD-styled reader, entered by a terminal scan-out and book draw-in transition built from the existing promotion animations, with a reduced-motion fade. Esc returns to the same question with the typed answer kept. |
 | F8 | **Reading progress is saved and counts toward achievements.** |
-| F9 | **Release slicing** (integrator's call):<br>- **v5.0.0:** Absolute Beginner in all 7 tracks, the exam, the concept map and audit, the reader and transition, and the C++ book and glossary as the pilot.<br>- **v5.1.0:** the other six books and glossaries.<br>- **Order:** HIP v4.5.0 ships first. |
+| F9 | **Release slicing** (integrator's call):<br>- **v5.0.0:** Absolute Beginner in all 7 tracks, the exam, the concept map and audit, the reader and transition, and the C++ book and glossary as the pilot.<br>- **Changed on 22 December 2026:** the other six books and glossaries are in v5.0.0 too; there is no v5.1.<br>- **Order:** HIP v4.5.0 ships first. |
 
 ### Follow-up decisions (PO, 2026-12-20)
 

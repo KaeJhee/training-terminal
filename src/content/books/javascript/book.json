@@ -1,0 +1,97 @@
+{
+  "title": "The JavaScript book",
+  "final": false,
+  "common_words": ["type", "name", "object", "key", "index", "copy", "run", "this", "class", "method", "text", "number", "element", "super", "return", "let", "mean", "note", "box"],
+  "chapters": [
+    {
+      "tier": "beginner",
+      "sections": [
+        {"id": "beg.program", "title": "What a program is", "words": 230, "for": []},
+        {"id": "beg.printing", "title": "Putting words on the screen", "words": 310, "for": ["js_intro_04"]},
+        {"id": "beg.variables", "title": "What a variable is", "words": 360, "for": ["js_intro_01"]},
+        {"id": "beg.changing", "title": "Changing what is in the box", "words": 290, "for": []},
+        {"id": "beg.types", "title": "Kinds of value", "words": 280, "for": ["js_intro_02", "js_intro_03"]},
+        {"id": "beg.math", "title": "Doing sums", "words": 250, "for": []},
+        {"id": "beg.decisions", "title": "Asking a question", "words": 330, "for": []},
+        {"id": "beg.errors", "title": "When JavaScript says no", "words": 290, "for": []},
+        {"id": "beg.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "introductory",
+      "sections": [
+        {"id": "intro.arrays", "title": "A corridor of rooms", "words": 320, "for": ["js_intro_05", "js_intro_06"]},
+        {"id": "intro.length", "title": "How many, and one too far", "words": 230, "for": ["js_intro_07"]},
+        {"id": "intro.objects", "title": "One thing with labelled drawers", "words": 360, "for": ["js_intro_08", "js_intro_09"]},
+        {"id": "intro.text", "title": "What text can do", "words": 270, "for": []},
+        {"id": "intro.templates", "title": "Text with holes in it", "words": 260, "for": ["js_intro_10"]},
+        {"id": "intro.logic", "title": "Better questions", "words": 350, "for": []},
+        {"id": "intro.functions", "title": "Teaching the hotel a trick", "words": 380, "for": []},
+        {"id": "intro.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "amateur",
+      "sections": [
+        {"id": "ama.loops", "title": "Doing it again", "words": 360, "for": []},
+        {"id": "ama.best", "title": "Finding the loudest room", "words": 270, "for": ["js_am_10"]},
+        {"id": "ama.arrows", "title": "Short functions with an arrow", "words": 280, "for": []},
+        {"id": "ama.map", "title": "One for every room", "words": 310, "for": ["js_am_01"]},
+        {"id": "ama.filter", "title": "Only the ones that fit", "words": 260, "for": ["js_am_02", "js_am_09"]},
+        {"id": "ama.reduce", "title": "From many to one", "words": 300, "for": ["js_am_03"]},
+        {"id": "ama.unpacking", "title": "Opening the parcel", "words": 300, "for": ["js_am_04", "js_am_08"]},
+        {"id": "ama.defaults", "title": "When nobody says", "words": 230, "for": ["js_am_07"]},
+        {"id": "ama.spread", "title": "Two boxes, one corridor", "words": 330, "for": ["js_am_06"]},
+        {"id": "ama.building", "title": "Building a list from nothing", "words": 250, "for": ["js_am_05"]},
+        {"id": "ama.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "intermediate",
+      "sections": [
+        {"id": "int.scope", "title": "Who can see which box", "words": 270, "for": []},
+        {"id": "int.closures", "title": "The porter who remembers", "words": 320, "for": ["js_int_02"]},
+        {"id": "int.objects", "title": "Drawers without a fixed label", "words": 240, "for": ["js_int_07"]},
+        {"id": "int.json", "title": "Posting an object", "words": 250, "for": ["js_int_03"]},
+        {"id": "int.numbers", "title": "Numbers with a sense of humour", "words": 260, "for": []},
+        {"id": "int.vectors", "title": "A guest in three numbers", "words": 230, "for": ["js_int_08"]},
+        {"id": "int.distance", "title": "Near and alike", "words": 290, "for": ["js_int_05", "js_int_10"]},
+        {"id": "int.softmax", "title": "From scores to shares", "words": 300, "for": ["js_int_01"]},
+        {"id": "int.promises", "title": "The breakfast slip", "words": 340, "for": ["js_int_04"]},
+        {"id": "int.event-loop", "title": "One receptionist, many bells", "words": 280, "for": []},
+        {"id": "int.together", "title": "All the breakfasts at once", "words": 250, "for": ["js_int_06"]},
+        {"id": "int.errors", "title": "Catching what falls", "words": 290, "for": ["js_int_09"]},
+        {"id": "int.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "experienced",
+      "sections": [
+        {"id": "exp.classes", "title": "The floor plan", "words": 370, "for": ["js_exp_01"]},
+        {"id": "exp.inheritance", "title": "A suite is a room, and more", "words": 270, "for": ["js_exp_02"]},
+        {"id": "exp.accessors", "title": "A drawer that does sums", "words": 220, "for": ["js_exp_05"]},
+        {"id": "exp.then", "title": "One slip after another", "words": 310, "for": ["js_exp_03", "js_mas_07"]},
+        {"id": "exp.fetch", "title": "Asking another machine", "words": 250, "for": ["js_exp_04"]},
+        {"id": "exp.element-wise", "title": "Row by row", "words": 240, "for": ["js_exp_06", "js_exp_07"]},
+        {"id": "exp.stable-softmax", "title": "Shares without an explosion", "words": 230, "for": ["js_exp_08"]},
+        {"id": "exp.layer", "title": "A committee of opinions", "words": 300, "for": ["js_exp_09"]},
+        {"id": "exp.loss", "title": "How surprised were you?", "words": 260, "for": ["js_exp_10"]},
+        {"id": "exp.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "master",
+      "sections": [
+        {"id": "mas.generators", "title": "One egg at a time", "words": 300, "for": ["js_mas_01"]},
+        {"id": "mas.proxy", "title": "The doorman", "words": 300, "for": ["js_mas_02"]},
+        {"id": "mas.typed-arrays", "title": "The egg carton", "words": 230, "for": ["js_mas_03"]},
+        {"id": "mas.wrapping", "title": "Asking Igor twice", "words": 320, "for": ["js_mas_04"]},
+        {"id": "mas.sorting", "title": "Putting things in order", "words": 300, "for": ["js_mas_08"]},
+        {"id": "mas.normalising", "title": "The hard marker and the soft marker", "words": 230, "for": ["js_mas_06"]},
+        {"id": "mas.embeddings", "title": "Words as rows of numbers", "words": 240, "for": ["js_mas_05", "js_mas_09"]},
+        {"id": "mas.search", "title": "Guests like you", "words": 260, "for": ["js_mas_10"]},
+        {"id": "mas.recap", "title": "Recap", "words": 170, "for": []}
+      ]
+    }
+  ]
+}

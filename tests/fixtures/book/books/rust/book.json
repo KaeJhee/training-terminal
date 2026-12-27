@@ -1,0 +1,16 @@
+{
+  "title": "The Rust book",
+  "final": false,
+  "common_words": [],
+  "chapters": [
+    {"tier": "beginner", "sections": [
+      {"id": "beg.printing", "title": "Putting words on the screen", "words": 60, "for": ["rs_intro_01", "rs_intro_02", "rs_intro_03", "rs_intro_04", "rs_intro_05", "rs_intro_06", "rs_intro_07", "rs_intro_08", "rs_intro_09", "rs_intro_10", "rs_ama_01", "rs_ama_02", "rs_ama_03", "rs_ama_04", "rs_ama_05", "rs_ama_06", "rs_ama_07", "rs_ama_08", "rs_ama_09", "rs_ama_10", "rs_int_01", "rs_int_02", "rs_int_03", "rs_int_04", "rs_int_05", "rs_int_06", "rs_int_07", "rs_int_08", "rs_int_09", "rs_int_10", "rs_exp_01", "rs_exp_02", "rs_exp_03", "rs_exp_04", "rs_exp_05", "rs_exp_06", "rs_exp_07", "rs_exp_08", "rs_exp_09", "rs_exp_10", "rs_mas_01", "rs_mas_02", "rs_mas_03", "rs_mas_04", "rs_mas_05", "rs_mas_06", "rs_mas_07", "rs_mas_08", "rs_mas_09", "rs_mas_10"]},
+      {"id": "beg.variables", "title": "Who owns the jar", "words": 60, "for": []}
+    ]},
+    {"tier": "introductory", "sections": []},
+    {"tier": "amateur", "sections": []},
+    {"tier": "intermediate", "sections": []},
+    {"tier": "experienced", "sections": []},
+    {"tier": "master", "sections": []}
+  ]
+}

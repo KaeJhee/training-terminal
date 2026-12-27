@@ -1,0 +1,16 @@
+{
+  "title": "The Python book",
+  "final": false,
+  "common_words": [],
+  "chapters": [
+    {"tier": "beginner", "sections": [
+      {"id": "beg.printing", "title": "Putting words on the screen", "words": 60, "for": ["py_intro_01", "py_intro_02", "py_intro_03", "py_intro_04", "py_intro_05", "py_intro_06", "py_intro_07", "py_intro_08", "py_intro_09", "py_intro_10", "py_am_01", "py_am_02", "py_am_03", "py_am_04", "py_am_05", "py_am_06", "py_am_07", "py_am_08", "py_am_09", "py_am_10", "py_int_01", "py_int_02", "py_int_03", "py_int_04", "py_int_05", "py_int_06", "py_int_07", "py_int_08", "py_int_09", "py_int_10", "py_exp_01", "py_exp_02", "py_exp_03", "py_exp_04", "py_exp_05", "py_exp_06", "py_exp_07", "py_exp_08", "py_exp_09", "py_exp_10", "py_mas_01", "py_mas_02", "py_mas_03", "py_mas_04", "py_mas_05", "py_mas_06", "py_mas_07", "py_mas_08", "py_mas_09", "py_mas_10"]},
+      {"id": "beg.variables", "title": "What a name is", "words": 60, "for": []}
+    ]},
+    {"tier": "introductory", "sections": []},
+    {"tier": "amateur", "sections": []},
+    {"tier": "intermediate", "sections": []},
+    {"tier": "experienced", "sections": []},
+    {"tier": "master", "sections": []}
+  ]
+}

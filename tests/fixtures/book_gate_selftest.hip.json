@@ -1,0 +1,1409 @@
+{
+"004d5f0e6432c9578e16ae24cc9363e8b48db4b60fce9ca7ed786f563fa62282": {
+"code": 1,
+"ok": true,
+"run_stderr": "two threads write different values to the same place, and nothing says which one",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"017f7f04ca7e0699dcc8785565417f210e889cc9fec87f2727337a3e929ecc24": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"01fef3c4263314e957425a9b3423a7752250b32c8aa6cdfd656c6c93a421be8c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"03b33b7cc9df747d7a1775f0fe7b975050278c8460b242709873407be7b8a02e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 3 ",
+"timed_out": false
+},
+"05fb2f861ff766e12f92ed09a9c146b073080b77bf7e1ed19565f55931294bea": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"062f1b9647c232049b61561cbf6620c522a3842c2f971825c0666d282496dec8": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0685bcc7c29b447ab3693c9b9a0e592a9b0af44e3c43d0a28a8c13ad6ab2eaf4": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"0707e8251b652571abee1c4d6438baa014de2eb55b1a467aed3dcdaa4a407def": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"070934e443c8b9a5f3f17cb2b3374c05486814a386ea59cdd4e188c2d5d71bc3": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"072ef37fe02293b282e6c12a84d6f65a579837d0e457f5debaf8363ccef26c7e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0861283f20d7099eebbc5affec7b74ed8d23d3d6372e5166eb0017ab2bb0da68": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "5 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"097038cb109f10312d1cbeab70d8c70631037d17f421aa8b0544e1c4d3d15a63": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 3 3 3 ",
+"timed_out": false
+},
+"0babdf8847410b61a81fa96cefa74689a09c88b441e1ff618fedea084626859c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0d4d1642dbc319903587ceea744deb59f5ae6ac34fd1d8b628d07b0dcc889fb6": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"0e421a1faa41457d70328cd122c8a43cbd96f419f2d7b49817f33938e64f8946": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"14699cbb804bf7f8486de4f8883eae5f5de33bab2c6264879164fa3276ba8cb3": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 1 2 3 ",
+"timed_out": false
+},
+"17a63bc3489fb7bff4e4cd4133bd2ce535bbb2308d0351918e853d538877b0df": {
+"code": 1,
+"ok": true,
+"run_stderr": "not every thread of the block reaches this __syncthreads(); on a GPU the others ",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"182bed6a53db91967468a204200b443fb3f1c94d46802b36c6b948357d4961d4": {
+"code": 1,
+"ok": true,
+"run_stderr": "the kernel gets a pointer to the memory of the CPU; a GPU cannot use it",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"1acb3ea8cd0fae3598c9e440c3ca0e6e7e09b3416aa567c275adbb5e9a27a074": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 0 0 0 ",
+"timed_out": false
+},
+"1b23f663bde6953cbf6c1a2b5dee384e04952b3a598bee4a6526fe90d8ef68f3": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"1ba5bd037b560e54dfe68194b921bd3429458807937b3de8b0654bd4a3874972": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"1c40a00b635e8867e86e54fc3820ff9345d23589f44666313dad6e19660e7b7d": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"1d4db2876c751b481c10587246017259c552dd5f1b54deb8236637b91bf2483e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"1fee22149959b01b82a4e6617956d818220d1251cb077e590525d52c657d0168": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"21c73f3dcf7e61a6d789e9870d6f126fd0f10932cac5647f76f1dc98f2f7fd22": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150445 -842150445 -842150445 -842150445 ",
+"timed_out": false
+},
+"21caed4170b0b2354ee2964627821e1b58bbfc4c1935fe953c43f9f3bcf6e6a8": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2296e6ddff74fe820ae60e8d45dbf51ea38b89024be184994f67a9548bd305d2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8 0 0 0 ",
+"timed_out": false
+},
+"244bd6863b97bb8fe3035126c08865e367a64eec88babbf833a11f142be7eb89": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2496c2c7f1304628d4732d7805d534905dd893be63b687bf47651c715f9290bb": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"261dcf76b67c2db9ecdead25d31ef469b2b51d4b2d012bbbe9e43b7cb4c49a1d": {
+"code": 1,
+"ok": true,
+"run_stderr": "=================================================================\n\u001b[1m\u001b[31m==2==",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"26bf370bf736366927b6cc348a084cf8b146aa8e796cd344b38da9ea83c13abe": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2777ddb4b6737191338a741e273a65baca62461fd1ffcfc61bb5a8fd45342c54": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"284964f70e7a9ac113d9130cda860567d45c00b2ebd35b5b3d708b7745c56b6e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"28518e91f209a2e2bfe1c9c369cd550b0d21d185066ecc07d492f3d2b3a10986": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 0 0 0 ",
+"timed_out": false
+},
+"288bea0264cf9132218e546015b3a97254715e357ab7c109d43dda5548c92e14": {
+"ok": false,
+"stderr": "after:1:2: error: expected '}'\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"28be5f2309ae1b00d7d5550365ef3ec97713d6223fcc53fdbcaaf15100256203": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"292b638afeb9eeb98808d90d3e10ed9475e7f524c72cf37928d25af533f162e0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "9 9 9 9 ",
+"timed_out": false
+},
+"29cf1aef5af4a152ebda2f8e49bdca5a18bdda8d5bf71c5fc032e3196701c01f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 1 2 3 ",
+"timed_out": false
+},
+"2abb75e8a87f7c4791b71a10513d410c3720d93f062a9ecddf7a510fad19473d": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2bab842fa0e8181df98b0c10721459ec046cd2996b8be7cfff7d2e6b5401355b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"2bb079737b25d4593ac0f05fa7dbe63f4d6d72292d6ae9610cf96dcf0f862d49": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "10 10 10 10 ",
+"timed_out": false
+},
+"2bb2df451d5954db270dff71f9400a4a8d96655a3ffc053b23d0541b7db5d65f": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2cc655616b4d8580535e278d19002999d8e7713608118c38a357cf27beba388d": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2d07319e87024c64fe023311a014e4f98cd3a7b1b6b7cedb4407aa51605908b8": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2e1e82d6f2391adb908974bcc233f94223f307925f4d835872d5d34cd828d260": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"2e5c0f2fe766ca14dab1ef913e8fe54f3cae565145d09d01ce2266ab8039de67": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"2ec9cdbbeb8c25c298631dc3a8f2164ad61afff7f5edd16327a574ddd15bd113": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"321b089df7f17b25b3e8e80fe4b4e575ae628778d780ff43b0b2c94590d1c5b5": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "5 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"33f5e81849f2237d475934d1494c4392a60d98aa9a2304a2a6cfa8e66fac5f89": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 3 ",
+"timed_out": false
+},
+"341af8f40083865a26dfc9c0961fc75e8b49571ed7426a6477f6c2379ac544ef": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"359b96ece1c4c1a07c06d64b788ebc7184841bc6fe00810d953e7416bf9f6a7a": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"38d2165e6c8a734b584f5b69851cced341835c6f758af434671ef45dbb1f6343": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"38f42da94bf4b47f349e81a573cbafb11b860868a33d057dd8759164985c96d4": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"3b4e81c26c5cd57360b0d17a00055f0a0a14753501d51fbec84989225d8a2aab": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "10 10 10 10 ",
+"timed_out": false
+},
+"3c54e6ccdecea79a85782bce51e64b66cb9997c09d0d774268532c7685c855b1": {
+"ok": false,
+"stderr": "book:2:19: error: no member named 'q' in '__hip_builtin_threadIdx_t'\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"3ec80a76be8f9dfe66d26118f52202e01c748e9c81b382442ca8dc85e3f13b3e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"41d81ad20feb0c4c05a1b99d8520bdf7fd9eb480bca90b4c7c4a3b2836ea08d2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "77",
+"timed_out": false
+},
+"435e0922387ca1d6276a457f8fb7ef10d56f9e8ca20ce99cf3ee7048fccb47f6": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"44d2b47f12463c78a588d535cac05ce0de75ffd44cafd74c213f44b85557904d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"460119b1e23ef426d04cb15f09db2851e75ec484618f42c350a2d37e16b5bd3c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 1 1 ",
+"timed_out": false
+},
+"49fdfccd65adcae15012247cf765d2b47594d90ee892df9502414fbed9125987": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "5 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"4a43846dc19ac78e9c8f79dfa6e8a9bf9405c70dfa574222125961621c8d7252": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"4cf4d01b15de6393d712c6fa4ee458a71aed4fc41398131f3e4bc5b520c20e11": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 3 3 3 ",
+"timed_out": false
+},
+"4dbba0e143b73af4ac04c80d2833ab462199435e1abe0c5bdb63d395790210b8": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"4e0c7b4948d09b55077adb0d0be5020211f8f2dfabcac5b6f1c8b418e06635f0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n8",
+"timed_out": false
+},
+"4fe4047198c9b57409943dd57c9822ff5fb3881dfed66712d6a1d1e5ed305338": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"51c85fc11d4e5087e077ca90c91e8350b2ebdcd99d9abc3927a4c2b59f3f6c3c": {
+"ok": false,
+"stderr": "book:1:5: error: expected unqualified-id\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"5272b5c990b1dbf0d6d935aa0114443d1bd24ccda4f7328693e978271cdb951f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"529049d0dd25aefccab739a08739a2770f477ae2cd89d009b6bb1d79455248de": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"54206e02e613605188aad846083b4f27611fe3558a5e57814695fe6999bbc64c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"5446be85bee5a7cc51786b56bd33fa65cda8a2aa06fe0f9091922df87a0d2682": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"5757971d37ad98e8e21ef89536b8facd956aa3f2496e37ceacd532e4dd7cd6f0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "77",
+"timed_out": false
+},
+"576428edab0fc6684f3d8688593a1e94199d425b46de113243edf21409610336": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"595f8c6cdf789fda5301b6d1aff23ff2e1ffe7ad5f8d9ffde747524f82bdcea1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"597593f99ded8043e231d590567a70b30c43f2d63611a96a4a7be232e4f2d607": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 3 ",
+"timed_out": false
+},
+"5ad014409c635a3776340423530d4f0cc2c3306ee4cc4de998afb34269159d43": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"5bb7bdfefb09ffa7530b7b7f92d136bd69378a1d139802b9735fa09ecbfdd85a": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"5d2195962f8376ff01b4fd7f1630fb6eb3180a77a564d552224e011e547f0d72": {
+"ok": false,
+"stderr": "book:1:12: error: kernel function type 'int ()' must have void return type\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"5d8d5b4d16056d6c7fbb37fff4e5605febffd99a62a6a796f13093e8cc3633e6": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"5f6e71d25c765e0f742fc7d8bbe5963fb40edc0f3a117607872fe9639e0b3359": {
+"ok": false,
+"stderr": "book:1:1: error: use of undeclared identifier 'real'; did you mean 'std::real'?\nbook:1:5: error: expected ';' after expression\nbook:1:1: error: reference to overloaded function could not be resolved; did you mean to call it?\nbook:1:6: error: use of undeclared identifier 'a'\n4 errors generated when compiling for host.",
+"timed_out": false
+},
+"60b39a5a760b3a2d3160067b0d69a8883e409aa8a042d168202623c4b0bf9e7c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"61a99ef29c70e93ef9056804b42aced160694febec5ee52284950f1b1c319ca0": {
+"ok": true,
+"stderr": "book:1:18: warning: implicit conversion loses integer precision: 'unsigned long long' to 'unsigned int' [-Wshorten-64-to-32]\n1 warning generated when compiling for host.\nbook:1:18: warning: implicit conversion loses integer precision: 'unsigned long long' to 'unsigned int' [-Wshorten-64-to-32]\n1 warning generated when compiling for gfx942.",
+"timed_out": false
+},
+"6273ae3da78b23e47fc05175a312d7e02581c4a1e2162f5f9eb73f9b8846e32c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"62b5d8c04663d1ecf0ba94291898cd5828f9f071da21242cc43aad10dbcf30fc": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"6697b637f12be165e24ad220b10ede68a5ae6e02539577c12a7856da26136d78": {
+"code": 1,
+"ok": true,
+"run_stderr": "=================================================================\n\u001b[1m\u001b[31m==2==",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"68f92425081448f64198c0dede2e7b10fc5e1e704888ce4b28a835e177000404": {
+"ok": false,
+"stderr": "book:1:1: warning: 'global' attribute only applies to functions [-Wignored-attributes]\nbook:1:17: error: variable has incomplete type 'void'\nbook:1:25: error: expected ')'\nbook:1:21: note: to match this '('\nbook:1:25: error: expected ';' after top level declarator\n1 warning and 3 errors generated when compiling for host.",
+"timed_out": false
+},
+"695c7954453024411863d8873252ca59d08b6057ef5f0e6c228410cabd87244e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"69ca6cc1386138345bc9b7c1ca8a14ee6b0f1d91ec75d961e31073b4f78c2fc8": {
+"ok": false,
+"stderr": "book:1:18: error: implicit conversion loses integer precision: 'unsigned long long' to 'unsigned int' [-Werror,-Wshorten-64-to-32]\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"6ade6e5bd0a477986f3d1f6ebc618e65d74d4a7d64abffd0c92047e18e902394": {
+"code": 1,
+"ok": true,
+"run_stderr": "=================================================================\n\u001b[1m\u001b[31m==2==",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"6d3ada721ae62d06b79469bb11f9d776be067b4995aadee39a819eba94ef01fb": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"6dbd9c34e17df03d255580f87cd19c9f90681b7f9f002b6850baba503b50f1e0": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"6e12e3872a949187d6535dd4ff3fbf5ff2610a624016e2f161d3416a0890ea3b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"6e21bb18e3a95fe777d0e37b9b4045c875eee11bb5cc35f4938f43e4dc551929": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n8",
+"timed_out": false
+},
+"6ecea66a9431ac2bff1f648102e9dd8daf5be8b3a1daa6baa353dc4dbfa77a8d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 1 0 ",
+"timed_out": false
+},
+"70137af5ddd447eb11870b018e90927f2e912ff90bc83796c3f7caba2b15484f": {
+"ok": false,
+"stderr": "book:1:14: error: use of undeclared identifier 'tray'; did you mean 'try'?\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"703a664b4a75887d4c4c986f3a38a28549682a42c366acc323e11ca39cb4df74": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"709dfe62e14bfdada2c71e8dd63c0b3b06d2f5a29aafb1ec21f241f1bf920937": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"74398f8706dc88868204e2350fb3a763b628c7b062e6527d0ea818c67aae2ef4": {
+"ok": true,
+"stderr": "book:2:18: warning: implicit conversion loses integer precision: 'unsigned long long' to 'unsigned int' [-Wshorten-64-to-32]\n1 warning generated when compiling for host.\nbook:2:18: warning: implicit conversion loses integer precision: 'unsigned long long' to 'unsigned int' [-Wshorten-64-to-32]\n1 warning generated when compiling for gfx942.",
+"timed_out": false
+},
+"74cb9789dcff8bc2a48fd48ca761b7dfe4f1fd7b44d95ac6963eaa412a65f32a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"74fca36c31997bb4649e0e545f945f39e30210ed0d762afba409bd591cd0cfec": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"768f4999df4a840c17559b3f46eb32e77ce0a2b7e5b621decc56c0bb506edbaf": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"7827351695f61534b36b8423b690d4a50f971ccad6822b27c7ddc63887210ccd": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"7883413f2e8fd22c9ff3e64083eb5c404cc9b0f0119e42274b9b3bdadd463de3": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 -842150451 -842150451 ",
+"timed_out": false
+},
+"799d4c411ebac6beac12ac51be437cfbca05f51bf2c9defd6ca22025e8c05d07": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8 0 0 0 ",
+"timed_out": false
+},
+"7ac82264246ea9ca06359a206199157c6d298e3fc182923c5e4e3c6b623c0e2d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"7b863eafa673d7008ad19fb226d38aa734c0a9687831b9876960c8e1069501ac": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 3 3 3 ",
+"timed_out": false
+},
+"7bc2821e1515f2c30b7013eb3451532169bdb0f5769e0032472542706b7cdd7b": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"7cc00c9fde65acb6259dc7526a9d4e4f4e92f6787e506ae6f05f0d03e4f2487d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"7ece5c4f9e95331aa599c26b4fdda2864a80901e9d4a7e0af7f9b6afb6326caf": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"80db36388544a02aa909cbb626cd3df3256a8ca031dfd175f5de141601fc21ab": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 1 0 ",
+"timed_out": false
+},
+"81abde21db9655ad2b6e078134b941422b75277577cc5406acb5dd73447b5499": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 1 0 ",
+"timed_out": false
+},
+"81f8747d3730d0effba260e5b55d1b9c154d9beca0da7052a1a10cd9d73c2edc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"83000da9ca6bca0bd6c1707a5f299e7fae77c0f8c6ebc5492a469dcfc2d979fb": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"840eb9c2810b54cb12f70f844ae3b4048a87609a5f032957f9b99cd6625505a2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"8714a4e9a644ad2406f54b145c4ae68479ed4d2b292753d80a4be5b27bda8338": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"88357f452580e071ed9e866091e367df45caff699626d4854906cf63e54c65c4": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"885cd56b80713e24f3ddcfd968c5c40ce981c13255571a03c437f6475b5111c7": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"88e8e30089afb8fe7758c3fabcd705bc0b9fb941329717eb3fcd732a42b89ad7": {
+"ok": false,
+"stderr": "book:1:14: error: use of undeclared identifier 'tray'; did you mean 'try'?\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"8930b52cff9752bdd1dd1bf8b85c2ad1005d315a4cf5480ce8aa410d9531104a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"8931004031d228e473126980c3e8eda0bb0b072ba131f3342e0a9717abd85457": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"8aa1c98db0323c58f04c9830028cc8285e79d951d4455c968815f8cb505fcafc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"8b4ac26f8bb4ffe0af36b43676ff7465e46ae991ded589c91543cdb511e4be40": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"92cf3b6be775097f531e3f518f97842dfc8b957d88d1bd0ab486ba3e6589a3cf": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"948b357523662c39191fd84cddc505d0b9948828bcd2e6126ff4a54079160344": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"9878e449a81a4ffd46eb56928fea196a1f353841435cc17ec67a22fc767d0497": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"98b065bbc8c275738ead9686eb814a682924b9e2d67906650678fdcf9111da9e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"99138f3df635c23e8c467579605db8948483a1b93d0280dc15ea007c31c11534": {
+"ok": false,
+"stderr": "book:1:16: error: expected ')'\nbook:1:14: note: to match this '('\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"9950be811e0ae5ac07e359a89b14ff277bc8c6821623e7bfcca61fbe23679f8e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"9b0fd2cc1920bbff3919d560a13aff171a955635d1d3975c7b83f97c4f94e828": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"9b50cf8c86a59d00b9c35f62d714547f7faaad955e969418cbf36142947faaac": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "77",
+"timed_out": false
+},
+"9b598f1c593282651ea642984ed63ae70dedcb5613639c325ef27cd752655115": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"9b7563558d9909852a639446514bf2c46bb6c7d5a974072f52a433051bf9970e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"9bd177d14c11e2c17fdf501aeca713e37334089dafb8553dc279011c1a3e5c49": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"9e27bdbb173307b2d3e3c75af68e53d877e282917ffb2a41399e5f4c72ffae85": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"a107b86db99480e12f65a29516bc5e50b3e877392720f9f72d76f41d13b2deac": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"a1c47ca346153f6e4029e3f3a15192f7d0c7ea090d5709211625c6e26f4ae3ea": {
+"ok": false,
+"stderr": "book:1:16: error: expected ')'\nbook:1:14: note: to match this '('\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"a1ed385160cbadc403996aba350590d04f586a3b4b68f3ee5d4f004fd4a9ae9d": {
+"ok": false,
+"stderr": "book:1:14: error: use of undeclared identifier 'twice'\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"ab125cd202251a4277fadcb805d23de021e9ec1d3ba88b68307a655893b87c89": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"abb7e271a42184606ff0a01ee1042544b2c5dad51da127ce84fb933a8a421107": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"ae5fb0e214a23f40fae5a6b19699d8956fd17b0819674da694b9906e43ba28b0": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"b1256f2ea8899fc886ac35bc0d1e60eb06e73aab1e1e6741e6673abe6e784ef4": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"b131576645c9f38914bff55a4edb1fa0a7579a36617d6ff4e3a129650fd816ac": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "10 10 10 10 ",
+"timed_out": false
+},
+"b290ce93d12e23e3c0af9a24e7a61ea13015a711ad26768185f2cac413f3ed9e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"b2a15857fc74689662f8cd7667335660e57cfb579de72f2958ceeb879447a849": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"b3352638f460a36bc13d19fca6528d5228270f82995982e5fce9f80fb51af3b7": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"b436e7d69c0ad3153a27751b2b484cec5d97cee8dfb89faa394862aaa309d824": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"b57e04a799759a4e39620404eaabda3aeccb1d6e2133f4bcb9b7bad3b26c53e1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"b5c4fb7ea6bb971252e6de3389a3c803b40e787950dd9c1c10d09a4fe68fcdc8": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"b691704585f43d5f8445140da1b1a57ec42df0b9297df2da9c3a58e5c48c956b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"b81e0b039c0bfa3f31671985460a003bd7ece220792dc8f913697b7df8652c3d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 0 0 ",
+"timed_out": false
+},
+"b850e3d2fee959123ce6964bd6ca336287ecc66a2ab2c8df4481ad03187aa4c2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"bc7624ce9e805a8576204e6814e9346188d174f40dcbbdc4fc2447d64457287c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"bcc3b72aa1e79f3392fb6d63cef72c8438dfa8e08670ff7f84141b514a7bfd2a": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"bd4a6585f6cb56d219529cfac5e1470e27443f56c1c0781b4df4032cb318e379": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4 0 0 0 ",
+"timed_out": false
+},
+"be9cb1800701474ba0c9a0436151bbb90f3abd0ee78533135907c7bb68dcd345": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"bf9c1f2210cd4b2d559b3f5115a68be113adb5c3942fc70a7f5cb2ef38c95fcb": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"c0af8801a0a8ac7571a245d9ba8a998b63251ea4be62e8bc23d4fcd15044cbac": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"c0c229499a2fcc24444b29daf9a7bdbafce0e914f390b2a58eec58c303d73fc1": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"c24ee209b2ff06ccdba53a5b0dba3abdf51549b3d061c1356fe4ab8cfd48c8e6": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4 0 0 0 ",
+"timed_out": false
+},
+"c44010c7dac9c3c9c323de9edc0cf52b55135a41d870295e7f56a258c3f77ed3": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150445 -842150445 -842150445 -842150445 ",
+"timed_out": false
+},
+"c51c3f08c2e998d85d9b87ef4aaa94d58c842972642a93d8e5dd93f68fd73da8": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 -842150451 -842150451 ",
+"timed_out": false
+},
+"c584bbeaa2eab4f440f87d70a34ff381b7140e2daa40f9543c2795c71226b3ba": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"c837c0a50b782b3f5a7193545d9b68d1700e21b5f584c64161439b2cf606b2b4": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"c900868e1cde84ca3e3dd9e6c7513d6b47c5684056a1461e35b1c8417c35ccaf": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"c98dccf701ded74d690e3fc5a1f0e629ae8729251d5d1a6221e7798c7184ac73": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"cb0262238d489e2132a33a25c808546f072a65fa13b1f40248b8db6c1429c463": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"cb450c82885162dfa70633ce0bbae29193a5924fa8c43173da3c8061a6231baf": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"cd015c3461f161e4c813158c22a7b0d7aa2051d42abdc7e99d54701f2ae39c9d": {
+"code": 1,
+"ok": true,
+"run_stderr": "two threads write different values to the same place, and nothing says which one",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"ce3f51f39616776abb6dfd7a45292da313db24401d0085cfda084b945d58c3c8": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"ce8490db8d4048028c3eae8a10acffb06398a5d1b9594ef576bdfcfab06d96ed": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"cf14bd19497c4ba99b23e3d875713584536683789ec26737b06ae381142c86c9": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150445 -842150445 -842150445 -842150445 ",
+"timed_out": false
+},
+"d0140ce1b2eb3f690cd85ea4699e5fc3912319639f6cee3525a037013005b019": {
+"code": 1,
+"ok": true,
+"run_stderr": "a block has at most 1024 threads",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"d0dcd8e8d14dd571a4ca2dbf221c4b899e3853a552b15de0594123a653c0c4d5": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"d10bfb723c9fd127ae61670f7d55c4b1544ef5e519d4b83a213229e07c133f91": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n8",
+"timed_out": false
+},
+"d21983b34dd4ed1f8c2bdafd034f13cc7f5bf4e9ee79c5f088cd977afd607ee1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 -842150451 9 ",
+"timed_out": false
+},
+"d229a7ea70440055cce2bbbe0333b560e99ce24d33c595eae0b1d1a107ab9dc7": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"d23dc51976a4e6f4e7b7cfc2325920988d7423907ecab134f05af0dddda4fc81": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"d4ccac3e93ac5679068aedb78e1f60347301f4f3096a20e3c43b6c9f49d95033": {
+"code": 1,
+"ok": true,
+"run_stderr": "only some lanes reach this call (shuffle, vote or reduction); what the others ha",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"d62c0839431d1d33c0bac93d7fff3b7af0a66c978f39156b1386de571dbab121": {
+"code": 1,
+"ok": true,
+"run_stderr": "two threads write different values to the same place, and nothing says which one",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"d878e798228f7ba0c17ca692c5ac4c9d648b5bbad3c42c56d4b161be70ce635f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8 0 0 0 ",
+"timed_out": false
+},
+"d884089573d4cab1bc5f7733bdebf1dc2e21f7608a74911ef777fd5bc63baa8f": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"d93cd9eb7fea1858792a6ba7830d07fbf0e713441554a4a3a60b92aabbacca6d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"db77e2373af8bf916f63c03dbfd6d51024bb9e2c2492360ebab878501dea67dd": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3 2 1 0 ",
+"timed_out": false
+},
+"ddc67444f736273c901edbc74f47503f3c7afeb9d115e988a9a5b8e06091908c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"dee2b270786449980fcb2249c5e98b5c52e60ccbb2b1ca29759f1aaa412b57ac": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"df32b7849c58767358dab8897fa4d28dad21bc5fc662eaed21d46a13f25cae0a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"df8265a7ad22db822362b4fb59e1169f1afe1abac65a5f21555da312422a3562": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"df95b4f33da5a8392917dc0b0fc3126f9bf1827a13e6fb07e46b5f1a3d1cd196": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 1 1 ",
+"timed_out": false
+},
+"e0738279cc01eb065940057ab8d89a4cebcd89d4aef47e4e2519a4af825b6bda": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4 0 0 0 ",
+"timed_out": false
+},
+"e093eb7b55bd6ec74fb6f5720ea1096088e14ff688f244e8d67cd301ba5fc88f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 0 1 1 ",
+"timed_out": false
+},
+"e1e17bd0d3eae0f886fe895e30426cf7ab792e77e6aa5b931b1f3333b93ab028": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"e457abc284aac3f8d89ec6736828222bca2dc474e184434144c78d41ac890f52": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"e4883d915b2092f3e447e9bb1ce02bc24eba836d196219eb3f2b5860262a1599": {
+"code": 1,
+"ok": true,
+"run_stderr": "the direction of the copy does not fit its two pointers",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"e79024f90535502aa7911fb3239b065c7475a26d8433bbb2c9c45dccf5327fb9": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6 6 6 6 ",
+"timed_out": false
+},
+"e80efe82137ede966a775868df884b1f8dd3cab4301661d48fd0c93b2b938746": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "-842150451 -842150451 -842150451 9 ",
+"timed_out": false
+},
+"e8c42bfe88918b1ea159716b61a8681c76bb756cb791e75cdc2f41089ee9508c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"ea63cc94d7aec9e9e72fd9d4e46597cdd9b6a2bc72e99f2276dcaad78f90a40b": {
+"ok": false,
+"stderr": "book:1:5: error: expected unqualified-id\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"ed6b092d960c66197ff143d1a66503e675b46c0fc9f69f0439db1ab9e752dac5": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"edaabba8a56bbc196b55608a42edcd902ac73cb3ba72dde4afce66ca288a2de3": {
+"ok": false,
+"stderr": "book:2:5: error: expected unqualified-id\n1 error generated when compiling for host.",
+"timed_out": false
+},
+"ef64a73ff9e03feeb2e8bce4a247b58e7d729a7b5e30898054c8dc2d56099f99": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"f40c2630d586dfc53b4fa236019c21f56c6e9528ac3c7018b5af823f06dad083": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"f4de9515abd568601eafcc9a9d3cfde1c0b61ee149b196d34316de0cd6bae262": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"f6b562632ddd63549e727fff3cb94f5d6a7c3385379d36108493014cffba037e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"f741ac73ee10269820802757c50b4672821c9b40aaa744af8f0536a09609f046": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"f74bde5cf12b9546b285a3b27e2d7fec06508be4bfb5cbf6b3797b05f743e105": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"f8d799cb55c37c7d29c9e6aa830e70b2affe2e9a7950fe28d1620d46808233e2": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"f9b3c6222122eaba057a8f1e6b2e55519f062925e4a62f5207ff9effe32d6b25": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
+"fab2a468a5d1fe69d1cc84bbce06f64cc62dfc81fb7873adf5766da2652f032e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "@\n3",
+"timed_out": false
+},
+"fd249aa1966926a12bb384e800603a58b52e59df37f83f0271a010a4b264edb9": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"ff1a5c41fd9bd77802f39e3921e491b879f69865ba20f100f0cfd353368fc87d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 0 0 0 ",
+"timed_out": false
+}
+}

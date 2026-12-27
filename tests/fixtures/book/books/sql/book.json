@@ -1,0 +1,16 @@
+{
+  "title": "The SQL book",
+  "final": false,
+  "common_words": [],
+  "chapters": [
+    {"tier": "beginner", "sections": [
+      {"id": "beg.tables", "title": "What a table is", "words": 60, "for": ["sql_intro_01", "sql_intro_02", "sql_intro_03", "sql_intro_04", "sql_intro_05", "sql_intro_06", "sql_intro_07", "sql_intro_08", "sql_intro_09", "sql_intro_10", "sql_am_01", "sql_am_02", "sql_am_03", "sql_am_04", "sql_am_05", "sql_am_06", "sql_am_07", "sql_am_08", "sql_am_09", "sql_am_10", "sql_int_01", "sql_int_02", "sql_int_03", "sql_int_04", "sql_int_05", "sql_int_06", "sql_int_07", "sql_int_08", "sql_int_09", "sql_int_10", "sql_exp_01", "sql_exp_02", "sql_exp_03", "sql_exp_04", "sql_exp_05", "sql_exp_06", "sql_exp_07", "sql_exp_08", "sql_exp_09", "sql_exp_10", "sql_mas_01", "sql_mas_02", "sql_mas_03", "sql_mas_04", "sql_mas_05", "sql_mas_06", "sql_mas_07", "sql_mas_08", "sql_mas_09", "sql_mas_10"]},
+      {"id": "beg.filters", "title": "Keeping some rows", "words": 60, "for": []}
+    ]},
+    {"tier": "introductory", "sections": []},
+    {"tier": "amateur", "sections": []},
+    {"tier": "intermediate", "sections": []},
+    {"tier": "experienced", "sections": []},
+    {"tier": "master", "sections": []}
+  ]
+}

@@ -65,6 +65,7 @@
 
       if (msg.kind === 'exec') {
         rebuild();
+        if (msg.world) db.exec(msg.world);      // the tables of the SQL book (docs/v5/READER.md R85)
         try { reply({ kind: 'result', sets: execAll(msg.query) }); }
         catch (e) { reply({ kind: 'result', error: errText(e) }); }
         return;

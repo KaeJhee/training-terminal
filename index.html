@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Wf/Km7NyonZ6plm/w15sKNZ3vDtbZqRapl8yvGwELGQ=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wmrJe7JkYz9u0rX9NZpWtaMokE7r4dVVSpqCBUENYT8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2098,7 +2098,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"d62618baec36","book_cpp":"e8dda3bc0a62","bundle":"0123d9bcdbd6","gloss_cpp":"a484369748fc","gloss_cuda":"ceb576819d38","gloss_hip":"20612d9629b5","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"a759ce380a58","reader":"db9b3a032b1b","readercss":"5ac0cee717f5","sqlworker":"7b226570e14d","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"909273531b43","book_cpp":"e8dda3bc0a62","book_cuda":"","book_hip":"","book_javascript":"","book_python":"","book_rust":"","book_sql":"","bundle":"0123d9bcdbd6","gloss_cpp":"a484369748fc","gloss_cuda":"5d478962421f","gloss_hip":"de4faa6fd55a","gloss_javascript":"046b40d37d94","gloss_python":"c5592e90eed4","gloss_rust":"c7716f100a94","gloss_sql":"d22e140ad454","pyworker":"08474a72e285","reader":"7fec4718c7f8","readercss":"f2fbaaa960a5","sqlworker":"cf89df3ba52f","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -13172,7 +13172,7 @@
       else {
         const b = at.t || (t && (!at.ref || BOOKS_ON.includes(t)) ? t : this.last()), s = this.section(b, at.ref);
         if (!BOOKS_ON.includes(b)) {
-          const text = `The ${trackLabel(b)} book arrives in v5.1. Until then, these are its lessons:`;
+          const text = `The ${trackLabel(b)} book is not ready yet. These are its lessons:`;
           app.writeWrapped(`  ${app.C.amber}${text}${app.C.reset}`);
           await app._ensureBundle();
           if (app._aborted(seq)) return true;
@@ -13373,7 +13373,7 @@
       return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
     },
     /** R85: a program of the reader, after the ones before it. `on` hears `load` and `run`; false calls it off. */
-    run(t, code, on) {
+    run(t, code, on, world) {
       const e = this.app._engineFor(t), el = this.layer;
       return this.runs = Promise.resolve(this.runs).then(async () => {
         const go = (what) => this.layer === el && on(what) !== false;
@@ -13383,7 +13383,7 @@
         // A load that failed before is tried again.
         if (failed && !e.loading && e._kill) { e._kill(); e.failed = false; }
         await e.init();
-        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : null) : { aborted: true };
+        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : t === 'sql' ? world : null) : { aborted: true };
         // A load that failed here is no reason for the Python track to give up.
         if (t === 'python' && e.failed && !failed) { Object.assign(e, { failed: false, requested }); e._changed(); }
         return r;
@@ -13394,7 +13394,7 @@
     host() {
       const app = this.app;
       return {
-        run: (t, code, on) => this.run(t, code, on),
+        run: (...a) => this.run(...a),
         abort: () => this.abort(),
         ready: (t) => app._engineFor(t).ready,
         grade: (t, code, item) => app._engineFor(t).evaluate(code, item),
@@ -14924,7 +14924,7 @@
       if (reply.kind === 'error') return { error: reply.detail || 'Python worker error' };
       const r = reply.result || {};
       if (r.setupError !== undefined) return { error: 'setup error: ' + r.setupError };
-      if (r.userError !== undefined) return { error: r.userError };
+      if (r.userError !== undefined) return { error: r.userError, stdout: r.stdout };
       let probe = null;
       if (a && r.probe) {
         const label = a.type === 'binding' ? a.name : (a.call || a.expression);
@@ -15068,10 +15068,10 @@
 
     /** Run a query and return every result set, without grading.
      *  { sets:[{columns,rows}], columns, rows } (columns/rows = first set). */
-    async preview(userQuery) {
+    async preview(userQuery, world) {
       const pre = await this._ensure();
       if (pre) return pre;
-      const r = await this._rpc({ kind:'exec', query:userQuery }, SQL_EVAL_TIMEOUT_MS);
+      const r = await this._rpc({ kind:'exec', query:userQuery, world }, SQL_EVAL_TIMEOUT_MS);
       if (r.kind === 'aborted') return { aborted:true, error:'Aborted.' };
       if (r.kind === 'timeout' || r.kind === 'error') return { error: r.detail };
       if (r.error !== undefined) return { error: r.error };
@@ -18683,6 +18683,7 @@ const G = globalThis;
 const ObjectKeys = Object.keys;
 const defineProperty = Object.defineProperty;
 const isArray = Array.isArray;
+const toStr = Object.prototype.toString;
 const jsonStringify = JSON.stringify;
 const StringCtor = String;
 const indirectEval = G.eval;
@@ -18950,7 +18951,8 @@ async function runUserCode(userCode, setupCode, read) {
     hideSourceOf(fn);
     ret = await fn(seal);
   } catch (e) {
-    return { kind: 'result', error: cleanError(e), stdout: stdoutText() };
+    const name = e && e.stack && e.name;      // ReferenceError and the like, as a console shows it
+    return { kind: 'result', error: (name ? name + ': ' : '') + cleanError(e), stdout: stdoutText() };
   }
   if (ret !== SEAL_TOKEN || sealCount !== 1) {
     return {
@@ -19000,6 +19002,8 @@ function toPlain(v, depth, seen) {
   }
 }
 
+const brand = (x) => reflectApply(toStr, x, []).slice(8, -1);
+
 function showValue(v) {
   const seen = [];
   const fmt = (x, depth) => {
@@ -19013,11 +19017,19 @@ function showValue(v) {
     if (t === 'symbol') return StringCtor(x);
     if (t === 'function') return '[Function' + (x.name ? ' ' + x.name : '') + ']';
     if (seen.indexOf(x) !== -1) return '[Circular]';
+    const kind = brand(x);
+    if (kind === 'Error') return StringCtor(x);
+    if (kind === 'Date') return jsonStringify(x);
     const listy = isArray(x) || (ArrayBufferIsView(x) && typeof x.length === 'number');
     if (depth > 4) return listy ? '[…]' : '{…}';
     if (typeof x.then === 'function') return 'a Promise: wait for it with await';
     seen.push(x);
     const parts = [];
+    if (kind === 'Map' || kind === 'Set') {
+      x.forEach((v, k) => { if (parts.length < 50) parts.push((kind === 'Map' ? fmt(k, depth + 1) + ' => ' : '') + fmt(v, depth + 1)); });
+      seen.pop();
+      return kind + '(' + x.size + ') {' + parts.join(', ') + '}';
+    }
     if (listy) {
       const n = x.length;
       for (let i = 0; i < n && i < 50; i++) parts.push(fmt(x[i], depth + 1));
@@ -19038,10 +19050,7 @@ function showValue(v) {
 }
 
 function stringifyArg(v) {
-  if (v === undefined) return 'undefined';
-  if (v === null)      return 'null';
-  if (typeof v === 'string') return v;
-  try { return jsonStringify(v); } catch (_) { return StringCtor(v); }
+  return typeof v === 'string' ? v : showValue(v);
 }
 
 })();

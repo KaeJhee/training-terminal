@@ -1,0 +1,16 @@
+{
+  "title": "The CUDA book",
+  "final": false,
+  "common_words": [],
+  "chapters": [
+    {"tier": "beginner", "sections": [
+      {"id": "beg.kernels", "title": "Many small helpers", "words": 60, "for": ["cuda_intro_01", "cuda_intro_02", "cuda_intro_03", "cuda_intro_04", "cuda_intro_05", "cuda_intro_06", "cuda_intro_07", "cuda_intro_08", "cuda_intro_09", "cuda_intro_10", "cuda_ama_01", "cuda_ama_02", "cuda_ama_03", "cuda_ama_04", "cuda_ama_05", "cuda_ama_06", "cuda_ama_07", "cuda_ama_08", "cuda_ama_09", "cuda_ama_10", "cuda_int_01", "cuda_int_02", "cuda_int_03", "cuda_int_04", "cuda_int_05", "cuda_int_06", "cuda_int_07", "cuda_int_08", "cuda_int_09", "cuda_int_10", "cuda_exp_01", "cuda_exp_02", "cuda_exp_03", "cuda_exp_04", "cuda_exp_05", "cuda_exp_06", "cuda_exp_07", "cuda_exp_08", "cuda_exp_09", "cuda_exp_10", "cuda_mas_01", "cuda_mas_02", "cuda_mas_03", "cuda_mas_04", "cuda_mas_05", "cuda_mas_06", "cuda_mas_07", "cuda_mas_08", "cuda_mas_09", "cuda_mas_10"]},
+      {"id": "beg.blocks", "title": "Blocks and seats", "words": 60, "for": []}
+    ]},
+    {"tier": "introductory", "sections": []},
+    {"tier": "amateur", "sections": []},
+    {"tier": "intermediate", "sections": []},
+    {"tier": "experienced", "sections": []},
+    {"tier": "master", "sections": []}
+  ]
+}

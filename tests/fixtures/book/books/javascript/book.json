@@ -1,0 +1,16 @@
+{
+  "title": "The JavaScript book",
+  "final": false,
+  "common_words": [],
+  "chapters": [
+    {"tier": "beginner", "sections": [
+      {"id": "beg.printing", "title": "Putting words on the screen", "words": 60, "for": ["js_intro_01", "js_intro_02", "js_intro_03", "js_intro_04", "js_intro_05", "js_intro_06", "js_intro_07", "js_intro_08", "js_intro_09", "js_intro_10", "js_am_01", "js_am_02", "js_am_03", "js_am_04", "js_am_05", "js_am_06", "js_am_07", "js_am_08", "js_am_09", "js_am_10", "js_int_01", "js_int_02", "js_int_03", "js_int_04", "js_int_05", "js_int_06", "js_int_07", "js_int_08", "js_int_09", "js_int_10", "js_exp_01", "js_exp_02", "js_exp_03", "js_exp_04", "js_exp_05", "js_exp_06", "js_exp_07", "js_exp_08", "js_exp_09", "js_exp_10", "js_mas_01", "js_mas_02", "js_mas_03", "js_mas_04", "js_mas_05", "js_mas_06", "js_mas_07", "js_mas_08", "js_mas_09", "js_mas_10"]},
+      {"id": "beg.variables", "title": "What a name is", "words": 60, "for": []}
+    ]},
+    {"tier": "introductory", "sections": []},
+    {"tier": "amateur", "sections": []},
+    {"tier": "intermediate", "sections": []},
+    {"tier": "experienced", "sections": []},
+    {"tier": "master", "sections": []}
+  ]
+}

@@ -66,6 +66,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .rd-code code, .rd-out samp { font: inherit }
 .rd-col .rd-k { font-size: 14px; line-height: 1.4; color: var(--r-muted); margin: 10px 0 4px }
 .rd-col .rd-k.is-bad { color: var(--r-down) }
+.rd-out.is-said { white-space: pre-wrap; overflow-wrap: anywhere }
 .rd-out { padding: 2px 16px; border-left: 2px solid var(--r-line2) }
 .rd-col a, .rd-card a { color: var(--r-blue); text-underline-offset: 3px }
 .rd-col [data-r-term] { color: inherit; cursor: pointer; text-decoration: underline dotted var(--r-up); text-decoration-thickness: 1.5px; text-underline-offset: 4px }
@@ -232,8 +233,9 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-p-box > .rd-v.is-long { font-size: 18px }
 .rd-p, .rd-c, .rd-label { --e: var(--r-control); --s: solid }
 .is-new, .is-read, .is-write { --e: var(--r-amber) }
-.is-gone, .is-wait { --s: dashed; color: var(--r-muted) }
-.rd-w .is-gone > .rd-nm i, .rd-w .is-gone .rd-mark { color: var(--r-muted) }
+.is-gone, .is-wait, .is-moved { --s: dashed; color: var(--r-muted) }
+.rd-w :is(.is-gone, .is-moved) > .rd-nm i, .rd-w :is(.is-gone, .is-moved) .rd-mark { color: var(--r-muted) }
+.rd-w .is-moved, .rd-w .is-moved > .rd-v { background: none }
 .rd-p-object, .rd-p-heap, .rd-p-tile, .rd-p-frame, .rd-p-lane, .rd-p-stack > .rd-f { border: 1px var(--s) var(--e); background: var(--r-panel); padding: 8px 12px }
 .rd-p-object, .rd-p-heap { min-width: 150px; padding-bottom: 6px }
 .rd-fs { display: grid; gap: 2px }
@@ -282,6 +284,17 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-opt.is-tried, .rd-road.is-dark, .rd-g.is-off { border-style: dashed }
 .rd-road.is-dark { color: var(--r-muted) }
 .rd-g.is-at { outline: 2px solid var(--r-amber); outline-offset: -1px; color: var(--r-fg) }
+/* a table: a row that a test drops fades, and stays readable */
+.rd-w .rd-stage .rd-table { max-height: none; margin: 0 }
+.rd-tr.is-off { color: var(--r-muted) }
+.rd-tr.is-off > td:not(.rd-tm) { text-decoration: line-through }
+.rd-tr:is(.is-new, .is-read, .is-write) > td { border-bottom-color: var(--r-amber) }
+.rd-tr.is-gone > td:not(.rd-tm) { text-decoration: line-through }
+.rd-table .rd-tm { padding-right: 0; border: 0 }
+.rd-test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 6px }
+.rd-test.is-idle, .rd-test.is-idle + .rd-small { visibility: hidden }
+.rd-test + .rd-small { min-height: 1.5em }
+.rd-test :is(input, select) { width: 9em; max-width: 100%; min-height: 44px; padding: 6px 10px; font: 16px/1.4 var(--mono); color: var(--r-fg); background: var(--r-bg); border: 1px solid var(--r-control); border-radius: 0 }
 .rd-p-meter { width: min(420px, 100%) }
 .rd-gauge { display: block; height: 16px; border: var(--r-edge); background: var(--r-panel) }
 .rd-gauge i { display: block; height: 100%; background: var(--r-up); transform-origin: 0 50% }
@@ -351,6 +364,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-col h2 { font-size: 20px; margin-top: 38px }
   .rd-col p { line-height: 1.6 }
   .rd-col p.rd-lead { font-size: 18px }
+  .rd-col :is(.rd-code, .rd-out, .rd-plain) { padding-left: 12px; padding-right: 8px }
   .rd-w { margin-left: -8px; margin-right: -8px }
   .rd-wh { padding: 8px 12px }
   .rd-wb { padding: 14px 12px }

@@ -1,0 +1,185 @@
+{
+ "beg.tables": {
+  "table": [],
+  "row": [],
+  "column": []
+ },
+ "beg.asking": {
+  "query": ["declarative"],
+  "select": [],
+  "from": [],
+  "semicolon": [],
+  "keywords": []
+ },
+ "beg.star": {
+  "star": [],
+  "schema": []
+ },
+ "beg.where": {
+  "where": [],
+  "equals": []
+ },
+ "beg.values": {
+  "string-literal": [],
+  "number": [],
+  "column-type": []
+ },
+ "beg.clause-order": {
+  "clause-order": ["evaluation-order @ intro.counting"],
+  "sql-comment": []
+ },
+ "beg.errors": {
+  "error-message": [],
+  "empty-answer": []
+ },
+ "beg.tasks": {
+  "task-words": []
+ },
+ "intro.columns": {
+  "column-list": []
+ },
+ "intro.sorting": {
+  "order-by": ["ascending", "descending", "sort-tie", "order-by-aggregate @ int.order-of-work"],
+  "row-order": []
+ },
+ "intro.comparing": {
+  "comparison": ["not-equal"]
+ },
+ "intro.distinct": {
+  "distinct": []
+ },
+ "intro.counting": {
+  "count-star": ["count-column @ int.left-join"]
+ },
+ "intro.calculating": {
+  "arithmetic-operator": [],
+  "integer-division": [],
+  "column-alias": []
+ },
+ "ama.and-or": {
+  "and-condition": ["or-condition", "logic-order"]
+ },
+ "ama.ranges": {
+  "between": [],
+  "in-list": [],
+  "iso-date": []
+ },
+ "ama.patterns": {
+  "like-pattern": ["not-like"],
+  "case-folding": []
+ },
+ "ama.null": {
+  "null": ["is-null"],
+  "unknown-value": []
+ },
+ "ama.functions": {
+  "scalar-function": [],
+  "concatenation": [],
+  "round": []
+ },
+ "ama.aggregates": {
+  "aggregate": []
+ },
+ "ama.limit": {
+  "limit": []
+ },
+ "ama.case": {
+  "case-when": [],
+  "truth-value": []
+ },
+ "int.keys": {
+  "primary-key": [],
+  "foreign-key": [],
+  "qualified-name": []
+ },
+ "int.join": {
+  "join": ["row-fan-out"]
+ },
+ "int.three-tables": {
+  "join-chain": [],
+  "table-alias": []
+ },
+ "int.groups": {
+  "group-by": ["bare-column"]
+ },
+ "int.having": {
+  "having": []
+ },
+ "int.left-join": {
+  "left-join": ["unmatched-rows"]
+ },
+ "exp.subqueries": {
+  "subquery": ["scalar-subquery", "subquery-column @ mas.row-subqueries"]
+ },
+ "exp.derived-tables": {
+  "derived-table": []
+ },
+ "exp.exists": {
+  "exists": ["not-in-null"],
+  "correlated-subquery": []
+ },
+ "exp.coalesce": {
+  "coalesce": []
+ },
+ "exp.conditional-counting": {
+  "sum-case": [],
+  "filter-clause": []
+ },
+ "exp.union": {
+  "union": ["union-all"],
+  "except-intersect": []
+ },
+ "exp.windows": {
+  "window-function": ["empty-window", "window-order", "window-over-groups @ exp.ranking-groups"]
+ },
+ "exp.ranking": {
+  "rank": ["dense-rank", "row-number"]
+ },
+ "exp.partitions": {
+  "partition-by": ["top-per-group"]
+ },
+ "mas.cte": {
+  "cte": ["chained-ctes"]
+ },
+ "mas.cross-join": {
+  "cross-join": []
+ },
+ "mas.self-join": {
+  "self-join": ["unique-pairs"]
+ },
+ "mas.running": {
+  "running-total": [],
+  "window-frame": []
+ },
+ "mas.whole-window": {
+  "lag-lead": [],
+  "ntile": []
+ },
+ "mas.pivot": {
+  "pivot": []
+ },
+ "mas.recursive": {
+  "recursive-cte": ["stop-condition"],
+  "hierarchy": []
+ },
+ "mas.creating": {
+  "create-table": [],
+  "insert": []
+ },
+ "mas.changing": {
+  "update": [],
+  "delete": [],
+  "transaction": []
+ },
+ "mas.upsert": {
+  "constraint": [],
+  "upsert": [],
+  "returning": []
+ },
+ "mas.json": {
+  "json-value": []
+ },
+ "mas.indexes": {
+  "index": ["query-plan"]
+ }
+}

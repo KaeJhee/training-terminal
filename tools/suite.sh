@@ -2,7 +2,8 @@
 # The checks of this repository in one run. Usage, from anywhere:
 #   sh tools/suite.sh quick            about a minute; no browser, no compiler, no network
 #   sh tools/suite.sh full [port]      most checks that need no local compiler. Only CI compiles the
-#                                      answer keys, the C++ beginner tier and the C++ book
+#                                      answer keys, the C++ beginner tier and the C++ book;
+#                                      Rust, CUDA and HIP code goes to Compiler Explorer or its cache
 # Prints one line per check, then SUITE-OK or SUITE-FAIL (exit 0 or 1; 2 = could not start).
 # Environment, all optional:
 #   GTT_TOOLS          folder kept between runs (default ~/.cache/ghost-training): pw/ and ce/
@@ -53,7 +54,7 @@ run node tests/guided_qa.mjs
 run node tests/redteam.mjs
 run $PY tests/audit_check.py
 run $PY tests/concept_check.py
-run $PY tests/book_gate.py --dry-run
+for t in cpp python sql javascript rust cuda hip; do run $PY tests/book_gate.py --book $t --dry-run; done
 
 if [ "$MODE" = full ]; then
   [ -f "$PLAYWRIGHT_MODULE" ] || {
@@ -77,6 +78,7 @@ if [ "$MODE" = full ]; then
   gb $PY tests/cpp_lessons.py
   gb $PY tests/cuda_lessons.py
   gb $PY tests/hip_lessons.py --track hip,cuda
+  for t in rust cuda hip; do gb $PY tests/book_gate.py --book $t; done
   run $PY tests/beginner_tiers.py
   run $PY tests/beginner_python.py
   run $PY tests/beginner_sql.py

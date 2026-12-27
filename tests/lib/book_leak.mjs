@@ -1,6 +1,7 @@
 /**
- * What the C++ book and glossary may not give away (docs/v5/BOOK-CPP.md 7, B30-B35).
- * Pure functions over the JSON of `build.py --dump-book cpp`; tests/answer_leak.mjs runs them.
+ * What a book and its glossary may not give away (docs/v5/BOOK-CPP.md 7, B30-B35).
+ * Pure functions over the JSON of `build.py --dump-book <track>`; tests/answer_leak.mjs runs them.
+ * `E` is the language of the track, from langFor in tests/lib/book_langs.mjs.
  */
 import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './near_copy.mjs';
 
@@ -8,10 +9,8 @@ export const KEY_MIN_TOKENS = 14;          // B31: shorter keys are ordinary C++
 export const EXAM_MIN_TOKENS = 6;          // B34
 export const PROMPT_RUN = 8;               // B35, and B34 for the prompts of exam items
 
-const TOKEN = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'|\/\/.*|\/\*[\s\S]*?\*\//g;      // strings and comments
-const isComment = (t) => t[0] === '/';
-const bare = (code) => code.replace(TOKEN, (t) => (isComment(t) ? '' : t)).replace(/[ \t]+$/gm, '').trim();
-const commentsOf = (code) => (code.match(TOKEN) || []).filter(isComment).map((t) => t.replace(/^\/[/*]|\*\/$/g, '')).join(' ');
+const bare = (E, code) => code.replace(E.TOKEN, (t) => (E.comment(t) ? '' : t)).replace(/[ \t]+$/gm, '').trim();
+const commentsOf = (E, code) => (code.match(E.TOKEN) || []).filter((t) => E.comment(t)).map((t) => t.replace(/^(?:\/[/*]|#|--)|\*\/$/g, '')).join(' ');
 const spansOf = (text) => text.split('`').filter((_, k) => k % 2 === 1);
 const combine = (lists) => lists.reduce((acc, xs) => acc.flatMap((a) => xs.map((x) => a.concat([x]))), [[]]);
 const fillIn = (code, fill) => code.replace(/\[\[([1-3])\]\]/g, (_, n) => fill[n - 1]);
@@ -28,20 +27,42 @@ function textsOf(d) {
   return out;
 }
 
+/** A loop without a way out never ends, so it answers nothing; a grader would wait for it once per question. */
+export const endless = (code) => /^\s*(?:while\s+(?:True|1)\s*:|while\s*\((?:true|1)\)|for\s*\(;;\))/m.test(code) &&
+  !/\b(?:break|return|yield|raise|throw|await|exit)\b/.test(code);
+
+/** Code that stands in a sentence without backticks, cut behind each word, because prose does not say where it ends. */
+export function proseCode(track, text) {
+  const bare = String(text || '').replace(/`[^`]*`/g, ' ; '), out = new Set(), ends = '(?:(?!\\.\\s|\\.$|[;\\n]).)+';
+  const cut = (code, least) => code.trim().split(/(?=\s)/).slice(0, 40).reduce((s, w, k) => { if (k + 1 >= least) out.add((s + w).trim().replace(/[,:)?!]+$/, '')); return s + w; }, '');
+  if (track === 'sql') {
+    for (const m of bare.matchAll(new RegExp(`\\b(?:SELECT\\s(?=.*\\bFROM\\s)|WITH\\s(?=.*\\bSELECT\\s)|INSERT\\s+INTO\\s|UPDATE\\s+\\w+\\s+SET\\s|DELETE\\s+FROM\\s|CREATE\\s)${ends}`, 'g'))) cut(m[0], 3);
+    return [...out];
+  }
+  for (const m of bare.matchAll(new RegExp(`(?:\\b(?:let|const|var|auto|mut|int|double|float|bool)\\s+)*\\b[A-Za-z_][\\w.]*(?:\\s*,\\s*[A-Za-z_]\\w*)*\\s*=\\s*(?=[^\\s=])${ends}`, 'g'))) cut(m[0], 1);
+  for (const m of bare.matchAll(/\b[A-Za-z_][\w.:]*!?\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))+\);?/g)) out.add(m[0]);
+  // A whole function or type: from its first word to the last brace of the line.
+  if (track !== 'python') for (const m of bare.matchAll(/\b(?:__\w+__|template|constexpr|void|int|float|double|bool|auto|fn|pub|struct|class|enum|impl|async|function)\b[^\n;{]*\{[^\n]*\}/g)) out.add(m[0]);
+  const count = (x, c) => x.split(c).length;
+  const semi = (x) => (track === 'python' ? [x] : x.endsWith('}') ? [x, x + ';'] : [x.replace(/;?$/, ';')]);
+  return [...out].flatMap(semi).filter((x) => /[=({].*[\w)\]}'"]\s*;?$/.test(x) && !/\w\s[a-z]+\s[a-z]+\s[a-z]+$/.test(x) && '() [] {}'.split(' ').every(([a, b]) => count(x, a) === count(x, b)));
+}
+
 /** { codes: [{ where, line, scope, code, whole, quoted }], texts: [{ where, line, text }] } of a dump.
  *  `whole` marks a piece that B31, B32 and B34 read line by line; the others join such pieces.
  *  `quoted` is a `text` fence or an output: prose that may hold code. */
-export function bookPieces(dump) {
+export function bookPieces(E, dump) {
   const codes = [], texts = [];
   const file = (kind, name) => `${kind}/${dump.track}/${name}`;
   const add = (at, scope, code, whole = true, quoted = false) => {
     if (!code || !code.trim()) return;
     codes.push({ ...at, scope, code: code.trim(), whole, quoted });
-    const said = whole && !quoted ? commentsOf(code) : '';
+    const said = whole && !quoted ? commentsOf(E, code) : '';
     if (said.trim()) texts.push({ ...at, text: said });
   };
   const quote = (at, scope, text) => { if (text) { add(at, scope, text, true, true); texts.push({ ...at, text }); } };
   const spans = (at, text) => {
+    proseCode(dump.track, text).forEach((x) => add(at, 'code in a sentence', x, false));
     const xs = spansOf(text).map((s) => s.trim()).filter(Boolean);
     xs.forEach((x) => add(at, 'inline code', x));
     if (xs.length > 1) { add(at, 'inline code joined', xs.join('\n'), false); add(at, 'inline code joined', xs.join(' '), false); }
@@ -53,7 +74,7 @@ export function bookPieces(dump) {
   }
   for (const t of dump.texts) quote({ where: file('books', t.file), line: t.line, section: t.section }, 'text fence', t.text);
   for (const sid of new Set(dump.blocks.map((b) => b.section))) {
-    const bs = dump.blocks.filter((b) => b.section === sid);
+    const bs = dump.blocks.filter((b) => b.section === sid && !endless(b.code));
     if (bs.length > 1) add({ where: file('books', bs[0].file), line: bs[0].line, section: sid }, 'the blocks of the section joined', bs.map((b) => b.code).join('\n'), false);
   }
   for (const w of dump.widgets) {
@@ -62,12 +83,13 @@ export function bookPieces(dump) {
     if (w.kind === 'anatomy') { add(at, 'anatomy', d.code.join('\n')); add(at, 'anatomy', w.given); }
     if (w.kind === 'scene') d.steps.forEach((s) => s.parts.filter((p) => p.k === 'expr').forEach((p) => add(at, 'scene', p.text.replace(/[{}]/g, ''))));
     if (w.kind === 'scene') d.steps.forEach((s) => s.parts.filter((p) => p.k === 'screen').forEach((p) => add(at, 'scene', p.text, true, true)));
+    if (w.kind === 'cell') [w.key, ...(w.accept || [])].forEach((x) => add(at, 'the key of a cell', x));
     if (w.kind === 'cell' && w.runs) w.runs.forEach((r) => { add(at, 'cell', r.code); quote(at, 'the output of a cell', r.output); });
     else if (w.kind === 'cell') {
       const given = (Array.isArray(d.given) ? d.given : [d.given || '']).join('\n');
       for (const code of [given, d.start, d.key, ...(d.accept || []), (d.form === 'run' ? d.code : []).join('\n')]) add(at, 'cell', code);
-      quote(at, 'the output of a cell', d.out);
-      if (given) for (const code of [d.key, ...d.accept]) add(at, 'cell with its given code', given + '\n' + code, false);
+      quote(at, 'the output of a cell', d.out || (d.expect || []).join('\n'));
+      if (given.trim()) for (const code of [d.key, ...(d.accept || [])]) add(at, 'cell with its given code', given + '\n' + code, false);
     }
   }
   for (const { section, file: name, line, given, item } of dump.items) {
@@ -83,6 +105,7 @@ export function bookPieces(dump) {
     const at = { where: file('books', p.file), line: p.line, section: p.section };
     texts.push({ ...at, text: p.text });
     spans(at, p.spans.map((s) => '`' + s + '`').join(' '));
+    proseCode(dump.track, p.text).forEach((x) => add(at, 'code in a sentence', x, false));
   }
   for (const e of dump.glossary) {
     const at = { where: file('glossary', e.file), line: e.line, section: e.id };
@@ -96,10 +119,11 @@ export function bookPieces(dump) {
 
 /** The statements of `code` at every level of braces, alone and up to three in a row, however the lines are
  *  broken: `if (a) { b; c; }` gives itself, `b; c;`, `b;` and `c;`. Comments are dropped. */
-export function statementsOf(code) {
-  const src = bare(code), out = [];
+export function statementsOf(E, code) {
+  const src = bare(E, code), out = [];
+  if (E.statements) return E.statements(src);
   const starts = new Map();                                                 // strings are stepped over whole
-  for (const m of src.matchAll(TOKEN)) starts.set(m.index, m.index + m[0].length);
+  for (const m of src.matchAll(E.TOKEN)) starts.set(m.index, m.index + m[0].length);
   const level = (from) => {                                                 // returns the index behind its `}`
     const rows = [];
     let begin = from, depth = 0, i = from;
@@ -134,11 +158,11 @@ export function statementsOf(code) {
 }
 
 /** B30: what a reader could paste, each spelling once: with and without comments, by line and by statement. */
-export function gradingUnits(codes) {
+export function gradingUnits(E, codes) {
   const seen = new Set(), out = [];
   for (const c of codes) {
-    const lines = (c.whole ? c.code.split('\n') : []).map((code) => [code, 'one line']).concat(statementsOf(c.code).map((code) => [code, 'one statement']));
-    for (const [code, variant] of [[c.code, 'as written'], [bare(c.code), 'without comments'], ...lines]) {
+    const lines = (c.whole ? c.code.split('\n') : []).map((code) => [code, 'one line']).concat(statementsOf(E, c.code).map((code) => [code, 'one statement']));
+    for (const [code, variant] of [[c.code, 'as written'], [bare(E, c.code), 'without comments'], ...lines]) {
       const text = code.trim();
       if (!/\w\W|\W\w/.test(text) || seen.has(text)) continue;       // one token cannot be an answer
       seen.add(text);
@@ -149,9 +173,9 @@ export function gradingUnits(codes) {
 }
 
 /** Every run of whole lines of a piece, comments and blank lines dropped, and its statements. */
-function* runsOf(code) {
-  yield* statementsOf(code);
-  const lines = bare(code).split('\n').filter((l) => l.trim());
+function* runsOf(E, code) {
+  yield* statementsOf(E, code);
+  const lines = bare(E, code).split('\n').filter((l) => l.trim());
   for (let i = 0; i < lines.length; i++) for (let j = i + 1; j <= lines.length; j++) yield lines.slice(i, j).join('\n');
 }
 
@@ -170,7 +194,7 @@ export function bookNearCopies(E, codes, keys) {
   const long = keys.map((k) => ({ ...k, m: masked(E, k.src) })).filter((k) => k.m && k.m.length >= KEY_MIN_TOKENS);
   const over = new Map(), seen = new Set();
   let top = { v: 0 }, runs = 0;
-  for (const c of codes.filter((x) => x.whole)) for (const code of runsOf(c.code)) {
+  for (const c of codes.filter((x) => x.whole)) for (const code of runsOf(E, c.code)) {
     if (seen.has(code)) continue;
     seen.add(code);
     const m = masked(E, code);
@@ -196,6 +220,7 @@ const CPP_TYPES = new Set('int long short unsigned signed char bool float double
 /** Names that `code` declares: [{ name, kind: 'type' | 'var' | 'fn' | 'method' | 'param' }]. A name between
  *  parentheses is a `param`; template parameters are left out. */
 export function declaredNames(E, code) {
+  if (E.declared) return E.declared(code);
   let toks;
   try { toks = E.lex(code).toks || []; } catch (e) { return []; }
   const out = [...code.matchAll(/^[ \t]*#[ \t]*define[ \t]+(\w+)/gm)].map((m) => ({ name: m[1], kind: 'var' }));
@@ -287,13 +312,15 @@ export function declaredNames(E, code) {
 export const RESERVED_METHODS = ['size', 'at', 'sum'];
 const FREE_FIELDS = ['data', 'rows', 'cols', 'weight', 'bias'];
 
-/** B32: the names that the keys, preludes and heads of `questions` declare. Parameters and names of one letter are free. */
-export function reservedNames(E, questions) {
-  const out = new Map();
+/** B32: the names that the keys, preludes and heads of `questions` declare. Parameters and names of one letter are free.
+ *  In Python, SQL, JavaScript and Rust only functions and types are reserved: there a value may be called `total`, and
+ *  B30 and B31 still see what is done with it. `more`: { id: [answers] } where the question itself has none. */
+export function reservedNames(E, questions, more = {}) {
+  const out = new Map(), free = (d) => d.name.length < 2 || (E.declared ? d.kind === 'var' : d.kind === 'param' || [...RESERVED_METHODS, ...FREE_FIELDS].includes(d.name));
   for (const q of questions) {
     const c = q.ctx || {}, a = q.assertion || {};
-    for (const code of [a.structure, ...(a.structure_alts || []), c.prelude, c.pre, [c.head, a.structure, c.tail].filter(Boolean).join('\n')]) {
-      for (const d of code ? declaredNames(E, code) : []) if (d.name.length > 1 && d.kind !== 'param' && ![...RESERVED_METHODS, ...FREE_FIELDS].includes(d.name) && !out.has(d.name)) out.set(d.name, q.id);
+    for (const code of [a.structure, ...(a.structure_alts || []), ...(more[q.id] || []), c.prelude, c.pre, [c.head, a.structure, c.tail].filter(Boolean).join('\n')]) {
+      for (const d of code ? declaredNames(E, code) : []) if (!free(d) && !out.has(d.name)) out.set(d.name, q.id);
     }
   }
   return out;
@@ -302,7 +329,7 @@ export function reservedNames(E, questions) {
 export function reservedInBook(E, codes, reserved) {
   const out = new Map();
   // In a `text` fence or an output only a line that ends like code can declare something: "the total" does not.
-  const codeOf = (c) => (c.quoted ? bare(c.code).split('\n').filter((l) => /[;{}]\s*$/.test(l)).join('\n') : bare(c.code));
+  const codeOf = (c) => (c.quoted ? bare(E, c.code).split('\n').filter((l) => /[;{}]\s*$/.test(l)).join('\n') : bare(E, c.code));
   for (const c of codes.filter((x) => x.whole)) for (const d of declaredNames(E, codeOf(c))) {
     const bad = d.kind === 'method' && RESERVED_METHODS.includes(d.name) ? 'a member function' : reserved.has(d.name) ? reserved.get(d.name) : null;
     if (bad) out.set(`${c.where}:${c.line}>${d.name}`, { where: `${c.where}:${c.line}`, scope: c.scope, name: d.name, of: bad });
@@ -338,10 +365,10 @@ export function promptLeaks({ codes, texts }, prompts, exam, E) {
     for (const src of all.filter(Boolean)) {
       let n = 0;
       try { n = E.lex(src).toks.length; } catch (e) { n = src.split(/\W+/).length; }
-      if (n >= EXAM_MIN_TOKENS) secret.set(flat(bare(src)), it.id);
+      if (n >= EXAM_MIN_TOKENS) secret.set(flat(bare(E, src)), it.id);
     }
   }
-  for (const c of codes.filter((x) => x.whole)) for (const code of runsOf(c.code)) {
+  for (const c of codes.filter((x) => x.whole)) for (const code of runsOf(E, c.code)) {
     const id = secret.get(flat(code));
     if (id) { out.push({ where: `${c.where}:${c.line}`, id, why: `shows the code of an exam item: ${JSON.stringify(code)}` }); break; }
   }

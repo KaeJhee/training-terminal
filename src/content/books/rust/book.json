@@ -1,0 +1,97 @@
+{
+  "title": "The Rust book",
+  "final": false,
+  "common_words": ["let", "type", "name", "names", "box", "move", "drop", "match", "field", "path", "future"],
+  "chapters": [
+    {
+      "tier": "beginner",
+      "sections": [
+        {"id": "beg.program", "title": "What a program is", "words": 240, "for": []},
+        {"id": "beg.printing", "title": "Putting words on the screen", "words": 300, "for": ["rs_intro_04"]},
+        {"id": "beg.first-program", "title": "Your first program, piece by piece", "words": 290, "for": []},
+        {"id": "beg.variables", "title": "What a variable is", "words": 370, "for": []},
+        {"id": "beg.types", "title": "Kinds of value", "words": 330, "for": ["rs_intro_01", "rs_intro_03"]},
+        {"id": "beg.changing", "title": "Changing what is in the box", "words": 330, "for": ["rs_intro_02"]},
+        {"id": "beg.math", "title": "Doing sums", "words": 240, "for": []},
+        {"id": "beg.decisions", "title": "Asking a question", "words": 320, "for": []},
+        {"id": "beg.errors", "title": "When the compiler says no", "words": 280, "for": []},
+        {"id": "beg.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "introductory",
+      "sections": [
+        {"id": "intro.numbers", "title": "Numbers that do not mix", "words": 300, "for": []},
+        {"id": "intro.branches", "title": "Choosing between values", "words": 340, "for": ["rs_intro_07"]},
+        {"id": "intro.text", "title": "Words that shout", "words": 270, "for": ["rs_intro_06"]},
+        {"id": "intro.tuples", "title": "Two things in one box", "words": 240, "for": ["rs_intro_10"]},
+        {"id": "intro.vectors", "title": "A row of moorings", "words": 330, "for": ["rs_intro_05"]},
+        {"id": "intro.loops", "title": "Doing it again", "words": 350, "for": []},
+        {"id": "intro.functions", "title": "Recipes with a name", "words": 350, "for": ["rs_intro_08"]},
+        {"id": "intro.unit", "title": "The semicolon that eats the answer", "words": 230, "for": []},
+        {"id": "intro.match", "title": "One value, many cases", "words": 320, "for": ["rs_intro_09"]},
+        {"id": "intro.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "amateur",
+      "sections": [
+        {"id": "ama.growing", "title": "Rows that grow", "words": 330, "for": ["rs_ama_01"]},
+        {"id": "ama.counting", "title": "How many, and the last one", "words": 290, "for": ["rs_ama_03"]},
+        {"id": "ama.strings", "title": "Text of your own", "words": 340, "for": ["rs_ama_02"]},
+        {"id": "ama.option", "title": "Maybe a crab", "words": 300, "for": ["rs_ama_04"]},
+        {"id": "ama.opening", "title": "Lifting the lid", "words": 340, "for": ["rs_ama_05", "rs_ama_06", "rs_ama_10"]},
+        {"id": "ama.fallback", "title": "A spare, or a gamble", "words": 260, "for": ["rs_ama_08"]},
+        {"id": "ama.first", "title": "The first one, if there is one", "words": 290, "for": ["rs_ama_09"]},
+        {"id": "ama.result", "title": "It worked, or here is why not", "words": 280, "for": ["rs_ama_07"]},
+        {"id": "ama.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "intermediate",
+      "sections": [
+        {"id": "int.ownership", "title": "One owner", "words": 340, "for": []},
+        {"id": "int.copies", "title": "Small things copy themselves", "words": 270, "for": []},
+        {"id": "int.borrowing", "title": "Lend it to read", "words": 340, "for": ["rs_int_01"]},
+        {"id": "int.exclusive", "title": "Lend it to change", "words": 290, "for": ["rs_int_02"]},
+        {"id": "int.borrow-rules", "title": "Many readers or one writer", "words": 290, "for": []},
+        {"id": "int.closures", "title": "Instructions on a note", "words": 380, "for": ["rs_int_08"]},
+        {"id": "int.iterators", "title": "Walking the row", "words": 300, "for": ["rs_int_03"]},
+        {"id": "int.map", "title": "The same change for each", "words": 300, "for": ["rs_int_04", "rs_int_06", "rs_int_10"]},
+        {"id": "int.filter", "title": "Only the ones that pass", "words": 250, "for": ["rs_int_05", "rs_int_09"]},
+        {"id": "int.fold", "title": "Carrying a total along", "words": 210, "for": ["rs_int_07"]},
+        {"id": "int.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "experienced",
+      "sections": [
+        {"id": "exp.structs", "title": "Your own kind of box", "words": 280, "for": []},
+        {"id": "exp.methods", "title": "What a boat can do", "words": 300, "for": ["rs_exp_08"]},
+        {"id": "exp.enums", "title": "One of these, no other", "words": 270, "for": []},
+        {"id": "exp.traits", "title": "A promise with a name", "words": 400, "for": ["rs_exp_01", "rs_exp_02", "rs_exp_06"]},
+        {"id": "exp.generics", "title": "A locker for anything", "words": 270, "for": ["rs_exp_03"]},
+        {"id": "exp.bounds", "title": "Any type that can", "words": 300, "for": ["rs_exp_05", "rs_exp_07"]},
+        {"id": "exp.lifetimes", "title": "How long a loan lasts", "words": 340, "for": ["rs_exp_04"]},
+        {"id": "exp.own-iterator", "title": "Something that can be walked", "words": 300, "for": ["rs_exp_09"]},
+        {"id": "exp.errors", "title": "Passing the bad news on", "words": 310, "for": ["rs_exp_10"]},
+        {"id": "exp.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "master",
+      "sections": [
+        {"id": "mas.box", "title": "The big shed", "words": 270, "for": []},
+        {"id": "mas.trait-objects", "title": "Anything that keeps the promise", "words": 330, "for": ["rs_mas_03", "rs_mas_08"]},
+        {"id": "mas.rc", "title": "Three keys to one shed", "words": 270, "for": ["rs_mas_04"]},
+        {"id": "mas.threads", "title": "Two rowers", "words": 340, "for": ["rs_mas_05"]},
+        {"id": "mas.async", "title": "Waiting for the tide", "words": 330, "for": ["rs_mas_01", "rs_mas_02"]},
+        {"id": "mas.raw-pointers", "title": "Past the last lamp", "words": 260, "for": ["rs_mas_06"]},
+        {"id": "mas.ffi", "title": "Speaking harbour", "words": 230, "for": ["rs_mas_07"]},
+        {"id": "mas.pairs", "title": "Two rows in step", "words": 260, "for": ["rs_mas_10"]},
+        {"id": "mas.largest", "title": "The highest tide", "words": 300, "for": ["rs_mas_09"]},
+        {"id": "mas.recap", "title": "Recap", "words": 160, "for": []}
+      ]
+    }
+  ]
+}

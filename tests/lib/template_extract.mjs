@@ -59,6 +59,20 @@ export function loadPatternEngines(tpl = readTemplate()) {
     + '\nreturn { CppEngine, CudaEngine, HipEngine: ' + (hasHip ? 'HipEngine' : 'undefined') + ' };')(truncate);
 }
 
+/** RustEngine has no marker behind it: the class ends at the first `  }` of its depth. */
+export function loadRustEngine(tpl = readTemplate()) {
+  const { truncate } = loadGradeHelpers();
+  // eslint-disable-next-line no-new-func
+  return new Function('truncate', extractClassBlock(tpl, 'RustEngine', '\n  }\n') + '\nreturn RustEngine;')(truncate);
+}
+
+/** The engine that checks the cells of a book: the C++ family by token, Rust by shape. */
+export function loadCellEngine(track, tpl = readTemplate()) {
+  if (track === 'rust') return loadRustEngine(tpl);
+  const E = loadPatternEngines(tpl);
+  return { cpp: E.CppEngine, cuda: E.CudaEngine, hip: E.HipEngine }[track];
+}
+
 /** GuidedEngine uses no name from outside its block, so nothing is passed in. */
 export function loadGuidedEngine(tpl = readTemplate()) {
   // eslint-disable-next-line no-new-func

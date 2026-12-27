@@ -1,0 +1,217 @@
+=== changing :: 15
+let towels = 8
+towels = towels - 3
+towels += 10
+console.log(towels)
+=== text plus number :: 51|22|room 12|13|4
+console.log('5' + 1)
+console.log('2' + '2')
+console.log('room ' + 1 + 2)
+console.log(Number('12') + 1)
+console.log('Reed'.length)
+=== sums :: 10|18|20|50|3.5|1|2
+console.log(4 + 2 * 3)
+console.log((4 + 2) * 3)
+console.log(30 - 5 * 2)
+console.log((30 - 5) * 2)
+console.log(7 / 2)
+console.log(7 % 2)
+console.log(17 % 5)
+=== const refuses at its line :: before|!!TypeError
+const stairs = 40
+console.log('before')
+stairs = 41
+=== second let, nothing runs :: !!SyntaxError
+console.log('before')
+let towels = 1
+let towels = 2
+=== misspelt name :: first|!!ReferenceError
+console.log('first')
+const stairs = 40
+console.log(stiars)
+=== = in a condition :: runs
+let floor = 1
+if (floor = 3) console.log('runs')
+=== equality :: false|true
+console.log('3' === 3)
+console.log('3' == 3)
+=== one too far :: undefined|undefined|undefined
+const floors = ['a', 'b', 'c']
+console.log(`${floors[floors.length]}`)
+const guest = { room: 4 }
+console.log(`${guest.rom}`)
+const ring = () => { 1 }
+console.log(`${ring()}`)
+=== text stays :: TEA|tea
+const sign = 'tea'
+console.log(sign.toUpperCase())
+console.log(sign)
+=== truthy :: yes|yes
+if ('0') console.log('yes')
+if (0) console.log('no')
+if ([]) console.log('yes')
+=== braces after an arrow :: undefined
+const f = n => { n + 1 }
+console.log(`${f(1)}`)
+=== map, filter, build :: [0,10,20,30]|[301,302,303,304,305,306]|[]|10
+console.log(Array.from({ length: 4 }, (_, i) => i * 10))
+console.log(Array.from({ length: 6 }, (_, i) => 301 + i))
+console.log([1, 2].filter(n => n > 5))
+console.log([1, 2, 3, 4].reduce((a, b) => a + b, 0))
+=== empty reduce :: !!TypeError
+const none = []
+none.reduce((a, b) => a + b)
+=== defaults :: 3|3|null|0
+const rings = (times = 3) => `${times}`
+console.log(rings())
+console.log(rings(undefined))
+console.log(rings(null))
+console.log(rings(0))
+=== two names :: 3|3|4
+const a = [1, 2]
+const b = a
+b.push(3)
+console.log(a.length)
+const c = [...a]
+c.push(4)
+console.log(a.length)
+console.log(c.length)
+=== shallow :: 9
+const plan = [{ beds: 1 }]
+const twin = [...plan]
+twin[0].beds = 9
+console.log(plan[0].beds)
+=== swap needs the semicolon :: 2 1
+let p = 1
+let q = 2
+;[p, q] = [q, p]
+console.log(`${p} ${q}`)
+=== timer order :: first|third|second
+console.log('first')
+const slip = new Promise(done => setTimeout(() => { console.log('second'); done() }, 0))
+console.log('third')
+await slip
+=== then order :: 1|3|2|timer
+const bell = new Promise(done => setTimeout(() => { console.log('timer'); done() }, 0))
+console.log(1)
+const step = Promise.resolve().then(() => console.log(2))
+console.log(3)
+await bell
+=== a promise in a template :: [object Promise]
+const slip = Promise.resolve('eggs')
+console.log(`${slip}`)
+=== answers in the order asked :: ["slow","fast"]
+const after = (ms, dish) => new Promise(done => setTimeout(() => done(dish), ms))
+console.log(await Promise.all([after(30, 'slow'), after(1, 'fast')]))
+=== catch misses what nobody awaits :: missed|caught
+const bad = async () => { throw new Error('burnt') }
+let slip
+try { slip = bad(); console.log('missed') } catch { console.log('never') }
+try { await slip } catch { console.log('caught') }
+=== numbers :: false|false|Infinity|32|5|10|NaN|Infinity|NaN|true|false
+console.log(0.1 + 0.2 === 0.3)
+console.log(NaN === NaN)
+console.log(`${1 / 0}`)
+console.log(2 ** 5)
+console.log(Math.hypot(3, 4))
+console.log(Math.hypot(6, 8))
+console.log(`${0 / 0}`)
+console.log(`${Math.exp(800)}`)
+console.log(`${Infinity / Infinity}`)
+console.log(Math.fround(0.5) === 0.5)
+console.log(Math.fround(0.1) === 0.1)
+=== printing NaN and Infinity :: NaN|Infinity
+console.log(NaN)
+console.log(1 / 0)
+=== class :: function|1|0
+class Lift { constructor() { this.floor = 0 } up() { this.floor += 1 } }
+console.log(typeof Lift)
+const left = new Lift()
+const right = new Lift()
+left.up()
+console.log(left.floor)
+console.log(right.floor)
+=== lost this :: !!TypeError
+class Lift { constructor() { this.floor = 0 } up() { this.floor += 1 } }
+const go = new Lift().up
+go()
+=== this before super :: !!ReferenceError
+class Room { }
+class Suite extends Room { constructor() { this.bath = true; super() } }
+new Suite()
+=== getter without setter, sloppy :: 2
+const stay = { nights: 14, get weeks() { return this.nights / 7 } }
+stay.weeks = 5
+console.log(stay.weeks)
+=== getter without setter, strict :: !!TypeError
+'use strict'
+const stay = { nights: 14, get weeks() { return this.nights / 7 } }
+stay.weeks = 5
+=== generator twice :: [1,2]|[]
+function* eggs() { yield 1; yield 2 }
+const cooker = eggs()
+console.log([...cooker])
+console.log([...cooker])
+=== proxy writes through :: 7|true
+const hall = {}
+const doorman = new Proxy(hall, {})
+doorman.keys = 7
+console.log(hall.keys)
+console.log('toString' in {})
+=== carton past the end :: 3|undefined
+const carton = new Float32Array(3)
+carton[5] = 1
+console.log(carton.length)
+console.log(`${carton[5]}`)
+=== sort :: [1,10,9]|[10,9,1]|same|[20,30]
+const n = [10, 9, 1]
+console.log([...n].sort())
+console.log([...n].sort((a, b) => b - a))
+if (n.sort() === n) console.log('same')
+console.log([10, 20, 30, 40, 50].slice(1, 3))
+=== var leaves the block :: 2|1
+if (true) { var v = 2; let w = 3 }
+console.log(v)
+let k = 1
+{ let k = 5 }
+console.log(k)
+=== forEach does not wait :: 0
+let tally = 0
+;[1, 2].forEach(async n => { await null; tally += n })
+console.log(tally)
+=== endless :: !!TIMEOUT
+while (true) {}
+=== json drops :: {"a":1}|string
+console.log(JSON.stringify({ a: 1, b: undefined, c: () => 1 }))
+console.log(typeof JSON.parse(JSON.stringify({ d: new Date(0) })).d)
+=== steps up and the way back :: 1|3|0|0.00
+console.log(Math.exp(0))
+console.log(Math.log(Math.exp(3)))
+console.log(`${-Math.log(1)}`)
+console.log((-Math.log(1)).toFixed(2))
+=== scores after the shift :: [0,-2]
+const scores_now = [802, 800]
+const loudest = Math.max(...scores_now)
+console.log(scores_now.map(n => n - loudest))
+=== the longest corridor, by reduce :: 9
+console.log([3, 9, 4].reduce(
+  (a, b) => b > a ? b : a, 0))
+=== what typeof cannot tell apart :: object|object|true
+console.log(typeof null)
+console.log(typeof [])
+console.log(Array.isArray([]))
+=== below zero, empty text, halves :: -1|0|1|12.35|string
+console.log(-7 % 2)
+console.log(Number(''))
+console.log(Math.round(1.005 * 100) / 100)
+console.log(Math.round(12.346 * 100) / 100)
+console.log(typeof (2.5).toFixed(2))
+=== two equals signs convert both sides :: true|false
+console.log(true == '1')
+console.log(null == 0)
+=== a letter that is no JSON, while the program runs :: before|!!SyntaxError
+console.log('before')
+JSON.parse('{')
+=== rows of different length :: [12,NaN]|[12]
+console.log([11, 22].map((n, i) => n + [1][i]))
+console.log([1].map((n, i) => n + [11, 22][i]))

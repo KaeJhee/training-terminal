@@ -111,11 +111,13 @@ def item_problems(item: dict) -> list[str]:
     return out
 
 
-def commented(code: str, at: str) -> list[str]:
-    """Runs `code`; a comment after a print states what that print shows."""
+def commented(code: str, at: str, stops: str = "") -> list[str]:
+    """Runs `code`; a comment after a print states what that print shows. `stops`: a phrase of the message it must stop with."""
     lines = [x for x in code.split("\n") if x.strip()]
     said = [m.group(1).strip() for x in lines if (m := re.match(r"\s*print\(.*\)\s+# (.*)$", x))]
     shown, error, _ = run("\n".join(lines) + "\n")
+    if stops:
+        return [] if error and stops in error else [f"[E94] {at}: must stop with {stops!r}, got {error or 'no error'}"]
     if error:
         return [f"[E94] {at}: {error}"]
     prints = sum("print(" in x for x in lines)
@@ -134,6 +136,12 @@ def glossary_examples(text: str) -> dict[str, str]:
         m = re.search(r"(?m)^example:\n((?:  .*\n?)+)", entry)
         out[entry.split("\n")[0][3:].strip()] = re.sub(r"(?m)^  ", "", m.group(1)) if m else ""
     return out
+
+
+def glossary_stops(text: str) -> dict[str, str]:
+    """{entry: the phrase of the message}, for each example that must stop (B78)"""
+    return {e.split("\n")[0][3:].strip(): m.group(1).strip() for e in re.split(r"(?m)^(?=id:)", text)[1:]
+            if (m := re.search(r"(?m)^error: *(.*)$", e))}
 
 
 def pieces(data: dict) -> list[tuple[str, str]]:
@@ -174,9 +182,9 @@ def check(repo: Path, data: dict) -> tuple[list[str], str]:
     for name, text in data["pages"].items():
         code = page_code(text)
         out += commented("\n".join(code), name) if code else [f"[E94] {name}: no code was found on this page"]
-    examples = glossary_examples(data["glossary"])
+    examples, stops = glossary_examples(data["glossary"]), glossary_stops(data["glossary"])
     for k, code in examples.items():
-        out += commented(code, f"glossary {k}")
+        out += commented(code, f"glossary {k}", stops.get(k, ""))
 
     # The rows of wrong answers: [item id, what is typed, the start of the text it gets].
     rows = data["rows"]
@@ -247,6 +255,7 @@ def selftest(repo: Path, data: dict) -> tuple[list[str], int]:
         ("E94", "the wrong option marked right", lambda d: (item(d, "py_beg_02")["options"][1].pop("ok"), item(d, "py_beg_02")["options"][2].update(ok=True))),
         ("E94", "a comment on a page that is not the result", page("page-3.md", "# 4", "# 5")),
         ("E94", "a glossary example that stops", lambda d: d.update(glossary=d["glossary"].replace("tables = 6", "tables = '6").replace("  print(tables)", "  print(tables"))),
+        ("E94", "an example with `error:` that runs", lambda d: d.update(glossary=re.sub(r"(?m)(^example:\n(?:  .*\n)+)", r"\1error: is not defined\n", d["glossary"], count=1))),
         ("L-7", "a core answer in a hint", lambda d: item(d, "py_beg_03")["hints"].__setitem__(2, "`print('Shop open')` has both.")),
         ("L-7", "item 10's answer on a page", page("page-4.md", "wash_day = 'Monday'", "tire_brand = 'Apex'")),
         ("L-17", "an item 10 of another shape", lambda d: item(d, "py_beg_10")["q"].update(fallback_expected="tire_brand='Apex'")),
