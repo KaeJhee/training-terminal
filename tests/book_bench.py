@@ -15,7 +15,7 @@ ask it. `bench.go(front, code, how)` puts the texts `front` (items and `given`) 
   javascript   Node; a cell also in the page's own worker (tests/lib/book_js.mjs)
   rust         rustc, edition 2024
   cuda, hip    nvcc 12.9 or amdclang++ (ROCm 10.0) says whether it is CUDA or HIP. There is no GPU: what a program
-               prints comes from g++ and tests/lib/gpu_on_cpu.h, twice, with the threads in opposite order.
+               prints comes from g++ and tests/lib/gpu_on_cpu.h, three times: in order, backwards, and each thread by itself.
 """
 import json
 import os
@@ -487,7 +487,11 @@ class Gpu(Compiled):
 
     def go(self, front, code, how):
         rest = self.body(front, code, how)
-        flags = gate.FLAGS[self.track] + (gate.STRICT_EXTRA.get(self.track, []) if how in ('run', 'check', 'item') else [])
+        flags = gate.FLAGS[self.track]
+        if how in ('run', 'check', 'item'):
+            flags = flags + gate.STRICT_EXTRA.get(self.track, [])
+        else:       # a book shows this one as the warning that it is: a mask of 64 lanes in 32 bits
+            flags = [f.replace('-Werror=shorten', '-Wshorten') for f in flags]
         head = '\n'.join([*(f'#include <{h}>' for h in gate.HEADERS[self.track]), gate.PRELUDE.get(self.track, '')])
         res = self.ask(self.backend, f'{head}\n{rest}', flags)
         text = book.ANSI_RE.sub('', res['stderr'])
@@ -500,8 +504,8 @@ class Gpu(Compiled):
             return told(False, error=error, line=line, ran=False, warnings=warnings)
         if how not in ('run', 'look') or not re.search(r'\bmain\s*\(', rest):
             return told(True, ran=False, warnings=warnings)
-        out, together = [], int(bool(re.search(r'\b__(?:syncthreads|shfl|ballot|any_sync|all_sync)', rest)))
-        for order in ('', '#define GPU_BACKWARDS\n'):
+        out, together = [], int(bool(re.search(r'\b__(?:syncthreads|shfl|ballot|any|all|reduce|match|activemask)', rest)))
+        for order in ('', '#define GPU_BACKWARDS\n', '#define GPU_ALONE\n'):
             source = (order + f'#define API(x) {self.track}##x\n#define WARP_SIZE {self.WARP}\n#define GPU_TOGETHER {together}\n' + self.crew
                       + '\n'.join(f'#include <{h}>' for h in gate.HEADERS_CPP) + '\n' + gate.PRELUDE.get(self.track, '') + '\n'
                       + self.LAUNCH.sub(r'on_cpu::look\3, on_cpu::launch([&] { \1\3; }, \2);', rest))
@@ -515,6 +519,8 @@ class Gpu(Compiled):
             out.append(res['stdout'])
         if out[0] != out[1]:
             return told(False, out[0], f'the output depends on which thread goes first: {out[0]!r} or {out[1]!r}')
+        if out[0] != out[2]:
+            return told(False, out[0], f'threads read what others write at the same time, with no barrier or atomic between them: {out[0]!r} or {out[2]!r}')
         return told(True, out[0], warnings=warnings)
 
 

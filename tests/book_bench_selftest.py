@@ -258,6 +258,7 @@ RUST = every_kind(
 
 def gpu(track, card):
     """The same for CUDA and HIP: the names differ in their first letters only."""
+    vote = '(int)__ballot_sync(~0u, i % 2)' if track == 'cuda' else '(int)__ballot(i % 2)'
     launch = '__global__ void five(int* t) { t[threadIdx.x] = threadIdx.x * 5; }'
     show = f'int* t = nullptr;\n{track}Malloc(&t, 4 * sizeof(int));\nfive<<<1, 4>>>(t);\nint h[4];\n{track}Memcpy(h, t, sizeof(h), {track}MemcpyDeviceToHost);\n' \
            f"for (int v : h) std::cout << v << ' ';\n{track}Free(t);"
@@ -265,6 +266,13 @@ def gpu(track, card):
         show = re.sub(r'^(hip\w+\(.*\));$', r'HIP_CHECK(\1);', show, flags=re.M).replace('sizeof(h), hip', 'sizeof(h),\n  hip')
     lines = lambda kernel: re.sub(r'^([^\n]*?\{) (.*) \}$', r'\1\n  \2\n}', kernel)
     block = lambda kernel, body, out: f'```{track} item id=aa\n{lines(kernel)}\n```\n```{track} body id=bb uses=aa\n{body}\n```\n```output\n{out}\n```'
+    five = lambda text: f'__global__ void five(int* t) {{\n  int i = threadIdx.x;\n  {text}\n}}'
+
+    small = lambda a, b: show.replace('<<<1, 4>>>', f'<<<{a}, {b}>>>')
+    check = (lambda call: f'HIP_CHECK({call});') if track == 'hip' else (lambda call: call + ';')
+    late = lambda wait: re.sub(rf'(?s)(HIP_CHECK\()?{track}Memcpy\(h.*?\);', lambda m: check(f'{track}MemcpyAsync(h, t, sizeof(h),\n  {track}MemcpyDeviceToHost, nullptr)') + wait, show.replace('h[4];', 'h[4] = {};'), count=1)
+    managed = lambda wait: '\n'.join(['int* t = nullptr;', check(f'{track}MallocManaged(&t, 4 * sizeof(int))'), 'five<<<1, 4>>>(t);', *([wait] if wait else []),
+                                      "for (int k = 0; k < 4; ++k) std::cout << t[k] << ' ';", check(f'{track}Free(t)')])
     shared = ('__global__ void turn(int* t) {\n  __shared__ int s[4];\n  int i = threadIdx.x;\n  s[i] = i;\n  __syncthreads();\n  t[i] = s[3 - i];\n}')
     return every_kind(
         track, seven='std::cout << 7;', item='int twice(int n) { return n + n; }', use='std::cout << twice(4);',
@@ -290,7 +298,36 @@ def gpu(track, card):
         ('two blocks', True, block('__global__ void five(int* t) { t[blockIdx.x * blockDim.x + threadIdx.x] = blockIdx.x; }', show.replace('<<<1, 4>>>', '<<<2, 2>>>'), '0 0 1 1')),
         (f'a {card} and its shuffle', True, block('__global__ void five(int* t) {\n  int me = threadIdx.x;\n  t[me] = '
          + ('__shfl_down_sync(~0u, me, 1);' if track == 'cuda' else '__shfl_down(me, 1);') + '\n}', show, '1 2 3 3')),
-    ]
+        ('threads that count in one place', False, block(five('if (i == 0) t[0] = t[1] = t[2] = t[3] = 0;\n  __syncthreads();\n  t[0] = t[0] + 1;'), show, '4 0 0 0')),
+        ('blocks that count in one place', False, block(five('if (blockIdx.x == 0) t[1] = t[2] = t[3] = 0;\n  t[0] = blockIdx.x == 0 ? 1 : t[0] + 1;'), small(4, 1), '4 0 0 0')),
+        ('a thread that reads what its neighbour writes', False, block(five('t[i] = i;\n  t[i] = i < 3 ? t[i + 1] : 9;'), show, '1 2 3 9')),
+        ('threads that write different values to one place', False, block(five('t[i] = i;\n  __shared__ int last;\n  last = i;\n  __syncthreads();\n  if (last < 0) t[i] = 7;'), show, '0 1 2 3')),
+        ('shared memory that nobody cleared', False, block(five('__shared__ int sum;\n  atomicAdd(&sum, i);\n  __syncthreads();\n  t[i] = sum;'), show, '6 6 6 6')),
+        ('shared memory that one thread clears', True, block(five('__shared__ int sum;\n  if (i == 0) sum = 0;\n  __syncthreads();\n  atomicAdd(&sum, i);\n  __syncthreads();\n  t[i] = sum;'), show, '6 6 6 6')),
+        ('shared memory of the block before', False, block(five('__shared__ int s;\n  if (blockIdx.x == 0) s = 5;\n  t[blockIdx.x] = s;'), small(4, 1), '5 5 5 5')),
+        ('a copy that nobody waits for', False, block(launch, late(''), '0 5 10 15')),
+        ('a copy that somebody waits for', True, block(launch, late('\n' + check(f'{track}DeviceSynchronize()')), '0 5 10 15')),
+        ('managed memory without a wait', False, block(launch, managed(''), '0 5 10 15')),
+        ('managed memory after a wait', True, block(launch, managed(check(f'{track}DeviceSynchronize()')), '0 5 10 15')),
+        ('a barrier that one thread leaves out', False, block(five('t[i] = i;\n  if (i > 0) __syncthreads();'), show, '0 1 2 3')),
+        ('a vote inside an if', False, block(five(f't[i] = 0;\n  if (i % 2) t[i] = {vote};'), show, '0 10 0 10')),
+        ('a vote of all lanes', True, block(five(f't[i] = {vote};'), show, '10 10 10 10')),
+        ('a block of 2000 threads', False, block(five('if (i < 4) t[i] = i;'), small(1, 2000), '0 1 2 3')),
+        ('a constant that is set by its name', True, f'```{track} item id=aa\n__constant__ int step;\n__global__ void five(int* t) {{\n  t[threadIdx.x] = threadIdx.x * step;\n}}\n```\n```{track} body id=bb uses=aa\n'
+         + 'int five_ = 5;\n' + check(f'{track}MemcpyToSymbol({"HIP_SYMBOL(step)" if track == "hip" else "step"},\n  &five_, sizeof(int))') + f'\n{show}\n```\n```output\n0 5 10 15\n```'),
+        ('memory of the CPU that stays in place', True, block(launch, show.replace('int h[4];', 'int* h = nullptr;\n' + check(f'{"hipHostMalloc" if track == "hip" else "cudaMallocHost"}(&h, 4 * sizeof(int))'))
+         .replace('sizeof(h)', '4 * sizeof(int)').replace("(int v : h) std::cout << v", '(int k = 0; k < 4; ++k) std::cout << h[k]') + '\n' + check(f'{"hipHostFree" if track == "hip" else "cudaFreeHost"}(h)'), '0 5 10 15')),
+        ('the sum of a barrier, and pairs', True, block(five('int2 p = make_int2(i, 1);\n  t[i] = __syncthreads_count(p.x > 1) + p.y;'), show, '3 3 3 3')),
+    ] + ([
+        ('a mask cut to 32 lanes, with its warning', True, '```hip danger id=aa warn="loses integer precision"\nunsigned int m = __ballot(1);\n```'),
+        ('spot a mask cut to 32 lanes', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  int i = threadIdx.x;\n  unsigned int m = __ballot(i < 9);\n  int n = __popcll(m);\nanswer: 2\n'
+         'fixed: unsigned long long m = __ballot(i < 9);\nbecause: warning\nwhy: Half of it is gone.\n```'),
+        ('a mask cut to 32 lanes in a body', False, '```hip body id=aa\nunsigned int m = __ballot(1);\n```'),
+        ('a kernel started with the macro', True, block(launch, show.replace('five<<<1, 4>>>(t);', 'hipLaunchKernelGGL(HIP_KERNEL_NAME(five),\n  dim3(1), dim3(4), 0, nullptr, t);'), '0 5 10 15')),
+    ] if track == 'hip' else [
+        ('a reduction of the warp', True, block(five('t[i] = __reduce_add_sync(~0u, i);'), show, '6 6 6 6')),
+        ('a mask that leaves lanes out', False, block(five('t[i] = __shfl_down_sync(3u, i, 1);'), show, '1 2 3 3')),
+    ])
 
 
 EXAMPLES = {'python': PYTHON, 'javascript': JAVASCRIPT, 'sql': SQL, 'rust': RUST, 'cuda': gpu('cuda', 'warp'), 'hip': gpu('hip', 'wavefront')}
