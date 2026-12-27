@@ -691,7 +691,7 @@
     if (item.prompt.replace(/`/g, '') === ctx.head.querySelector('h3').textContent) q.firstChild.classList.add('rd-sr');   // the title of the widget says it
     const inputs = [], options = [], correct = item.options && item.options.find((o) => o.ok).text;
     /** Is an option words, or code? In a `predict` the right one is the exact output, or words about an error (B46). */
-    const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
+    const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => !text.includes('\n') && (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
     let tries = 0, over = false;
     if (item.given) q.append(el('p', 'rd-k', 'This is there already:'), codeLines(item.given));
     if (item.h && !spot) q.append(codeLines(item.h));
@@ -728,7 +728,7 @@
     const gives = ctx.track === 'sql' ? 'The answer is ' : 'It prints ';
     /** The words for the right answer: what it prints, or which line it is. */
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
-      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
+      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
     const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : ctx.track === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
     const why = () => String(item.why).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
     const fixed = () => item.fix && el('p', '', 'Put right: ', attrs(el('code', '', item.fix), { translate: 'no' }));
