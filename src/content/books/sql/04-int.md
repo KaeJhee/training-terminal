@@ -198,12 +198,12 @@ Both tables have an `id`, and it is tempting to put those two together. SQL will
 
 ```widget spot id=id-with-id
 title: Whose teeth?
-prompt: Reverend Dole claimed the teeth. This says it was Mrs Quince. Which line is to blame?
+prompt: The teeth are find 7, and Reverend Dole claimed them. This says it was Mrs Quince. Which line is to blame?
 code:
   SELECT claims.claimant
   FROM claims JOIN finds
     ON claims.id = finds.id
-  WHERE finds.thing = 'false teeth';
+  WHERE finds.id = 7;
 answer: 3
 why: Claim 7 meets find 7, by pure chance. The number to follow is in find_id.
 because: wrong result
