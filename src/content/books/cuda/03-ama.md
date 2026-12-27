@@ -685,17 +685,19 @@ prompt: The launch was refused, but this prints nothing. Which line is to blame?
 given:
   __global__ void ink(int* mail) {}
   int* d_mail = nullptr;
+  bool bad(cudaError_t s) {
+    return s != cudaSuccess;
+  }
 code:
   ink<<<1, 2000>>>(d_mail);
   cudaError_t state =
       cudaGetLastError();
-  if (cudaGetLastError()
-      != cudaSuccess) {
+  if (bad(cudaGetLastError())) {
     std::cout << "no ink\n";
   }
 answer: 4
 because: danger
-fixed: if (state
+fixed: if (bad(state)) {
 why: The first question has wiped the slate, so the second one finds nothing. The answer is in state.
 why 1: That one was refused, but it says nothing.
 why 3: This one hears the reason, and state keeps it.
