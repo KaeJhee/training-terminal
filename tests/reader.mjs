@@ -1555,11 +1555,12 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
         if (b.kind !== 'scene') continue;
         const next = p.locator('.rd-page .rd-w').nth(k).getByRole('button', { name: 'Next', exact: true });
         const cells = () => p.locator('.rd-page .rd-w').nth(k).evaluate((e) => [...e.querySelectorAll('.rd-layer.is-now .rd-c')].map((c) => c.getBoundingClientRect().width));
-        let n = 1; const widths = new Set(await cells());
-        for (; n < 9 && await next.isEnabled(); n++) { await next.click(); (await cells()).forEach((x) => widths.add(x)); }
+        // Each place by itself: a row of texts has long and short ones.
+        let n = 1; const places = [], keep = (xs) => xs.forEach((x, j) => (places[j] = places[j] || []).push(x)); keep(await cells());
+        for (; n < 9 && await next.isEnabled(); n++) { await next.click(); keep(await cells()); }
         check(n === b.d.steps.length, `${at}: ${b.id} runs to its end`, n);
         // an empty place is as wide as three letters: 53 px, also with the whole-pixel fonts of Linux; less than a pixel is the font, not a label
-        check(!widths.size || Math.max(...widths) - Math.min(...widths) < 1, `${at}: the row in ${b.id} stands still, whatever labels it gets`, [...widths]);
+        check(places.every((xs) => Math.max(...xs) - Math.min(...xs) < 1), `${at}: the row in ${b.id} stands still, whatever labels it gets`, places);
       }
       for (const word of await p.locator('.rd-page a[role=button]').all()) {
         await word.click(); check(await p.locator('.rd-card').count() === 1, `${at}: a card for ${await word.innerText()}`); await p.keyboard.press('Escape');
