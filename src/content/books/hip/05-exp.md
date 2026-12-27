@@ -765,7 +765,8 @@ A `float*` walks in steps of 4 bytes, and the pitch counts single bytes. So walk
 __global__ void fade_row(
     char* d_wall,
     size_t to_next) {
-  char* row = d_wall + 3 * to_next;
+  char* row =
+      d_wall + 3 * to_next;
   float* shade = (float*)row;
   if (threadIdx.x < 100) {
     shade[threadIdx.x] *= 0.5f;

@@ -4,7 +4,7 @@ There is one till at the tea hut. Sixty-four people from one bench stand in fron
 
 That is what happens when every lane does an atomic on the same number, as in <<sec:hip:ama.atomics>>. The GPU does them one after the other. So send one lane, and let it ask for all the cups at once. This is called [[wave-aggregation|wave aggregation]].
 
-You have all the parts already. The list of the thirsty is a vote. How many they are, is a count. Who goes, is the lane from <<sec:hip:exp.leader>>. Who gets which cup, is the number from <<sec:hip:exp.ranks>>:
+You have all the parts already. The list of the thirsty is a vote. How many there are is a count. Who goes is the lane from <<sec:hip:exp.leader>>. Who gets which cup is the number from <<sec:hip:exp.ranks>>:
 
 ```hip item id=tea-for-all
 __global__ void tea_for_all(
@@ -334,7 +334,7 @@ piece: , int Rows> | second blank | A whole number.
 piece: __global__ void dim_it(T* p) {} | the kernel | It may use T and Rows.
 ```
 
-`fade_rows<float, 4>` is the kernel with both blanks filled in.
+`fade_rows<float, 4>` is the kernel with both blanks filled in. In it, `T` is `float`, and `Rows` is 4.
 
 ### The comma trap
 
@@ -509,7 +509,7 @@ option: 64
   why: Nearly. One has to go.
 ```
 
-The brackets matter. Without them, C++ takes the 1 away first, and shifts by 4.
+The round brackets matter. Without them, C++ takes the 1 away first, and shifts by 4.
 
 In a kernel, make the mask, lay it over the vote as in <<sec:hip:exp.and-or>>, and count:
 
