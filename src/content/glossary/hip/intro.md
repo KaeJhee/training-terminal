@@ -56,7 +56,7 @@ id: device-free
 term: hipFree
 also: give back
 section: intro.errors
-def: Gives back the room that `hipMalloc` got. It takes the pointer itself, without `&`. Pinned memory of the host does not go back this way.
+def: Gives back the room that `hipMalloc` got. It takes the pointer itself, without `&`. Memory of the host goes back another way.
 given:
   int* d_songs = nullptr;
 example:
