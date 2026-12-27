@@ -200,13 +200,13 @@ Forget the check, and the compiler warns you. It builds the program all the same
 ```widget spot id=nobody-read-it
 prompt: Which line gets a warning?
 code:
-  int gpus = 0;
-  hipGetDeviceCount(&gpus);
-  HIP_CHECK(hipSetDevice(0));
+  float* d_loud = nullptr;
+  hipMalloc(&d_loud, 64);
+  HIP_CHECK(hipFree(d_loud));
 answer: 2
 why: It returns a status, and nobody reads it.
 because: warning
-fixed: HIP_CHECK(hipGetDeviceCount(&gpus));
+fixed: HIP_CHECK(hipMalloc(&d_loud, 64));
 ```
 
 Now and then you do not want the report, because the program is ending anyway. Then say so, with [[cast-to-void|(void)]] in front:
@@ -234,12 +234,11 @@ choose: What does `(void)` in front of a call say?
 spot: Whose status does nobody read?
   given: int* d_heads = nullptr;
   code:
-    HIP_CHECK(hipSetDevice(0));
     HIP_CHECK(
         hipMalloc(&d_heads, 80));
     hipDeviceSynchronize();
     HIP_CHECK(hipFree(d_heads));
-  answer: 4
+  answer: 3
   why: It returns a status like the others, and nobody looks.
   because: warning
   fixed: HIP_CHECK(hipDeviceSynchronize());
@@ -262,7 +261,7 @@ There is only one block, so `threadIdx.x` is my place in the whole row. On the h
 
 ```hip body id=there-and-back uses=halve
 float h_shade[4] =
-    {1, 0.5f, 0, 1};
+    {1, 0.4f, 0, 0.8f};
 size_t bytes = sizeof(h_shade);
 float* d_shade = nullptr;
 HIP_CHECK(
@@ -281,7 +280,7 @@ HIP_CHECK(hipFree(d_shade));
 ```
 
 ```output
-0.5 0.25 0 0.5
+0.5 0.2 0 0.4
 ```
 
 `sizeof(h_shade)` is the room of the whole row, since `h_shade` is a real row and no pointer. The number counts bytes, as always.
@@ -291,17 +290,17 @@ HIP_CHECK(hipFree(d_shade));
 ```widget scene id=there-and-back-again
 title: There and back
 step: The device has room.
-  row h_shade 1 0.5 0 1
+  row h_shade 1 0.4 0 0.8
   row d_shade ? ? ? ?
 step: The first copy goes over. The host keeps its own.
-  row h_shade 1 0.5 0 1
-  row d_shade 1!new 0.5!new 0!new 1!new
+  row h_shade 1 0.4 0 0.8
+  row d_shade 1!new 0.4!new 0!new 0.8!new
 step: The kernel halves what lies on the device.
-  row h_shade 1 0.5 0 1
-  row d_shade 0.5!write 0.25!write 0!write 0.5!write
+  row h_shade 1 0.4 0 0.8
+  row d_shade 0.5!write 0.2!write 0!write 0.4!write
 step: The second copy brings the new shades back.
-  row h_shade 0.5!new 0.25!new 0!new 0.5!new
-  row d_shade 0.5 0.25 0 0.5
+  row h_shade 0.5!new 0.2!new 0!new 0.4!new
+  row d_shade 0.5 0.2 0 0.4
 ```
 
 Did the second copy wait for the kernel? Yes. It got in line behind it, and it returns when the shades have arrived.
@@ -630,6 +629,8 @@ code:
       (d, n));
 answer: 4
 why: In brackets of their own, the two count as one. The kernel wants two.
+because: stops elsewhere
+fixed: d, n);
 ```
 
 ```widget cell id=launch-cheer
@@ -947,9 +948,9 @@ Is `warpSize` a number like any other? Nearly. Its value is fixed when the [[war
 ```widget spot id=row-of-lanes
 prompt: Which line does the compiler refuse?
 code:
-  int last = warpSize - 1;
+  int place = threadIdx.x;
   int row[warpSize];
-  row[0] = last;
+  row[0] = place;
 answer: 2
 why: A row needs its size while the compiler works.
 ```

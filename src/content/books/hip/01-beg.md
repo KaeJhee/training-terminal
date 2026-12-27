@@ -14,7 +14,7 @@ One card, then the next. Or you let the fans in first. Then Bernard, the announc
 title: Twenty thousand cards, two crews
 step: Three stewards start. They are fast, and three cards are up at once.
   tile stewards "3, very fast"
-  row cards up!new up!new up!new down down
+  row cards up!new up!new up!new _ _
 step: They run on to the next cards. Many thousands are still waiting.
   tile stewards "3, very fast"
   row cards up up up up!new up!new
@@ -180,11 +180,11 @@ step: Four shades lie in a row.
 step: shade gets no shade. It gets the spot where the row starts.
   line: 2
   row cards 1 0 0.5 1
-  label shade -> cards[0] new
+  stack shade -> cards[0] new
 step: shade[2] starts there and goes two places on. It finds 0.5.
   line: 3
   row cards 1 0 0.5!read 1
-  label shade -> cards[0]
+  stack shade -> cards[0]
   box third float 0.5 new
 ```
 
@@ -453,7 +453,10 @@ A launch gives an order, and no more. The host does not wait for the result. Tha
 
 ```widget cell id=eight-blocks
 title: Start it yourself
-given: float* shade; int n;
+given:
+  __global__ void fade_all(
+      float* shade, int n);
+  float* shade; int n;
 task: Launch fade_all with 8 blocks of 128 threads. It gets shade and n.
 ctx: fn void _q(float* shade, int n)
 start: fade_all

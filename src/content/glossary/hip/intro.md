@@ -292,7 +292,8 @@ also: attribute, attributes
 section: intro.lanes
 def: How the host asks for one fact about a GPU. It gets the address of a box, the name of the fact, and the number of the GPU.
 example:
-  int units = 0;
-  HIP_CHECK(hipDeviceGetAttribute(&units,
-    hipDeviceAttributeComputeUnits, 0));
-see: warp-size, compute-unit
+  int speed = 0;
+  HIP_CHECK(hipDeviceGetAttribute(
+    &speed,
+    hipDeviceAttributeClockRate, 0));
+see: warp-size, host-device
