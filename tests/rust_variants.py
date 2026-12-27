@@ -25,6 +25,8 @@ from qa_harness import (  # noqa: E402
     extract_alt_library,
     extract_rust_questions,
     grade_pattern,
+    mask_literals,
+    unmask_literals,
 )
 
 
@@ -453,6 +455,18 @@ def spot_texts():
     for src, want in SPOTS:
         same, reason = want if isinstance(want, tuple) else (want, None)
         yield src.replace('«,»', ','), src.replace('«,»', ''), same, reason
+
+
+def key_commas(key):
+    """The key with one comma more, in front of each of its signs and words in turn."""
+    m, lits = mask_literals(key)
+    for i in range(1, len(m)):
+        if m[i] not in ' \n' and m[i - 1] != '\x01' and m[i] != '\x02' and not (_word(m[i - 1]) and _word(m[i])):
+            yield unmask_literals(m[:i] + ',' + m[i:], lits)
+
+
+def _word(c):
+    return c.isalnum() or c in "_'"
 
 
 CASES = (
