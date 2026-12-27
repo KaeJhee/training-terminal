@@ -60,7 +60,7 @@
     },
     {
       "id": "py_bx_07", "group": "printing", "fmt": "fill_gap", "concepts": ["print"], "assumes": ["string-literal"],
-      "prompt": "This line should show Keys in the drawer on the screen. What is missing?",
+      "prompt": "This line should show the words Keys in the drawer on the screen. What is missing?",
       "code": ["[[1]]('Keys in the drawer')"],
       "blanks": [{"accept": ["print"], "label": "the missing word"}],
       "why": "print is the instruction that shows something on the screen. It is written in small letters.",

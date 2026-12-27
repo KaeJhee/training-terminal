@@ -567,8 +567,8 @@ def e66_cases() -> None:
         check(not errors_of(good) and len(errors_of(change)) >= 1 and all(word in e for e in errors_of(change)),
               f"E77.1: {track} {base['fmt']} with `{word}` {change.get(word, 'missing')!r} is an error, and only that",
               f"{errors_of(good)} {errors_of(change)}")
-    # L-44: a GPU question that wants a number says so; a word answer needs no such line (chunk 8).
-    for track in ("cuda", "hip"):
+    # L-44: an SQL or GPU question that wants a number says so; a word answer needs no such line (chunk 8).
+    for track in ("sql", "cuda", "hip"):
         def told(prompt: str, expect: str = "4") -> list[str]:
             item, errors = {**copy.deepcopy(predict), "prompt": prompt, "expect": expect, "run": {}}, []
             b.lint_beg_item(b.BegLint("x", True, errors, []), item, item["id"], track=track, exam=False)

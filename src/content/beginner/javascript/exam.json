@@ -60,7 +60,7 @@
     },
     {
       "id": "js_bx_07", "group": "printing", "fmt": "fill_gap", "concepts": ["console-log"], "assumes": ["string-literal"],
-      "prompt": "This line should show Tow truck is back on the screen. The two words that do the job are missing, one on each side of the dot. Fill both gaps.",
+      "prompt": "This line should show the words Tow truck is back on the screen. The two words that do the job are missing, one on each side of the dot. Fill both gaps.",
       "code": ["[[1]].[[2]]('Tow truck is back')"],
       "blanks": [
         {"accept": ["console"], "label": "before the dot"},
@@ -269,7 +269,7 @@
     },
     {
       "id": "js_bx_29", "group": "changing", "fmt": "choose", "concepts": ["assignment", "arithmetic-operator"], "assumes": ["let", "variable-use"],
-      "prompt": "The box points is there already. let made it, and it holds 7. Which line doubles the number and keeps the answer in that box?",
+      "prompt": "The box called points is there already. let made it, and it holds 7. Which line doubles the number and keeps the answer in that box?",
       "options": [
         {"text": "points = points * 2", "ok": true},
         {"text": "points * 2"},

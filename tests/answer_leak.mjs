@@ -1236,7 +1236,8 @@ async function sanity(track, grader) {
  * literal (`const x = <value>` / `print(<value>)`) and grade it. If that
  * passes, nothing checks that the learner did the computation; the fix is a
  * hidden check with different setup data (Python: PYTHON_HIDDEN) or a
- * forbidden token / setup-derived assertion (JS).
+ * forbidden token / setup-derived assertion (JS), or a second run in
+ * src/content/asks/<track>.json (`again`; tests/asks.mjs proves those).
  */
 function literalAnswer(track, a) {
   if (track === 'javascript') {
@@ -1254,9 +1255,10 @@ function literalAnswer(track, a) {
 }
 
 async function literalPaste(track, grader) {
-  const pairs = [];
+  const pairs = [], file = path.join(CONTENT, 'asks', `${track}.json`);
+  const asks = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};   // the page also runs `again`, with other data
   for (const { q } of questionsFor(track)) {
-    if (!q.setup || !q.assertion) continue;
+    if (!q.setup || !q.assertion || (asks[q.id] || {}).again) continue;
     const code = literalAnswer(track, q.assertion);
     if (code) pairs.push({ q, code });
   }

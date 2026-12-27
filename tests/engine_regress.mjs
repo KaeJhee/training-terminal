@@ -862,13 +862,13 @@ if (!process.env.SKIP_PYTHON) {
     const fails = [];
     await t.enterTrack('sql');
     const q = app.currentQ;
-    if (!q || !q.hint) return ['first SQL question has no hint: ' + (q && q.id)];
+    if (!q || !q.hints) return ['first SQL question has no hint: ' + (q && q.id)];
     app.runAside(() => app.cmdGoto(q.id));
     await t.idle(app);
     const e = PromoLog.get('sql', 'introductory');
     if (!e || !e.h[q.id]) fails.push('preview of ' + q.id + ' showed its hint but the ledger has no hint: ' + JSON.stringify(e));
     // A completed item keeps its first-try state.
-    const done = QUESTIONS.sql.introductory.find((x) => x.hint && x.id !== q.id);
+    const done = QUESTIONS.sql.introductory.find((x) => x.hints && x.id !== q.id);
     app.state.markComplete('sql', done.id);
     app.runAside(() => app.cmdGoto(done.id));
     await t.idle(app);
@@ -1095,21 +1095,9 @@ if (!process.env.SKIP_PYTHON) {
     document.getElementById('btn-hint').click(); await t.idle(app);
     if ((LearnLog.get(q2.id) || {}).h !== 1) fails.push('HINT button did not log level 1');
     if (step.textContent !== '2/3') fails.push('hint button shows ' + JSON.stringify(step.textContent) + ' after one press');
-    // No `hints`: the old single hint, no "of 3".
-    const q3 = QUESTIONS.sql.introductory.find((x) => x.hint && x.id !== q.id && x.id !== q2.id);
-    const saved = q3.hints;
+    // There is no other hint text than `hints`.
+    if (hintLadder({ hint: 'old' }).length || Object.values(QUESTIONS).some((t) => Object.values(t).flat().some((x) => 'hint' in x))) fails.push('the old single hint is back');
     const keepQ = app.currentQ;
-    try {
-      delete q3.hints;
-      app.currentQ = q3;
-      await t.screen(app);      // flush queued writes before clearing
-      app.term.clear();
-      await t.typeLine(app, 'hint');
-      const s3 = await t.screen(app);
-      if (!s3.replace(/\s+/g, ' ').includes(q3.hint.slice(0, 30))) fails.push('fallback hint text not shown');
-      if (/Hint \d of \d/.test(s3)) fails.push('fallback hint labelled as a ladder');
-      if (hintLadder(q3).length !== 1) fails.push('hintLadder fallback length ' + hintLadder(q3).length);
-    } finally { q3.hints = saved; app.currentQ = keepQ; }
     // Hint text with < > & reaches #sr-live as text, never markup.
     let lt = null, rung = -1;
     for (const tr of Object.keys(QUESTIONS)) for (const ti of Object.keys(QUESTIONS[tr])) for (const x of QUESTIONS[tr][ti]) {
@@ -5980,7 +5968,7 @@ if (!process.env.SKIP_PYTHON) {
         // seed); the row-feedback reject does not.
         const rows = await app.sql.evaluate(rj.input, Object.assign({}, q, { required: undefined }));
         if (/asks for|with more rows|single statement/.test(rj.expect_msg)) {
-          if (!rows.ok) fails.push(q.id + ': ' + rj.expect_msg + ' reject does not return the right rows: ' + rows.detail);
+          if (!rows.ok && !/^The rows are right/.test(rows.detail)) fails.push(q.id + ': ' + rj.expect_msg + ' reject does not return the right rows: ' + rows.detail);
           if (/asks for/.test(rj.expect_msg) && !String(r.detail).includes(req.label)) fails.push(q.id + ': detail does not name ' + req.label);
           if (/with more rows/.test(rj.expect_msg) && !String(r.detail).includes(req.extra_why)) fails.push(q.id + ': detail lacks extra_why');
           technique++;
@@ -8272,20 +8260,21 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const at = async (track, n) => { f.fresh(); f.before(track); BegLog.exam(track, 10, [], []); QUESTIONS[track].introductory.slice(0, n - 1).forEach((q) => app.state.markComplete(track, q.id)); await f.start(track); };
     const say = async (label, code, ...want) => { app._replaceBuffer(code); out = await f.out(() => app.doSubmit()); f.has(fails, label, out, ...want); if (/structure mismatch|stdout|result set|undefined/.test(out)) fails.push(label + ' speaks to programmers: ' + out); };
     await at('rust', 5);
-    await say('rust 5', 'let values = vec![1 2 3];', 'This differs from what the task asks for near `2`');
+    await say('rust 5', 'let values = vec![1 2 3];', 'A comma goes between two values.');
     out = await f.out(() => app.doRun()); f.has(fails, 'Rust RUN', out, 'Rust does not run on this page. The check reads your answer like this:', 'let values'); if (/no execution|normalized:/.test(out)) fails.push('Rust RUN: ' + out);
-    await at('rust', 3); await say('rust 3', 'let rate: f64 = 0;', 'asks for near `0`');
+    await at('rust', 3); await say('rust 3', 'let rate: f64 = 0;', 'Write the f64 with its point.');
     await at('cpp', 5);
     f.eq(fails, 'the card of a track that does not run', /Ctrl\+Enter shows how your code is read/.test(document.getElementById('active-question').textContent.replace(/\s+/g, ' ')), true);
     await say('cpp 5', 'square(int x) { return x * x; }', 'This differs from what the task asks for near `');
-    await at('cuda', 2); await say('cuda 2', 'int i = blockIdx * blockDim + threadIdx;', 'blockIdx holds three numbers: write blockIdx.x');
-    await say('cuda 2, blockDim', 'int i = blockIdx.x * blockDim + threadIdx.x;', 'blockDim holds three numbers: write blockDim.x');
-    await say('cuda 2, threadIdx', 'int i = blockIdx.x * blockDim.x + threadIdx;', 'threadIdx holds three numbers: write threadIdx.x');
-    await say('cuda 2 without blockIdx', 'int i = threadIdx.x;', 'every block computes the same indices');
-    await at('sql', 2); await say('sql, no row', "SELECT name FROM mechanics WHERE specialty = 'engines';", 'your answer brought back no rows. Does it start with SELECT? Check the spelling and the capitals, then the test: can any row pass it?');
+    await at('cuda', 2); await say('cuda 2', 'int i = blockIdx * blockDim + threadIdx;', 'Each of the three holds an x, a y and a z.');
+    await say('cuda 2 without blockIdx', 'int i = threadIdx.x;', 'The blocks before yours are missing.');
+    // The coach speaks first here; the reply of the engine names the box that lacks its .x (LEFT 18).
+    for (const [code, name] of [['blockIdx * blockDim + threadIdx', 'blockIdx'], ['blockIdx.x * blockDim + threadIdx.x', 'blockDim'], ['blockIdx.x * blockDim.x + threadIdx', 'threadIdx']])
+      f.eq(fails, 'cuda 2, engine, ' + name, (await app._engineFor('cuda').evaluate(`int i = ${code};`, app.currentQ)).detail, `${name} holds three numbers: write ${name}.x`);
+    await at('sql', 6); await say('sql, no row', "SELECT * FROM work_orders WHERE status = 'open';", 'your answer brought back no rows. Does it start with SELECT? Check the spelling and the capitals, then the test: can any row pass it?');
     for (const sql of ['DELETE FROM mechanics WHERE id = 99;', 'SELECT name FROM customers WHERE phone = NULL;']) await say('sql, no row', sql, 'your answer brought back no rows. Does it start with SELECT?', 'can any row pass it?');
     f.has(fails, 'sql RUN, no row', await f.out(() => app.doRun()), '(no rows)');
-    await at('javascript', 1 + QUESTIONS.javascript.introductory.findIndex((q) => q.assertion.type === 'stdout')); await say('js, nothing shown', 'const x = 1;', 'the screen should show: "', 'your code showed: ""');
+    await at('javascript', 1 + QUESTIONS.javascript.introductory.findIndex((q) => q.assertion.type === 'stdout')); await say('js, nothing shown', '1 + 1;', 'the screen should show: "', 'your code showed: ""');
     f.has(fails, 'js RUN', await f.out(async () => { app._replaceBuffer('console.log("hi")'); await app.doRun(); }), 'the screen shows: hi');
     f.eq(fails, 'the card of a track that runs', /Ctrl\+Enter runs your code/.test(document.getElementById('active-question').textContent.replace(/\s+/g, ' ')), true);
     f.has(fails, 'schema', await (async () => { await at('sql', 1); return f.send('schema\r'); })(), '10 customers (2 without a phone number)');
@@ -8631,6 +8620,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await f.send('\\n\r');
     f.eq(fails, 'gap 2', [app.prompt, w(3)], ['gap 2 of 2> ', 0]);
     f.has(fails, 'the card has gap 1', document.getElementById('active-question').textContent, 'Lights on\\n"__2__');
+    out = await f.send('clear\r'); f.has(fails, 'clear shows the item again, with gap 1 kept', out, 'Fill the two gaps', 'gap 2 of 2>');
+    f.eq(fails, 'clear grades nothing', [app.prompt, w(3)], ['gap 2 of 2> ', 0]);
     await f.send('back\r'); f.eq(fails, 'back', [app.prompt, f.at()], ['gap 1 of 2> ', 'item 3']);
     await f.send('\x1b[A'); f.eq(fails, 'Up after back', app.inputBuffer, '\\n'); app._replaceBuffer('');
     await f.send('\\n\r'); await f.send(':\r');
