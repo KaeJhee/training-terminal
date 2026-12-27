@@ -3177,6 +3177,8 @@ def lint_book(track: str, book_dir: Path, *, core_ids: list[str], errors: list[s
 BOOK_SCHEMA = 1
 BOOK_TITLES = {"beg": "Absolute Beginner", "intro": "Introductory", "ama": "Amateur",
                "int": "Intermediate", "exp": "Experienced", "mas": "Master"}
+# HIP: `% 32`, `& 31` or a mask of 32 ones beside the name of a lane, a mask or a wave (B82).
+HIP_32_LANES = re.compile(r"(?i)^(?=.*(?:lane|mask|wave|warp|ballot|shfl))(?=.*(?<![\w.])(?:32|31|0xffffffff)[ul]*(?![\w.]))")
 BOOK_FENCE = {"cpp": "cpp", "cuda": "cuda", "hip": "hip", "rust": "rust", "python": "python",
               "sql": "sql", "javascript": "js"}
 BOOK_CODE_KINDS = ("body", "item", "program", "danger")
@@ -3670,7 +3672,15 @@ class BookParser:
         for said in stated_results("\n".join(code), shown, self.track):
             self.l("B45", where, f"a comment states the result {said!r}, which nothing here checks")
 
-    def code_width(self, where: str, lines: Iterable[str]) -> None:
+    def lanes(self, where: str, lines: Iterable[str]) -> None:
+        for line in lines if self.track == "hip" else ():
+            if HIP_32_LANES.search(line.partition("//")[0]):
+                self.l("B82", where, f"a wave of this card has 64 lanes, and this line counts on 32: {line.strip()!r}; "
+                                     "only a `spot` or a `danger` block shows that")
+
+    def code_width(self, where: str, lines: Iterable[str], mistake: bool = False) -> None:
+        lines = list(lines)
+        self.lanes(where, [] if mistake else lines)
         for line in lines:
             line = SLOT_RE.sub(lambda m: m.group(4), line)
             if len(line) > BOOK_CODE_COLS:
@@ -3848,7 +3858,7 @@ class BookParser:
                 l("B40", at, f"`{key}={attrs[key]}` is no phrase of a message: give its name or a few words, 8 characters or more")
         if not any(code):
             l("B40", at, "an empty block")
-        self.code_width(at, code)
+        self.code_width(at, code, kind == "danger")
         bid = ident()
         block = {"section": sec["id"], "id": bid, "file": name, "line": n, "kind": kind, "uses": uses,
                  "code": "\n".join(code), "output": None, "error": attrs.get("error"), "warn": attrs.get("warn"),
@@ -3979,6 +3989,7 @@ class BookParser:
         one = lambda key: f[key][0].value if key in f else ""
         block = lambda key: f[key][0].lines() if key in f else []
         hints = [h.value for h in f.get("hint", [])]
+        self.lanes(at, [x.value for x in f.get("accept", [])])
         for k in ("code", "given", "start", "key"):
             self.code_width(at, block(k))
             if form != "run":
@@ -4073,7 +4084,8 @@ class BookParser:
         one = lambda key: f[key][0].value if key in f else ""
         code = f["code"][0].lines() if "code" in f else []
         given = f["given"][0].lines() if "given" in f else []
-        self.code_width(at, code + given + [one("fixed")])
+        self.code_width(at, code + given, kind == "spot")
+        self.code_width(at, [one("fixed")])
         self.results(at, code + given + [one("fixed")])
         self.says(sid, at, prompt)
         item: dict = {"id": qid, "fmt": {"spot": "spot_mistake", "fill": "fill_gap"}.get(kind, kind), "prompt": prompt}
@@ -4501,11 +4513,11 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
 
 
 def lint_world(l: BookLint, text: str) -> None:
-    """books/sql/world.sql: the tables that the SQL book brings along. Each of its cells makes them anew (B73)."""
+    """books/sql/world.sql: the tables that the SQL book brings along. Each of its cells makes them anew (B81)."""
     bare = re.sub(r"--[^\n]*|'(?:[^']|'')*'", lambda m: " " if m[0][0] == "-" else "''", text)
     odd = [s.strip()[:40] for s in bare.split(";") if s.strip() and not re.match(r"\s*(?:CREATE\s+(?:TABLE|VIEW|INDEX)|INSERT\s+INTO)\b", s, re.I)]
     if odd or not bare.rstrip().endswith(";") or len(text) > 6000:
-        l("B73", BOOK_WORLD, f"CREATE and INSERT statements, each with its `;`, at most 6000 characters: {odd[:2] or len(text)}")
+        l("B81", BOOK_WORLD, f"CREATE and INSERT statements, each with its `;`, at most 6000 characters: {odd[:2] or len(text)}")
 
 
 def book_titles(content_dir: Path) -> dict[str, dict[str, tuple[str, str]]]:
@@ -4587,6 +4599,22 @@ def read_concept_map(path: Path, errors: list[str]) -> tuple[dict, dict]:
     return tracks, assumes
 
 
+def book_ideas(tracks: dict, track: str, errors: list[str]) -> dict:
+    """The ideas that the book of `track` teaches: those of its own map, and those of another map with a place in
+    this book, written `"ref": "hip:intro.memory"` on `cuda:byte` (L-28 forbids a second row of that name)."""
+    ideas = {c: e | {"taught": [p for p in e["taught"] if ":" not in p["ref"] or p["kind"] != "book"]} for c, e in tracks.get(track, {}).items()}
+    for base in (t for t in tracks if t != track):
+        for c, e in tracks[base].items():
+            for p in e["taught"]:
+                if p["kind"] == "book" and p["ref"].startswith(track + ":"):
+                    place = p | {"ref": p["ref"].partition(":")[2]}
+                    old = next((x["ref"] for x in ideas.get(c, {}).get("taught", []) if x["kind"] == "book"), place["ref"])
+                    if old != place["ref"]:
+                        errors.append(f"concepts.json: [B63] {track}: {c!r} has its home in {old} and, as {base}:{c}, in {place['ref']}")
+                    ideas.setdefault(c, {"taught": []})["taught"].append(place)
+    return ideas
+
+
 def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, valid_qids: set[str], links: Links,
                    errors: list[str], notices: list[str]) -> tuple[dict, list[str], dict[str, dict]]:
     """Read and lint the beginner tiers, the books and the glossaries. Returns the contents of
@@ -4651,18 +4679,19 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
         if entries:
             texts[t] = {"written": False, "final": False, "words": [], "glossary": glossary_page(
                 t, entries, Links(links.sections, t, resolve), {}, assumes)}
-    texts |= {t: read_book(t, b, content_dir, links, valid_qids=valid_qids | item_ids, concepts=concepts.get(t, {}),
+    ideas = {t: book_ideas(concepts, t, errors) for t in books}
+    texts |= {t: read_book(t, b, content_dir, links, valid_qids=valid_qids | item_ids, concepts=ideas[t],
                            errors=errors, notices=notices, assumes=assumes) for t, b in books.items()}
 
     # E84: the section of each question, so the page can name it before a book is opened.
     for t, book in books.items():
         of = dict(book["of"])
         # The concept map of C++ names its book places. A track whose map names none has them in terms.json.
-        mapped = any(p.get("kind") == "book" for e in concepts.get(t, {}).values() for p in e.get("taught", []))
+        mapped = any(p["kind"] == "book" for e in ideas[t].values() for p in e["taught"])
         for it in bundle["tracks"].get(t, {}).get("items", []) if t in concepts else []:
             first = it["concepts"][0]
-            places = concepts[t].get(first, {}).get("taught", [])
-            ref = next((p.get("ref") for p in places if p.get("kind") == "book"), None) or (None if mapped else texts[t]["homes"].get(first))
+            places = ideas[t].get(first.rpartition(":")[2], {}).get("taught", [])
+            ref = next((p["ref"] for p in places if p["kind"] == "book"), None) or (None if mapped else texts[t]["homes"].get(first))
             if ref in book["ids"]:
                 of[it["id"]] = ref
             else:

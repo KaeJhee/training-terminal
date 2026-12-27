@@ -92,6 +92,11 @@ def load_build():
     return module
 
 
+def in_book(track: str, ref: str) -> str:
+    """The key of a book section in World.prose: a bare id is a section of the track's own book."""
+    return ref if ":" in ref else f"{track}:{ref}"
+
+
 class Text:
     """A place's text on one line, that still knows which line a character came from."""
 
@@ -268,13 +273,15 @@ def check_shape(doc, w: World, tracks: tuple[str, ...], r: Report) -> bool:
                     bad(t, cid, "a place is {kind, ref, probe}, three texts")
                     continue
                 kind, ref, probe = p["kind"], p["ref"], p["probe"]
-                refs = {"page": pages, "beg": items, "lesson": heads, "book": set(w.sections.get(t, ()))}.get(kind)
+                # The book of a track that builds on this one may be the home of the idea too: `hip:intro.memory`.
+                refs = {"page": pages, "beg": items, "lesson": heads, "book": set(w.sections.get(t, ())) | {
+                    f"{x}:{s}" for x in TRACKS if t in BASES[x] for s in w.sections.get(x, ())}}.get(kind)
                 if refs is None:
                     bad(t, cid, f"kind {kind!r} must be page, beg, lesson or book")
                 elif ref not in refs:
                     near = sorted(h for h in heads if kind == "lesson" and h.startswith(ref.partition("#")[0] + "#"))
                     bad(t, cid, f"no {kind} {ref!r} in {t}" + (f"; the lesson has {', '.join(near)}" if near else ""))
-                elif len(probe.split()) < 2 and (probe or kind != "book" or f"{t}:{ref}" in w.prose):
+                elif len(probe.split()) < 2 and (probe or kind != "book" or in_book(t, ref) in w.prose):
                     bad(t, cid, f"probe {probe!r} for {ref}: quote at least two of the words that explain it "
                                 "(empty only for a book section that is not written yet)")
                 if (kind, ref) in seen:
@@ -354,14 +361,14 @@ class Checker:
                     at = Text([x for _, x in lines], w.strip).find(probe)
                     found = {"line": lines[at][0], "text": flat([x for _, x in lines])} if at >= 0 else None
                 elif kind == "book":
-                    text = w.prose.get(f"{t}:{ref}")
+                    text = w.prose.get(in_book(t, ref))
                     found = {} if text is not None and holds(text.split("\n"), probe) else None
                 if found is not None:
                     real.append({"kind": kind, "ref": ref, "tier": tier, **found})
                 else:
                     self.r.add("K2", t, tier or "book", ref, f"the text does not hold {probe!r}, which should explain {cid}" if probe
                                else f"not written yet, will explain {cid}", concept=cid, fix=ref,
-                               kind="book" if kind == "book" and not w.final.get(t) else "")
+                               kind="book" if kind == "book" and not w.final.get(in_book(t, ref).partition(":")[0]) else "")
             out[cid] = real
             here = [p["tier"] for p in real if p["tier"]]
             if here and min(here, key=rank) != e["tier"]:
@@ -393,7 +400,7 @@ class Checker:
     def where_now(self, t: str, cid: str) -> str:
         home, bare = self.of(t, cid)
         inside = [f"{home} {p['ref']}" if home != t else p["ref"] for p in self.places[home].get(bare, []) if p["tier"]]
-        book = next((p["ref"] for p in self.map[home].get(bare, {}).get("taught", []) if p["kind"] == "book"), None)
+        book = next((p["ref"] for p in self.map[home].get(bare, {}).get("taught", []) if p["kind"] == "book" and ":" not in p["ref"]), None)
         return "explained only in " + ", ".join(inside) if inside else \
             "explained nowhere in the terminal" + (f" (home in the book: {book})" if book else "")
 
@@ -759,6 +766,14 @@ def selftest(doc: dict, w: World) -> list[str]:
         ("L-26: a bad id", lambda d, w2: d["tracks"]["cpp"].update({"Big_Idea": entry(d, "int")}), [("map", "Big_Idea", "L-26")]),
         ("L-28: a copied id", lambda d, w2: d["tracks"].setdefault("cuda", {}).update({"for-loop": entry(d, "nullptr") | {"taught": []}}),
          [("map", "for-loop", "cpp:for-loop")]),
+        ("a place in a book that does not build on this track", lambda d, w2: entry(d, "int")["taught"].append({"kind": "book", "ref": "python:beg.names", "probe": ""}),
+         [("map", "int", "no book 'python:beg.names'")]),
+        ("a place in a section that the CUDA book does not have", lambda d, w2: (w2.sections.update(cuda=["beg.gpu"]), entry(d, "int")["taught"].append(
+            {"kind": "book", "ref": "cuda:beg.gpus", "probe": ""})), [("map", "int", "no book 'cuda:beg.gpus'")]),
+        ("a written section of the CUDA book, and an empty probe", lambda d, w2: (w2.sections.update(cuda=["beg.gpu"]), w2.prose.update({"cuda:beg.gpu": "Text."}),
+            entry(d, "int")["taught"].append({"kind": "book", "ref": "cuda:beg.gpu", "probe": ""})), [("map", "int", "at least two")]),
+        ("a finished CUDA book that does not explain it", lambda d, w2: (w2.sections.update(cuda=["beg.gpu"]), w2.prose.update({"cuda:beg.gpu": "Text."}), w2.final.update(cuda=True),
+            entry(d, "int")["taught"].append({"kind": "book", "ref": "cuda:beg.gpu", "probe": "whole numbers"})), [("K2", "cuda:beg.gpu", "'whole numbers'")]),
         ("L-28: a concept of a track out of reach", lambda d, w2: a(d, "intro_01").append("python:print"), [("map", "cpp_intro_01", "cannot name a concept of 'python'")]),
         ("L-29: two ids", lambda d, w2: d["assumes"].update(cpp_int_01=["struct", "float"]), [("map", "cpp_int_01", "lists 2 concepts")]),
         ("L-29: eleven ids", lambda d, w2: d["assumes"].update(cpp_int_01=list(d["tracks"]["cpp"])[:11]), [("map", "cpp_int_01", "lists 11 concepts")]),

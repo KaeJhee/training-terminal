@@ -684,6 +684,7 @@ OTHER_MUTATIONS = [
      "code: print(\"Open\")\n", "`coach`"),
     ("rust", "B40", "an async function in a program", "body async id=wait-for-it", "item async id=wait-for-it", "the kind"),
     ("cuda", "B40", "`async` outside Rust", "```cuda body id=", "```cuda body async id=", ""),
+    ("hip", "B82", "a lane counted in groups of 32", "```hip item id=", "```hip item id=lane-of\nint lane_of(int t) { return t % 32; }\n```\n\n```hip item id=", "64 lanes"),
     ("hip", "R65", "a link to a section that is not there", "<<sec:cuda:beg.kernels|", "<<sec:cuda:beg.kernel|", ""),
 ]
 # A piece of each book that the gate must refuse, and what it says.
@@ -715,6 +716,18 @@ def other_cases() -> None:
         code, out = dump(track, {rel: text.replace(old, new, 1)})
         said = [x for x in out.split("\n") if re.search(r"\[[A-Z]+[\d.]+\]", x[:300]) and not x.startswith("{")]
         check(code == 1 and any(f"[{rule}]" in x and part in x for x in said), f"{rule}: {track}: {what} is red", "\n".join(said)[:600] or out[-300:])
+
+    # An idea of another track's map with its home in this book: `hip:intro.memory` on `cuda:byte` (L-28).
+    place = lambda ref: {"taught": [{"kind": "book", "ref": ref, "probe": ""}]}
+    tracks = {"cpp": {"byte": place("hip:intro.memory"), "int": place("beg.names")}, "hip": {"wave": place("beg.waves")},
+              "cuda": {"byte": {"taught": place("intro.bytes")["taught"] + place("hip:intro.memory")["taught"]}}}
+    homes = lambda t, errors: {c: [p["ref"] for p in e["taught"]] for c, e in b.book_ideas(tracks, t, errors).items()}
+    errors: list[str] = []
+    check(homes("hip", errors) == {"wave": ["beg.waves"], "byte": ["intro.memory"] * 2} and homes("cuda", errors) == {"byte": ["intro.bytes"]}
+          and homes("cpp", errors) == {"byte": [], "int": ["beg.names"]} and not errors, "B63: a borrowed idea has its home in the book that teaches it", str(errors))
+    tracks["cpp"]["byte"] = place("hip:beg.waves")
+    homes("hip", errors)
+    check(len(errors) == 1 and "'byte' has its home in" in errors[0], "B63: one idea, two homes in one book is red", str(errors))
 
     # Build: planned books, not final. Their files are there, nothing on the page names them.
     keep = {}
