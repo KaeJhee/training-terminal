@@ -82,7 +82,7 @@ The compiler has to know for which kind of GPU it builds. Each kind has a name t
 You can now say what HIP and ROCm are, and which GPUs this book has in mind.
 
 ```checkpoint
-choose: What is HIP?
+choose: Which of these is HIP?
   ( ) A copy of CUDA with another label | Close to it, on purpose. But some names differ, and so do some habits.
   (x) AMD's own C++ for GPUs | Yes. The C++ you know, and a few words more.
   ( ) The name of a GPU | The GPUs have names of their own, such as MI300X.
@@ -303,17 +303,18 @@ reject: void wake_up() {} => structure mismatch
 reject: _global_ void wake_up() {} => structure mismatch
 reject: __global__ wake_up() {} => structure mismatch
 reject: __global__ void wake_up(); => structure mismatch
-reject: __global__ int wake_up() {} => structure mismatch
-reject: __global__ void wake_up() => structure mismatch
+reject: __global__ int wake_up() {} => must return void
+reject: __global__ void wake_up() => missing `;`
 coach: Global|GLOBAL|Void|VOID => Small letters only: `__global__ void`
 coach: ^\s*(?!__global__(?!_))_*global_*(?!\w) => Count the underscores: two on each side.
 coach: ^\s*_*kernel => The code has another word for kernel.
 coach: ^\s*void\b => The mark in front is missing.
-coach: ^\s*__global__\s*(?!void\b) => Nothing comes back. Which word says so?
-coach: ^\s*__global__\s+void\s+(?!wake_up\b) => The name, letter for letter: wake_up
+coach: ^\s*__global__(?!\s+void\b) => Nothing comes back. Which word says so?
+coach: ^\s*__global__\s+void(?!\s+wake_up\b) => The name, letter for letter: wake_up
 coach: wake_up\s*\{ => The round brackets are missing.
-coach: \}\s*;\s*$ => No ; behind the body.
 coach: \)\s*;?\s*$ => It needs a body, even an empty one: {}
+coach: \)\s*; => No ; in front of the body.
+coach: \{\s*$ => The } is missing.
 miss: From left to right: mark, void, name, ( ) and { }
 says: They are awake. Nobody knows what for.
 ```
@@ -457,18 +458,19 @@ task: Launch fade_all with 8 blocks of 128 threads. It gets shade and n.
 ctx: fn void _q(float* shade, int n)
 start: fade_all
 key: fade_all<<<8, 128>>>(shade, n);
-miss: In order: name <<<blocks, threads>>>(what it gets);
+miss: In order: name <<<blocks, threads>>>(shade, n);
 accept: fade_all<<<dim3(8), dim3(128)>>>(shade, n);
 reject: fade_all<<<128, 8>>>(shade, n); => structure mismatch
 reject: fade_all<<<8, 128>>>(shade, n) => missing `;`
 reject: fade_all<<8, 128>>(shade, n); => structure mismatch
 reject: fade_all<<<8, 128>>>(); => structure mismatch
 reject: fade_all(shade, n); => structure mismatch
-coach: hipLaunch => Good too, but here use <<< and >>>
+coach: ^\s*(?!fade_all\b) => The name first: fade_all
+coach: <<<\s*\d+\s*>>> => Two numbers, with a comma.
 coach: <<<\s*128\b => Blocks first.
 coach: ^\s*fade_all\s*\( => The <<< >>> part is missing.
 coach: ^[^<]*<{1,2}(?!<)|[^>]>{1,2}(?!>) => Three signs on each side.
-coach: >>>\s*;?\s*$|>>>\s*\(\s*\) => What does the kernel get?
+coach: >>>\s*;?\s*$|>>>\s*\(\s*(shade\s*|n\s*)?\) => It gets two things.
 coach: \)\s*$ => One mark is missing at the very end.
 says: 1,024 threads set off.
 ```
@@ -636,7 +638,7 @@ output: {{8 * b + t}}
 ```
 
 ```widget cell id=own-sum
-task: You are in a kernel. Make an int named my_card for the thread's own place in the whole row.
+task: In a kernel, make an int named my_card for the thread's own place in the whole row. Use one line.
 ctx: fn __global__ void _q(int* cards)
 start: int my_card =
 key: int my_card = blockIdx.x * blockDim.x + threadIdx.x;
@@ -644,16 +646,18 @@ accept: int my_card = threadIdx.x + blockIdx.x * blockDim.x;
 accept: int before = blockIdx.x * blockDim.x; int my_card = before + threadIdx.x;
 reject: int my_card = blockIdx.x * gridDim.x + threadIdx.x; => structure mismatch
 reject: int my_card = blockIdx.x + threadIdx.x; => structure mismatch
-reject: int my_card = threadIdx.x; => structure mismatch
-reject: int my_card = blockIdx * blockDim + threadIdx; => structure mismatch
+reject: int my_card = threadIdx.x; => every block computes
+reject: int my_card = blockIdx * blockDim + threadIdx; => holds three numbers
 reject: my_card = blockIdx.x * blockDim.x + threadIdx.x; => structure mismatch
 reject: int my_card = blockIdx.x * blockDim.x + threadIdx.x => missing `;`
 coach: (blockIdx|threadIdx|blockDim|gridDim)(?!\.) => Each name needs its .x
 coach: gridDim => That counts the blocks. You need the size of one.
 coach: threadIdx\.x\s*\*|\*\s*threadIdx => Add your place, do not multiply it.
 coach: ^\s*my_card => Its type comes first.
+coach: \{ => Use = here, not { }.
+coach: ^\s*(float|double|long|size_t|unsigned|auto)\b => Make it an int.
 coach: ^(?![\s\S]*threadIdx) => Your own place is missing.
-coach: ^(?![\s\S]*blockIdx) => Which block is yours?
+coach: ^(?![\s\S]*blockIdx) => Which block?
 coach: ^(?![\s\S]*blockDim)|blockIdx\.x\s*\+ => How big is each block before yours?
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: Skip the blocks before mine, then add my place.
@@ -676,7 +680,7 @@ because: danger
 fixed: int before = stand * blockDim.x;
 ```
 
-If a picture comes out with holes, look at this line first. It is in nearly every kernel, and a slip here is quiet.
+If a picture comes out with holes, or with cards that keep changing, look at this line first. It is in nearly every kernel, and a slip here is quiet.
 
 You can now work out the one place in the data that belongs to a thread.
 
@@ -687,7 +691,7 @@ predict: Block 3, place 5, blocks of 8. Which card?
     std::cout << before + 5;
   answer: 29
   why: Skip 24 cards, then go five more.
-  miss: Skip three blocks of 8, then add 5.
+  miss: Skip three blocks first.
 spot: The cards get mixed up. Which line is to blame?
   given: int* cards = nullptr;
   code:
@@ -714,7 +718,7 @@ The GPU cuts every block into such benches by itself. One of them is a [[wave]],
 
 ```hip body id=benches
 int in_a_block = 192;
-int waves = in_a_block / 64;
+int benches = in_a_block / 64;
 ```
 
 ```widget scene id=mexican-wave
