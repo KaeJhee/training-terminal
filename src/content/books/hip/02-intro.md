@@ -112,6 +112,8 @@ key:
       n * sizeof(int)));
 accept: HIP_CHECK(hipMalloc(&d_metres, sizeof(int) * n));
 accept: hipError_t news = hipMalloc(&d_metres, n * sizeof(int)); HIP_CHECK(news);
+accept: auto news = hipMalloc(&d_metres, n * sizeof(int)); HIP_CHECK(news);
+accept: hipError_t news; news = hipMalloc(&d_metres, n * sizeof(int)); HIP_CHECK(news);
 free: news
 reject: HIP_CHECK(hipMalloc(d_metres, n * sizeof(int))); => structure mismatch
 reject: HIP_CHECK(hipMalloc(&d_metres, n)); => size is in bytes
@@ -340,6 +342,12 @@ accept: HIP_CHECK(hipMemcpy(&h_loud[0], d_loud, bytes, hipMemcpyDeviceToHost));
 accept: HIP_CHECK(hipMemcpy(h_loud, &d_loud[0], bytes, hipMemcpyDeviceToHost));
 accept: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDefault));
 accept: hipError_t news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost); HIP_CHECK(news);
+accept: HIP_CHECK(hipMemcpy(&h_loud[0], &d_loud[0], bytes, hipMemcpyDefault));
+accept: HIP_CHECK(hipMemcpy(&h_loud[0], d_loud, bytes, hipMemcpyDefault));
+accept: HIP_CHECK(hipMemcpy(h_loud, &d_loud[0], bytes, hipMemcpyDefault));
+accept: hipError_t news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDefault); HIP_CHECK(news);
+accept: auto news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost); HIP_CHECK(news);
+accept: hipError_t news; news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost); HIP_CHECK(news);
 free: news
 reject: HIP_CHECK(hipMemcpy(d_loud, h_loud, bytes, hipMemcpyDeviceToHost)); => host pointer first
 reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyHostToDevice)); => structure mismatch
@@ -851,6 +859,8 @@ key:
 accept: HIP_CHECK(hipHostMalloc(&h_loud, sizeof(float) * n, hipHostMallocDefault));
 accept: HIP_CHECK(hipHostAlloc(&h_loud, n * sizeof(float), hipHostMallocDefault));
 accept: hipError_t news = hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault); HIP_CHECK(news);
+accept: auto news = hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault); HIP_CHECK(news);
+accept: hipError_t news; news = hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault); HIP_CHECK(news);
 free: news
 reject: HIP_CHECK(hipHostMalloc(h_loud, n * sizeof(float), hipHostMallocDefault)); => structure mismatch
 reject: HIP_CHECK(hipHostMalloc(&h_loud, n, hipHostMallocDefault)); => size is in bytes

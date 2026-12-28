@@ -100,6 +100,9 @@
   "int my_card{blockIdx.x * blockDim.x + threadIdx.x};": "Use = here, not { }."
  },
  "intro.memory/room-for-metres": {
+  "hipError_t news = hipMalloc(&d_metres, sizeof(int) * n); HIP_CHECK(news);": "Yes",
+  "auto news = hipMalloc(&d_metres, n * sizeof(int)); HIP_CHECK(news);": "Yes",
+  "hipError_t news; news = hipMalloc(&d_metres, n * sizeof(int)); HIP_CHECK(news);": "Yes",
   "HIP_CHECK(hipMalloc(&d_metres, n * sizeof(int)));": "Yes",
   "HIP_CHECK(hipMalloc(&d_metres, sizeof(int) * n));": "Yes",
   "HIP_CHECK(hipMalloc(&d_metres,n*sizeof(int)));": "Yes",
@@ -132,6 +135,12 @@
   "hipError_t e = hipMalloc(&d_metres, n * sizeof(int));": "HIP_CHECK( ) goes around it."
  },
  "intro.copying/fetch-it": {
+  "HIP_CHECK(hipMemcpy(&h_loud[0], &d_loud[0], bytes, hipMemcpyDefault));": "Yes",
+  "HIP_CHECK(hipMemcpy(&h_loud[0], d_loud, bytes, hipMemcpyDefault));": "Yes",
+  "HIP_CHECK(hipMemcpy(h_loud, &d_loud[0], bytes, hipMemcpyDefault));": "Yes",
+  "hipError_t news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDefault); HIP_CHECK(news);": "Yes",
+  "auto news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost); HIP_CHECK(news);": "Yes",
+  "hipError_t news; news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost); HIP_CHECK(news);": "Yes",
   "HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost));": "Yes",
   "HIP_CHECK(hipMemcpy(h_loud,d_loud,bytes,hipMemcpyDeviceToHost));": "Yes",
   "HIP_CHECK(hipMemcpy(\n    h_loud, d_loud, bytes,\n    hipMemcpyDeviceToHost));": "Yes",
@@ -197,6 +206,10 @@
   "hipLaunchKernelGGL(cheer, dim3(256), 0, 0, d_loud, n);": "Kernel, blocks, threads, bytes, stream, then what the kernel gets."
  },
  "intro.pinned/pinned-room": {
+  "HIP_CHECK(hipHostAlloc(&h_loud, sizeof(float) * n, hipHostMallocDefault));": "Yes",
+  "hipError_t news = hipHostMalloc(&h_loud, sizeof(float) * n, hipHostMallocDefault); HIP_CHECK(news);": "Yes",
+  "auto news = hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault); HIP_CHECK(news);": "Yes",
+  "hipError_t news; news = hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault); HIP_CHECK(news);": "Yes",
   "HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault));": "Yes",
   "HIP_CHECK(hipHostMalloc(&h_loud, sizeof(float) * n, hipHostMallocDefault));": "Yes",
   "HIP_CHECK(hipHostMalloc(&h_loud,n*sizeof(float),hipHostMallocDefault));": "Yes",
@@ -262,6 +275,12 @@
   "unsigned lane_no = threadIdx.x % warpSize;": "Make it an int."
  },
  "ama.streams/copy-in-line": {
+  "HIP_CHECK(hipMemcpyAsync(&h_loud[0], &d_loud[0], bytes, hipMemcpyDefault, drums));": "Yes",
+  "HIP_CHECK(hipMemcpyAsync(&h_loud[0], d_loud, bytes, hipMemcpyDefault, drums));": "Yes",
+  "HIP_CHECK(hipMemcpyAsync(h_loud, &d_loud[0], bytes, hipMemcpyDefault, drums));": "Yes",
+  "hipError_t news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDefault, drums); HIP_CHECK(news);": "Yes",
+  "auto news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);": "Yes",
+  "hipError_t news; news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);": "Yes",
   "HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums));": "Yes",
   "HIP_CHECK(hipMemcpyAsync(h_loud,d_loud,bytes,hipMemcpyDeviceToHost,drums));": "Yes",
   "HIP_CHECK( hipMemcpyAsync( h_loud, d_loud,\n bytes, hipMemcpyDeviceToHost, drums ) );": "Yes",
@@ -295,6 +314,8 @@
   "hipError_t e = hipMemcpyAsync(d_loud, h_loud, bytes, hipMemcpyDeviceToHost, drums);\nHIP_CHECK(e);": "Where to comes first."
  },
  "ama.symbols/four-notices": {
+  "auto news = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)); HIP_CHECK(news);": "Yes",
+  "hipError_t news; news = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)); HIP_CHECK(news);": "Yes",
   "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)));": "Yes",
   "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), &h_shouts, sizeof(h_shouts)));": "Yes",
   "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), &h_shouts[0], sizeof(h_shouts)));": "Yes",

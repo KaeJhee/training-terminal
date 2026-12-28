@@ -166,7 +166,7 @@ miss: The call that reads further on: the value, then how far.
 You can now read a value from another lane, and send one to all. That is <<qid:hip_int_09>>.
 
 ```checkpoint
-predict: Eight lanes hold these cards. Lane 6 calls `__shfl_down(card, 3)`. What does it get?
+predict: These are the cards of lanes 0 to 7. They all call `__shfl_down(card, 3, 8)`. What does lane 6 get?
   code:
     int cards[8] = {10, 11, 12, 13,
                     14, 15, 16, 17};
@@ -174,8 +174,8 @@ predict: Eight lanes hold these cards. Lane 6 calls `__shfl_down(card, 3)`. What
     if (from > 7) { from = 6; }
     std::cout << cards[from];
   answer: 16
-  why: Nobody sits three places on, so lane 6 gets its own card back.
-  miss: Is anybody there, three places on from lane 6?
+  why: The 8 makes these eight a group. Nobody in it sits three places on from lane 6, so it gets its own card back.
+  miss: Does the group of eight go that far?
 choose: What does `__shfl(v, 0)` give to each lane?
   ( ) Its own value | Only lane 0 gets its own.
   (x) The value of lane 0 | Yes. All of them read the same lane.

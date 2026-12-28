@@ -83,7 +83,7 @@ id: async-call
 term: ...Async
 also: async, asynchronous
 section: ama.streams
-def: A name with this ending puts the job in a stream and comes back at once. The job may still be waiting in the queue then.
+def: A name with this ending puts the job in a stream and usually comes back at once. The job may still be waiting in the queue then.
 given:
   int* d_loud = nullptr;
   hipStream_t drums = nullptr;

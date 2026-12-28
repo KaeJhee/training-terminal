@@ -242,7 +242,7 @@ step: Now the host needs the numbers, so it waits for the last job.
 
 [[device-memset|hipMemset]] writes the same byte into every byte of a row. With 0, you get zeros. With 1, each int gets four bytes that are 1, and that makes 16843009. So use it for 0. `hipMemsetAsync` does the same in a stream.
 
-There is `hipMemcpyAsync` too, with the stream at the end. It pays only if the row on the host is pinned. With ordinary memory, a copy to the host is done when the call returns, so you do wait. In the task below, `h_loud` is pinned.
+There is `hipMemcpyAsync` too, with the stream at the end. To bring a row back to the host, it pays only if that row is pinned. With ordinary memory, a copy to the host is done when the call returns, so you do wait. In the task below, `h_loud` is pinned.
 
 ```widget cell id=copy-in-line
 given:
@@ -262,6 +262,12 @@ accept: HIP_CHECK(hipMemcpyAsync(&h_loud[0], d_loud, bytes, hipMemcpyDeviceToHos
 accept: HIP_CHECK(hipMemcpyAsync(h_loud, &d_loud[0], bytes, hipMemcpyDeviceToHost, drums));
 accept: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDefault, drums));
 accept: hipError_t news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);
+accept: HIP_CHECK(hipMemcpyAsync(&h_loud[0], &d_loud[0], bytes, hipMemcpyDefault, drums));
+accept: HIP_CHECK(hipMemcpyAsync(&h_loud[0], d_loud, bytes, hipMemcpyDefault, drums));
+accept: HIP_CHECK(hipMemcpyAsync(h_loud, &d_loud[0], bytes, hipMemcpyDefault, drums));
+accept: hipError_t news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDefault, drums); HIP_CHECK(news);
+accept: auto news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);
+accept: hipError_t news; news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);
 free: news
 reject: HIP_CHECK(hipMemcpyAsync(d_loud, h_loud, bytes, hipMemcpyDeviceToHost, drums)); => host pointer first
 reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyHostToDevice, drums)); => structure mismatch
@@ -505,6 +511,8 @@ accept: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), &h_shouts, sizeof(h_shou
 accept: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), &h_shouts[0], sizeof(h_shouts)));
 accept: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(shouts)));
 accept: hipError_t news = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)); HIP_CHECK(news);
+accept: auto news = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)); HIP_CHECK(news);
+accept: hipError_t news; news = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)); HIP_CHECK(news);
 free: news
 reject: HIP_CHECK(hipMemcpyToSymbol(h_shouts, HIP_SYMBOL(shouts), sizeof(h_shouts))); => structure mismatch
 reject: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, 4)); => structure mismatch
