@@ -542,8 +542,13 @@ jobs:
   # then every key and alternate in a device and a host code-generation
   # pass. Runs in parallel with `test`.
   hip:
+    # Two machines side by side: the book alone compiles for 20 minutes.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [questions, book]
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     # AMD's package scripts run as root in this job: no write token.
     permissions:
       contents: read
@@ -570,6 +575,7 @@ jobs:
 
       # No compiler needed: a fake backend drives the gate's own logic.
       - name: Compile-gate self-test (offline)
+        if: matrix.part == 'questions'
         run: python3 tests/gate_selftest.py
 
       # The .deb files apt downloads (about 386 MiB on the spike), so a warm
@@ -630,6 +636,7 @@ jobs:
           echo "::notice title=rocm apt install::$(( $(date +%s) - start ))s; $cached .deb files were cached; archive now $(find "$HOME/rocm-apt" -maxdepth 1 -name "*.deb" | wc -l) files, $(du -sh "$HOME/rocm-apt" | cut -f1); ${installed}; $("$amdclang" --version | sed -n 1p); ROCM_PATH=${HDR%/include/hip/hip_runtime.h}"
 
       - name: Header probe and fixture self-test (facts the engine tables rely on)
+        if: matrix.part == 'questions'
         shell: bash
         run: |
           trap 'echo "::error title=hip header probe::line $LINENO: $BASH_COMMAND"' ERR
@@ -662,11 +669,11 @@ jobs:
       # v5.0: the HIP code of the five lessons and of the third hints, and the
       # numbers in their tables (docs/v5/LEARNING.md 5).
       - name: HIP lessons (HIP-Clang)
-        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' && matrix.part == 'questions' }}
         run: python3 tests/hip_lessons.py
 
       - name: HIP book gate (HIP-Clang, then g++ on the CPU)
-        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' && matrix.part == 'book' }}
         shell: bash
         run: |
           set +e
@@ -681,7 +688,7 @@ jobs:
       # passes and both fails_in passes compile real HIP on every push; then
       # the template's HIP bank, which is empty until lane A2 lands.
       - name: HIP compile gate (ROCm 10.0 HIP-Clang, gfx942)
-        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' && matrix.part == 'questions' }}
         shell: bash
         run: |
           set +e
@@ -725,7 +732,7 @@ jobs:
       # v5.0 (E94): the HIP beginner tier, as in the job `cuda`: amdclang++
       # compiles it with the gate's flags, then g++ runs the same lines.
       - name: HIP beginner code gate (amdclang++, then g++ on the CPU)
-        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' && matrix.part == 'questions' }}
         shell: bash
         run: |
           set +e
@@ -740,7 +747,7 @@ jobs:
       # steps skip with a notice; after it they always run, and a missing or
       # empty tests/redteam_hip.json is an error.
       - name: HIP grader (pattern_qa)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'questions' }}
         shell: bash
         run: |
           if ! grep -qE "const TRACKS *= *\[[^]]*'hip'" src/index.template.html; then
@@ -750,7 +757,7 @@ jobs:
           node tests/pattern_qa.mjs --track hip
 
       - name: HIP red-team
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'questions' }}
         shell: bash
         run: |
           if ! grep -qE "const TRACKS *= *\[[^]]*'hip'" src/index.template.html; then

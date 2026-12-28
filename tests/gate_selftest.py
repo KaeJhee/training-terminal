@@ -323,8 +323,10 @@ def run_all(tmp):
           and '*"=$ROCM_VER" | *=) ;;' in hip_job)
     check('v2 n3 no unused AMDCLANG export', 'AMDCLANG=' not in hip_job)
     check('v2 n5 gate runs after a red fixture step',
-          "if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}" in hip_job
-          and hip_job.count('if: ${{ !cancelled() }}') == 2)
+          hip_job.count("if: ${{ !cancelled() && steps.rocm.outcome == 'success' && matrix.part == 'questions' }}") == 3
+          and hip_job.count("if: ${{ !cancelled() && steps.rocm.outcome == 'success' && matrix.part == 'book' }}") == 1
+          and hip_job.count("if: ${{ !cancelled() && matrix.part == 'questions' }}") == 2)
+    check('v5 the two parts of the hip job are both on', 'part: [questions, book]' in hip_job)
     check('v2 n6 annotations escape %', hip_job.count('gsub(/%/, "%25"') >= 4
           and hip_job.count("sed 's/%/%25/g;") == 5)
 
