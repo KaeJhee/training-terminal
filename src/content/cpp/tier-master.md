@@ -1,7 +1,7 @@
 # C++ · TIER 5 CONCEPTS (MASTER)
 
-  This tier has two topics. The compiler can do work before your program
-  runs. And the place of your data in memory decides how fast a program
+  In this tier the compiler does work before your program runs. And you
+  see how the place of your data in memory decides how fast a program
   is. Read the section that your question needs.
 
 # WORK FOR THE COMPILER
