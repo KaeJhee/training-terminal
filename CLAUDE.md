@@ -2,7 +2,7 @@
 
 Rules for working in this repository. This file is loaded into every session and every agent, so it stays short: rules here, reference in the documents below. Add detail there, not here.
 
-Ghost Training Terminal is a static browser app that teaches SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Live: v4.5.0, on `main`. In progress: v5.0.0 "Foundations", on `feature/v5.0`. It is **one** release with all seven books; where a document under `docs/v5/` still says "v5.1", read "v5.0.0". Open points: `docs/v5/LEFTOVERS.md`.
+Ghost Training Terminal is a static browser app that teaches SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Release: v5.0.0 "Foundations", on `main` from 2026-12-29: the Absolute Beginner tier, the exam and all seven books. Where a document under `docs/v5/` still says "v5.1", read "v5.0.0".
 
 ## Read before you touch
 

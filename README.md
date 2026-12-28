@@ -10,10 +10,16 @@
 On a phone the same page is one terminal with tabbed sheets:
 [mobile screenshot](docs/screenshots/mobile.png) (390 x 844).
 
+| Ten steps from zero | A book for every track |
+|---|---|
+| ![The first steps in Python, for people who have never coded](docs/screenshots/beginner.png) | ![A page of the Python book, with its list of contents](docs/screenshots/book.png) |
+
 A browser trainer for SQL, Python, JavaScript, Rust and C++, plus CUDA and
 HIP specializations. Seven tracks, five tiers, ten questions each (350 total),
-and before them, in every track, ten small steps for people who have never
-written code.
+plus a 10-step Absolute Beginner tier per track for people who have never
+written code, and a book with a glossary per track.
+What is new in v5.0.0, in plain words:
+[release notes](docs/v5/RELEASE-NOTES.md).
 It looks like a terminal. It is a practice tool, not a brokerage product and
 not investment advice.
 
@@ -32,9 +38,16 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 ## What you can do with it
 
 - Start from zero: each track opens with Absolute Beginner, ten short items
-  with a page to read before each new idea. Who knows the basics takes the
-  test-out exam instead (`exam`: 12 questions, 10 right opens Introductory).
+  with a page to read before each new idea. Who knows the basics starts a track
+  and takes the test-out exam instead (`exam`: 12 questions, 10 right opens Introductory).
   Progress from before v5.0 goes straight on to its next question.
+- Read the book of a track: in a track, `book` opens it at the page for your
+  question. `book python 1.4` opens that section from anywhere. Esc brings you
+  back to the question with your half-typed answer. Six chapters each, one per
+  tier, with pictures that move, small exercises and questions to check
+  yourself. Nothing in a book is graded, and all seven are open from the start.
+- Look up a word: `glossary pointer` prints what it means, `glossary` opens
+  the whole list.
 - Pick a track and answer questions in the page. SQL runs in SQLite, Python
   runs in Pyodide, JavaScript runs in a Web Worker. Rust, C++, CUDA and HIP
   are checked against a canonical form. There is no compiler in the page.
@@ -45,8 +58,8 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
   `review` once a few other questions have gone by or the next day.
   `topics` shows how each topic went (also as a radar in the left rail),
   and `achievements` lists what you have earned on this device.
-- Practice outside the tier order:
-  Each track joins once its Absolute Beginner tier is passed or tested out.
+- Practice outside the tier order
+  (each track joins once its Absolute Beginner tier is passed or tested out):
   - `sprint`: five random questions from the tiers you have unlocked,
     against the clock, with a best-times board.
   - `daily`: one question per open track, picked by date, with a streak.
@@ -82,9 +95,9 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 
 | Track | What runs | What "correct" means |
 |---|---|---|
-| SQL | sql.js (SQLite, vendored), in a worker | Your result set matches the expected query. The database is rebuilt between the two. Submit one statement: two result sets are rejected. |
-| Python | Pyodide 314.0.8 (Python 3.14), in a module worker, loaded when you start Python | A variable, a printed line, or a call matches the expected value. Some questions run a second hidden input so a pasted literal does not pass. |
-| JavaScript | A fresh Web Worker per attempt | Same idea, plus floating-point checks with an explicit tolerance. Questions that ask for a method (no loop, no `await`) refuse the shortcut. |
+| SQL | sql.js (SQLite, vendored), in a worker | Your result set matches the expected query. The database is rebuilt between the two. Submit one statement: two result sets are rejected. 25 questions also check the method, a column's name or a border case. |
+| Python | Pyodide 314.0.8 (Python 3.14), in a module worker, loaded when you start Python | A variable, a printed line, or a call matches the expected value. Some questions run a second hidden input so a pasted literal does not pass, and where the task names a method (an f-string, a `while` loop), the answer has to use it. |
+| JavaScript | A fresh Web Worker per attempt | Same idea, plus floating-point checks with an explicit tolerance. Questions that ask for a method (`map`, no loop, `await`) refuse another way. |
 | Rust | No execution | Your answer and the key go through the same canonical form (closure parameter names, turbofish vs `let` type, operand order, match-arm order, `where` clauses, inline format args, trailing `;`), then are compared. A type annotation you write must be the right type. Every accepted form is compiled with `rustc` in CI. |
 | C++ | No execution | Your answer and the key go through the same canonical form (C++17): `std::` where a `using` covers it, east/west `const`, init forms on scalars, operand order where it is exact, braces on one-statement bodies, `endl` vs `"\n"`, and similar. `auto` must deduce the key's type from your own initialiser. CI compiles every key, alternate and accepted form with g++ 13.3, and checks that each rejected form either fails to compile or carries a reason. |
 | CUDA | No execution, no GPU | The C++ rules plus CUDA ones (qualifier order, default launch arguments, `dim3` trailing 1s, `cudaMalloc` casts, error-check macros). Ampere-era `sm_80`, CUDA 12. CI compiles every accepted form with nvcc 12.9. A specialization: opens after C++ Intermediate. |
@@ -112,7 +125,10 @@ engine restarts. With text selected in the terminal, Ctrl+C copies.
   misses on a question, `reveal` shows a canonical answer (it counts as a
   full hint).
 - **CUDA and HIP never run on a GPU here.** CUDA stops at Ampere-era
-  features, and HIP leaves out WMMA.
+  features, and HIP leaves out WMMA. The outputs in their books were worked
+  out on an ordinary processor.
+- **Books and glossaries need the network once.** Each is loaded when you
+  first open it and works offline from then on.
 - **Python needs jsDelivr** the first time you open that track (about 10 MB).
   If that CDN is blocked, Python falls back to a strict text match and says
   so. SQL, JavaScript, and the terminal shell are files in this repo.
@@ -134,7 +150,7 @@ Opening `index.html` as a file will not load the worker or the wasm. Serve
 the directory.
 
 ```bash
-python3 build.py           # rebuild index.html and content-bundle.js
+python3 build.py           # rebuild index.html, the bundles, the books and glossaries
 python3 build.py --check   # lint only
 python3 tests/qa_harness.py         # Rust grader accept/reject cases
 python3 tests/rust_variants.py
@@ -149,6 +165,7 @@ python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compi
 python3 tests/hip_guards.py          # the HIP bank guards catch their mutations (throwaway copies)
 node tests/hip_guards_browser.mjs http://127.0.0.1:8765/   # the same for engine_regress (needs PLAYWRIGHT_MODULE)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
+python3 tests/book_gate.py --book python   # runs the code of a book and its glossary (any of the seven; Rust, C++, CUDA and HIP need a compiler or --godbolt)
 python3 tests/beginner_tiers.py      # the Absolute Beginner tiers (tests/beginner_*.py and .mjs: one per track)
 node tests/redteam.mjs               # C++/CUDA/HIP and beginner red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
@@ -157,14 +174,15 @@ CI runs those, rebuilds and diffs the built files, and in headless Chrome
 grades every answer key in all seven tracks (`tests/answer_keys.mjs`), walks a
 new learner through each track (`tests/first_steps.mjs`) and runs the engine
 regression checks (`tests/engine_regress.mjs`). The answer keys and
-`tests/page_rows.mjs` run in Firefox too. Separate jobs run
-the Rust compile gate with `rustc`, the C++ gate with g++, the CUDA gate with
+`tests/page_rows.mjs` run in Firefox too. The code of all seven books is run,
+or compiled and run; CUDA and HIP code is compiled by the GPU compiler and then
+run on the CPU. Separate jobs run the Rust compile gate with `rustc`, the C++ gate with g++, the CUDA gate with
 nvcc 12.9 from NVIDIA's apt repository, and the HIP gate with ROCm 10.0's
 `amdclang++` from AMD's.
 
 ## Regenerating images
 
-`og.png` (the 1200 x 630 social card) and the two README screenshots come
+`og.png` (the 1200 x 630 social card) and the four README screenshots come
 from scripts in `tools/`. They are dev-only: like the browser tests they
 need Playwright with Chromium (point `PLAYWRIGHT_MODULE` at its
 `index.mjs`) and a served copy of the built site. Nothing in the build uses
@@ -175,6 +193,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 PLAYWRIGHT_MODULE=… node tools/og_shot.mjs http://127.0.0.1:8765/ og.png
 PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/first-screen.png 1440 900
 PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/mobile.png 390 844
+PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/beginner.png 1280 800 "start python"
+PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/book.png 1280 800 "book python 1.4"
 ```
 
 `og_shot.mjs` fills progress in every track and clears C++ Intermediate,
@@ -187,7 +207,7 @@ screen. Each script prints `errors: none` when the page loaded cleanly.
 index.html                  built shell (committed)
 content-bundle.js           built lessons (committed)
 beginner-bundle.js          built Absolute Beginner tiers and exams (committed)
-book-reader.js, .css, books/   built book reader, book and glossaries (committed; the C++ book is open)
+book-reader.js, .css, books/   built book reader, seven books and glossaries (committed; loaded when first opened)
 pyodide-worker.js           Python worker (runs code; the page grades)
 sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache

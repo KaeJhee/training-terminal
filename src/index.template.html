@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, plus a 10-step Absolute Beginner tier and a book per track. Everything runs in the page. Not investment advice.">
+<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, plus a 10-step Absolute Beginner tier and a book per track. Answers are checked in the page. Not investment advice.">
 <meta property="og:title" content="Ghost Training Terminal">
 <meta property="og:description" content="Learn to code from zero, or practice, in a Bloomberg-style terminal: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, plus a 10-step Absolute Beginner tier and a book per track.">
 <meta property="og:type" content="website">
@@ -31275,7 +31275,7 @@
         ...(!BEG_TRACKS.length ? [] : [
           ['start <track> beginner ', 'Absolute Beginner: ten short steps from zero, with pages to read. Add a number to open that step'],
           ['start <track> beginner exam ', `The way past it: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory. The exam is for you: nobody else checks it`]]),
-        ...BookHost.help('The ' + BOOKS_ON.map(trackLabel).join(' and ') + ' book, where you stopped'),
+        ...BookHost.help('The book you read last, where you stopped. `book python` opens another'),
         ['schema',        'Show SQL training database schema'],
         ['rank [track]',  'Rank insignia and track record'],
         ['rank brief',    'Promotion records as three lines (`rank full` restores)'],
