@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), first steps for absolute beginners and 350 graded questions, graded in the page. Not investment advice.">
+<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, plus a 10-step Absolute Beginner tier and a book per track. Everything runs in the page. Not investment advice.">
 <meta property="og:title" content="Ghost Training Terminal">
-<meta property="og:description" content="Practice in a Bloomberg-style terminal: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), first steps for absolute beginners and 350 graded questions, graded in the browser.">
+<meta property="og:description" content="Learn to code from zero, or practice, in a Bloomberg-style terminal: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, plus a 10-step Absolute Beginner tier and a book per track.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kaejhee.github.io/training-terminal/">
 <meta property="og:image" content="https://kaejhee.github.io/training-terminal/og.png">
@@ -14,7 +14,7 @@
 <meta property="og:image:alt" content="The training terminal after clearing the C++ Intermediate tier: a promotion record to Experienced that opens the CUDA specialization, the next question, and progress rails for all seven tracks.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ghost Training Terminal">
-<meta name="twitter:description" content="Seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), first steps for absolute beginners and 350 graded questions, in the browser.">
+<meta name="twitter:description" content="Seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, plus a 10-step Absolute Beginner tier and a book per track, in the browser.">
 <meta name="twitter:image" content="https://kaejhee.github.io/training-terminal/og.png">
 <!-- CSP. build.py fills the two {{…}} tokens: the sha256 of each
      inline script element (so script-src needs no unsafe-inline) and the
@@ -1727,7 +1727,7 @@
     <span class="key" id="footer-engines">engines: booting</span>
     <span class="key"><b>^K</b> commands · <b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
-    <span>v4.5.0</span>
+    <span>v5.0.0</span>
   </div>
 
   <!-- ACHIEVEMENT TOAST: decorative copy of the #sr-live message -->
@@ -1927,7 +1927,7 @@
   };
 
   /* ============================================================
-     CONTENT BUNDLE (v4.5.0)
+     CONTENT BUNDLE (v5.0.0)
      build.py writes content-bundle.js. This token must stay so the
      build can find the template: {{CONTENT_BUNDLE_JSON}}
      ============================================================ */
@@ -29243,9 +29243,9 @@
       this.writeln('');
       if (isNarrow) {
         // Single-line compact banner for small viewports.
-        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.5.0' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
+        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v5.0.0' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
       } else {
-        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.5.0' + this.C.reset);
+        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v5.0.0' + this.C.reset);
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');
