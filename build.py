@@ -43,8 +43,10 @@ from __future__ import annotations
 import argparse
 import ast
 import base64
+import csv
 import gzip
 import hashlib
+import io
 import itertools
 import json
 import math
@@ -3235,7 +3237,8 @@ def lint_book(track: str, book_dir: Path, *, core_ids: list[str], errors: list[s
             f"{label}: words: [B2] {planned} words planned, a {track} book has {BOOK_WORDS[track][0]} to {BOOK_WORDS[track][1]}")
     files = ["00-welcome.md"] + [f"{k:02d}-{stem}.md" for k, stem in enumerate(order, 1)]
     for f in sorted(book_dir.iterdir()):
-        if f.name not in files and f.name != "book.json" and (track, f.name) != ("sql", BOOK_WORLD):
+        data = f.name == BOOK_WORLD and "sql" in langs_of(track) or f.name == BOOK_FILES and track in COURSES and f.is_dir()
+        if f.name not in files and f.name != "book.json" and not data:
             l("B60", f.name, f"unknown file (book.json, {', '.join(files)})")
     unwritten = [f for f in files if not (book_dir / f).is_file()]
     if unwritten:
@@ -3263,6 +3266,17 @@ BOOK_FENCE = {"cpp": "cpp", "cuda": "cuda", "hip": "hip", "rust": "rust", "pytho
               "sql": "sql", "javascript": "js"}
 BOOK_CODE_KINDS = ("body", "item", "program", "danger")
 BOOK_WORLD = "world.sql"
+BOOK_WORLD_SIZE = {"sql": 6_000, "data": 16_000}       # characters; the page makes these tables anew for every run
+# The files that a Python cell of a course opens, and what stands in them for a sign that nobody sees and git may change.
+BOOK_FILES = "files"
+FILE_ESCAPES = {r"\r": "\r", r"\t": "\t", r"\ufeff": "\ufeff", r"\u00a0": "\u00a0"}
+FILE_ESCAPE_RE = re.compile(r"\\(?:r|t|ufeff|u00a0)")
+# `marks` of a `file` fence: the sign that is drawn for one that nobody sees, and its name in the caption.
+FILE_MARKS = {"\ufeff": ("\u25ca", "byte-order mark"), " ": ("\u00b7", "space at the end"), "\t": ("\u2192", "tab"),
+              "\u00a0": ("\u00b0", "no-break space"), "\r": ("\u21b5", "carriage return")}
+FILE_HIDDEN_RE = re.compile(r"[\ufeff\t\u00a0\r]| (?=[ \u00a0\t\r]*$)")
+WORLD_LOAD_RE = re.compile(r"-- load (\S+) as (raw_[a-z0-9_]+)(?: delimiter=(\S))?")
+PYODIDE_HOME = "/home/pyodide"          # where the page's Python starts
 # The page runs the code of these tracks itself: a cell has a Run button (READER.md 5.2).
 BOOK_RUN_TRACKS = ("python", "sql", "javascript")
 # Here an `error=` can come while the code runs, so an `output` may stand above the message (BOOK-CPP.md 9.1).
@@ -3299,6 +3313,8 @@ WIDGET_KEYS = {
              "reject": "1*", "coach": "1*", "miss": "1", "hint": "1*", "says": "1", "code": "c", "output": "c",
              "expect": "c", "closure": "1*"},
 }
+# In a `run` cell `accept` and `reject` are whole programs, for the gate alone: one line, or a block below the key.
+RUN_CELL_KEYS = {**WIDGET_KEYS["cell"], "accept": "c*", "reject": "c*"}
 # (required, optional) keys of the three forms of a cell, R81 to R85.
 CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "free", "reject", "coach", "miss", "start", "ctx", "given",
                                          "hint", "output", "says", "closure")),
@@ -3693,6 +3709,7 @@ class BookParser:
         self.texts: list[dict] = []                # `text` fences
         self.welcome = section_info("welcome", "")
         self.links_out: list[tuple[str, str]] = []
+        self.files: dict[str, str] = {}            # of a course: name -> what a cell reads
 
     def tag(self, lang: str) -> dict:
         """The field `lang` of what a course gives out. The book of a track has one language, and no such field."""
@@ -3928,6 +3945,9 @@ class BookParser:
             self.code_width(at, code, self.langs[0])
             self.texts.append({"section": sec["id"], "file": name, "line": n, "text": "\n".join(code)})
             return {"t": "text", "h": _esc_html("\n".join(code))}
+        if what == "file" and self.track in COURSES:
+            only("name", "rows", extra=("marks",))
+            return self.file(sec, name, n, attrs, "marks" in words, any(code))
         if what == "output":
             only()
             last = sec["blocks"][-1] if sec["blocks"] else {}
@@ -3953,7 +3973,7 @@ class BookParser:
         lang = next((x for x in self.langs if BOOK_FENCE[x] == what), None)
         if lang is None:
             l("B42", at, f"unknown fence `{info}`: use {', '.join(f'`{BOOK_FENCE[x]}`' for x in self.langs)}, `output`, `text`, "
-                         "`widget` or `checkpoint`")
+                         f"{'`file`, ' if self.track in COURSES else ''}`widget` or `checkpoint`")
             return None
         more = ("async",) if lang == "rust" else ("threads",)
         only("id", "uses", "error", "warn", "flags", extra=(*BOOK_CODE_KINDS, *more))
@@ -3991,6 +4011,38 @@ class BookParser:
             out["async"] = True
         return out
 
+    def file(self, sec: dict, name: str, n: int, attrs: dict[str, str], marks: bool, filled: bool) -> dict | None:
+        """Lines of a file of the course, as the cells find it. The `name` of the block is its whole caption."""
+        l, at, which = self.l, f"{name}:{n}", attrs.get("name", "")
+        if filled:
+            l("R70", at, "a `file` fence is empty: the build fills it from the file")
+        if which not in self.files:
+            l("B81", at, f"no file {BOOK_FILES}/{which} (there are: {', '.join(self.files) or 'none'})")
+            return None
+        lines = self.files[which].removesuffix("\n").split("\n")
+        m = re.fullmatch(r"([1-9]\d*)-([1-9]\d*)", attrs.get("rows", f"1-{len(lines)}"))
+        first, last = map(int, m.groups()) if m else (0, 0)
+        if not 1 <= first <= last <= len(lines):
+            l("R70", at, f"`rows=` names the first and the last line, like 1-6; {which} has {len(lines)}")
+            return None
+        rows = lines[first - 1:last]
+        hidden = [c for c in FILE_MARKS if any(c in FILE_HIDDEN_RE.findall(x) for x in rows)]
+        plain = [re.sub("[\ufeff\r]", "", x) for x in rows]
+        if marks:
+            drawn = [FILE_HIDDEN_RE.sub(lambda m: FILE_MARKS[m[0]][0], x) for x in rows]
+            html = [FILE_HIDDEN_RE.sub(lambda m: f'<span class="{HTML_CLASS["dim"]}">{FILE_MARKS[m[0]][0]}</span>', _esc_html(x)) for x in rows]
+        else:
+            drawn, html = plain, [_esc_html(x) for x in plain]
+        if marks and not hidden:
+            l("R70", at, f"`marks` has nothing to draw in these lines of {which}")
+        elif hidden and not marks:
+            l.note("B81", at, f"these lines of {which} hold what nobody sees ({', '.join(FILE_MARKS[c][1] for c in hidden)}); `marks` draws it")
+        self.code_width(at, drawn, self.langs[0])
+        self.texts.append({"section": sec["id"], "file": name, "line": n, "text": "\n".join(plain), "name": which})
+        part = "" if len(rows) == len(lines) else f", line {first} of {len(lines)}" if first == last else f", lines {first} to {last} of {len(lines)}"
+        legend = f" ({', '.join(' '.join(FILE_MARKS[c]) for c in hidden)})" if marks and hidden else ""
+        return {"t": "text", "h": "\n".join(html), "name": which + part + legend}
+
     def uses(self, at: str, state: dict, ids: list[str], lang: str) -> None:
         for u in ids:
             block = state["ids"].get(u) or {}
@@ -4003,7 +4055,8 @@ class BookParser:
                body: list[tuple[int, str]], uses: list[str]) -> dict | None:
         l, sid, at, before = self.l, sec["id"], f"{name}:{n}", len(self.l.errors)
         # A scene speaks the language of the block that it follows; `lang:` names that of the others.
-        f = read_fields(l, f"{at} {kind} {wid}", body, WIDGET_KEYS[kind] if kind == "scene" else keys_in(self.track, WIDGET_KEYS[kind]))
+        keys = RUN_CELL_KEYS if kind == "cell" and set(self.langs) <= set(BOOK_RUN_TRACKS) else WIDGET_KEYS[kind]
+        f = read_fields(l, f"{at} {kind} {wid}", body, keys if kind == "scene" else keys_in(self.track, keys))
         if kind == "cell" and self.track in COURSES and "lang" not in f:
             l.note("R70", at, f"the cell {wid} has no `lang:`, so it is {self.langs[0]}")
         lang = take_lang(l, at, self.track, f)
@@ -4132,7 +4185,7 @@ class BookParser:
         self.info[sid]["widget_words"] += max((len(pair[1].split()) for _, pair in coach if pair), default=0)
         if form == "run":
             # For the gate alone: programs that do the task, and programs that do not (B48).
-            row.update(key="\n".join(block("key")), **{k: [x.value for x in f[k]] for k in ("accept", "reject") if k in f})
+            row.update(key="\n".join(block("key")), **{k: ["\n".join(x.lines()) for x in f[k]] for k in ("accept", "reject") if k in f})
             if ("expect" in f) != ("key" in f) or "expect" in f and "task" not in f or "expect" not in f and set(f) & {"coach", "miss", "accept", "reject"}:
                 l("R81", at, "a cell with `expect` has a `task`, and a `key`: one program that prints it, for the gate only. "
                              "`coach`, `miss`, `accept` and `reject` belong to such a cell")
@@ -4598,9 +4651,11 @@ def lint_first_use(l: BookLint, p: BookParser, entries: list[dict], planned: dic
 
 
 def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_qids: set[str], concepts: dict,
-              errors: list[str], notices: list[str], fallback: Path | None = None, assumes: dict | None = None) -> dict:
+              errors: list[str], notices: list[str], fallback: Path | None = None, assumes: dict | None = None,
+              schema: str = "") -> dict:
     """The text and glossary of `track` under content_dir. Returns {"page": what the reader loads, "glossary":
-    the same for its words, "dump": what the gates read, "words": the table of B3}. `book` comes from lint_book."""
+    the same for its words, "dump": what the gates read, "words": the table of B3}. `book` comes from lint_book.
+    `schema` holds the CREATE statements of the page's own tables, which a course takes away."""
     l = BookLint(f"books/{track}", book["final"], errors, notices)
     gl = BookLint(f"glossary/{track}", book["final"], errors, notices)
     homes = {sid: k for k, (sid, _) in enumerate(book["sections"])}
@@ -4616,6 +4671,10 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
             l("B63", "terms.json", f"{c!r} is taught in {ref} (concepts.json), and terms.json says {homes_of.get(c)}")
     links = Links(links.sections, track, resolve)
     p, defs = BookParser(track, l, links, valid_qids), BookParser(track, gl, links, valid_qids)
+    homes_in = [d / "books" / track for d in (content_dir, fallback) if d]
+    folder = next((d for d in homes_in if (d / BOOK_WORLD).is_file() or (d / BOOK_FILES).is_dir()), homes_in[0])
+    if track in COURSES:
+        p.files = course_files(l, folder / BOOK_FILES)
     welcome: list[dict] = []
     for k, stem in enumerate(["", *chapters_of(track)]):
         f = content_dir / "books" / track / f"{k:02d}-{stem or 'welcome'}.md"
@@ -4645,10 +4704,18 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
                                              "blocks": blocks})
     page = {"schema": BOOK_SCHEMA, "track": track, "title": book["title"], "final": book["final"], "welcome": welcome,
             "chapters": chapters}
-    world = next((f for f in (d / "books" / track / BOOK_WORLD for d in (content_dir, fallback) if d) if f.is_file()), None)
-    if track == "sql" and world:
-        page["world"] = world.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
-        lint_world(l, page["world"])
+    world = folder / BOOK_WORLD
+    world = world.read_text(encoding="utf-8").replace("\r\n", "\n").strip() if world.is_file() else ""
+    if track in COURSES:
+        world = load_lines(l, world, p.files)
+    if world and "sql" in langs_of(track):
+        lint_world(l, world, BOOK_WORLD_SIZE[track])
+        page["world"] = world
+    if track in COURSES:
+        if "sql" in langs_of(track):
+            page["world"] = "\n".join([*drop_tables(l, schema), world]).strip()
+        if "python" in langs_of(track):
+            page["setup"] = python_setup(p.files)
     table = [[links.sections[track][s][0], s, i["words"], i["widget_words"], round(i["average"], 1)]
              for s, i in p.info.items() if s in homes]       # an unknown id is an error already (B60)
     if p.welcome["words"]:
@@ -4656,15 +4723,113 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
     return {"page": page, "written": bool(p.info), "final": book["final"], "words": table, "homes": homes_of,
             "glossary": glossary_page(track, entries, links, planned, assumes or {}), "dump": {
         "schema": BOOK_SCHEMA, "track": track, "final": book["final"], "page": page, "blocks": p.blocks,
-        "widgets": p.widgets, "items": p.items, "prose": p.prose, "texts": p.texts, "glossary": entries, "words": table}}
+        "widgets": p.widgets, "items": p.items, "prose": p.prose, "texts": p.texts, "glossary": entries, "words": table,
+        **({"files": p.files} if track in COURSES else {})}}
 
 
-def lint_world(l: BookLint, text: str) -> None:
-    """books/sql/world.sql: the tables that the SQL book brings along. Each of its cells makes them anew (B81)."""
+def lint_world(l: BookLint, text: str, most: int) -> None:
+    """world.sql: the tables that a book brings along. Each of its SQL cells makes them anew (B81)."""
     bare = re.sub(r"--[^\n]*|'(?:[^']|'')*'", lambda m: " " if m[0][0] == "-" else "''", text)
     odd = [s.strip()[:40] for s in bare.split(";") if s.strip() and not re.match(r"\s*(?:CREATE\s+(?:TABLE|VIEW|INDEX)|INSERT\s+INTO)\b", s, re.I)]
-    if odd or not bare.rstrip().endswith(";") or len(text) > 6000:
-        l("B81", BOOK_WORLD, f"CREATE and INSERT statements, each with its `;`, at most 6000 characters: {odd[:2] or len(text)}")
+    if odd or not bare.rstrip().endswith(";") or len(text) > most:
+        l("B81", BOOK_WORLD, f"CREATE and INSERT statements, each with its `;`, at most {most} characters: {odd[:2] or len(text)}")
+
+
+def course_files(l: BookLint, folder: Path) -> dict[str, str]:
+    """{name: text} of files/*.csv, as a cell finds them (docs/data/ENGINEERING.md 4). A sign that nobody sees stands
+    there as `\\r`, `\\t`, `\\ufeff` or `\\u00a0`: git changes line ends, and nobody would notice the others in a review."""
+    out: dict[str, str] = {}
+    for f in sorted(folder.iterdir()) if folder.is_dir() else []:
+        at = f"{BOOK_FILES}/{f.name}"
+        if not f.is_file() or not re.fullmatch(r"[a-z0-9_]+\.csv", f.name):
+            l("B81", at, "a file of the course is `name.csv`, with a-z, 0-9 and _")
+            continue
+        try:
+            text = f.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as e:
+            l("B81", at, f"is no UTF-8: {e.reason} at byte {e.start}")
+            continue
+        for n, line in enumerate(text.split("\n"), 1):
+            raw = sorted({c for c in line if not c.isprintable()})
+            if raw:
+                l("B81", f"{at}:{n}", f"holds {', '.join(f'U+{ord(c):04X}' for c in raw)} as it is, and nobody sees it: "
+                                      f"write {', '.join(FILE_ESCAPES)}")
+            if "\\" in FILE_ESCAPE_RE.sub("", line):
+                l("B81", f"{at}:{n}", f"a backslash that starts none of {', '.join(FILE_ESCAPES)}")
+        out[f.name] = FILE_ESCAPE_RE.sub(lambda m: FILE_ESCAPES[m[0]], text)
+    return out
+
+
+def raw_table(table: str, text: str, delimiter: str) -> str:
+    """A file as SQL: `line`, the physical line where a record ends, then its columns, all TEXT. An empty field is ''.
+    ValueError says why the file cannot be a table."""
+    reader = csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline=""), delimiter=delimiter, strict=True)
+    try:
+        head, *rows = [(reader.line_num, r) for r in reader] or [(1, [])]
+    except csv.Error as e:
+        raise ValueError(f"line {reader.line_num}: {e}") from None
+    head = head[1]
+    if not head or not all(re.fullmatch(r"[A-Za-z_]\w*", c) for c in head) or len({"line", *map(str.lower, head)}) != len(head) + 1:
+        raise ValueError(f"the first line holds the names of the columns, each once and none `line`, not {head}")
+    odd = [n for n, r in rows if len(r) != len(head)]
+    if odd or not rows:
+        raise ValueError(f"line {odd[0]} has another number of fields than the {len(head)} of the header" if odd else "no record")
+    put = lambda v: "'" + v.replace("'", "''") + "'"
+    return (f"CREATE TABLE {table} (line INTEGER, {', '.join(c + ' TEXT' for c in head)});\nINSERT INTO {table} VALUES\n"
+            + ",\n".join(f"  ({','.join([str(n), *map(put, r)])})" for n, r in rows) + ";")
+
+
+def load_lines(l: BookLint, text: str, files: dict[str, str]) -> str:
+    """world.sql with a table for each line `-- load till.csv as raw_till`, maybe with ` delimiter=;` behind it."""
+    out = []
+    for n, line in enumerate(text.split("\n"), 1):
+        at, m = f"{BOOK_WORLD}:{n}", WORLD_LOAD_RE.fullmatch(line.rstrip())
+        if m and m[1] in files:
+            try:
+                line = raw_table(m[2], files[m[1]], m[3] or ",")
+            except ValueError as e:
+                l("B81", at, f"{BOOK_FILES}/{m[1]}: {e}")
+        elif m:
+            l("B81", at, f"no file {BOOK_FILES}/{m[1]} (there are: {', '.join(files) or 'none'})")
+        elif re.match(r"\s*--\s*load\b", line, re.I):
+            l("B81", at, "a table from a file is `-- load <name>.csv as raw_<name>`, maybe with ` delimiter=;` behind it")
+        out.append(line)
+    return "\n".join(out)
+
+
+def drop_tables(l: BookLint, schema: str) -> list[str]:
+    """The page fills its own tables before every query (SCHEMA_SQL). A course starts without them, the last one first:
+    it points at the others."""
+    names = re.findall(r"\bCREATE TABLE (\w+)", schema)
+    if not names:
+        l("B81", BOOK_WORLD, "SCHEMA_SQL of the page names no table to take away")
+    return [f"DROP TABLE {x};" for x in reversed(names)]
+
+
+def python_setup(files: dict[str, str]) -> str:
+    """The program that the page runs before a Python cell of a course: the start folder holds the files of the course
+    and nothing else, whatever the last cell left there. It names the folder of the page's Python, so that anywhere else
+    it stops at once and removes nothing. It prints nothing and leaves no name behind."""
+    data = {name: text.encode("utf-8") for name, text in files.items()}
+    return f"""def _start():
+    import os
+    os.chdir({PYODIDE_HOME!r})
+    for at, folders, names in os.walk('.', topdown=False):
+        for x in names:
+            os.remove(os.path.join(at, x))
+        for x in folders:
+            x = os.path.join(at, x)
+            (os.remove if os.path.islink(x) else os.rmdir)(x)
+    for name, data in {data!r}.items():
+        with open(name, 'wb') as f:
+            f.write(data)
+_start()
+del _start"""
+
+
+def page_schema(template_text: str) -> str:
+    m = re.search(r"\bconst SCHEMA_SQL = `([^`]*)`", template_text)
+    return m[1] if m else ""
 
 
 def book_titles(content_dir: Path) -> dict[str, dict[str, tuple[str, str]]]:
@@ -4714,7 +4879,8 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
         book["final"] = book["final"] and home == content_dir      # with a borrowed plan it is a sample of a book
         titles = {**book_titles(src), **book_titles(content_dir)}      # a book links to the others too
         out = read_book(track, book, content_dir, Links(titles), concepts={},
-                        valid_qids=extract_valid_qids(template) | beginner_item_ids(src), errors=errors, notices=[], fallback=src)
+                        valid_qids=extract_valid_qids(template) | beginner_item_ids(src), errors=errors, notices=[], fallback=src,
+                        schema=page_schema(template))
         sys.stdout.buffer.write((json.dumps(out["dump"], ensure_ascii=True) + "\n").encode("ascii"))
         sys.stdout.flush()
     for e in errors:
@@ -4829,7 +4995,8 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
                 t, entries, Links(links.sections, t, resolve), {}, assumes)}
     ideas = {t: book_ideas(concepts, t, errors) for t in books}
     texts |= {t: read_book(t, b, content_dir, links, valid_qids=valid_qids | item_ids, concepts=ideas[t],
-                           errors=errors, notices=notices, assumes=assumes) for t, b in books.items()}
+                           errors=errors, notices=notices, assumes=assumes, schema=page_schema(template_text))
+              for t, b in books.items()}
 
     # E84: the section of each question, so the page can name it before a book is opened.
     for t, book in books.items():

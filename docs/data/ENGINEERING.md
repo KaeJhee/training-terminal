@@ -1,6 +1,6 @@
 # Databases and Data Cleaning: engineering study
 
-How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Built so far: 3.1 and 3.2 (job E1), without the wrong answers of more than one line, which are E3's. Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
+How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Built so far: 3.1 and 3.2 (job E1), and section 4 with the wrong answers of more than one line (job E3). Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
 
 ## 1. Answer
 
@@ -105,6 +105,16 @@ Sources, in `src/content/books/data/`: `world.sql` and `files/*.csv`.
 - **Git changes these files.** `.gitattributes` has `* text=auto eol=lf`, so a CR in a `.csv` would be lost at check-in. Do not add an exception. Write `\r`, `\t`, `\ufeff`, `\u00a0` as escapes in the source, expanded by the build, with a lint for a raw one.
 - SQL cannot open a file. Let `world.sql` hold a line `-- load till.csv as raw_till`, or `-- load till.csv as raw_till delimiter=;`, which the build replaces by a table and one `INSERT`. The first column is `line INTEGER`, the physical line at which the record ends (`csv.reader(...).line_num`); all others are `TEXT`. `docs/data/world/build_world.py` does exactly this and can be taken over. One source, no drift between the two languages. Refuse a file whose rows differ in length: a broken row is a Python lesson, or a hand-written table.
 - An empty field becomes `''`, not NULL. Whether a loader makes it NULL is a setting that differs between databases: section 3.6 of the course says so, and an expert must check the Snowflake sentence.
+
+### 4.4 As built (E3)
+
+- **Sources**, in `src/content/books/data/`: `world.sql` and `files/<name>.csv` (a-z, 0-9, `_`). A file is UTF-8. The four escapes are the only backslashes; every other sign that cannot be seen is refused where it stands raw.
+- **Load line:** `-- load till.csv as raw_till delimiter=;`, alone on its line, the table always `raw_...`. The header holds names of letters, digits and `_`, none twice and none `line`. Refused: rows of another length (an empty line is one), quote marks that never close, a file that is not there. The 16,000 characters are counted after loading and without the four `DROP` lines.
+- **Fence:** ` ```file name=till.csv rows=1-6 marks `, empty. `rows` counts the lines of the file, the header is 1; without it the whole file is shown. `marks` draws ◊ byte-order mark, · space at the end of a line, → tab, ° no-break space, ↵ carriage return; the caption explains those that occur. Without `marks` the first and the last of these are left out, and a notice says that something hides there. A space inside a line, as in `Ida ;`, is not marked.
+- **For the reader:** the block is `{"t": "text", "h": ..., "name": ...}`, and `name` is the whole caption: `till.csv, lines 1 to 6 of 13 (↵ carriage return)`. The page of a course has `world` (the `DROP` lines first) and `setup`, also when it has no files.
+- **For the gate:** the dump has `files`, name to text, as a cell reads it. The setup goes to `/home/pyodide` first, so outside the page it stops there and removes nothing.
+- **Answers:** in every `run` cell `accept` and `reject` take one line or an indented block, both for the gate alone and without an arrow. The key may be repeated.
+- **Run in the page** (Chromium and Firefox), on what `build.py` makes of `world/world.sql` and `world/files/`: the 48 Python examples and keys of `world/cells/` give the outputs written there, and so do the right answers and not the wrong ones; the 108 of SQL stop only where they should (their rows were not compared there, `check.py` does that).
 
 ## 5. Python in the page
 

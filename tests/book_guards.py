@@ -11,6 +11,7 @@ The two sample sections under tests/fixtures/book are broken in one way at a tim
   leak     tests/answer_leak.mjs finds copied, renamed and quoted answers (B30-B35)
   others   the same four for the fixture books of Python, SQL, JavaScript, Rust, CUDA and HIP
   course   a book in two languages beside the tracks: its lists, `lang:` and the build (docs/data/ENGINEERING.md 3)
+  world    its files and tables, what a cell finds of them, and answers of more than one line (4)
 
 It works in .tmp/book_guards/, a copy of the repo. Exit 0 when every case behaves, 1 otherwise.
 """
@@ -26,6 +27,7 @@ import tempfile
 from pathlib import Path
 
 import beginner_guards as bg
+import page_sqlite
 from beginner_guards import REPO, check
 
 bg.TREE = REPO / ".tmp" / "book_guards"
@@ -36,7 +38,7 @@ OTHERS = {t: {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").r
               for part in ("books", "glossary") for f in sorted((FIXTURE / part / t).iterdir())}
           for t in ("python", "sql", "javascript", "rust", "cuda", "hip")}
 COURSE = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
-          for part in ("books", "glossary") for f in sorted((FIXTURE / part / "data").iterdir())}
+          for part in ("books", "glossary") for f in sorted((FIXTURE / part / "data").rglob("*")) if f.is_file()}
 BEG, INTRO, AMA, INT, EXP, MAS = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "04-int", "05-exp", "06-mas"))
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
@@ -91,6 +93,7 @@ MUTATIONS = [
     ("B11", "a later term in a widget (R74)", BEG, "That is what the box holds.", "That is what the pointer holds."),
     ("R81", "a first cell without `miss`", BEG, "miss: Fill this from left to right: type name = value;\n", ""),
     ("R81", "a coach pattern that can hang", BEG, r"^\s*auto\b", r"^(\w+)+!"),
+    ("R70", "an `accept` below its key in a cell that is no `run` cell", BEG, "accept: int trays{6};", "accept:\n  int trays{6};", "takes one line of text"),
     ("R70", "a value on the line and below it", BEG, "start: int\n", "start: int\n  trays\n", "one line, or a block"),
     ("R70", "a number on a key that takes none", BEG, "start: int\n", "start 2: int\n", "takes no number"),
     ("R70", "a second line where one is allowed", BEG, "ctx: fn void _q()\n", "ctx: fn void _q()\n  more\n", "takes one line of text"),
@@ -678,6 +681,8 @@ console.log([...reservedNames(langFor('python', {}), [{ id: 'q' }], { q: [key] }
 OTHER_MUTATIONS = [
     ("python", "R81", "a cell with `expect` and no `key`", 'key: print("Closed")\n', "", "`key`"),
     ("javascript", "R81", "a cell with a `key` and no `expect`", "expect: Closed\n", "", "`key`"),
+    ("python", "B42", "a `file` fence in a book of one language", "```widget cell id=own-sign", "```file name=coats.csv\n```\n\n```widget cell id=own-sign", "unknown fence `file"),
+    ("python", "R70", "an `accept` on the line and below it", "accept: print('Closed')", "accept: print('Closed')\n  print('Closed')", "one line, or a block"),
     ("python", "R70", "a widget with `lang` in a book of one language", "title: Write your own sign\n",
      "title: Write your own sign\nlang: python\n", "unknown key `lang`"),
     ("sql", "R70", "a question with `lang` in a book of one language", "  code: SELECT [[1]] FROM mechanics;\n",
@@ -817,6 +822,8 @@ def other_cases() -> None:
 
 
 TABLES, LOAD, PLAN = "books/data/01-tables.md", "books/data/02-load.md", "books/data/book.json"
+COATS, WORLD = "books/data/files/coats.csv", "books/data/world.sql"
+SCHEMA = b.page_schema((REPO / "src" / "index.template.html").read_text(encoding="utf-8"))
 # (rule, what is broken, file of the two-language sample, old text, new text, part of the message)
 COURSE_MUTATIONS = [
     ("R70", "a widget in a language that the course does not have", TABLES, "lang: python\ntitle: Give", "lang: rust\ntitle: Give", "not 'rust'"),
@@ -846,6 +853,33 @@ COURSE_MUTATIONS = [
     ("B60", "a section id that does not start with its chapter", PLAN, '"id": "load.blanks"', '"id": "beg.blanks"', "`load.<slug>`"),
     ("B65", "a core question in the plan", PLAN, '"words": 90, "for": []', '"words": 90, "for": ["sql_intro_01"]', "not a core data question"),
     ("B2", "a section of 9 words in the plan", PLAN, '"words": 90', '"words": 9', "50 to 1000"),
+    # The files and the tables.
+    ("B81", "a tab as it is in a file", COATS, r"\tblue", "\tblue", "files/coats.csv:3: [B81] holds U+0009"),
+    ("B81", "a hidden mark as it is in a file", COATS, r"\ufeff", "\ufeff", "U+FEFF"),
+    ("B81", "a carriage return as it is in a file", COATS, "note\\r", "note\r", "U+000D"),
+    ("B81", "a no-break space as it is in a file", COATS, r"\u00a0", "\u00a0", "U+00A0"),
+    ("B81", "a backslash that is none of the four", COATS, "Ida ;", "Ida\\n;", "a backslash that starts none"),
+    ("B81", "a table of a file with a field too many", COATS, "031;Ida;", "031;Ida;;", "line 4 has another number of fields than the 3"),
+    ("B81", "a table of a file with a field too few", COATS, "031;Ida;", "031;Ida", "line 4 has another number"),
+    ("B81", "a table of a file with an empty line", COATS, "031;Ida;\\r\n", "\\r\n031;Ida;\\r\n", "line 4 has another number"),
+    ("B81", "a table of a file with quote marks that never close", COATS, 'hood"', "hood", "unexpected end of data"),
+    ("B81", "a table of a file with the wrong sign between the fields", WORLD, " delimiter=;", "", "the names of the columns"),
+    ("B81", "a table of a file with a column named line", COATS, "ticket;name", "line;name", "none `line`"),
+    ("B81", "a table of a file with a name twice in the header", COATS, "ticket;name", "Name;name", "each once"),
+    ("B81", "a load line with a file that is not there", WORLD, "load coats.csv", "load caps.csv", "no file files/caps.csv"),
+    ("B81", "a load line that is written another way", WORLD, "as raw_coats", "into raw_coats", "world.sql:1: [B81] a table from a file is"),
+    ("B81", "a load line whose table is not called raw", WORLD, "as raw_coats", "as coats_raw", "a table from a file is"),
+    ("B81", "a world that deletes", WORLD, "CREATE TABLE customers", "DROP TABLE raw_coats;\nCREATE TABLE customers", "CREATE and INSERT statements"),
+    ("B81", "a fence with a file that is not there", LOAD, "name=coats.csv", "name=caps.csv", "no file files/caps.csv"),
+    ("B81", "a fence without the name of its file", LOAD, "file name=coats.csv", "file", "no file files/"),
+    ("R70", "a fence with a line that the file does not have", LOAD, "rows=1-3", "rows=1-5", "coats.csv has 4"),
+    ("R70", "a fence with its lines in the wrong order", LOAD, "rows=1-3", "rows=3-1", "`rows=`"),
+    ("R70", "a fence that starts at line 0", LOAD, "rows=1-3", "rows=0-3", "`rows=`"),
+    ("R70", "a fence with an option that nobody knows", LOAD, "rows=1-3 marks", "rows=1-3 signs", "signs is unknown"),
+    ("R70", "a fence with rows of its own", LOAD, "marks\n```", "marks\n007;Ida\n```", "is empty: the build fills it"),
+    ("R70", "`marks` where nothing is hidden", LOAD, "name=coats.csv rows=1-3 marks", "name=plain.csv marks", "nothing to draw"),
+    ("R73", "a line of a file that is wider than the page", COATS, "red;", "red;" + "x" * 60, "code line of"),
+    ("R70", "a `reject` on the line and below it", LOAD, 'reject: print("ticket")', 'reject: print("ticket")\n  print("ticket")', "one line, or a block"),
 ]
 
 
@@ -859,7 +893,8 @@ def course_lint(texts: dict[str, str], *, final: bool = False) -> tuple[list, li
         return errors, notices, None
     book["final"] = final
     links = b.Links({**TITLES, **b.book_titles(root)})
-    return errors, notices, b.read_book("data", book, root, links, valid_qids=set(CORE), concepts={}, errors=errors, notices=notices)
+    return errors, notices, b.read_book("data", book, root, links, valid_qids=set(CORE), concepts={}, errors=errors, notices=notices,
+                                        schema=SCHEMA)
 
 
 def course_cases() -> None:
@@ -872,7 +907,8 @@ def course_cases() -> None:
     want = {"blocks": {"coats": "sql", "all-coats": "sql", "twice": "sql", "not-in-sql": "sql",
                        "as-number": "python", "lost-zeros": "python", "not-the-same": "python"},
             "widgets": {"walk": "python", "same-ticket": "sql", "key-line": "sql", "number-line": "python", "how-many": "sql", "as-numbers": "python",
-                        "hang-up": "sql", "three-signs": "python", "look-around": "python", "too-early": "python", "wrong-side": "sql"},
+                        "hang-up": "sql", "three-signs": "python", "look-around": "python", "too-early": "python", "wrong-side": "sql",
+                        "hidden-mark": "python", "trim-names": "sql"},
             "glossary": {"ticket": "sql", "blank": "python"}}
     got = {k: {x["id"]: x.get("lang") for x in dump[k]} for k in want}
     check(got == want, "lang: each block, widget and entry of the dump has its language, a scene that of its block", str(got))
@@ -908,7 +944,7 @@ def course_cases() -> None:
           "lang: a cell without it is SQL, and a notice says so", "\n".join(errors + silent(now)))
     for rule, what, rel, old, new, part in COURSE_MUTATIONS:
         check(COURSE[rel].count(old) >= 1, f"the sample {rel} still holds {old!r}")
-        errors, _, _ = course_lint(change(rel, old, new))
+        errors, _, _ = course_lint({**change(rel, old, new), "books/data/files/plain.csv": "a,b\n1,2\n"})
         check(any(f"[{rule}]" in e and part in e for e in errors), f"{rule}: course: {what} is red", "\n".join(errors) or "no error")
     for rel, says in (("books/data/01-beg.md", "unknown file"), ("glossary/data/beg.md", "named after its chapter")):
         text = COURSE[TABLES if rel.startswith("books") else "glossary/data/tables.md"]
@@ -985,6 +1021,130 @@ def course_cases() -> None:
     bg.write(bg.TEMPLATE, keep[bg.TEMPLATE])
 
 
+def python_run(setup: str, code: str, folder: Path) -> tuple[int, str]:
+    """`setup` and then `code` in one empty namespace, as pyodide-worker.js runs them."""
+    program = "import sys\nns = {'__name__': '__main__'}\nfor text in sys.argv[1:]:\n    exec(text, ns)\n"
+    r = subprocess.run([sys.executable, "-X", "utf8", "-c", program, setup, code], cwd=folder, capture_output=True)
+    return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def world_cases() -> None:
+    """The files and the tables of a course, as its cells find them (docs/data/ENGINEERING.md 4)."""
+    change = lambda rel, old, new: {**COURSE, rel: COURSE[rel].replace(old, new, 1)}
+    errors, notices, out = course_lint(COURSE)
+    check(not errors and "B81" not in str(notices), "the sample with a file and a world is clean", "\n".join(errors + notices))
+    page, dump = out["page"], out["dump"]
+    blocks = lambda p: {x.get("id", x["t"]): x for c in p["chapters"] for s in c["sections"] for x in s["blocks"]}
+    raw = '\ufeffticket;name;note\r\n007;Ida ;"red; with a hood"\r\n012;Zo\u00eb\u00a0Arlo;\tblue \r\n031;Ida;\r\n'
+    check(dump["files"] == {"coats.csv": raw}, "B81: the dump has the files as a cell reads them", ascii(dump["files"]))
+
+    # What is shown is the file.
+    shown, dim = blocks(page)["text"], f'<span class="{b.HTML_CLASS["dim"]}">'
+    check(shown["h"].split("\n") == [f"{dim}\u25ca</span>ticket;name;note{dim}\u21b5</span>", f"007;Ida ;&quot;red; with a hood&quot;{dim}\u21b5</span>",
+                                     f"012;Zo\u00eb{dim}\u00b0</span>Arlo;{dim}\u2192</span>blue{dim}\u00b7</span>{dim}\u21b5</span>"],
+          "`file`: `marks` draws each sign that nobody sees, and a space only at the end of its line", ascii(shown["h"]))
+    check(shown["name"].startswith("coats.csv, lines 1 to 3 of 4 (\u25ca byte-order mark, ") and "\u21b5 carriage return" in shown["name"],
+          "`file`: the caption has the name, the lines and what the signs mean", ascii(shown["name"]))
+    _, now, bare = course_lint(change(LOAD, "rows=1-3 marks", "rows=1-1"))
+    shown = blocks(bare["page"])["text"]
+    check(shown["h"] == "ticket;name;note" and shown["name"] == "coats.csv, line 1 of 4" and any("[B81]" in n and "`marks` draws it" in n for n in now),
+          "`file`: without `marks` the page shows what an editor would, and a notice says that something hides", str(shown))
+    _, _, bare = course_lint({**change(LOAD, "name=coats.csv rows=1-3 marks", "name=plain.csv"), "books/data/files/plain.csv": "a,b\n<b>,2\n"})
+    shown = blocks(bare["page"])["text"]
+    check((shown["h"], shown["name"]) == ("a,b\n&lt;b&gt;,2", "plain.csv"), "`file`: a whole file has its name alone as the caption, and no HTML of its own", str(shown))
+    for name in ("Caps.csv", "caps.txt"):
+        errors, _, _ = course_lint({**COURSE, f"books/data/files/{name}": "a,b\n1,2\n"})
+        check(any("[B81]" in e and "with a-z" in e for e in errors), f"B81: a file named {name} is red", "\n".join(errors))
+    root = bg.TREE / write_book(COURSE)
+    (root / COATS).write_bytes("id\nZo\u00eb\n".encode("cp1252"))
+    b.course_files(b.BookLint("x", True, errors := [], []), root / "books" / "data" / "files")
+    check(any("is no UTF-8" in e for e in errors), "B81: a file in another encoding is red", str(errors))
+    for track, extra, red in (("sql", "files", True), ("python", "world.sql", True), ("data", "files", False), ("data", "world.sql", False)):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "book.json").write_text(COURSE[PLAN] if track == "data" else (SRC / "books" / track / "book.json").read_text(encoding="utf-8"), encoding="utf-8")
+            (Path(d) / extra).mkdir() if extra == "files" else (Path(d) / extra).write_text("CREATE TABLE a (b);")
+            ids = list(dict.fromkeys(re.findall(r'"id":\s*"(\w+_(?:intro|ama?|int|exp|mas)_\d+)"', bg.read(bg.TEMPLATE))))
+            b.lint_book(track, Path(d), core_ids=b.core_of(track, ids), errors=(errors := []), notices=[])
+        check(any(f"{extra}: [B60] unknown file" in e for e in errors) == red, f"B60: {extra} in the {track} book is {'red' if red else 'fine'}", str(errors))
+
+    # The tables, in the page's own SQLite.
+    whole = (REPO / "src" / "index.template.html").read_text(encoding="utf-8")
+    site = SCHEMA + re.search(r"\bconst SEED_SQL = `([^`]*)`", whole)[1]
+    def ask(query: str) -> list:
+        db = page_sqlite.connect()
+        try:
+            db.executescript(site)
+            db.executescript(page["world"])
+            return db.execute(query).fetchall()
+        except page_sqlite.Error as e:
+            return [str(e)]
+        finally:
+            db.close()
+    for turn in ("first", "second"):
+        got = ask("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+        check(got == [("customers",), ("raw_coats",)] and ask("SELECT * FROM customers") == [("007", "Ida"), ("012", "Zo\u00eb; Arlo")],
+              f"world: the {turn} SQL cell sees the tables of the course and none of the page's four", str(got))
+    got = ask("SELECT *, typeof(line), typeof(ticket) FROM raw_coats ORDER BY line")
+    check(got == [(2, "007", "Ida ", "red; with a hood", "integer", "text"), (3, "012", "Zo\u00eb\u00a0Arlo", "\tblue ", "integer", "text"),
+                  (4, "031", "Ida", "", "integer", "text")], "world: a load line gives each record its line, and every field as the text it is", ascii(got))
+    table = b.raw_table("raw_a", "a,b\r\n\"it's\r\ntwo\",1\r\n3,4\r\n", ",")
+    check("(3,'it''s\r\ntwo','1')" in table and "(4,'3','4')" in table, "world: `line` is the line where a record ends, and a quote mark stays a quote mark", ascii(table))
+    for size, red in ((15_999, False), (16_001, True)):
+        text = COURSE[WORLD].strip() + "\nCREATE TABLE b (c TEXT);\nINSERT INTO b VALUES ('"
+        have = len(b.load_lines(b.BookLint("x", True, [], []), text, dump["files"]))
+        errors, _, _ = course_lint({**COURSE, WORLD: text + "x" * (size - have - 3) + "');\n"})
+        check(any("at most 16000 characters" in e for e in errors) == red, f"B81: a world of {size} characters is {'red' if red else 'fine'}", "\n".join(errors)[:300])
+    b.lint_world(b.BookLint("x", True, errors := [], []), "CREATE TABLE a (b);" + " " * 6000 + "CREATE TABLE c (d);", b.BOOK_WORLD_SIZE["sql"])
+    check(any("at most 6000" in e for e in errors), "B81: the world of the SQL book keeps its 6000 characters", str(errors))
+    b.drop_tables(b.BookLint("x", True, errors := [], []), "")
+    check(any("[B81]" in e for e in errors), "B81: a page whose tables cannot be read is red", str(errors))
+    # Without files and without a world: the page's tables are gone all the same, and the folder is empty.
+    bare = {k: v for k, v in change(LOAD, "```file name=coats.csv rows=1-3 marks\n```\n", "").items() if k not in (COATS, WORLD)}
+    errors, _, out = course_lint(bare)
+    check(not errors and out["page"]["world"].count("DROP TABLE") == 4 and "CREATE" not in out["page"]["world"] and "in {}.items()" in out["page"]["setup"],
+          "world: a course without files has the setup too", "\n".join(errors))
+
+    # The files, as the setup leaves them. In the page it runs in the folder of Pyodide, here in one of its own.
+    check(page["setup"].count(repr(b.PYODIDE_HOME)) == 1 and page["setup"].isascii(), "setup: it names its folder once")
+    with tempfile.TemporaryDirectory() as d:
+        home, away = Path(d) / "home", Path(d) / "away"
+        (home / "old" / "older").mkdir(parents=True)
+        (home / "old" / "older" / "list.csv").write_text("x")
+        away.mkdir()
+        (away / "keep.csv").write_text("x")
+        code, said = python_run(page["setup"], "print(1)", away)
+        check(code == 1 and "FileNotFoundError" in said and (away / "keep.csv").is_file(), "setup: outside the page it stops at once and removes nothing", said)
+        setup = page["setup"].replace(repr(b.PYODIDE_HOME), repr(str(home)))
+        cell = ("import os\nprint(sorted(os.listdir()))\nprint(open('coats.csv', 'rb').read())\nprint([x for x in globals() if x[:2] != '__'])\n"
+                "open('mine.txt', 'w').close()\nos.mkdir('mine')\nopen('mine/a', 'w').close()\nopen('coats.csv', 'a').write('more')\n")
+        want = f"['coats.csv']\n{raw.encode('utf-8')!r}\n['os']\n"
+        for turn in ("first", "second"):
+            code, said = python_run(setup, cell, away)
+            check(code == 0 and said == want, f"setup: the {turn} Python cell finds the file byte for byte, and nothing else", said)
+    books = {t: json.loads((REPO / "books" / f"book-{t}.json").read_text(encoding="utf-8")) for t in b.TRACKS}
+    loose = [t for t, doc in books.items() if "setup" in doc or ("world" in doc) != (t == "sql") or any(
+        x["t"] == "text" and set(x) != {"t", "h"} for c in doc["chapters"] for s in c["sections"] for x in s["blocks"])]
+    check(not loose, "setup: the books of the tracks have none, and no block with the name of a file", str(loose))
+
+    # Answers of more than one line.
+    cells = {w["id"]: w for w in dump["widgets"]}
+    check(cells["hidden-mark"]["accept"] == ['with open("coats.csv", "rb") as f:\n    text = f.read()[3:].decode("utf-8")\n\nprint(ascii(text.splitlines()[0]))']
+          and [x.count("\n") for x in cells["hidden-mark"]["reject"]] == [1, 0] and [x.count("\n") for x in cells["trim-names"]["reject"]] == [3],
+          "an `accept` and a `reject` may stand below their key, with an empty line inside", str(cells["hidden-mark"]))
+    check(not {"accept", "reject"} & set(blocks(page)["hidden-mark"]["d"]), "the page does not get them")
+    rel = "books/python/01-beg.md"
+    long = "accept: print('Closed')", "accept:\n  sign = 'Closed'\n  print(sign)"
+    wrong = 'reject: print("closed")', 'reject:\n  sign = "closed"\n  print(sign)'
+    for what, rows, says in (("are right", (long, wrong), ""), ("hold a wrong `accept`", ((long[0], long[1].replace("Cl", "cl")), wrong), "accept 1"),
+                             ("hold a `reject` that does the task", (long, (wrong[0], wrong[1].replace("cl", "Cl"))), "does the task")):
+        text = OTHERS["python"][rel]
+        for old, new in rows:
+            check(old in text, f"the python fixture still holds {old!r}")
+            text = text.replace(old, new, 1)
+        code, said = in_tree(sys.executable, "tests/book_gate.py", "--book", "python", "--content", write_book({**OTHERS["python"], rel: text}))
+        check((code == 1 and says in said) if says else code == 0, f"B48: answers of two lines that {what}: the gate is {'red' if says else 'green'}", said[-900:])
+
+
 def main() -> int:
     bg.make_tree()
     bg.close_books()
@@ -1000,6 +1160,7 @@ def main() -> int:
         shipped_cases()
         map_cases()
         course_cases()
+        world_cases()
         build_cases()
         gate_cases()
         leak_cases()
