@@ -28,7 +28,7 @@ There is a book for SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Each has s
 - Nothing in a book is graded. All seven are open from the first day, also the chapters for tiers that you have not reached.
 - In the SQL, Python and JavaScript books your code really runs. In the other four the page reads your code and compares it. It cannot run it, and it says so.
 
-**A word you do not know?** Tap a word with a dotted line, or type `glossary` and the word, for example `glossary variable`.
+**A word you do not know?** Tap a word with a dotted line, or type `glossary` and the word, for example `glossary variable`. For a word of another language, put the name of the language in front: `glossary cuda kernel`.
 
 ## Better: the questions you know
 

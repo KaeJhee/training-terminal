@@ -16,37 +16,37 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `3e8326d9b42b97dbca401ca69e12c2cd` (1,911,369 bytes)
-- **`content-bundle.js`** md5: `e10a2a515d98ec0f9ab5cd68737a2810` (777,712 bytes)
-- **`beginner-bundle.js`** md5: `501e9fd9fccbba64a720a9cdeced7d1e` (372,716 bytes)
-- **`book-reader.js`** md5: `afece20fee537c4560944a30eb092b2d` (97,220 bytes)
-- **`book-reader.css`** md5: `9326ec6c51338851ebbe481914240c99` (30,938 bytes)
-- **`books/book-sql.json`** md5: `7209e7c209d488d27f6e0405b1616c8d` (424,334 bytes)
-- **`books/glossary-sql.json`** md5: `291e542053a4649ce944fe55e618d483` (71,793 bytes)
-- **`books/book-python.json`** md5: `19f51ab7a89c0a7b4083d4bff22a2a23` (514,505 bytes)
-- **`books/glossary-python.json`** md5: `1b2908abd47232e94ac5e7f294dd0ccf` (108,628 bytes)
-- **`books/book-javascript.json`** md5: `8be26c454b12077f28578f705436a64a` (506,298 bytes)
+- **`index.html`** md5: `44d3ddbf10b757042eff1ef4a0cf2229` (1,921,651 bytes)
+- **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
+- **`beginner-bundle.js`** md5: `e0439d56add893f064bbc21731e61b92` (374,916 bytes)
+- **`book-reader.js`** md5: `0b04bfe196f45f1b206bd78dadf5ef59` (99,351 bytes)
+- **`book-reader.css`** md5: `28ab6b9f3ae9ca08940fa1dfddad0a43` (31,092 bytes)
+- **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
+- **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
+- **`books/book-python.json`** md5: `0fcf4e871b62f61496dc508e3aa1879a` (514,517 bytes)
+- **`books/glossary-python.json`** md5: `bd87c963dba8d0dde8e77694f4a27509` (108,768 bytes)
+- **`books/book-javascript.json`** md5: `ef9954f4ff3cd025429f9262160c9aab` (506,305 bytes)
 - **`books/glossary-javascript.json`** md5: `0ebb8589055664f85a030911aa90fb7b` (123,836 bytes)
-- **`books/book-rust.json`** md5: `0096da584856efe8e1fbe247e1a53454` (584,710 bytes)
+- **`books/book-rust.json`** md5: `6b6461f17f63aa611c822684af079642` (584,791 bytes)
 - **`books/glossary-rust.json`** md5: `6f0deb59dd261e37de89b2ed18f5b460` (122,677 bytes)
-- **`books/book-cpp.json`** md5: `344a57f04a8ae9c8a17563503ad9b239` (595,094 bytes)
+- **`books/book-cpp.json`** md5: `618a54b0a640b8cf5b62644aea6e83f0` (595,110 bytes)
 - **`books/glossary-cpp.json`** md5: `3a5b6715c8a73f6e4fd60c3ce37d6d0a` (144,180 bytes)
 - **`books/book-cuda.json`** md5: `cfac4a4cc3cad53f8995dc98ea7cdad4` (478,426 bytes)
 - **`books/glossary-cuda.json`** md5: `c8995a30b8571264051e48bc40d34790` (70,963 bytes)
-- **`books/book-hip.json`** md5: `2c1e37c48cdf7801f578b0746229658d` (407,633 bytes)
-- **`books/glossary-hip.json`** md5: `5d63cb191cbdd355fbe061d2ccd5b698` (94,494 bytes)
+- **`books/book-hip.json`** md5: `ff3bdd15224f17a10e15e741ee6ade63` (407,936 bytes)
+- **`books/glossary-hip.json`** md5: `2ef5d767e6ca685de34de21bd8856125` (94,609 bytes)
 
 ### Absolute Beginner
 
 - **A new first tier in all seven tracks:** ten graded items and four read pages each (70 items, 28 pages), in five guided formats and one line to write. `start <track> beginner [n]` comes back to it. The totals stay: 350 core questions, plus a 10-step Absolute Beginner tier per track.
-- **Test-out exam:** `exam`, or `start <track> beginner exam`. 12 questions drawn from 36, 10 right open Introductory, no hints, any number of tries; a failed exam names the pages to read.
+- **Test-out exam:** `exam`, or `start <track> beginner exam`. 12 questions drawn from 36, 10 right open Introductory, no hints, any number of tries; a failed exam names the pages and the sections of the book to read.
 - **Nobody is pushed back.** A track with at least one right core answer goes on at its next question. A track with misses or hints only starts with the new tier.
 - **Graded by `GuidedEngine`.** Red team: 1,808 cases, 0 false accepts, 5 known false rejects.
 
 ### Seven books and glossaries
 
 - **SQL, Python, JavaScript, Rust, C++, CUDA and HIP:** six chapters each, 416 sections with their recaps, 884 glossary entries. Moving scenes, code to take apart, outputs to predict, lines to repair, cells to write in, and a check at the end of nearly every section.
-- **The reader** opens over the terminal with `book`, the BOOK button, a link or an address, and Esc returns to the same question with the typed text. `glossary <word>` answers in the terminal. Nothing in a book is graded, and all are open from the start.
+- **The reader** opens over the terminal with `book`, the BOOK button, a link or an address, and Esc returns to the same question with the typed text. `glossary <word>` answers in the terminal, `glossary cuda kernel` from another language. Nothing in a book is graded, and all are open from the start.
 - **No false claims:** SQL, Python and JavaScript cells run. The other four are read by the track's engine, and the page says so. CUDA and HIP outputs were worked out on an ordinary processor.
 - **Checked by programs:** the code of all seven books and glossaries is run by `tests/book_gate.py` with the real language or compiler; `tests/answer_leak.mjs` holds the books against the core questions.
 
@@ -75,7 +75,10 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - Python and SQL start again after a failed or hanging download.
 - Phone keyboards, dictation and pasted lines reach the terminal whole; 41 columns from 320 px on; the bottom bar uses the visible height of the screen.
 - Full or blocked storage is reported once, in one line; an imported file over 262,144 characters is refused with a reason.
-- A page that arrives cut off, or a network's sign-in page, is never stored as the app.
+- **The service worker stores a file only when its hash is right.** A sign-in page, the notice of a filter or half a file is never kept as the app, a book or a glossary. `?v=` is now the start of the SHA-256.
+- `concepts`, `cheatsheet`, `examples`, `help` and `stats` start at their first line, on a phone too. After a promotion one line says that `concepts` teaches the next ten questions.
+- REF on a phone keeps the line that is being typed. Words that work elsewhere (`back`, `next`, `status`, `start sql`) get a reply at a core question instead of becoming code.
+- **For a screen reader:** the lesson and the examples of a tier are text in the Question panel, and `help` says that Shift+Tab leaves the terminal.
 - Outlines of controls have a contrast of at least 3:1 in both themes.
 
 ### Known limits
