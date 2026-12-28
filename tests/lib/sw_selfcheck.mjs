@@ -14,6 +14,11 @@ import path from 'path';
 import vm from 'vm';
 import { REPO } from './template_extract.mjs';
 
+// The hashes are made off this thread, on a busy computer slowly: a step is over when none is left and nothing follows.
+let hashing = 0;
+const counted = { subtle: { digest: async (...a) => { hashing++; try { return await webcrypto.subtle.digest(...a); } finally { hashing--; } } } };
+const settle = async () => { for (let quiet = 0; quiet < 20; quiet = hashing ? 0 : quiet + 1) await new Promise((r) => setImmediate(r)); };
+
 const src = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
 
 const stamp = (t) => createHash('sha256').update(t).digest('hex').slice(0, 12);
@@ -46,12 +51,11 @@ async function install(answer) {
     addEventListener: (name, fn) => { on[name] = fn; },
     skipWaiting: async () => { skipped = true; },
   };
-  vm.runInNewContext(src, { self, URL, TypeError, crypto: webcrypto, btoa, fetch, caches: { open: async () => cache }, Request: class { constructor(url, o) { this.url = url; Object.assign(this, o); } },
+  vm.runInNewContext(src, { self, URL, TypeError, crypto: counted, btoa, fetch, caches: { open: async () => cache }, Request: class { constructor(url, o) { this.url = url; Object.assign(this, o); } },
     setTimeout: (fn, ms) => { timers.push([fn, ms]); }, encodeURIComponent });
   on.install({ waitUntil: (p) => waits.push(p) });
   let state = 'waiting';
   Promise.all(waits).then(() => { state = 'installed'; }, () => { state = 'failed'; });
-  const settle = () => new Promise((r) => setTimeout(r, 60));   // the hashes are made off this thread
   await settle();
   const before = state;
   timers.forEach(([fn]) => fn());
@@ -96,9 +100,8 @@ async function visit(stored, net, at = 'http://x/', { late, mode = 'navigate' } 
   const self = { location: { href: 'http://x/sw.js?' + PARAMS, origin: 'http://x' }, addEventListener: (name, fn) => { on[name] = fn; } };
   let go;
   const held = new Promise((r) => { go = r; });
-  vm.runInNewContext(src, { self, URL, Response, TypeError, crypto: webcrypto, btoa, caches: { open: async () => cache }, fetch: async (r, o) => { asked = o && o.cache; if (late) await held; return net(); }, setTimeout: (fn, ms) => { timers.push([fn, ms]); }, encodeURIComponent });
+  vm.runInNewContext(src, { self, URL, Response, TypeError, crypto: counted, btoa, caches: { open: async () => cache }, fetch: async (r, o) => { asked = o && o.cache; if (late) await held; return net(); }, setTimeout: (fn, ms) => { timers.push([fn, ms]); }, encodeURIComponent });
   let first, then;
-  const settle = async () => { await new Promise((r) => setTimeout(r, 40)); };
   const body = async (p) => { try { return await (await p).text(); } catch (e) { return 'error: ' + e.name; } };
   on.fetch({ request: { url: at, method: 'GET', mode }, waitUntil: (p) => waits.push(p), respondWith: (p) => { body(p).then((t) => { if (first === undefined) first = t; then = t; }); } });
   await settle();
@@ -157,7 +160,7 @@ async function activate(have, full) {
   };
   let claimed = false, wait;
   const self = { location: { href: 'http://x/sw.js?bundle=c2&reader=r2&book_cpp=b2&gloss_sql=g1', origin: 'http://x' }, addEventListener: (name, fn) => { on[name] = fn; }, clients: { claim: async () => { claimed = true; } } };
-  vm.runInNewContext(src, { self, URL, crypto: webcrypto, btoa, caches: { open, keys: async () => [...all.keys()], delete: async (n) => all.delete(n) }, encodeURIComponent });
+  vm.runInNewContext(src, { self, URL, crypto: counted, btoa, caches: { open, keys: async () => [...all.keys()], delete: async (n) => all.delete(n) }, encodeURIComponent });
   on.activate({ waitUntil: (p) => { wait = p; } });
   await wait.catch(() => {});
   return { claimed, all: Object.fromEntries([...all].map(([n, m]) => [n, Object.fromEntries(m)])) };
