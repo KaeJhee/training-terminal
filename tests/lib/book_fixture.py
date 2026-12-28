@@ -5,7 +5,7 @@ Also books/book-<track>.json for each file of tests/fixtures/book/widgets: one c
 widgets that the C++ fixture has no example of. They go through the same parser as a book.
 For tests/lib/book_site.mjs. `--content DIR` takes the books and the glossaries of all tracks from
 DIR instead (a folder like src/content). `--all` gives the two-section books of the other six
-tracks in tests/fixtures/book/books in place of the ones with widgets only. A lint error is printed to stderr and exits 1. Writes only to a
+tracks in tests/fixtures/book/books, and the course (data), in place of the ones with widgets only. A lint error is printed to stderr and exits 1. Writes only to a
 temporary folder."""
 import argparse
 import importlib.util
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if texts == FIXTURES / "book":      # two sections of the book, however far the real one is
         plan = content / "books" / "cpp" / "book.json"
         plan.write_text(json.dumps({**json.loads(plan.read_text(encoding="utf-8")), "final": False}), encoding="utf-8")
-    others = [t for t in build.TRACKS if t != "cpp" and (texts / "books" / t / "book.json").is_file()] if args.all or texts != FIXTURES / "book" else []
+    others = [t for t in build.BOOKS if t != "cpp" and (texts / "books" / t / "book.json").is_file()] if args.all or texts != FIXTURES / "book" else []
     for part in ("books", "glossary"):
         for t in others:
             shutil.copytree(texts / part / t, content / part / t)

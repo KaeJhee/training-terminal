@@ -1,0 +1,18 @@
+{
+  "title": "The data book",
+  "final": false,
+  "common_words": [],
+  "chapters": [
+    {"id": "tables", "sections": [
+      {"id": "tables.tickets", "title": "One ticket, one coat", "words": 120, "for": []}
+    ]},
+    {"id": "load", "sections": [
+      {"id": "load.blanks", "title": "Blanks at both ends", "words": 90, "for": []}
+    ]},
+    {"id": "clean", "sections": []},
+    {"id": "match", "sections": []},
+    {"id": "checks", "sections": []},
+    {"id": "quality", "sections": []},
+    {"id": "may", "sections": []}
+  ]
+}

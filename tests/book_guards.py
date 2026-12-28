@@ -10,6 +10,7 @@ The two sample sections under tests/fixtures/book are broken in one way at a tim
   gate     tests/book_gate.py --dry-run finds cells, scenes and questions that are wrong (B48, B49, R95)
   leak     tests/answer_leak.mjs finds copied, renamed and quoted answers (B30-B35)
   others   the same four for the fixture books of Python, SQL, JavaScript, Rust, CUDA and HIP
+  course   a book in two languages beside the tracks: its lists, `lang:` and the build (docs/data/ENGINEERING.md 3)
 
 It works in .tmp/book_guards/, a copy of the repo. Exit 0 when every case behaves, 1 otherwise.
 """
@@ -34,6 +35,8 @@ TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replac
 OTHERS = {t: {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
               for part in ("books", "glossary") for f in sorted((FIXTURE / part / t).iterdir())}
           for t in ("python", "sql", "javascript", "rust", "cuda", "hip")}
+COURSE = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
+          for part in ("books", "glossary") for f in sorted((FIXTURE / part / "data").iterdir())}
 BEG, INTRO, AMA, INT, EXP, MAS = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "04-int", "05-exp", "06-mas"))
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
@@ -675,6 +678,11 @@ console.log([...reservedNames(langFor('python', {}), [{ id: 'q' }], { q: [key] }
 OTHER_MUTATIONS = [
     ("python", "R81", "a cell with `expect` and no `key`", 'key: print("Closed")\n', "", "`key`"),
     ("javascript", "R81", "a cell with a `key` and no `expect`", "expect: Closed\n", "", "`key`"),
+    ("python", "R70", "a widget with `lang` in a book of one language", "title: Write your own sign\n",
+     "title: Write your own sign\nlang: python\n", "unknown key `lang`"),
+    ("sql", "R70", "a question with `lang` in a book of one language", "  code: SELECT [[1]] FROM mechanics;\n",
+     "  lang: sql\n  code: SELECT [[1]] FROM mechanics;\n", "unknown key `lang`"),
+    ("python", "B42", "the fence of another language in a book of one language", "```python body id=sign\n", "```sql body id=sign\n", "`python`"),
     ("python", "B43", "flags that only C++ has", "```python body id=sign\n", "```python body threads id=sign\n", ""),
     ("python", "B40", "`warn=` where no compiler warns", "danger id=endless", 'danger id=endless warn="loop"', "warn"),
     ("cuda", "B40", "an output below code that the compiler refuses", "__global__ int rooms() {\n  return 1;\n}\n```",
@@ -808,6 +816,175 @@ def other_cases() -> None:
             check(code == 1 and re.search(rf"B30 .*{qid}", out), f"B30: an answer {what} in the {track} book is found", out[-900:])
 
 
+TABLES, LOAD, PLAN = "books/data/01-tables.md", "books/data/02-load.md", "books/data/book.json"
+# (rule, what is broken, file of the two-language sample, old text, new text, part of the message)
+COURSE_MUTATIONS = [
+    ("R70", "a widget in a language that the course does not have", TABLES, "lang: python\ntitle: Give", "lang: rust\ntitle: Give", "not 'rust'"),
+    ("R70", "a question in a language that the course does not have", TABLES, "  lang: python\n  code: ticket", "  lang: js\n  code: ticket", "not 'js'"),
+    ("R70", "an entry in a language that the course does not have", "glossary/data/load.md", "lang: python", "lang: cpp", "not 'cpp'"),
+    ("R70", "`lang` twice", TABLES, "lang: python\ntitle: Give", "lang: python\nlang: sql\ntitle: Give", "there twice"),
+    ("R70", "`lang` on a scene, which has that of its block", TABLES, "title: Where the zeros go\n", "title: Where the zeros go\nlang: python\n",
+     "unknown key `lang`"),
+    ("B42", "the fence of a third language", TABLES, "```python body id=lost-zeros uses=as-number", "```js body id=lost-zeros", "use `sql`, `python`"),
+    ("B41", "a block that uses one of the other language", TABLES, "body id=lost-zeros uses=as-number", "body id=lost-zeros uses=coats",
+     "that block is sql, and this is python"),
+    ("B41", "a piece widget that uses a block of the other language", TABLES, "id=number-line uses=as-number", "id=number-line uses=coats",
+     "that block is sql, and this is python"),
+    ("R81", "a cell with a task and no `miss`", TABLES, "miss: Three signs, with zeros in front.\n", "", "in a course"),
+    ("R81", "a cell with a task and no `coach`", TABLES, "coach: zfill\\(2\\) => That makes two signs. The paper has three.\n", "", "in a course"),
+    # What the language of a part decides: the rules of SQL and of Python, side by side.
+    ("B46", "`asks` for a question in Python", TABLES, "code: print(int(\"007\")", "asks: rows\ncode: print(int(\"007\")", "`asks`"),
+    ("B45", "a result in a comment of a Python widget", TABLES, "code: print(int(\"007\") == int(\"7\"))", "code: print(int(\"007\") == int(\"7\"))  # True", "'True'"),
+    ("B45", "a result in a comment of a SQL widget", TABLES, "code: SELECT '007';", "code: SELECT '007'; -- 007", "'007'"),
+    ("B45", "a result in a comment of a Python block", TABLES, "    print(as_number(ticket))", "    print(as_number(ticket))  # 8", "'8'"),
+    ("B45", "a result in a comment of a SQL block", TABLES, "ORDER BY ticket;", "ORDER BY ticket; -- 8", "'8'"),
+    ("B45", "a result in a Python entry that names no value", "glossary/data/load.md", '  name = "Ida ".strip()   # "Ida"', '  "Ida ".strip()   # "Ida"', ""),
+    ("R100", "a table in a scene that follows a Python block", TABLES, "  box ticket str 007 new\n", "  table coats ticket\n    7\n", "SQL"),
+    # The lists of the course.
+    ("B60", "a section of another chapter", TABLES, "{#tables.tickets}", "{#load.tickets}", "not a section of this chapter"),
+    ("B60", "a tier of the tracks as a chapter", PLAN, '"id": "clean"', '"id": "ama"', "tables, load, clean, match, checks, quality, may"),
+    ("B60", "a section id that does not start with its chapter", PLAN, '"id": "load.blanks"', '"id": "beg.blanks"', "`load.<slug>`"),
+    ("B65", "a core question in the plan", PLAN, '"words": 90, "for": []', '"words": 90, "for": ["sql_intro_01"]', "not a core data question"),
+    ("B2", "a section of 9 words in the plan", PLAN, '"words": 90', '"words": 9', "50 to 1000"),
+]
+
+
+def course_lint(texts: dict[str, str], *, final: bool = False) -> tuple[list, list, dict | None]:
+    """The same as `lint` for the sample in two languages."""
+    root = bg.TREE / write_book(texts)
+    errors: list[str] = []
+    notices: list[str] = []
+    book = b.lint_book("data", root / "books" / "data", core_ids=b.core_of("data", CORE), errors=errors, notices=notices)
+    if not book:
+        return errors, notices, None
+    book["final"] = final
+    links = b.Links({**TITLES, **b.book_titles(root)})
+    return errors, notices, b.read_book("data", book, root, links, valid_qids=set(CORE), concepts={}, errors=errors, notices=notices)
+
+
+def course_cases() -> None:
+    """A course is a book with two languages beside the tracks (docs/data/ENGINEERING.md 3.1, 3.2). These stand
+    before `build_cases`, which takes the SQL book out of the copy: the sample links to it."""
+    change = lambda rel, old, new: {**COURSE, rel: COURSE[rel].replace(old, new, 1)}
+    errors, notices, out = course_lint(COURSE)
+    check(not errors and out and out["written"], "the sample in two languages is clean", "\n".join(errors))
+    dump, page = out["dump"], out["page"]
+    want = {"blocks": {"coats": "sql", "all-coats": "sql", "twice": "sql", "not-in-sql": "sql",
+                       "as-number": "python", "lost-zeros": "python", "not-the-same": "python"},
+            "widgets": {"walk": "python", "same-ticket": "sql", "key-line": "sql", "number-line": "python", "how-many": "sql", "as-numbers": "python",
+                        "hang-up": "sql", "three-signs": "python", "look-around": "python", "too-early": "python", "wrong-side": "sql"},
+            "glossary": {"ticket": "sql", "blank": "python"}}
+    got = {k: {x["id"]: x.get("lang") for x in dump[k]} for k in want}
+    check(got == want, "lang: each block, widget and entry of the dump has its language, a scene that of its block", str(got))
+    asked = {x["item"]["id"]: x.get("lang") for x in dump["items"] if "/check-" in x["item"]["id"]}
+    check(asked == {"tables.tickets/check-1": "sql", "tables.tickets/check-2": "python", "tables.tickets/check-3": "sql",
+                    "load.blanks/check-1": "python", "load.blanks/check-2": "sql"},
+          "lang: each question of the dump has its own, and without a line that is the first of the course", str(asked))
+    blocks = {(s["id"], x.get("id", "check")): x for c in page["chapters"] for s in c["sections"] for x in s["blocks"] if x["t"] != "html"}
+    shown = {k[1]: x.get("lang") for k, x in blocks.items() if x["t"] in ("code", "w")}
+    check(shown == {**want["blocks"], **want["widgets"]}
+          and [q.get("lang") for q in blocks["tables.tickets", "check"]["d"]] == ["sql", "python", "sql"],
+          "lang: the page gets it on each code block, widget and question of a checkpoint", str(shown))
+    widget = lambda wid: next(x for (_, i), x in blocks.items() if i == wid)
+    check(widget("how-many")["title"] == "What comes back?" and widget("as-numbers")["title"] == "What does this print?"
+          and "two rows" in widget("how-many")["d"]["accept"] and "ordered" in widget("hang-up")["d"] and "ordered" not in widget("three-signs")["d"],
+          "lang: titles, number words and the order of rows follow the language of the widget")
+    amber = f'<span class="{b.HTML_CLASS["amber"]}">'
+    cards = {e["id"]: e["x"] for e in out["glossary"]["entries"]}
+    check(f"{amber}SELECT</span>" in widget("all-coats")["h"] and f"{amber}for</span>" in widget("lost-zeros")["h"]
+          and f"{amber}SELECT</span>" in cards["ticket"] and "--" in cards["ticket"].split("</span>")[0] and "# 3</span>" in cards["blank"],
+          "lang: code has the colours of its own language, in the text and on the cards", str(cards))
+    check('data-r-sec="sql:beg.tables"' in str(page) and 'href="#glossary/data/ticket"' in str(page),
+          "B60: links of a course lead to its own words and to the book of a track")
+    check([(c["id"], c["tier"]) for c in page["chapters"]] == [(s, t) for s, (t, _) in b.COURSES["data"]["chapters"].items()]
+          and {t for _, t in ((c["id"], c["tier"]) for c in page["chapters"])} <= set(b.BOOK_CHAPTERS.values()),
+          "B60: the chapters of a course have their own ids, and colours that the reader knows")
+    check(all(e["q"] == [] for e in out["glossary"]["entries"]), "B26: a card of a course names no core question")
+    silent = lambda rows: [n for n in rows if "has no `lang:`" in n]
+    check(not silent(notices), "lang: a cell that names its language gives no notice")
+    errors, now, out = course_lint(change(TABLES, "```widget cell id=hang-up\nlang: sql\n", "```widget cell id=hang-up\n"))
+    check(not errors and len(silent(now)) == 1 and "hang-up" in silent(now)[0] and "so it is sql" in silent(now)[0]
+          and next(w["lang"] for w in out["dump"]["widgets"] if w["id"] == "hang-up") == "sql",
+          "lang: a cell without it is SQL, and a notice says so", "\n".join(errors + silent(now)))
+    for rule, what, rel, old, new, part in COURSE_MUTATIONS:
+        check(COURSE[rel].count(old) >= 1, f"the sample {rel} still holds {old!r}")
+        errors, _, _ = course_lint(change(rel, old, new))
+        check(any(f"[{rule}]" in e and part in e for e in errors), f"{rule}: course: {what} is red", "\n".join(errors) or "no error")
+    for rel, says in (("books/data/01-beg.md", "unknown file"), ("glossary/data/beg.md", "named after its chapter")):
+        text = COURSE[TABLES if rel.startswith("books") else "glossary/data/tables.md"]
+        errors, _, _ = course_lint({**COURSE, rel: text})
+        check(any(says in e for e in errors), f"B60, B61: course: {rel} is red, for the chapters are not the tiers", "\n".join(errors))
+    slow = change(LOAD, "A database compares every sign too:", ("one " * 15 + "end. ") * 30)
+    for rule, what, texts, part in (("B10", "16 words a sentence in the second chapter", slow, "at most 14"),
+                                    ("B2", "a chapter of half its planned words", COURSE, "load: [B2] the chapter has")):
+        now, then = course_lint(texts), course_lint(texts, final=True)
+        has = lambda rows: any(f"[{rule}]" in x and part in x for x in rows)
+        check(not has(now[0]) and has(now[1]) and has(then[0]), f"{rule}: course: {what} is a notice, and red in a finished book", "\n".join(now[1] + then[0]))
+    long_plan = json.loads(COURSE[PLAN])
+    for words, red in ((1000, True), (900, False)):
+        doc = json.loads(json.dumps(long_plan))
+        doc["chapters"][2]["sections"] = [{"id": f"clean.s{k}", "title": f"Part {k}", "words": words, "for": []} for k in range(17)]
+        _, now, _ = course_lint({**COURSE, PLAN: json.dumps(doc)})
+        check(any("[B2]" in n and "a data book has 13500 to 17000" in n for n in now) == red, f"B2: course: 17 sections of {words} words more are {'too many' if red else 'fine'}")
+    check(not set(b.COURSES) & set(b.TRACKS) and b.BOOKS[:7] == b.TRACKS and b.core_of("data", CORE) == [] and b.core_of("cpp", CORE) == CORE,
+          "a course is no track, stands behind the tracks and has no core question")
+    loose = [t for t in b.TRACKS for k in ("book", "glossary") if '"lang":' in (REPO / "books" / f"{k}-{t}.json").read_text(encoding="utf-8")]
+    check(not loose, "lang: the books of the tracks have no such field", str(loose))
+    errors = []
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "beg.md").write_text("id: aa\nterm: aa\nsection: beg.a\ndef: One.\nlang: sql\nexample: SELECT 1;\n", encoding="utf-8")
+        b.read_glossary("sql", Path(d), {"beg.a": 0}, {}, b.BookLint("x", True, errors, []), has_book=True)
+    check(any("[R70]" in e and "unknown key `lang`" in e for e in errors), "R70: an entry with `lang` in a book of one language is red", str(errors))
+
+    # The tool and the build.
+    whole = {**COURSE, "books/cpp/book.json": (SRC / "books" / "cpp" / "book.json").read_text(encoding="utf-8")}
+    code, out = in_tree(sys.executable, "build.py", "--dump-book", "data", "--content", write_book(whole))
+    check(code == 0 and '"track": "data"' in out, "`--dump-book data` prints the course", out[-600:])
+    code, out = in_tree(sys.executable, "build.py", "--dump-book", "beer", "--content", "mutated")
+    check(code == 2 and "invalid choice" in out, "`--dump-book` refuses a name that is no book", out[-600:])
+    keep = {rel: bg.read(rel) for rel in (bg.TEMPLATE, "build.py")}
+    for part in ("books", "glossary"):
+        shutil.rmtree(bg.TREE / bg.CONTENT / part / "data", ignore_errors=True)
+    with_keys = re.sub(r',?"(?:book|gloss)_data":""', "", keep[bg.TEMPLATE])
+    bg.write(bg.TEMPLATE, with_keys)
+    code, out = bg.build()
+    before = bg.read("index.html")
+    check(code == 0 and "_data" not in re.search(r"/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", before).group(0),
+          "the page needs no key for a course that has no text", out[-600:])
+    for rel, text in COURSE.items():
+        bg.write(bg.CONTENT / rel, text)
+    code, out = bg.build("--check")
+    check(code == 1 and "ASSET_V has no key book_data" in out and "ASSET_V has no key gloss_data" in out,
+          "a course with a text and no key in the page is red", out[-600:])
+    bg.write(bg.TEMPLATE, with_keys.replace('"book_cpp":""', '"book_cpp":"","book_data":"","gloss_data":""', 1))
+    code, out = bg.build()
+    after = bg.read("index.html")
+    made = [f"{k}-data.json" for k in ("book", "glossary") if (bg.TREE / "books" / f"{k}-data.json").is_file()]
+    stamp = json.loads(re.search(r"/\*@ASSET_V\*/(.*?)/\*@END_ASSET_V\*/", after).group(1))
+    check(code == 0 and len(made) == 2 and stamp["book_data"] and stamp["gloss_data"] and "/*@BOOKS_ON*/[]/*@END_BOOKS_ON*/" in after,
+          "E80: the build writes the two files of a course, stamps them, and one that is not `final` stays off", out[-900:])
+    bare = lambda s: re.sub(r"'sha256-[^']+'|/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", "", s)
+    check(bare(after) == bare(before), "E79: the text of a course changes only hashes in the page")
+    index = json.loads(bg.read("beginner-bundle.js").partition(" = ")[2].rstrip().rstrip(";"))
+    check([*index["books"]][-1] == "data" and len(index["books"]) > 1 and index["books"]["data"]["of"] == {} and "data" not in index["tracks"],
+          "E84: a course stands behind the tracks in the index, with no question and no tier", str([*index["books"]]))
+    bg.write("build.py", keep["build.py"].replace('f"books/book-{t}.json": (620, 180)', 'f"books/book-{t}.json": (1, 180)'))
+    code, out = bg.build("--check")
+    check(code == 1 and "books/book-data.json: [E83]" in out, "E83: a course over its budget is red", out[-600:])
+    bg.write("build.py", keep["build.py"])
+    for part in ("books", "glossary"):
+        shutil.rmtree(bg.TREE / bg.CONTENT / part / "data")
+    code, out = bg.build("--check")
+    check(code == 1 and "book-data.json: [E80] left over" in out, "E80: the file of a course that has no text now is red", out[-600:])
+    code, out = bg.build()
+    check(code == 0 and not [*(bg.TREE / "books").glob("*-data.json")], "E80: the build takes it away", out[-600:])
+    bg.write(bg.CONTENT / "books" / "beer" / "book.json", COURSE[PLAN])
+    code, out = bg.build("--check")
+    check(code == 1 and "books/beer: [B60] not a track and not a course" in out, "B60: a folder of no track and no course is red", out[-600:])
+    shutil.rmtree(bg.TREE / bg.CONTENT / "books" / "beer")
+    bg.write(bg.TEMPLATE, keep[bg.TEMPLATE])
+
+
 def main() -> int:
     bg.make_tree()
     bg.close_books()
@@ -815,13 +992,14 @@ def main() -> int:
         for f in (bg.TREE / bg.CONTENT / part / "cpp").glob("*.md"):
             f.unlink()
         (bg.TREE / "books" / f"{part.removesuffix('s')}-cpp.json").unlink(missing_ok=True)
-    for t in OTHERS:                        # nor with the chapters of the other six, which are being written
+    for t in (*OTHERS, *b.COURSES):         # nor with the chapters of the other six and of the course, which are being written
         for f in (*(bg.TREE / bg.CONTENT / "books" / t).glob("*.md"), bg.TREE / "books" / f"book-{t}.json"):
             f.unlink(missing_ok=True)
     try:
         parser_cases()
         shipped_cases()
         map_cases()
+        course_cases()
         build_cases()
         gate_cases()
         leak_cases()

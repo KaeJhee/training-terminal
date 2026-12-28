@@ -1,6 +1,6 @@
 # Databases and Data Cleaning: engineering study
 
-How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Nothing here is built yet. Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
+How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Built so far: 3.1 and 3.2 (job E1), without the wrong answers of more than one line, which are E3's. Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
 
 ## 1. Answer
 
@@ -50,6 +50,8 @@ BOOKS = (*TRACKS, *COURSES)
 - `BOOK_WORDS["data"]` is `(13_500, 17_000)`. The welcome keeps its 150 words. In the course, `tables` and `load` have the 14 words a sentence of `beg`, and every chapter needs `miss` and `coach`.
 - `core_ids` is `[]`, so `for` in `book.json` is an empty list everywhere, `of` is `{}`, and glossary entries have `q: []`. The course has no beginner items, exam or row in `concepts.json`.
 
+**As built (E1).** Each chapter in `COURSES` is `stem: (tier for the colour, title)`. In the `book.json` of a course a chapter is `{"id": "tables", "sections": [...]}`: `id` stands where a track has `tier`, and all seven are listed, in order. The page must have the keys `book_data` and `gloss_data` in `ASSET_V` as soon as the course has a text; until then `build.py` does not ask for them. Courses stand behind the tracks in `BOOKS_ON` and in the index of `beginner-bundle.js`. Sample: `tests/fixtures/book/{books,glossary}/data`.
+
 ### 3.2 Grammar
 
 A code block needs nothing new (` ```python body id=read-till `). In a widget `lang: python` is a line like `title:`; in a checkpoint it stands, indented, below its question.
@@ -62,6 +64,8 @@ A code block needs nothing new (` ```python body id=read-till `). In a widget `l
 - **No new kind of section.** A workshop and a step of the capstone have a code block, a widget, a "You can now" line and one checkpoint, as B14 asks (B:4296), so neither the lint nor the reader's idea of a finished section changes (R:129, T:12320-12329).
 - **A long program to change** (`may-in-one-go`) is a `cell` of the `run` form with `code` only. A body block cannot be edited or run by the reader.
 - Output: `"lang"` on the block, widget or checkpoint item, and on each row of `blocks`, `widgets`, `items` and `glossary` in the dump. The course always writes it, the other books never.
+
+**As built (E1).** `keys_in` adds `lang` to the keys of a course only, so in another book it is an unknown key; `take_lang` reads it. A `scene` has no such line, but its output has the field. A cell with `expect` needs `miss` and a `coach` (R81). A checkpoint question without `lang:` counts as SQL, also a `choose` in a chapter about Python: name it there, so that the leak test and the gate read it with the right language.
 
 ### 3.3 Reader
 
