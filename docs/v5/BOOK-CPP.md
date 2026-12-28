@@ -574,7 +574,7 @@ choose: You write a function that only reads a Mixer. What should it take?
 | B20 | `id` | kebab-case. Equal to the concept id where there is one, so concept map, book and glossary share one name. | unique; `[a-z0-9-]+` |
 | B21 | `term` | the spelling shown, for example `std::unique_ptr` | required |
 | B22 | `also` | words that lead here: other names, with and without `std::`, folded concepts. An alias may carry its own section (`ceiling division @ mas.constexpr`). `glossary <word>` ignores case, spaces, `-`, `_` and a leading `std::`. | an alias belongs to one entry only, and its own section is never earlier than the entry's |
-| B23 | `section` | the home section; tapping opens it | must exist in the book. A track without a book (six of them in v5.0.0) names a beginner item or page instead (`sql_beg_02`), which must exist in its `items.json` |
+| B23 | `section` | the home section; tapping opens it | must exist in the book. A track without a book names a beginner item or page instead (`sql_beg_02`), which must exist in its `items.json` |
 | B24 | `def` | at most 45 words, first sentence at most 20 and enough on its own. Uses no term from a later section unless it is linked. | word count; first-use lint |
 | B25 | `example`, with optional `kind` and `given` | at most 4 lines. `kind: item`, `body` (the default) or `danger`, compiled as in B40: a function, a constructor or a template is an `item`. `given:` is setup in front that the card does not show, so a C++ example has none: a reader must see where each name comes from | gate |
 | B26 | `questions` | ids of core questions that use it, worked out by the build from the concept map; authors do not type them. A locked question is shown as locked. | build |

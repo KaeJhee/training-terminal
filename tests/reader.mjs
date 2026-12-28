@@ -277,6 +277,34 @@ await part('T1b', 'exam result (R19) and the words of the tier', async () => {
   await p.context().close();
 });
 
+await part('T1c', 'exam result (R19) in every track whose book is open, with the real tiers and books', async () => {
+  const real = await bookSite({ shipped: true });
+  const p = await visit({ at: real, seed: false });
+  const tracks = await app(p, (a, g) => {
+    ['cuda', 'hip'].forEach((t) => { a.state.state.completed[t][g.QUESTIONS[t].introductory[0].id] = true; });   // one answer from before keeps a locked track open
+    return g.TRACKS.filter((t) => g.BookHost.sections(t).length);
+  });
+  check(tracks.length === JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]).length, 'R19: every open book is looked at', tracks);
+  for (const t of tracks) {
+    await line(p, `start ${t} beginner exam`);
+    const groups = await p.evaluate((x) => window.BEGINNER_BUNDLE.tracks[x].groups, t);
+    check(await app(p, (a) => a.mode !== 'IDLE'), `R19: the ${t} exam starts`);
+    await clearScreen(p);
+    for (let i = 0; i < 13 && await app(p, (a) => a.mode !== 'IDLE'); i++) await line(p, 'skip');
+    await p.waitForFunction(() => window.__ghost.app.mode === 'IDLE', null, { timeout: 5000 });
+    const text = flat(await screen(p)), links = await p.$$eval(`#active-question a[href^="#book/${t}/"]`, (l) => l.map((a) => [a.getAttribute('href').split('/')[2], a.textContent]));
+    const bare = groups.filter((g) => text.includes(`· ${g.label}: `) && !g.read.some((r) => r.kind === 'book' && links.some(([id]) => id === r.ref)));
+    check(groups.every((g) => text.includes(`· ${g.label}: `)) && !bare.length, `R19: ${t}: each weak group has a section on the card`, { bare: bare.map((g) => g.label), links });
+    check(text.includes('In the book: · ') && links.every(([, name]) => text.includes(`\`book ${t} ${name.split(' ')[0]}\``)), `R19: ${t}: and the terminal names the same ones`, text.slice(-700));
+    if (links.length) {
+      await p.click(`#active-question a[href="#book/${t}/${links[0][0]}"]`);
+      check(links[0][1].endsWith(await shown(p)), `R19: ${t}: the link opens it`, links[0]);
+      await p.keyboard.press('Escape'); await gone(p);
+    }
+  }
+  await p.context().close(); await real.close();
+});
+
 /* ---------- T2 ---------- */
 await part('T2', 'refusals and the grammar', async () => {
   const p = await visit();

@@ -1372,7 +1372,7 @@ Reading the lessons for 4.4 already found these. The C++ audit lane starts here.
 
 ### 6.4 What a failed attempt points to
 
-Each group carries `read` references. C++ uses book sections first, then the page; other tracks use the page.
+Each group carries `read` references: first the book sections that teach the group, then the pages and items.
 
 | Group | Book section | Page and items |
 |---|---|---|

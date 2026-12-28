@@ -4,22 +4,22 @@
   "groups": [
     {"id": "steps", "label": "How a program runs",
      "concepts": ["program", "run-order", "line-end"],
-     "read": [{"kind": "beg", "ref": "js_beg_r1"}, {"kind": "beg", "ref": "js_beg_02"}]},
+     "read": [{"kind": "book", "ref": "beg.program"}, {"kind": "book", "ref": "beg.printing"}, {"kind": "beg", "ref": "js_beg_r1"}, {"kind": "beg", "ref": "js_beg_02"}]},
     {"id": "printing", "label": "Showing text",
      "concepts": ["console-log", "string-literal"],
-     "read": [{"kind": "beg", "ref": "js_beg_r1"}, {"kind": "beg", "ref": "js_beg_01"}, {"kind": "beg", "ref": "js_beg_03"}]},
+     "read": [{"kind": "book", "ref": "beg.printing"}, {"kind": "beg", "ref": "js_beg_r1"}, {"kind": "beg", "ref": "js_beg_01"}, {"kind": "beg", "ref": "js_beg_03"}]},
     {"id": "making", "label": "Making a variable",
      "concepts": ["variable", "const", "let", "initialisation"],
-     "read": [{"kind": "beg", "ref": "js_beg_r2"}, {"kind": "beg", "ref": "js_beg_04"}, {"kind": "beg", "ref": "js_beg_06"}, {"kind": "beg", "ref": "js_beg_09"}]},
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "book", "ref": "beg.changing"}, {"kind": "beg", "ref": "js_beg_r2"}, {"kind": "beg", "ref": "js_beg_04"}, {"kind": "beg", "ref": "js_beg_06"}, {"kind": "beg", "ref": "js_beg_09"}]},
     {"id": "names", "label": "Names, numbers and text",
      "concepts": ["name", "number", "text-vs-number"],
-     "read": [{"kind": "beg", "ref": "js_beg_r2"}, {"kind": "beg", "ref": "js_beg_r3"}, {"kind": "beg", "ref": "js_beg_05"}, {"kind": "beg", "ref": "js_beg_07"}]},
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "book", "ref": "beg.types"}, {"kind": "beg", "ref": "js_beg_r2"}, {"kind": "beg", "ref": "js_beg_r3"}, {"kind": "beg", "ref": "js_beg_05"}, {"kind": "beg", "ref": "js_beg_07"}]},
     {"id": "changing", "label": "Using and changing a value",
      "concepts": ["variable-use", "assignment", "arithmetic-operator"],
-     "read": [{"kind": "beg", "ref": "js_beg_r3"}, {"kind": "beg", "ref": "js_beg_07"}, {"kind": "beg", "ref": "js_beg_08"}]},
+     "read": [{"kind": "book", "ref": "beg.changing"}, {"kind": "book", "ref": "beg.math"}, {"kind": "beg", "ref": "js_beg_r3"}, {"kind": "beg", "ref": "js_beg_07"}, {"kind": "beg", "ref": "js_beg_08"}]},
     {"id": "tasks", "label": "Reading a task",
      "concepts": ["task-words", "initialisation", "const"],
-     "read": [{"kind": "beg", "ref": "js_beg_r4"}, {"kind": "beg", "ref": "js_beg_09"}, {"kind": "beg", "ref": "js_beg_10"}]}
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "beg", "ref": "js_beg_r4"}, {"kind": "beg", "ref": "js_beg_09"}, {"kind": "beg", "ref": "js_beg_10"}]}
   ],
   "pages": [
     {"id": "js_beg_r1", "file": "page-1.md", "before": 1, "title": "What a program is",
