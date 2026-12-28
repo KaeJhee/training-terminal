@@ -381,8 +381,8 @@
     box.querySelectorAll('.rd-shut').forEach((n) => n.remove());
     box.querySelectorAll('[data-r-qid]').forEach((q) => {
       const s = host.questionState(q.dataset.rQid), locked = s.state === 'locked', text = q.dataset.rText || (q.dataset.rText = q.textContent);
-      const why = locked && s.why && s.why.replace(/ \((.*)\)$/, '; $1'), whole = why && !why.startsWith('opens after');
-      q.textContent = text + (whole ? ' (locked)' : why && !told.has(why) ? ` (${why})` : '');
+      const why = locked && s.why, whole = why && !why.startsWith('opens after');
+      q.textContent = text + (whole ? ' (locked)' : why && !told.has(why) ? ` (${why.replace(/ \((.*)\)$/, '; $1')})` : '');
       if (whole && !told.has(why)) {
         let at = q;
         while (at.parentNode !== box) at = at.parentNode;
