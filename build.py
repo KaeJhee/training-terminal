@@ -1990,6 +1990,16 @@ def short_hash(text: str) -> str:
     return hashlib.sha256(data).hexdigest()[:12]
 
 
+def check_nojekyll(repo_root: Path, *, errors: list[str]) -> None:
+    """GitHub Pages must publish the files as they are. Without `.nojekyll` it runs every
+    text through Jekyll, which reads `{{` in C++ and HIP code as its own command, fails,
+    and leaves the old site up (the first push of v5.0.0). A folder without .gitattributes
+    is a copy made by a guard, not the repository."""
+    if (repo_root / ".gitattributes").is_file() and not (repo_root / ".nojekyll").is_file():
+        errors.append(".nojekyll: missing; GitHub Pages would run Jekyll over the books and "
+                      "stop at the first `{{`. Restore the empty file")
+
+
 def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
     """The output-stage tokens must exist exactly where build() expects them."""
     if not ASSET_V_RE.search(template_text):
@@ -4823,6 +4833,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     check_template_tokens(template_text, errors=errors)
     check_vendor_manifest(repo_root, errors=errors)
     check_gitattributes_binary(repo_root, errors=errors)
+    check_nojekyll(repo_root, errors=errors)
     helpers = (repo_root / GRADE_HELPERS_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     bare_helpers = drop_comment_lines(helpers, label=GRADE_HELPERS_SRC.as_posix(), errors=errors)
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), bare_helpers,

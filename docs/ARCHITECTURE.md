@@ -207,6 +207,7 @@ Short form; `CHANGELOG.md` is the source of truth.
   - `src/content/concepts.json` and `tests/concept_check.py`: no question needs an idea that was not explained. All 350 prompts, hints and lessons were audited (`docs/v5/AUDIT.md`); ids, order, tiers and answer keys are those of v4.5.
   - `src/content/asks/` and the SQL border rows check what a prompt asks for and the result cannot show (90 questions); `src/content/coach/` holds the replies of the first questions.
   - Four new keys (`ghost.beg.v1`, `ghost.exam.v1`, `ghost.book.v1`, `ghost.gloss.v1`), share code GT2, `beginner` in the JSON export, six achievements. `STATE_VERSION` stays 4.
+  - GitHub Pages publishes the root of `main` as it is. `.nojekyll` switches Jekyll off, which stops at `{{` in code; `build.py --check` asks for the file.
   - Rollback: v5.0.1 with a new `CACHE` name and `"open": []` in `src/content/beginner/index.json` (`docs/v5/README.md` section 6, E101).
 
 The Rust track, the pattern-match grader, and the QA harness are in the tree. `PROMPTS.md` records how that work was staged. The C++ / CUDA tracks (v4.3) did not reuse RustEngine's code (D4) but follow its approach: one canonical form for answer and key, exact tolerance rules, qa cases, a compile gate. New pattern-track work should extend `CppEngine` and its tests the same way.
