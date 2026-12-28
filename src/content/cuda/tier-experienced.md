@@ -21,8 +21,8 @@
   The division gives the group, and the remainder gives the place in it.
   For warps the number is 32.
 
-  The threads of a warp go in step: the GPU carries out one instruction
-  at a time for all of them. An <<amber>>if<</amber>> can send some of them one way and
+  The threads of a warp usually go in step: the GPU carries out one
+  instruction at a time for all of them. An <<amber>>if<</amber>> can send some of them one way and
   the rest another way. Then the warp goes both ways, one after the
   other, and some threads wait each time. This is called <<bold>>divergence<</bold>>,
   and it costs time.

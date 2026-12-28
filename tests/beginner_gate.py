@@ -623,7 +623,7 @@ class Cuda(Cpp):
             block = lambda key: [x[2:] for x in m.group(1).split('\n')] if (m := re.search(rf'(?m)^{key}:\n((?:  .*\n?)+)', entry)) else []
             given, example = block('given'), [x for x in block('example') if x.strip()]
             if 'kind: item' in entry:
-                pre, post = given, []
+                pre, post = given, [] if any('int main(' in x for x in example) else ['int main() {}']   # a main says: this is a file, also when all it holds is an int function
             elif any('<<<' in x for x in example):
                 pre, post = sorted(given, key=lambda x: '__global__' not in x), ['}']
                 pre.insert(sum('__global__' in x for x in given), 'int main() {')

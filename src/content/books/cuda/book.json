@@ -1,7 +1,7 @@
 {
   "title": "The CUDA book",
-  "final": false,
-  "common_words": ["launch", "event", "register", "stream"],
+  "final": true,
+  "common_words": ["launch", "event", "register", "stream", "takes"],
   "chapters": [
     {
       "tier": "beginner",
@@ -55,7 +55,7 @@
         {"id": "int.barrier", "title": "Wait until everyone has put theirs in", "words": 310, "for": ["cuda_int_02"]},
         {"id": "int.constant", "title": "The notice board", "words": 280, "for": ["cuda_int_03", "cuda_int_04"]},
         {"id": "int.matmul", "title": "Orders times prices", "words": 340, "for": []},
-        {"id": "int.tiles", "title": "A corner at a time", "words": 340, "for": ["cuda_int_05", "cuda_int_06"]},
+        {"id": "int.tiles", "title": "A corner at a time", "words": 350, "for": ["cuda_int_05", "cuda_int_06"]},
         {"id": "int.dynamic", "title": "A tub to order", "words": 260, "for": ["cuda_int_07", "cuda_int_08"]},
         {"id": "int.banks", "title": "Thirty-two doors", "words": 260, "for": ["cuda_int_09"]},
         {"id": "int.strides", "title": "Fewer hands than letters", "words": 280, "for": ["cuda_int_10"]},
@@ -86,8 +86,8 @@
         {"id": "mas.block-sum", "title": "A whole team in ten passes", "words": 280, "for": ["cuda_mas_03"]},
         {"id": "mas.half", "title": "Half the room", "words": 210, "for": ["cuda_mas_08"]},
         {"id": "mas.tensor-cores", "title": "The machine that does tiles", "words": 330, "for": ["cuda_mas_04", "cuda_mas_05"]},
-        {"id": "mas.mma", "title": "Load, multiply, store", "words": 260, "for": ["cuda_mas_06"]},
-        {"id": "mas.counting", "title": "Is it the sums or the stairs?", "words": 330, "for": ["cuda_mas_07"]},
+        {"id": "mas.mma", "title": "Load, multiply, store", "words": 315, "for": ["cuda_mas_06"]},
+        {"id": "mas.counting", "title": "Is it the sums or the trolley?", "words": 330, "for": ["cuda_mas_07"]},
         {"id": "mas.recap", "title": "Recap, and what this book left out", "words": 120, "for": []}
       ]
     }

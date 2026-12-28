@@ -15,7 +15,7 @@ id: thread
 term: thread
 also: threads, worker, workers
 section: beg.why-gpu
-def: One worker on the GPU. It does the whole job once, from start to end, and thousands of threads can do that at the same time.
+def: One worker on the GPU. It goes through the code once, and thousands of threads can do that at the same time.
 given:
   __global__ void wash(int* cars) {}
   int* cars = nullptr;
@@ -32,7 +32,7 @@ def: Every thread of a launch runs the same code. What differs is the piece of t
 kind: item
 example:
   __global__ void brighten(int* dots) {
-    // same line, another dot for each thread
+    // one block, and a dot for each thread
     dots[threadIdx.x] += 10;
   }
 see: thread, thread-index, kernel
@@ -99,7 +99,7 @@ id: grid
 term: grid
 also: grids, all blocks
 section: beg.blocks
-def: All the blocks of one launch together. The number of threads in it is the number of blocks times the threads in each block.
+def: All the blocks of one launch together. Blocks times threads in each block makes all the threads.
 given:
   __global__ void vac(int* seats) {}
   int* seats = nullptr;
@@ -126,7 +126,7 @@ id: launch-read
 term: launch
 also: launch line, <<<, >>>, start a kernel, triple chevrons
 section: beg.launch
-def: The line on the host that starts a kernel on the device. Between `<<<` and `>>>` stand the number of blocks and the threads in each block, in this order.
+def: The line on the host that starts a kernel on the device. Between `<<<` and `>>>` stand two numbers: how many blocks, and how many threads in each block, in this order.
 given:
   __global__ void dry(int* cars, int n) {}
   int* cars = nullptr;
@@ -194,3 +194,51 @@ example:
   // with an empty body
   __global__ void hum(int* fans) {}
 see: kernel, launch-read
+
+id: cuda
+term: CUDA
+also: CUDA C++, koo-da
+section: beg.why-gpu
+def: The C++ you know, with extra words and functions for the GPUs of NVIDIA. The words mark the parts that run on the GPU, and the functions start and manage that work.
+kind: item
+example:
+  // __global__ is one of the extra words
+  __global__ void greet() {}
+see: cpu-gpu, kernel, nvcc
+
+id: const-pointer
+term: pointer that only looks
+also: const int*, const float*, read-only pointer, pointer to const
+section: beg.pointers
+def: A pointer with `const` in front of its type. You can read a row through it, but you cannot change the row through it.
+kind: item
+example:
+  int first_of(const int* mail) {
+    return mail[0];
+  }
+see: pointer, data-row
+
+id: nvcc
+term: nvcc
+also: CUDA compiler, NVIDIA compiler, .cu, CUDA Toolkit
+section: beg.errors
+def: NVIDIA's compiler for CUDA files. It translates the part for the GPU, and gives the part for the host to the ordinary C++ compiler of your computer.
+kind: item
+example:
+  // in hall.cu, for: nvcc hall.cu -o hall
+  __global__ void sweep() {}
+  int main() {}
+see: cuda, host-device, silent-failure
+
+id: silent-failure
+term: silent mistake
+also: silent failure, silent error, no error message
+section: beg.errors
+def: A mistake that no message tells you about. The program compiles, and may even seem to work, but the result can be wrong.
+given:
+  __global__ void sort_mail(int* mail) {}
+  int* mail = nullptr;
+example:
+  // she wanted six teams of forty
+  sort_mail<<<40, 6>>>(mail);
+see: nvcc, launch-read

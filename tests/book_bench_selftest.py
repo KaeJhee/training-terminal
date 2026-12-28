@@ -301,6 +301,8 @@ def gpu(track, card):
         'std::cout << 4;', 'std::cout << 44;', 'int 4;') + vary_cells('std::cout << {{n:int 1..9=2}} * 3;') + [
         ('kernel with its output', True, block(launch, show, '0 5 10 15')),
         ('kernel with another output', False, block(launch, show, '0 5 10 20')),
+        ('a whole program with the header of its runtime', True, f'```{track} program id=aa\n#include <{"hip/hip" if track == "hip" else "cuda"}_runtime.h>\n#include <iostream>\n{lines(launch)}\n'
+         f'int main() {{\n{show}\n}}\n```\n```output\n0 5 10 15\n```'),
         ('kernel that must return nothing', True, f'```{track} item id=aa error="{"must have" if track == "cuda" else "must have void return type"}"\n__global__ int five() {{ return 5; }}\n```'),
         ('threads that wait for each other', True, block(shared.replace('turn', 'five'), show, '3 2 1 0')),
         ('threads that do not wait', False, block(shared.replace('turn', 'five').replace('  __syncthreads();\n', ''), show, '3 2 1 0')),
@@ -315,6 +317,8 @@ def gpu(track, card):
         ('two blocks', True, block('__global__ void five(int* t) { t[blockIdx.x * blockDim.x + threadIdx.x] = blockIdx.x; }', show.replace('<<<1, 4>>>', '<<<2, 2>>>'), '0 0 1 1')),
         (f'a {card} and its shuffle', True, block('__global__ void five(int* t) {\n  int me = threadIdx.x;\n  t[me] = '
          + ('__shfl_down_sync(~0u, me, 1);' if track == 'cuda' else '__shfl_down(me, 1);') + '\n}', show, '1 2 3 3')),
+        (f'a block of 1024 threads that pass notes: each {card} is whole', True, block(five('int note = '
+         + ('__shfl_down_sync(~0u, i, 1);' if track == 'cuda' else '__shfl_down(i, 1);') + '\n  if (i < 4) t[i] = note;'), small(1, 1024), '1 2 3 4')),
         ('threads that count in one place', False, block(five('if (i == 0) t[0] = t[1] = t[2] = t[3] = 0;\n  __syncthreads();\n  t[0] = t[0] + 1;'), show, '4 0 0 0')),
         ('blocks that count in one place', False, block(five('if (blockIdx.x == 0) t[1] = t[2] = t[3] = 0;\n  t[0] = blockIdx.x == 0 ? 1 : t[0] + 1;'), small(4, 1), '4 0 0 0')),
         ('a thread that reads what its neighbour writes', False, block(five('t[i] = i;\n  t[i] = i < 3 ? t[i + 1] : 9;'), show, '1 2 3 9')),
@@ -343,6 +347,7 @@ def gpu(track, card):
         ('a kernel started with the macro', True, block(launch, show.replace('five<<<1, 4>>>(t);', 'hipLaunchKernelGGL(HIP_KERNEL_NAME(five),\n  dim3(1), dim3(4), 0, nullptr, t);'), '0 5 10 15')),
     ] if track == 'hip' else [
         ('a reduction of the warp', True, block(five('t[i] = __reduce_add_sync(~0u, i);'), show, '6 6 6 6')),
+        ('a tile of a tensor core', True, '```cuda body id=aa\nwmma::fragment<wmma::accumulator,\n  16, 16, 16, half> sums;\nwmma::fill_fragment(sums, 0.0f);\n```'),
         ('a mask that leaves lanes out', False, block(five('t[i] = __shfl_down_sync(3u, i, 1);'), show, '1 2 3 3')),
     ])
 
