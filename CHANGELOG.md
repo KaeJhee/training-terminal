@@ -10,7 +10,7 @@ Nothing yet.
 
 ---
 
-## [v5.0.0] — 2026-12-29 — Foundations
+## [v5.0.0] — 2026-12-28 — Foundations
 
 A first tier for people who have never coded, a test-out exam, and a book with a glossary for each of the seven tracks. Build spec: `docs/v5/README.md`; in plain words for learners: `docs/v5/RELEASE-NOTES.md`. Progress, share codes and every v4.5.0 key load unchanged; core question ids, order, tiers and answer keys are those of v4.5.0.
 

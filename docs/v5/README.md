@@ -1,6 +1,6 @@
 # v5.0.0 "Foundations": build spec, entry point
 
-Status: built, released as v5.0.0 on 2026-12-29. What learners read about it: [RELEASE-NOTES.md](RELEASE-NOTES.md). The spec was written against `d6ea028`; the section files say what was wanted, `CHANGELOG.md` what exists.
+Status: built, released as v5.0.0 on 2026-12-28. What learners read about it: [RELEASE-NOTES.md](RELEASE-NOTES.md). The spec was written against `d6ea028`; the section files say what was wanted, `CHANGELOG.md` what exists.
 
 | File | Owns |
 |---|---|

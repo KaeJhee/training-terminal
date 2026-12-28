@@ -1,6 +1,6 @@
 # What is new in v5.0.0 "Foundations"
 
-29 December 2026. This page is for learners. The full list of changes is in the [changelog](../../CHANGELOG.md).
+28 December 2026. This page is for learners. The full list of changes is in the [changelog](../../CHANGELOG.md).
 
 **In one sentence:** you can now start without knowing anything about code, and every language has its own book.
 

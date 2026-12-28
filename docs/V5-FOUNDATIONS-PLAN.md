@@ -1,6 +1,6 @@
 # v5 Foundations: Absolute Beginner, learning model, books and glossaries (plan)
 
-Status: brainstorm settled with the PO on 2026-12-18. Built and released as v5.0.0 on 2026-12-29; the build spec is `docs/v5/README.md`.
+Status: brainstorm settled with the PO on 2026-12-18. Built and released as v5.0.0 on 2026-12-28; the build spec is `docs/v5/README.md`.
 
 ## Why
 
