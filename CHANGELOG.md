@@ -83,7 +83,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Known limits
 
-- **Not tested:** a real phone, Safari itself (its engine, WebKit, was tested on Windows, but not offline), a screen reader, a real GPU.
+- **Not tested:** a real phone, Safari itself (its engine, WebKit, was tested on Windows, also offline), a screen reader, a real GPU.
 - **No person who has never coded has tried the tier** (the hallway test L-20 was not done). AI agents read it in that role.
 - An unusual right answer can still be refused, most of all in the four tracks that are compared with a pattern. Known false rejects: C++ 7, CUDA 6, HIP 4, beginner items 5.
 

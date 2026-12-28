@@ -58,7 +58,7 @@ Do you think your right answer was refused? That can happen, most of all in an u
 We would rather tell you than let you find out.
 
 - **No real phone.** We tried phone sizes, taps and phone keyboards only in browsers on a computer.
-- **No Safari.** We tested WebKit, the engine inside Safari, on a Windows computer. Safari itself, on a Mac, iPhone or iPad, was not tried, and we do not know whether the page works offline there.
+- **No Safari.** We tested WebKit, the engine inside Safari, on a Windows computer, also without a connection. Safari itself, on a Mac, iPhone or iPad, was not tried.
 - **No screen reader.** The page is built for one, and programs checked the parts that a program can check. Nobody has listened to it.
 - **No graphics card.** Real compilers checked the CUDA and HIP code of the books. It has never run on a GPU. What those programs print was worked out on an ordinary processor.
 - **No real beginner.** AI helpers read every book, and the lessons of the first tiers, in the role of somebody who has never coded. That is not the same as a person. If you are that person and get stuck, the text is to blame, not you.
