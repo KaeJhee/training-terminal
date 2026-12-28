@@ -47,8 +47,13 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
-await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-await page.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout: 20000 });
+const open = async () => {
+  await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout: 20000 });
+};
+await open();
+// A job's log needs a sign-in on GitHub, an annotation does not.
+const annotate = (level, text) => { if (process.env.GITHUB_ACTIONS) console.log(`::${level} title=answer keys, ${name}::${text.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`); };
 
 function report(label, fails) {
   if (!fails.length) {
@@ -57,6 +62,7 @@ function report(label, fails) {
   }
   console.log(`FAIL  ${label} (${fails.length})`);
   fails.slice(0, 12).forEach((f) => console.log('      ' + f));
+  annotate('error', [label, ...fails.slice(0, 12)].join('\n'));
   return fails.length;
 }
 
@@ -300,6 +306,13 @@ failed += report('JS sandbox (fetch removed from prototype)', sandboxFails);
 
 console.log('Python engine loading (Pyodide)…');
 const pyStart = Date.now();
+// Pyodide comes over the network. One broken download is a warning; the second one in a row is a failure.
+const pyWhy = await page.evaluate(async () => { const { app } = window.__ghost; await app.py.init(); return app.py.ready ? '' : app.py.failReason || 'unknown'; });
+if (pyWhy) {
+  console.log('WARN  Python did not load at the first try: ' + pyWhy);
+  annotate('warning', 'Python did not load at the first try: ' + pyWhy);
+  await open();
+}
 const pyFails = await page.evaluate(async () => {
   const { QUESTIONS, app } = window.__ghost;
   const fails = [];
