@@ -242,7 +242,7 @@ step: Now the host needs the numbers, so it waits for the last job.
 
 [[device-memset|hipMemset]] writes the same byte into every byte of a row. With 0, you get zeros. With 1, each int gets four bytes that are 1, and that makes 16843009. So use it for 0. `hipMemsetAsync` does the same in a stream.
 
-There is `hipMemcpyAsync` too, with the stream at the end. To bring a row back to the host, it pays only if that row is pinned. With ordinary memory, a copy to the host is done when the call returns, so you do wait. In the task below, `h_loud` is pinned.
+There is `hipMemcpyAsync` too, with the stream at the end. To bring a row back to the host, it pays only if that row is pinned. With ordinary memory, the copy is done when the call returns, so you wait. In the task below, `h_loud` is pinned.
 
 ```widget cell id=copy-in-line
 given:
