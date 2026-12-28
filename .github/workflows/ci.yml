@@ -211,8 +211,12 @@ jobs:
           exit $status
 
   content:
-    # The slow checks that need no browser. They stood in `test` until v5.0;
-    # side by side the two jobs take about half as long.
+    # The slow checks that need no browser, each on a machine of its own: one
+    # after the other they took more than an hour with seven books.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [hip-guards, beginner-guards, books, leaks]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -230,14 +234,16 @@ jobs:
       # HIP Phase A guards (lane A0): the hip shape lint, pattern_qa's
       # tier-count / final-bank switch (tests/hip_bank.json), answer_leak's
       # HIP lesson cross-checks and redteam's list check, each on a mutated
-      # copy under .tmp/hip_guards/ (a few seconds, no browser).
+      # copy under .tmp/hip_guards/ (about 12 minutes here, no browser).
       - name: HIP Phase A guards
+        if: matrix.part == 'hip-guards'
         run: python3 tests/hip_guards.py
 
       # v5.0: the lints of the Absolute Beginner tier and the books, each on
       # one broken copy under .tmp/beginner_guards/; notices never fail; an
-      # empty "open" list builds the page without the tier (about 30 s).
+      # empty "open" list builds the page without the tier.
       - name: Beginner content guards
+        if: matrix.part == 'beginner-guards'
         run: python3 tests/beginner_guards.py
 
       # v5.0: the seven books. Each lint on one broken copy under
@@ -245,9 +251,11 @@ jobs:
       # the Python, SQL and JavaScript books. The jobs `cpp`, `rust`, `cuda`
       # and `hip` compile and run the other four.
       - name: Book guards
+        if: matrix.part == 'books'
         run: python3 tests/book_guards.py
 
       - name: Book gate, offline checks
+        if: matrix.part == 'books' && !cancelled()
         shell: bash
         run: |
           bad=0
@@ -262,10 +270,9 @@ jobs:
 
       # Every code block in src/content is graded against its track's
       # questions (sql.js, the JS worker source, CPython, RustEngine).
-      # Fails if a lesson snippet passes a graded question. Runs even after an
-      # earlier failure, so nothing above hides a leak.
+      # Fails if a lesson snippet passes a graded question.
       - name: Answer-leak check
-        if: ${{ !cancelled() }}
+        if: matrix.part == 'leaks'
         run: node tests/answer_leak.mjs
 
   rust:
