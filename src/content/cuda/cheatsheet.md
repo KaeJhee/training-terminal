@@ -75,7 +75,8 @@
 # STREAMS AND EVENTS
 
   A stream is an in-order queue; separate streams may overlap. Async
-  copies need pinned host memory. Events time work in stream order.
+  copies want pinned host memory; with ordinary memory the host may
+  have to wait. Events time work in stream order.
 
       <<teal>>cudaStream_t<</teal>> st;
       <<purple>>cudaStreamCreate<</purple>>(&st);

@@ -964,7 +964,7 @@ The fixture books, two sections per track in `tests/fixtures/book/books/<track>`
 
 ### 9.3 The seven worlds
 
-A reader who opens a second book should be somewhere else. No two books share a place, a person or an animal, and a writer takes no word from another row. A new name is searched here and in all plans first. The plan of each book has its world in full; where this table and a plan disagree, change both.
+A reader who opens a second book should be somewhere else. No two books share a place, a person or an animal, and a writer takes no word from another row. A new name is searched here and in all plans first. The plan of each book has its world in full; where this table and a plan disagree, change both. `tests/book_set.py` knows the jokes and exercises that once stood in two books.
 
 | Book | Place | People | Animal | Words that are taken |
 |---|---|---|---|---|

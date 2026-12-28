@@ -601,7 +601,7 @@
   "equality": {"label": "== asks whether two values are the same", "tier": "beginner", "taught": [{"kind": "book", "ref": "beg.decisions", "probe": "\"are they the same?\" needs two signs"}]},
   "compile-error": {"label": "a broken rule, so no program is built", "tier": "beginner", "taught": [{"kind": "book", "ref": "beg.errors", "probe": "a rule of the language is broken"}]},
   "error-code": {"label": "E0384 names a kind of mistake", "tier": "beginner", "taught": [{"kind": "book", "ref": "beg.errors", "probe": "Most kinds of mistake have one"}]},
-  "warning": {"label": "the program is built, but have a look", "tier": "beginner", "taught": [{"kind": "book", "ref": "beg.errors", "probe": "The program is built, but the compiler has raised an eyebrow"}]},
+  "warning": {"label": "the program is built, but have a look", "tier": "beginner", "taught": [{"kind": "book", "ref": "beg.errors", "probe": "The program is built all the same"}]},
   "run-time": {"label": "while the program is running", "tier": "beginner", "taught": [{"kind": "book", "ref": "beg.errors", "probe": "while the program does its work"}]},
   "integer-division": {"label": "whole numbers divide to a whole number", "tier": "introductory", "taught": [{"kind": "book", "ref": "intro.numbers", "probe": "Rust gives you a whole number"}]},
   "remainder": {"label": "% gives what is left over", "tier": "introductory", "taught": [{"kind": "book", "ref": "intro.numbers", "probe": "which is what is left over"}]},

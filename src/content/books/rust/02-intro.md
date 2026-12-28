@@ -646,7 +646,7 @@ println!("{:?}", jetty);
 
 A row like this is a [[vec|Vec]], short for vector. You make one with `vec!` and square brackets. All the values in a row have the same type. That is one difference from a tuple, which has round brackets and may mix. (And yes, `vec!` is a macro. You can hear it.)
 
-To reach one value, write its place in square brackets behind the name. That number is the [[index]]. It starts at 0, as in a tuple. So the row has four values, and the last one stands at place 3. That feels odd for a day or two.
+To reach one value, write its place in square brackets behind the name. That number is the [[index]]. It starts at 0, as in a tuple. So the row has four values, and the last one stands at place 3. Everybody trips over that once.
 
 With `mut`, you can also put a new value in a place, as the third line does.
 
