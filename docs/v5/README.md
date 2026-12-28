@@ -181,3 +181,5 @@ Declined: none. Found while editing: E15 and ENGINEERING.md 5.3 disagreed about 
 ## 9. Needs the product owner
 
 None. No finding changes a signed-off decision F1-F13. Every open question (LQ, RQ, BQ and ENGINEERING.md 14) has a default inside them.
+
+**Approved by the PO on 2026-12-28:** the stricter checks of 90 core questions (34 Python, 24 SQL, 32 JavaScript; `src/content/asks/`). They refuse some answers that v4.5.0 accepted, and finished questions stay finished.
