@@ -6,7 +6,91 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-Nothing yet. Next: v5.0.0 "Foundations" (`docs/v5/README.md`): an Absolute Beginner tier in every track, a test-out exam, and the first interactive book (C++).
+Nothing yet.
+
+---
+
+## [v5.0.0] — 2026-12-29 — Foundations
+
+A first tier for people who have never coded, a test-out exam, and a book with a glossary for each of the seven tracks. Build spec: `docs/v5/README.md`; in plain words for learners: `docs/v5/RELEASE-NOTES.md`. Progress, share codes and every v4.5.0 key load unchanged; core question ids, order, tiers and answer keys are those of v4.5.0.
+
+### Build artifact
+
+- **`index.html`** md5: `44d3ddbf10b757042eff1ef4a0cf2229` (1,921,651 bytes)
+- **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
+- **`beginner-bundle.js`** md5: `e0439d56add893f064bbc21731e61b92` (374,916 bytes)
+- **`book-reader.js`** md5: `0b04bfe196f45f1b206bd78dadf5ef59` (99,351 bytes)
+- **`book-reader.css`** md5: `28ab6b9f3ae9ca08940fa1dfddad0a43` (31,092 bytes)
+- **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
+- **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
+- **`books/book-python.json`** md5: `0fcf4e871b62f61496dc508e3aa1879a` (514,517 bytes)
+- **`books/glossary-python.json`** md5: `bd87c963dba8d0dde8e77694f4a27509` (108,768 bytes)
+- **`books/book-javascript.json`** md5: `ef9954f4ff3cd025429f9262160c9aab` (506,305 bytes)
+- **`books/glossary-javascript.json`** md5: `0ebb8589055664f85a030911aa90fb7b` (123,836 bytes)
+- **`books/book-rust.json`** md5: `6b6461f17f63aa611c822684af079642` (584,791 bytes)
+- **`books/glossary-rust.json`** md5: `6f0deb59dd261e37de89b2ed18f5b460` (122,677 bytes)
+- **`books/book-cpp.json`** md5: `618a54b0a640b8cf5b62644aea6e83f0` (595,110 bytes)
+- **`books/glossary-cpp.json`** md5: `3a5b6715c8a73f6e4fd60c3ce37d6d0a` (144,180 bytes)
+- **`books/book-cuda.json`** md5: `cfac4a4cc3cad53f8995dc98ea7cdad4` (478,426 bytes)
+- **`books/glossary-cuda.json`** md5: `c8995a30b8571264051e48bc40d34790` (70,963 bytes)
+- **`books/book-hip.json`** md5: `ff3bdd15224f17a10e15e741ee6ade63` (407,936 bytes)
+- **`books/glossary-hip.json`** md5: `2ef5d767e6ca685de34de21bd8856125` (94,609 bytes)
+
+### Absolute Beginner
+
+- **A new first tier in all seven tracks:** ten graded items and four read pages each (70 items, 28 pages), in five guided formats and one line to write. `start <track> beginner [n]` comes back to it. The totals stay: 350 core questions, plus a 10-step Absolute Beginner tier per track.
+- **Test-out exam:** `exam`, or `start <track> beginner exam`. 12 questions drawn from 36, 10 right open Introductory, no hints, any number of tries; a failed exam names the pages and the sections of the book to read.
+- **Nobody is pushed back.** A track with at least one right core answer goes on at its next question. A track with misses or hints only starts with the new tier.
+- **Graded by `GuidedEngine`.** Red team: 1,808 cases, 0 false accepts, 5 known false rejects.
+
+### Seven books and glossaries
+
+- **SQL, Python, JavaScript, Rust, C++, CUDA and HIP:** six chapters each, 416 sections with their recaps, 884 glossary entries. Moving scenes, code to take apart, outputs to predict, lines to repair, cells to write in, and a check at the end of nearly every section.
+- **The reader** opens over the terminal with `book`, the BOOK button, a link or an address, and Esc returns to the same question with the typed text. `glossary <word>` answers in the terminal, `glossary cuda kernel` from another language. Nothing in a book is graded, and all are open from the start.
+- **No false claims:** SQL, Python and JavaScript cells run. The other four are read by the track's engine, and the page says so. CUDA and HIP outputs were worked out on an ordinary processor.
+- **Checked by programs:** the code of all seven books and glossaries is run by `tests/book_gate.py` with the real language or compiler; `tests/answer_leak.mjs` holds the books against the core questions.
+
+### The 350 core questions
+
+- **Audit** (`docs/v5/AUDIT.md`): prompts, hints and lessons rewritten so that no question needs an idea that was not explained before; `src/content/concepts.json` and `tests/concept_check.py` hold that. Facts read again and code compiled.
+- **Replies for the first five questions of every track** (C++: four) say what is right and what to change.
+
+**Checked more strictly.** Finished questions stay finished.
+
+- **90 questions in Python (34), SQL (24) and JavaScript (32)** refuse at least one answer that v4.5.0 accepted: the method a prompt names, the kind of value, the name of a column, or a second run with other data (`src/content/asks/`, `tests/asks.mjs`).
+- Six of the SQL questions (`sql_am_01`, `sql_am_08`, `sql_am_10`, `sql_int_06`, `sql_exp_02`, `sql_exp_09`) are graded again with rows on the border of the prompt.
+- **Rust** refuses commas where the language allows none (`iter(,)`, `{ x * 2 ,}`), broken paths, wrong attributes and a stray `return`. **C++, CUDA and HIP** refuse `return` without `;`, a stray `inline`, an open quote and `0f`. A real compiler refuses these too.
+- **Accepted now:** in Rust, the last comma of every list that may end in one, mirrored comparisons (`1000 < cost`) and nested comments. A JavaScript line without `const` or `let` still counts, with a note.
+
+### Around it
+
+- **Share codes:** `GT2-` and 90 characters once there is Absolute Beginner progress, else GT1 as before. GT1 codes of v4.2 to v4.5 import. `export` adds the field `beginner`.
+- **Four new storage keys:** `ghost.beg.v1`, `ghost.exam.v1`, `ghost.book.v1`, `ghost.gloss.v1`. `STATE_VERSION` stays 4.
+- **Six achievements:** Tested out, From zero, First page, Chapter done, Bookworm, Lexicon.
+- **`concepts [tier]`, `examples` and `cheatsheet`** also work at `GHOST>`.
+- **Loading:** books and glossaries are fetched when first opened and then work offline, also after an update. On a network slower than 4 seconds the stored copy of the page opens; the new one is there the next time.
+
+### Fixed
+
+- Python and SQL start again after a failed or hanging download.
+- Phone keyboards, dictation and pasted lines reach the terminal whole; 41 columns from 320 px on; the bottom bar uses the visible height of the screen.
+- Full or blocked storage is reported once, in one line; an imported file over 262,144 characters is refused with a reason.
+- **The service worker stores a file only when its hash is right.** A sign-in page, the notice of a filter or half a file is never kept as the app, a book or a glossary. `?v=` is now the start of the SHA-256.
+- `concepts`, `cheatsheet`, `examples`, `help` and `stats` start at their first line, on a phone too. After a promotion one line says that `concepts` teaches the next ten questions.
+- REF on a phone keeps the line that is being typed. Words that work elsewhere (`back`, `next`, `status`, `start sql`) get a reply at a core question instead of becoming code.
+- **For a screen reader:** the lesson and the examples of a tier are text in the Question panel, and `help` says that Shift+Tab leaves the terminal.
+- Outlines of controls have a contrast of at least 3:1 in both themes.
+
+### Known limits
+
+- **Not tested:** a real phone, Safari itself (its engine, WebKit, was tested on Windows, but not offline), a screen reader, a real GPU.
+- **No person who has never coded has tried the tier** (the hallway test L-20 was not done). AI agents read it in that role.
+- An unusual right answer can still be refused, most of all in the four tracks that are compared with a pattern. Known false rejects: C++ 7, CUDA 6, HIP 4, beginner items 5.
+
+### Downgrading and rolling back
+
+- **v4.5 ignores Absolute Beginner progress and cannot read GT2 codes.** It refuses such a code with a message about the version. A learner with beginner progress only sees Introductory 0/10 there. Nothing is lost: v5.0 finds the progress again. A reset in a v4.5 tab leaves it in place.
+- **Rollback rule:** ship v5.0.1 with a new `sw.js` `CACHE` name and `"open": []` in `src/content/beginner/index.json` (or the list without one bad track). The tier disappears, the books stay, and all stored progress, GT2 codes and achievements remain. A full return to the v4.5 code under a new number and a new `CACHE` name is safe too. Never deploy an old `CACHE` name again.
 
 ---
 

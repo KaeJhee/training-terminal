@@ -130,7 +130,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .rd-w p { max-width: none; font-size: 16px; line-height: 1.55; margin-bottom: 12px }
 .rd-tag, .rd-pos { margin-left: auto; flex: none; font-variant-numeric: tabular-nums }
 .rd-btns { align-items: center; gap: 8px }
-.reader .rd-w .hud-btn { border-color: var(--r-control); color: var(--r-fg) }
+.reader .rd-w .hud-btn { height: auto; min-height: 32px; max-width: 100%; padding-block: 5px; line-height: 1.4; white-space: normal; border-color: var(--r-control); color: var(--r-fg) }
 .reader .rd-w .hud-btn:hover { border-color: var(--r-up); color: var(--r-up) }
 .reader .rd-w .rd-main-btn, .reader .rd-w .rd-main-btn:hover { border-color: var(--r-amber); color: var(--r-amber) }
 .reader .rd-w .rd-main-btn:hover { background: var(--r-tint) }
@@ -341,6 +341,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-bar :focus-visible { outline-offset: -3px }
   .rd-page { padding: 36px 40px 72px }
   .reader .hud-btn, .rd-find { height: 44px; min-width: 44px }
+  .reader .rd-w .hud-btn { min-height: 44px }
   .reader .rd-x { width: 44px; height: 44px }
   .rd-card > a { padding: 12px 0 }
   .rd-card .rd-term { margin-right: 44px }

@@ -1,10 +1,9 @@
 # C++ · TIER 4 CONCEPTS (EXPERIENCED)
 
-  This tier has four topics. You write code once for many types. You
-  make things that outlive their block, and you decide who cleans them
-  up. You hand over a long row without copying it. And you keep two
-  parts of a program out of each other's way. Read the section that your
-  question needs.
+  In this tier you write code once for many types. You make things that
+  outlive their block, and you decide who cleans them up. You hand over
+  a long row without copying it. And you keep two parts of a program out
+  of each other's way. Read the section that your question needs.
 
 # TEMPLATES
 

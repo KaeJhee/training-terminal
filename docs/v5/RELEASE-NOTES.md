@@ -1,0 +1,64 @@
+# What is new in v5.0.0 "Foundations"
+
+29 December 2026. This page is for learners. The full list of changes is in the [changelog](../../CHANGELOG.md).
+
+**In one sentence:** you can now start without knowing anything about code, and every language has its own book.
+
+## Have you been here before?
+
+**What you have earned stays.** Your finished questions, ranks, streaks and achievements are kept, and your old progress codes still work. A track in which you have answered at least one question right goes on where you stopped. All other tracks now start with the first steps. If you know those already, start the track and type `exam`.
+
+## New: ten steps from zero
+
+Every track begins with a new tier, **Absolute Beginner**. It has ten small steps. Before each new idea there is a short page to read. You copy a line, fill in a gap, find a mistake, and at the end you write a line of your own.
+
+- Never written code? Type `start python` and press Enter.
+- `hint` gives you a nudge. `show` gives the answer after two tries.
+- CUDA and HIP, the two tracks about programming graphics cards, have these steps too. They still open only after C++ and CUDA.
+
+**Know the basics already?** Start a track, then type `exam`. You get 12 questions, and 10 right answers open the next tier. You may try again as often as you like, and each time the questions are drawn anew. If it does not work out, the page tells you what to read.
+
+## New: seven books
+
+There is a book for SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Each has six chapters, one for every tier, and tells its lesson in a small world of its own: a bakery, a hotel, a harbour with a gull.
+
+- In a track, type `book` or press BOOK. It opens at the page for the question in front of you. `book python` opens the Python book from anywhere.
+- **Esc brings you back** to your question. What you had typed is still there.
+- Press things. Pictures move, code can be changed, and some boxes ask what you think happens next.
+- Nothing in a book is graded. All seven are open from the first day, also the chapters for tiers that you have not reached.
+- In the SQL, Python and JavaScript books your code really runs. In the other four the page reads your code and compares it. It cannot run it, and it says so.
+
+**A word you do not know?** Tap a word with a dotted line, or type `glossary` and the word, for example `glossary variable`. For a word of another language, put the name of the language in front: `glossary cuda kernel`.
+
+## Better: the questions you know
+
+All 350 questions were read again, with their hints and lessons. Where a question used a word that nobody had explained, the text is new. The first questions of every track also answer more kindly now: they say what is right, and what to change.
+
+There are six new achievements, for the first steps, the exam, the books and the glossary.
+
+## Some answers are checked more strictly
+
+A few answers that passed before do not pass any more. **Nothing you have finished is taken away.** You will notice it only when you answer a question again, or a new one.
+
+- **90 questions in Python, SQL and JavaScript look at more than the result** (34, 24 and 32 of them). If the task says "use a while loop", the answer needs one. If it asks for the sum of `a` and `b`, typing the finished number is not enough. If it asks for a list, it has to be a list. The page tells you what is missing.
+- **Six of those SQL questions also try the border.** "2000 or more" must include exactly 2000. Before, `>` in place of `>=` could slip through, because no row stood on the border.
+- **Rust, C++, CUDA and HIP refuse more code that a real compiler refuses too,** for example a comma where Rust allows none, or a C++ `return` without its `;`. In return, Rust takes some right answers that it used to refuse: a comma at the end of a list where Rust allows it, and a comparison written the other way round, such as `1000 < cost`.
+
+Do you think your right answer was refused? That can happen, most of all in an unusual form. Try the form that the hint shows. After three tries on a Rust, C++, CUDA or HIP question, `reveal` shows one right answer.
+
+## Good to know
+
+- **Progress codes.** `share` gives a longer code once you have done some of the first steps. It starts with `GT2-`. An older version of this page cannot read it. Old codes that start with `GT1-` work here as before.
+- **No internet?** After your first visit the page also works offline. Python needs the internet the first time you use it, about 10 MB. So does each book and each glossary, the first time you open it.
+- **Two windows open?** Reload the older one when it offers that.
+- **Private, as before.** No account and no tracking. Your progress stays in your browser.
+
+## What we did not test
+
+We would rather tell you than let you find out.
+
+- **No real phone.** We tried phone sizes, taps and phone keyboards only in browsers on a computer.
+- **No Safari.** We tested WebKit, the engine inside Safari, on a Windows computer. Safari itself, on a Mac, iPhone or iPad, was not tried, and we do not know whether the page works offline there.
+- **No screen reader.** The page is built for one, and programs checked the parts that a program can check. Nobody has listened to it.
+- **No graphics card.** Real compilers checked the CUDA and HIP code of the books. It has never run on a GPU. What those programs print was worked out on an ordinary processor.
+- **No real beginner.** AI helpers read every book, and the lessons of the first tiers, in the role of somebody who has never coded. That is not the same as a person. If you are that person and get stuck, the text is to blame, not you.

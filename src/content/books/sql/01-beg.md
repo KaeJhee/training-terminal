@@ -417,7 +417,7 @@ Take the single marks, not the double ones. In SQL, double marks are for names. 
 
 ### Letter for letter
 
-Between the marks, everything counts: capitals, spaces, even your typos. The database does not ask whether you meant something else. It holds the two texts side by side, and one odd letter is enough for a no.
+Between the marks, everything counts: capitals, spaces, a slip of the finger. The database does not ask whether you meant something else. It holds the two texts side by side, and one odd letter is enough for a no.
 
 ```widget predict id=wilf
 title: The trouble with Wilf

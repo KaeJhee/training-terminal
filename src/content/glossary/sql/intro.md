@@ -22,7 +22,7 @@ id: order-by
 term: ORDER BY
 also: sorting, ascending, ASC, descending, DESC, tie, sort tie, order by aggregate @ int.order-of-work
 section: intro.sorting
-def: The clause that sorts the answer. It goes up, or ascending (ASC), from low to high. DESC, descending, goes down. Name a second column to settle a tie, when two rows are equal in the first.
+def: The clause that sorts the answer. It goes up, or ascending (ASC), from low to high. DESC, descending, goes down. A second column settles a tie. It can also sort [[group-by|piles]] by an [[aggregate]].
 example:
   SELECT model, year FROM vehicles
   ORDER BY year DESC, model;
@@ -52,7 +52,7 @@ id: count-star
 term: COUNT(*)
 also: counting rows, count column @ int.left-join
 section: intro.counting
-def: Counts rows. The answer is one row with one number, and that number may be 0. A test in WHERE does its work first, so only the rows that pass are counted.
+def: Counts rows. The answer is one row with one number, and that number may be 0. WHERE does its work first, so only the rows that pass are counted. With a column in the brackets, COUNT counts its values and steps over [[null|NULL]].
 example:
   SELECT COUNT(*) FROM customers
   WHERE id > 7;

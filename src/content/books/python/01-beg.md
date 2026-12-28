@@ -834,7 +834,7 @@ choose: What happens to a program with the line `if bags = 3:` in it?
 
 ## When Python stops {#beg.errors}
 
-Python will stop on you. Often. It stops on people who have done this for thirty years, usually five minutes before the curtain. A message is not a school report. It is a note that says where to look.
+Python will stop on you. Often. It stops on everybody, and it likes to do so five minutes before the curtain. A message is not a school report. It is more like a claim ticket: it tells you which shelf to look on.
 
 ```python body id=misspelt error="NameError: name 'umbrelas' is not defined. Did you mean: 'umbrellas'?"
 umbrellas = 12

@@ -1983,10 +1983,11 @@ def update_vendor_manifest(repo_root: Path) -> int:
 
 
 def short_hash(text: str) -> str:
-    """md5 of LF-normalized UTF-8 text, 12 hex chars. Normalizing line endings
-    keeps the stamp identical on a Windows (autocrlf) checkout and in CI."""
+    """sha256 of LF-normalized UTF-8 text, 12 hex chars. Normalizing line endings
+    keeps the stamp identical on a Windows (autocrlf) checkout and in CI. sw.js
+    holds a file against its stamp before it stores it."""
     data = text.replace("\r\n", "\n").encode("utf-8")
-    return hashlib.md5(data).hexdigest()[:12]
+    return hashlib.sha256(data).hexdigest()[:12]
 
 
 def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
@@ -3061,6 +3062,8 @@ def lint_beg_track(track: str, track_dir: Path, *, ready: bool, concepts: dict, 
                 l("E77.7", where, f"`read`: no book section {r['ref']!r}")
             elif r["kind"] == "beg" and (ref not in beg_ids or base or not ref.startswith(P + "_")):
                 l("E77.7", where, f"`read`: no page or item {r['ref']!r} in this tier")
+        if books.get(track, {}).get("final") and not any(r["kind"] == "book" and ":" not in r["ref"] for r in g["read"]):
+            l("E77.7", where, "`read` names no section of the book, and the book is `final`: a failed exam has to point there (R19)")
 
     core_names = core_declared_names(track, bank, repo_root)
     lengths: list[int] = []

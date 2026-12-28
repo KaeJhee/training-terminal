@@ -99,7 +99,7 @@ FACTS = [
     ("intermediate#STEPPING OVER THE GRID", "thread 1 1 5 9", "1 + 4 == 5 && 5 + 4 == 9 && 9 + 4 >= 10"),
     ("intermediate#EXAMPLE 2", "16 bytes here", "sizeof(int[4]) == 16"),
     ("experienced#WARPS AND LANES", "thread / 4 0 0 0 0 1 1 1 1 thread % 4 0 1 2 3 0 1 2 3", "3 / 4 == 0 && 4 / 4 == 1 && 7 / 4 == 1 && 3 % 4 == 3 && 4 % 4 == 0 && 7 % 4 == 3"),
-    ("experienced#READING SIDE BY SIDE", "32 bytes, which is 8 floats", "32 / sizeof(float) == 8 && 32 / 8 == 4"),
+    ("experienced#READING SIDE BY SIDE", "32 here, which is 8 floats", "32 / sizeof(float) == 8 && 32 / 8 == 4"),
     ("experienced#SEVERAL NUMBERS IN ONE READ", "bundle 3 holds ids[6] and ids[7]", "sizeof(int2) == 2 * sizeof(int) && 3 * 2 == 6"),
     ("experienced#SEVERAL NUMBERS IN ONE READ", "multiple of 16", "sizeof(float4) == 16 && alignof(float4) == 16"),
     ("master#LANES THAT TALK: SHUFFLES", "32 ones, a one for each lane", "0xffffffff == ~0u && sizeof(0xffffffff) * 8 == 32"),

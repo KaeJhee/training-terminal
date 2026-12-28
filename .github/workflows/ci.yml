@@ -100,6 +100,11 @@ jobs:
       - name: Concept map (K1-K7)
         run: python3 tests/concept_check.py
 
+      # v5.0: what only shows when the seven books stand together: when the questions of a
+      # book open, an exercise or a joke told twice, a corrected sentence that comes back.
+      - name: The books as a set
+        run: python3 tests/book_set.py
+
       # v5.0: an audit changes prompts, hints and lessons only: ids, order, keys, setup and
       # qa of all 350 questions are pinned; docs/v5/AUDIT.md has a row for each question of
       # an audited track (HARD in concept_check.py). Then each rule is shown red.

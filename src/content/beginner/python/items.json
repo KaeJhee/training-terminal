@@ -4,22 +4,22 @@
   "groups": [
     {"id": "steps", "label": "How a program runs",
      "concepts": ["program", "run-order", "line-end", "error-message"],
-     "read": [{"kind": "beg", "ref": "py_beg_r1"}, {"kind": "beg", "ref": "py_beg_02"}, {"kind": "beg", "ref": "py_beg_05"}]},
+     "read": [{"kind": "book", "ref": "beg.program"}, {"kind": "book", "ref": "beg.errors"}, {"kind": "beg", "ref": "py_beg_r1"}, {"kind": "beg", "ref": "py_beg_02"}, {"kind": "beg", "ref": "py_beg_05"}]},
     {"id": "printing", "label": "Showing text",
      "concepts": ["print", "string-literal"],
-     "read": [{"kind": "beg", "ref": "py_beg_r1"}, {"kind": "beg", "ref": "py_beg_01"}, {"kind": "beg", "ref": "py_beg_03"}]},
+     "read": [{"kind": "book", "ref": "beg.printing"}, {"kind": "beg", "ref": "py_beg_r1"}, {"kind": "beg", "ref": "py_beg_01"}, {"kind": "beg", "ref": "py_beg_03"}]},
     {"id": "making", "label": "Making a variable",
      "concepts": ["variable", "initialisation", "number"],
-     "read": [{"kind": "beg", "ref": "py_beg_r2"}, {"kind": "beg", "ref": "py_beg_04"}, {"kind": "beg", "ref": "py_beg_06"}]},
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "beg", "ref": "py_beg_r2"}, {"kind": "beg", "ref": "py_beg_04"}, {"kind": "beg", "ref": "py_beg_06"}]},
     {"id": "names", "label": "Names, numbers and text",
      "concepts": ["name", "number", "text-vs-number"],
-     "read": [{"kind": "beg", "ref": "py_beg_r2"}, {"kind": "beg", "ref": "py_beg_r3"}, {"kind": "beg", "ref": "py_beg_06"}, {"kind": "beg", "ref": "py_beg_09"}]},
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "book", "ref": "beg.types"}, {"kind": "beg", "ref": "py_beg_r2"}, {"kind": "beg", "ref": "py_beg_r3"}, {"kind": "beg", "ref": "py_beg_06"}, {"kind": "beg", "ref": "py_beg_09"}]},
     {"id": "changing", "label": "Using and changing a value",
      "concepts": ["variable-use", "assignment", "arithmetic-operator"],
-     "read": [{"kind": "beg", "ref": "py_beg_r3"}, {"kind": "beg", "ref": "py_beg_07"}, {"kind": "beg", "ref": "py_beg_08"}]},
+     "read": [{"kind": "book", "ref": "beg.changing"}, {"kind": "book", "ref": "beg.math"}, {"kind": "beg", "ref": "py_beg_r3"}, {"kind": "beg", "ref": "py_beg_07"}, {"kind": "beg", "ref": "py_beg_08"}]},
     {"id": "tasks", "label": "Reading a task",
      "concepts": ["task-words", "initialisation", "print"],
-     "read": [{"kind": "beg", "ref": "py_beg_r4"}, {"kind": "beg", "ref": "py_beg_09"}, {"kind": "beg", "ref": "py_beg_10"}]}
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "beg", "ref": "py_beg_r4"}, {"kind": "beg", "ref": "py_beg_09"}, {"kind": "beg", "ref": "py_beg_10"}]}
   ],
   "pages": [
     {"id": "py_beg_r1", "file": "page-1.md", "before": 1, "title": "What a program is",

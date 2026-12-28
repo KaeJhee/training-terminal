@@ -170,12 +170,14 @@
 # WAVEFRONTS
 
   The GPU does not run the threads of a block one by one. It cuts the
-  block into groups of neighbours. All threads of a group run the same
-  line at the same moment.
+  block into groups of neighbours, and a group goes through the kernel
+  together.
 
-  On an NVIDIA GPU such a group is a <<bold>>warp<</bold>>, and it always has 32
-  threads. AMD calls it a <<bold>>wavefront<</bold>>, or wave for short. A thread's
-  place in its group is its <<bold>>lane<</bold>>. The first lane is lane 0.
+  On an NVIDIA GPU such a group is a <<bold>>warp<</bold>>. It always has 32 threads,
+  and they usually go in step. AMD calls it a <<bold>>wavefront<</bold>>, or wave for
+  short. All threads of a wave run the same line at the same moment.
+
+  A thread's place in its group is its <<bold>>lane<</bold>>. The first lane is lane 0.
 
   How many lanes a wave has depends on the GPU. RDNA is AMD's family of
   GPUs for gaming PCs:
@@ -250,8 +252,9 @@
   error, and sets it back to <<amber>>hipSuccess<</amber>>.
 
   Second, did it run well? A launch does not wait, so an error inside
-  the kernel shows up later. <<purple>>hipDeviceSynchronize()<</purple>> waits until all
-  work on the GPU is done, and returns such an error.
+  the kernel shows up later, if at all. <<purple>>hipDeviceSynchronize()<</purple>>
+  waits until all work on the GPU is done, and may return such an
+  error.
 
     <<dim>>// CUDA<</dim>>
     halve<<<g, 128>>>(d_v, count);
