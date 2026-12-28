@@ -100,7 +100,7 @@ jobs:
       - name: Concept map (K1-K7)
         run: python3 tests/concept_check.py
 
-      # v5.0: what only shows when the seven books stand together: when the questions of a
+      # v5.0: what only shows when the books stand together: when the questions of a
       # book open, an exercise or a joke told twice, a corrected sentence that comes back.
       - name: The books as a set
         run: python3 tests/book_set.py
@@ -166,7 +166,7 @@ jobs:
           keys=${PIPESTATUS[0]}
           node tests/page_rows.mjs http://127.0.0.1:8765/ 2>&1 | tee -a /tmp/firefox.out
           rows=${PIPESTATUS[0]}
-          node tests/reader.mjs T1 T3 T4 T5 SHIPPED 2>&1 | tee -a /tmp/firefox.out
+          node tests/reader.mjs T1 T3 T4 T5 SHIPPED COURSE PROJECT 2>&1 | tee -a /tmp/firefox.out
           book=${PIPESTATUS[0]}
           if [ "$keys" -ne 0 ] || [ "$rows" -ne 0 ] || [ "$book" -ne 0 ]; then
             { grep -A4 '^FAIL' /tmp/firefox.out || tail -25 /tmp/firefox.out; } | head -60 | sed 's/^/::error title=firefox::/'
@@ -253,7 +253,8 @@ jobs:
 
       # v5.0: the seven books. Each lint on one broken copy under
       # .tmp/book_guards/, then every check that needs no compiler: it runs
-      # the Python, SQL and JavaScript books. The jobs `cpp`, `rust`, `cuda`
+      # the Python, SQL and JavaScript books and the course with its projects
+      # (`data`, docs/data/ENGINEERING.md 8). The jobs `cpp`, `rust`, `cuda`
       # and `hip` compile and run the other four.
       - name: Book guards
         if: matrix.part == 'books'
@@ -264,7 +265,7 @@ jobs:
         shell: bash
         run: |
           bad=0
-          for t in python sql javascript rust cpp cuda hip; do
+          for t in python sql javascript rust cpp cuda hip data; do
             python3 tests/book_gate.py --book $t --dry-run > /tmp/book.out 2>&1 && ok=1 || ok=0
             cat /tmp/book.out
             [ $ok = 1 ] && continue

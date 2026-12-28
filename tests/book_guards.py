@@ -1239,6 +1239,8 @@ def step_cases() -> None:
             ("count-coats", "a `reject` that is right", 'print("012 9")', 'print("012 8")', "a `reject` passes every check"),
             ("count-coats", "a `reject` that looks like a known mistake", 'reject: print("x" * 3)', 'reject: print("4 coats")', "names a cause for it"),
             ("count-coats", "a known mistake that its program does not make", "    shows: 007 4\n", "    shows: 007 5\n", "is not recognised"),
+            ("count-coats", "a program with a second known mistake in it", 'len(row["name"]))\n      print(len(rows), "coats")', 'len(row["name"]))\n      print(len(rows) + 1, "coats")',
+             "gets another cause too"),
             ("build-pegs", "an error that is not known by its message", "  shows: *no such table: pegs*\n", "  shows: no such table\n", "is not recognised"),
             ("build-pegs", "a starting code that is done", "  CREATE TABLE pegs (\n    ticket TEXT, name TEXT);\nkey:",
              "  CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT);\n  INSERT INTO pegs SELECT ticket, trim(name) FROM raw_coats;\nkey:", "passes already")):
@@ -1255,6 +1257,94 @@ def step_cases() -> None:
     check("STOP NameError: name 'undefined_name' is not defined\n  cause: not known\nRESULT 0 of 4 checks passed\nNEXT hint 1" in whole(step, step["reject"][-1]),
           "the report of a program that stops says so, and guesses nothing", whole(step, step["reject"][-1]))
     check(whole(step, step["key"]).endswith("RESULT 4 of 4 checks passed"), "the report of the answer has no next hint")
+
+
+def course_gate_cases() -> None:
+    """The course in the gate, in the leak test and in the set of books (docs/data/ENGINEERING.md 8). Its good and bad
+    examples are in tests/book_bench_selftest.py; here its sample is broken in many places at once."""
+    def broken(*rows: tuple[str, str, str]) -> str:
+        texts = dict(COURSE)
+        for rel, old, new in rows:
+            check(old in texts[rel], f"the sample {rel} still holds {old[:50]!r}")
+            texts[rel] = texts[rel].replace(old, new, 1)
+        return write_book(texts)
+
+    folder = broken((TABLES, "012    | green\n", "012    | blue\n"), (TABLES, "```output\n7\n12\n", "```output\n7\n13\n"),
+                    (TABLES, "  box ticket str 012 read\n", "  box ticket str 013 read\n"), (TABLES, 'reject: print("07")', "reject: print('007')"),
+                    (TABLES, "  answer: 007\n", "  answer: 7\n"), (LOAD, "  SELECT ticket, name || '!'\n", "  SELECT ticket, trim(name) || '!'\n"),
+                    (LOAD, 'text = f.read()[3:]', 'text = f.read()[4:]'), ("glossary/data/load.md", "# 3", "# 4"),
+                    (MAY, 'name = row["name"].strip()', 'name = row["name"]'), (MAY, "    shows: Ida !\n", "    shows: Ida ?\n"))
+    code, out = in_tree(sys.executable, "tests/book_gate.py", "--book", "data", "--dry-run", "--content", folder)
+    found = [x for x in out.split("\n") if x.startswith("PROBLEM ")]
+    for name, what in (("tables.tickets/all-coats:", "a wrong output of a SQL block"), ("tables.tickets/lost-zeros:", "a wrong output of a Python block"),
+                       ("tables.tickets/walk:", "a wrong box behind a Python block"), ("tables.tickets/three-signs reject 1:", "a `reject` that is right, in Python"),
+                       ("tables.tickets/check-3:", "a wrong answer to a SQL question"), ("load.blanks/trim-names reject 1:", "a `reject` that is right, in SQL"),
+                       ("load.blanks/hidden-mark accept 1:", "an `accept` that reads other bytes of the file"), ("glossary/blank:", "a wrong value on a card"),
+                       ("may.count/count-coats key:", "a step whose key does not pass"), ("may.table/build-pegs known 2:", "a mistake that its step does not recognise")):
+        check(code == 1 and any(name in x for x in found), f"course: the gate finds {what}", "\n".join(found) or out[-900:])
+    check(len(found) == 11 and any("`screen 12` is no line" in x for x in found), "and it says nothing of the rest", "\n".join(found))
+
+    # Leaks: in each language, wherever the page of a course shows code or words.
+    template = bg.read(bg.TEMPLATE)
+    asked = [{"id": m[1], "prompt": json.loads(m[2]), "expected_query": json.loads(m[3])} for m in re.finditer(
+        r"""\bid:\s*['"](sql_\w+)['"](?:(?!\bid:).)*?\bprompt:\s*("(?:\\.|[^"\\])*"),\s*expected_query:\s*("(?:\\.|[^"\\])*")""", template, re.S)]
+    rows = [q for q in asked if "\n" not in q["expected_query"] and len(q["expected_query"]) < 60][:6]
+    check(len(rows) == 6, "the SQL track still has six answers of one line")
+    block, quoted, hint, idea, looked, start = (q["expected_query"].strip() for q in rows)
+    words = lambda q: " ".join(q["prompt"].replace("`", "").split()[:9])
+    told = next(q for q in asked[6:] if q not in rows and len(words(q).split()) == 9)
+    py, py_told = "garage_name = 'Terminal Auto'", "Define a variable garage_name and set it to 'Terminal Auto'."
+    check(py_told in template, "the question py_intro_01 still reads as it did")
+    folder = broken((TABLES, "Now it is your turn", f"```sql danger id=copy-one\n{block}\n```\n\n```python danger id=copy-two\n# {words(told)}\n{py}\n"
+                                                    f'db.execute("{quoted}")\n```\n\n{py_told}\n\nNow it is your turn'),
+                    (MAY, "FROM raw_coats;\ncheck: Every coat is there", f"FROM raw_coats;\n  {hint}\ncheck: Every coat is there"),
+                    (MAY, "idea: First make the table with its rule", f"idea: Try `{idea}` first. Make the table with its rule"),
+                    (MAY, "  run: SELECT ticket FROM pegs ORDER BY ticket;", f"  run: {looked}"),
+                    (MAY, "    ticket TEXT, name TEXT);\nkey:", f"    ticket TEXT, name TEXT);\n  {start}\nkey:"))
+    code, out = in_tree("node", "tests/answer_leak.mjs", "--track", "data", "--book", folder)
+    sql, _, python = out.partition("against python:")
+    has = lambda text, *parts: any(all(p in x for p in parts) for x in text.split("\n"))
+    check(code == 1 and "against sql:" in sql and python, "the leak test reads a course once for each language", out[-900:])
+    for q, where, what in zip(rows, ("block copy-one", "between quote marks", "the key of a cell", "inline code", "a check of a step", "(cell"),
+                              ("a SQL block", "a Python program that holds it as a text", "the answer of a step", "the idea of a step", "what a check runs", "the starting code of a step")):
+        check(has(sql, "B30", where, f"passes {q['id']}"), f"B30: course: a SQL answer in {what} is found", sql[-1500:])
+    check(has(python, "B30", "block copy-two", "passes py_intro_01"), "B30: course: a Python answer in a Python block is found", python[-1500:])
+    check(has(sql, "B35", told["id"]) and has(python, "B35", "py_intro_01"), "B35: course: a prompt of either track is found, also in a comment of the other language", out[-1500:])
+    check(not has(python, "copy-one") and not has(python, "sql_") and not has(sql, "py_"), "the code of one language is not graded in the other", out[-1500:])
+    hints = in_tree("node", "--input-type=module", "-e", """
+import { langFor } from './tests/lib/book_langs.mjs';
+import { bookPieces, quotedSql } from './tests/lib/book_leak.mjs';
+const d = { form: 'run', code: [], expect: [], checks: [], known: [], rungs: [['a question', [{ t: 'html', h: '<p>Is &lt;b&gt; <code>x = 1</code> it?</p>' }]], ['the answer of this step', [{ t: 'code', lang: 'python', h: '<span class="a">y</span> = &quot;2&quot;' }]]] };
+const dump = { track: 'data', blocks: [], texts: [], items: [], prose: [], glossary: [], widgets: [{ kind: 'cell', lang: 'python', section: 'a.b', file: 'f', line: 1, title: '', key: '', d }] };
+const p = bookPieces(langFor('python'), dump, 'python');
+console.log(JSON.stringify([p.codes.map((c) => c.code), p.texts.map((t) => t.text), quotedSql('a("SELECT 1 "\\n  "FROM b")\\nc(\\'\\'\\'WITH d\\nAS e\\'\\'\\')\\nf("no")')]));""")[1]
+    check('["x = 1","y = \\"2\\""]' in hints and "Is <b> `x = 1` it?" in hints and '["SELECT 1 FROM b","WITH d\\nAS e"]' in hints,
+          "the hints of a step are read as words and as code, and SQL in quote marks as one text", hints)
+    code, out = in_tree("node", "tests/answer_leak.mjs", "--track", "data", "--book", write_book(COURSE))
+    check(code == 0 and out.count("PASS  data book") == 2, "the sample of the course leaks nothing in either language", out[-900:])
+    code, out = in_tree("node", "tests/answer_leak.mjs", "--track", "data", "--beginner", "src/content/beginner")
+    check(code == 2 and "no beginner tier" in out, "a course has no beginner tier, and asking for one is an error", out[-300:])
+
+    # The set of books: seven and the course.
+    with tempfile.TemporaryDirectory() as d:
+        content = Path(d) / "src" / "content"
+        shutil.copytree(SRC, content, ignore=shutil.ignore_patterns("data"))
+        shutil.copyfile(REPO / "src" / "index.template.html", Path(d) / "src" / "index.template.html")
+        look = lambda: in_tree(sys.executable, str(REPO / "tests" / "book_set.py"), "--root", d)
+        for rel, text in COURSE.items():
+            (content / rel).parent.mkdir(parents=True, exist_ok=True)
+            (content / rel).write_text(text, encoding="utf-8", newline="\n")
+        code, out = look()
+        check(code == 0, "book_set: seven books and the course are fine", out)
+        text = (content / "books" / "python" / "01-beg.md").read_text(encoding="utf-8")
+        twin = next(m[0] for m in re.finditer(r"^```widget cell\b[^\n]*\n(.*?)^```", text, re.M | re.S) if "\ntitle:" in m[0] and len(set(re.findall(r"\d+", m[1]))) > 1)
+        (content / TABLES).write_text(COURSE[TABLES] + twin + "\n", encoding="utf-8", newline="\n")
+        code, out = look()
+        check(code == 1 and "exercise:" in out and "data/01-tables.md" in out, "book_set: an exercise that the course takes from a book is red", out)
+        (content / TABLES).write_text(COURSE[TABLES], encoding="utf-8", newline="\n")
+        shutil.copytree(content / "books" / "sql", content / "books" / "beer")
+        code, out = look()
+        check(code == 1 and "seven books expected" in out and "beer" in out, "book_set: an eighth book that is no course is red", out[:300])
 
 
 def main() -> int:
@@ -1274,6 +1364,7 @@ def main() -> int:
         course_cases()
         world_cases()
         step_cases()
+        course_gate_cases()
         build_cases()
         gate_cases()
         leak_cases()

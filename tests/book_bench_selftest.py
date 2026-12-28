@@ -1,4 +1,4 @@
-"""Good and bad examples for the six books beside C++ (docs/v5/BOOK-CPP.md B50 and 9), read by tests/book_gate.py.
+"""Good and bad examples for the six books beside C++ (docs/v5/BOOK-CPP.md B50 and 9) and for the course, read by tests/book_gate.py.
 
 Each language gives a few pieces of code, and `every_kind` makes one good and at least one bad example of each kind
 of block and widget from them. What only one language has stands behind that. (what it shows, good, text of one section)
@@ -127,6 +127,8 @@ PYTHON = every_kind(
     ('spot a line that should stand four spaces in', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  if 2 > 1:\n  print(7)\nanswer: 2\nwhy: So it is.\n```'),
     ('spot a line that four spaces do not mend', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  if 2 > 1:\n  print(tray)\nanswer: 2\nwhy: So it is.\n```'),
     ('body that prints and does not show it', False, '```python body id=aa\nprint(7)\n```'),
+    ('sqlite3 with a word that the page has', True, '```python body id=aa\nimport sqlite3\ndb = sqlite3.connect(":memory:")\nfor row in db.execute("SELECT group_concat(7)"):\n    print(row[0])\n```\n```output\n7\n```'),
+    ('sqlite3 with a word that is newer than the page', False, '```python body id=aa\nimport sqlite3\ndb = sqlite3.connect(":memory:")\nfor row in db.execute("SELECT string_agg(7, 1)"):\n    print(row[0])\n```\n```output\n7\n```'),
     ('error in the middle that prints first and does not show it', False, '```python body id=aa error="NameError"\nprint(7)\nprint(tray)\n```'),
     ('error that no line comes before', True, '```python body id=aa error="SyntaxError"\nprint(7)\nprint(8\n```'),
     ('output of code that never starts', False, '```python body id=aa error="SyntaxError"\nprint(7)\nprint(8\n```\n```output\n7\n```'),
@@ -352,4 +354,63 @@ def gpu(track, card):
     ])
 
 
-EXAMPLES = {'python': PYTHON, 'javascript': JAVASCRIPT, 'sql': SQL, 'rust': RUST, 'cuda': gpu('cuda', 'warp'), 'hip': gpu('hip', 'wavefront')}
+# ------------------------------------------------------------------ the course: two languages, files and steps
+
+def step(lang, code, key, expect, checks, more):
+    """A section with an example, and one with a step (docs/data/ENGINEERING.md 11)."""
+    lines = lambda name, text: f'{name}:\n  {pad(text)}\n'
+    example = {'sql': ('SELECT 5;', '5'), 'python': ('print(5)', '5')}[lang]
+    return (f'```{lang} body id=five\n{example[0]}\n```\n```output\n{example[1]}\n```\nYou can now count.\n\n## B {{#beg.b}}\n```widget cell id=bb\nlang: {lang}\n'
+            f'title: Count\ntask: Count the loaves.\n{lines("code", code)}{lines("key", key)}{lines("expect", expect) if expect else ""}{checks}'
+            f'ask: How many are there?\nidea: Count each one.\nsee: beg.a\nexample: beg.a/five\n{more}```')
+
+
+SQL_STEP = dict(
+    lang='sql', code='CREATE TABLE tray (loaf TEXT);', key="CREATE TABLE tray (loaf TEXT UNIQUE);\nINSERT INTO tray VALUES ('rye'), ('oat');", expect='',
+    checks='check: Two loaves are there\n  run: SELECT COUNT(*) FROM tray;\n  gives: 2\n  known: The tray is still empty.\n    shows: 0\n    from: CREATE TABLE tray (loaf TEXT);\n'
+           "check: No loaf is there twice\n  run: INSERT OR IGNORE INTO tray VALUES ('rye'); SELECT COUNT(*) FROM tray WHERE loaf = 'rye';\n  gives: 1\n"
+           "  known: Nothing stops a second rye.\n    shows: 2\n    from: CREATE TABLE tray (loaf TEXT); INSERT INTO tray VALUES ('rye'), ('oat');\n",
+    more="reject: CREATE TABLE tray (loaf TEXT UNIQUE); INSERT INTO tray VALUES ('rye'), ('oat'), ('bun');\n")
+PYTHON_STEP = dict(
+    lang='python', code='print(1)', key='print("rye", 7)\nprint("oat", 2)', expect='rye 7\noat 2',
+    checks='check: The rye is counted\n  row: rye 7\n  known: One rye was counted twice.\n    shows: rye 8\n    from: print("rye", 8); print("oat", 2)\n'
+           'check: The oat is counted\n  row: oat 2\n  known: The oat was counted with its tray.\n    shows: oat 3\n    from: print("rye", 7); print("oat", 3)\n',
+    more='known: Nobody said what a loaf is.\n  shows: NameError: *\n  from: print(loaf)\naccept: print("rye 7\\noat 2")\nreject: print("bun")\nreject: print(1 / 0)\n')
+
+
+def but(example, old, new):
+    assert any(old in x for x in example.values()), old
+    return step(**{k: x.replace(old, new, 1) for k, x in example.items()})
+
+
+BOTH = '```sql body id=aa\nSELECT 3 + 4;\n```\n```output\n7\n```\n```python body id=bb\nprint(3 + 4)\n```\n```output\n7\n```'
+FILE = ('```widget cell id=aa\nlang: python\ntask: Show the file.\ncode: print(1)\nkey:\n  with open("till.csv", "rb") as f:\n      print(f.read())\n'
+        "expect: b'\\xef\\xbb\\xbfday;loaves\\r\\nmonday;7 \\r\\n'\ncoach: x => No.\nmiss: No.\n```")
+WROTE = '```python body id=aa\nimport os\nprint(os.listdir())\nopen("mine.txt", "w").close()\n```\n```output\n[\'till.csv\']\n```\n'
+COURSE = [
+    ('two languages', True, BOTH),
+    ('two languages, and the SQL gives something else', False, BOTH.replace('SELECT 3 + 4', 'SELECT 3 + 5')),
+    ('two languages, and the Python prints something else', False, BOTH.replace('print(3 + 4)', 'print(3 + 5)')),
+    ('a cell that reads a file byte for byte', True, FILE),
+    ('a cell that finds other bytes', False, FILE.replace('\\r\\nmonday', '\\nmonday')),
+    ('two programs that find the files of the course, and nothing of each other', True, WROTE + WROTE.replace('id=aa', 'id=bb')),
+    ('SQL that reads the table of the course', True, 'world:\nCREATE TABLE tray (loaf TEXT);\nINSERT INTO tray VALUES (\'rye\');\n\n'
+     '```sql body id=aa\nSELECT loaf FROM tray;\n```\n```output\nrye\n```'),
+    ('a step in SQL', True, step(**SQL_STEP)),
+    ('a step in Python', True, step(**PYTHON_STEP)),
+    ('a step whose key misses a check', False, but(SQL_STEP, 'loaf TEXT UNIQUE);\nINSERT', 'loaf TEXT);\nINSERT')),
+    ('a step whose key prints something else', False, but(PYTHON_STEP, 'print("oat", 2)', 'print("oat", 3)')),
+    ('a step whose starting code is the answer', False, but(PYTHON_STEP, 'print(1)', 'print("rye 7\\noat 2")')),
+    ('a step whose starting code never ends', False, but(PYTHON_STEP, 'print(1)', 'while True: pass')),
+    ('a step with an `accept` that is wrong', False, but(PYTHON_STEP, 'rye 7\\noat 2")', 'rye 7\\noat 4")')),
+    ('a step with a mistake that nobody recognises', False, but(PYTHON_STEP, 'print("rye", 8);', 'print("rye", 9);')),
+    ('a step with an error that nobody recognises', False, but(PYTHON_STEP, 'from: print(loaf)', 'from: print(1 / 0)')),
+    ('a step with a mistake that gets another cause too', False, but(PYTHON_STEP, 'print("rye", 8); print("oat", 2)', 'print("rye", 8); print("oat", 3)')),
+    ('a step with a mistake that gets only the cause of another', False, but(PYTHON_STEP, 'print("rye", 8); print("oat", 2)', 'print("rye", 7); print("oat", 3)')),
+    ('a step with the right cause at the wrong check', False, but(dict(PYTHON_STEP, checks=PYTHON_STEP['checks'].replace(
+        'The oat was counted with its tray.', 'One rye was counted twice.')), 'print("rye", 8); print("oat", 2)', 'print("rye", 7); print("oat", 3)')),
+    ('a step with a `reject` that passes', False, but(SQL_STEP, ", ('bun')", '')),
+    ('a step with a `reject` that gets a cause', False, but(PYTHON_STEP, 'reject: print("bun")', 'reject: print("rye 8")')),
+]
+
+EXAMPLES = {'data': COURSE, 'python': PYTHON, 'javascript': JAVASCRIPT, 'sql': SQL, 'rust': RUST, 'cuda': gpu('cuda', 'warp'), 'hip': gpu('hip', 'wavefront')}

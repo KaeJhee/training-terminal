@@ -2,8 +2,10 @@
 
     judge(d, [output, output of each `run`])   what each check finds
     report(d, found)                           the same as text, in the format of a checker on the command line
-    prove(widget, run)                         the problems of a step: its key and its other right answers pass every check,
-                                               each planted mistake is recognised, and a wrong answer nobody described is not
+    proofs(widget, run)                        [(name, rule)] for each program of a step; a rule gives its problem or None:
+                                               the key and the other right answers pass every check, a planted mistake gets
+                                               its own cause and no other, and a wrong answer nobody described gets none
+    prove(widget, run)                         the problems of all of them
 
 `d` is the `d` of a widget in `build.py --dump-book`. `run(code)` returns (what it printed, the message of its error or '').
 """
@@ -76,26 +78,39 @@ def attempt(d, code, run, unit='line'):
     return judge(d, texts, unit), ''
 
 
+def proofs(w, run):
+    d, unit, at, start = w['d'], 'row' if w['lang'] == 'sql' else 'line', f"{w['section']}/{w['id']}", '\n'.join(w['d']['code'])
+    passes = lambda found, error: not error and all(f['state'] == 'pass' for f in found)
+
+    def rule(name, code, wrong):
+        """`wrong` gets (what each check finds, the error, the causes that the page names) and says what is wrong with them."""
+        def look():
+            found, error = attempt(d, code, run, unit)
+            causes = [('', cause(d.get('known'), error))] if error else [(f['name'], f.get('cause')) for f in found]
+            said = wrong(found, error, [(check, text) for check, text in causes if text])
+            return said and f'{said}:\n{code}\n{report(d, found, error)}'
+        return f'{at} {name}', look
+
+    def planted(m):
+        def wrong(found, error, causes):
+            if (m['check'], m['text']) not in causes:
+                return f"the mistake {m['text'][:50]!r} is not recognised" + (f" at the check {m['check']!r}" if m['check'] else '')
+            more = next((text for _, text in causes if text != m['text']), None)
+            return more and f"the mistake {m['text'][:50]!r} gets another cause too, {more[:50]!r}: let `from` make one mistake"
+        return wrong
+
+    def nobody(found, error, causes):
+        if passes(found, error):
+            return 'a `reject` passes every check'
+        return causes and f'a `reject` is for a mistake that nobody described, and the page names a cause for it, {causes[0][1][:50]!r}'
+    right = lambda what: lambda found, error, _: None if passes(found, error) else f'{what} does not pass'
+    out = [rule('key', w['key'], right('the key')),
+           rule('start', start, lambda found, error, _: 'the starting code passes already' if passes(found, error)
+                else 'the starting code never ends' if error.startswith(('no end', 'interrupted')) else None)]
+    out += [rule(f'accept {k}', code, right('an `accept`')) for k, code in enumerate(w.get('accept', []), 1)]
+    out += [rule(f'known {k}', m['code'], planted(m)) for k, m in enumerate(w['known'], 1)]
+    return out + [rule(f'reject {k}', code, nobody) for k, code in enumerate(w.get('reject', []), 1)]
+
+
 def prove(w, run):
-    d, unit, problems = w['d'], 'row' if w['lang'] == 'sql' else 'line', []
-    say = lambda what, code: problems.append(f"{w['section']}/{w['id']}: {what}:\n{code}")
-    told = lambda found, error: cause(d.get('known'), error) if error else ' '.join(f['cause'] for f in found if f.get('cause'))
-    for what, code in [('the key', w['key'])] + [('an `accept`', x) for x in w.get('accept', [])]:
-        found, error = attempt(d, code, run, unit)
-        if error or any(f['state'] != 'pass' for f in found):
-            say(f'{what} does not pass: {report(d, found, error=error)}', code)
-    found, error = attempt(d, '\n'.join(d['code']), run, unit)
-    if not error and all(f['state'] == 'pass' for f in found):
-        say('the starting code passes already', '\n'.join(d['code']))
-    for m in w['known']:
-        found, error = attempt(d, m['code'], run, unit)
-        seen = [f['name'] for f in found if f.get('cause') == m['text']] if found else ['' if cause(d.get('known'), error) == m['text'] else None]
-        if m['check'] not in seen:
-            say(f"the mistake {m['text'][:50]!r} is not recognised: {report(d, found, error=error)}", m['code'])
-    for code in w.get('reject', []):
-        found, error = attempt(d, code, run, unit)
-        if not error and all(f['state'] == 'pass' for f in found):
-            say('a `reject` passes every check', code)
-        elif told(found, error):
-            say(f'a `reject` is for a mistake that nobody described, and the page names a cause for it: {told(found, error)[:60]!r}', code)
-    return problems
+    return [f'{name}: {said}' for name, look in proofs(w, run) if (said := look())]

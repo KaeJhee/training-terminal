@@ -14,6 +14,7 @@ ask it. `bench.go(front, code, how)` puts the texts `front` (items and `given`) 
   python       CPython                           sql    the page's SQLite on its tables
   javascript   Node; a cell also in the page's own worker (tests/lib/book_js.mjs)
   rust         rustc, edition 2024
+               A course of two languages takes the benches of both, one after the other: `by_lang` cuts its book in two.
   cuda, hip    nvcc 12.9 or amdclang++ (ROCm 10.0) says whether it is CUDA or HIP. There is no GPU: what a program
                prints comes from g++ and tests/lib/gpu_on_cpu.h, three times: in order, backwards, and each thread by itself.
 """
@@ -30,6 +31,9 @@ import cpp_compile_gate as gate
 import page_sqlite as sqlite3
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tests' / 'lib'))
+import step_checks  # noqa: E402
+
 ENDS = '<end>'          # Compiler Explorer gives lines: without it a final newline would be lost
 
 
@@ -71,6 +75,11 @@ class Bench:
         """A `run` cell as the page runs it."""
         return self.go([], code, 'look')
 
+    def answers(self, code):
+        """What a step of a project gives: (its output, '') or ('', the error) (tests/lib/step_checks.py)."""
+        r = self.cell(code)
+        return (r['stdout'], '') if r['ok'] else ('', r['error'] or 'it stops')
+
     def tidy(self, text, ordered=True):
         """What a cell prints, as the page compares it with `expect` (KINDS.cell in book-reader.js)."""
         text = re.sub(r'[ \t]+$', '', text, flags=re.M).rstrip('\n')
@@ -92,6 +101,9 @@ class Python(Bench):
     track, compiled, says_all, PRINT = 'python', False, True, 'print(%s)'
     KINDS = {**{k: k for k in ('int', 'float', 'str', 'bool', 'list', 'dict', 'tuple', 'set')}, 'text': 'str', 'None': 'NoneType'}
     # Python in the page is one thread in a worker, without programs beside it.
+    files = {}              # of a course: name -> text. Each run finds them in its folder, as the page's `setup` leaves them.
+    # The SQLite inside the Python of the page is 3.39.0, older than the one here (docs/data/ENGINEERING.md 5).
+    TOO_NEW = re.compile(r'\b(string_agg|concat|concat_ws|octet_length|timediff|unistr\w*|jsonb\w*|unixepoch(?=\([^)]*subsec))\s*\(', re.I)
     NOT_THERE = re.compile(r'^\s*(?:import|from)\s+(threading|multiprocessing|subprocess|socket|concurrent|tkinter|curses|signal)\b|\b(asyncio\.run)\s*\(', re.M)
 
     def __init__(self, jobs=4):
@@ -109,8 +121,14 @@ class Python(Bench):
         m = self.NOT_THERE.search(code)
         return told(False, error=f'{m[1] or m[2]} does not work in the page', ran=False) if m else self.go([], code, 'look')
 
+    def meet(self, dump):
+        self.files = dump.get('files', {})
+
     def go(self, front, code, how):
         """Twice, with other hashes: the order of a set, an address and a random number are no output for a book."""
+        new = self.TOO_NEW.search(code) if 'sqlite3' in '\n'.join([*front, code]) else None
+        if new:
+            return told(False, error=f'the SQLite of Python in the page is 3.39.0 and has no {new[1]}()', ran=False)
         r = self.once(front, code, how, '1')
         if how != 'read' and r['stdout'] and not r['error'].startswith('no end'):
             again = self.once(front, code, how, '2')
@@ -130,8 +148,12 @@ class Python(Bench):
                 return told(False, error=f'SyntaxError: {e.msg}', line=(e.lineno or 0) - before, ran=False)
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / 'book.py').write_text(source, encoding='utf-8', newline='\n')
+            home = Path(d) / 'home'         # a program that lists its folder sees the files of the course and nothing else
+            home.mkdir()
+            for name, text in self.files.items():
+                (home / name).write_bytes(text.encode('utf-8'))
             try:
-                r = subprocess.run([sys.executable, '-X', 'utf8', '-s', '-P', 'book.py'], cwd=d, capture_output=True, text=True, encoding='utf-8',
+                r = subprocess.run([sys.executable, '-X', 'utf8', '-s', '-P', '../book.py'], cwd=home, capture_output=True, text=True, encoding='utf-8',
                                    errors='replace', timeout=book.RUN_SECONDS, stdin=subprocess.DEVNULL,
                                    env={**{k: v for k, v in os.environ.items() if not k.startswith('PYTHON')}, 'PYTHONHASHSEED': seed})
             except subprocess.TimeoutExpired:
@@ -555,6 +577,11 @@ def bench_for(track, args, recorded):
     return {'rust': Rust, 'cuda': Cuda, 'hip': Hip}[track](args, recorded)
 
 
+def by_lang(dump, lang):
+    """The part of a course in one of its languages, in the shape of the book of a track. The files and the tables stay."""
+    return {**dump, 'track': lang, 'book': dump['track'], **{part: [x for x in dump[part] if x['lang'] == lang] for part in ('blocks', 'widgets', 'items', 'glossary')}}
+
+
 # ------------------------------------------------------------------ rules
 
 in_words = lambda text: ' '.join(str(text).split())
@@ -641,16 +668,18 @@ def scene_rule(bench, w, b, items):
                      if not bench.holds(g, p['value'], p['type'])) or None
 
 
-def typed_by_readers(track):
+def typed_by_readers(book):
     """{section/cell: {what somebody typed: how the reply starts}}, as for the cells of C++ (tests/lib/book_cells.mjs)."""
-    f = ROOT / 'tests' / 'fixtures' / f'book_replies.{track}.json'
+    f = ROOT / 'tests' / 'fixtures' / f'book_replies.{book}.json'
     return json.loads(f.read_text(encoding='utf-8')) if f.is_file() else {}
 
 
 def cell_rules(bench, w):
     """B48, R81, R83. (name, rule) for each program of one cell."""
     d, name = w['d'], f"{w['section']}/{w['id']}"
-    if d['form'] == 'vary':
+    if 'checks' in d:           # a step of a guided project: its checks judge what it gives (docs/data/ENGINEERING.md 11)
+        yield from step_checks.proofs(w, bench.answers)
+    elif d['form'] == 'vary':
         for r in w['runs']:
             yield f'{name} at {r["code"].split(";")[0]!r}', lambda r=r: prints(bench, [], r['code'], r['output'])
     elif d['form'] == 'run':
@@ -682,7 +711,7 @@ def cell_rules(bench, w):
             r = bench.cell(code)
             got = 'Yes' if fits(r) else next((say for rx, say in d.get('coach', []) if re.search(rx, code)), None) or (d.get('miss', '') if r['ok'] else r['error'])
             return None if got.startswith(starts) else f'[R81] {code!r} must get {starts!r}, got: {got!r}'
-        for k, (code, starts) in enumerate(typed_by_readers(bench.track).get(name, {}).items() if d['expect'] else (), 1):    # not `want`: `fits` reads that
+        for k, (code, starts) in enumerate(typed_by_readers(bench.book).get(name, {}).items() if d['expect'] else (), 1):    # not `want`: `fits` reads that
             yield f'{name} typed {k}', lambda code=code, starts=starts: reply(code, starts)
     else:
         given = ['\n'.join(d['given'])] if d['given'] else []
@@ -855,7 +884,7 @@ def glossary_rule(bench, e):
 
 def rules(bench, dump):
     """[(name, a function that gives the problem or None)] for all code of a book."""
-    out = []
+    out, bench.book = [], dump.get('book', dump['track'])
     bench.meet(dump)
     for sid in dict.fromkeys(b['section'] for b in dump['blocks'] + dump['widgets'] + dump['items']):
         blocks = [b for b in dump['blocks'] if b['section'] == sid]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What only shows when the seven books, the lessons and the glossaries are read together.
+"""What only shows when the seven books, the course, the lessons and the glossaries are read together.
 
   welcome   the book of a track that opens later says on its welcome page after which tier its questions open
             (TRACK_META in src/index.template.html)
@@ -14,6 +14,8 @@ import re
 import sys
 from pathlib import Path
 
+# Books beside the seven (COURSES in build.py). They tell no exercise and no joke of another book either.
+COURSES = {"data"}
 # A phrase, in small letters, that at most one book may use. A new twin: reword one of the two and add it here.
 JOKES = ("save an evening", "raised an eyebrow", "five complaints", "done this for thirty years", "note that says where to look",
          "even your typos", "does not proofread", "that reader is often you", "has no sign for much", "odd for a day or two",
@@ -43,8 +45,9 @@ def main() -> int:
     content, bad = root / "src" / "content", []
     template = (root / "src" / "index.template.html").read_text(encoding="utf-8")
     books = {d.name: {f.name: f.read_text(encoding="utf-8") for f in sorted(d.glob("*.md"))} for d in sorted((content / "books").iterdir())}
-    if len(books) != 7 or not all(books.values()):
-        bad.append(f"seven books expected, found {', '.join(books)}")
+    tracks = [t for t in books if t not in COURSES]
+    if len(tracks) != 7 or not all(books[t] for t in tracks):
+        bad.append(f"seven books expected, found {', '.join(tracks)}")
 
     needs = re.findall(r"^    (\w+): +\{ label: '[^']+'[^}]*?requires: \{ track: '(\w+)', tier: '(\w+)' \}", template, re.M | re.S)
     labels = dict(re.findall(r"^    (\w+): +\{ label: '([^']+)'", template, re.M))

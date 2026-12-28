@@ -13,16 +13,19 @@ or more programs, and a rule says what each program must do:
   anatomy                                  B53: its code compiles, or is marked `because: fragment`
   scene with follows=                      B49: the boxes of its last step hold the real values
   fill, glossary examples and `// value`   B25, B45
+  step of a guided project                 docs/data/ENGINEERING.md 11: its answers pass every check, and each known
+                                           mistake gets its own cause, and no other (tests/lib/step_checks.py)
 
   python tests/book_gate.py [--book cpp]                 local g++ (CI job `cpp`)
   python tests/book_gate.py --book rust                  local rustc; cuda: nvcc and g++; hip: amdclang++ and g++
   python tests/book_gate.py --book python                CPython; sql: the page's SQLite on its tables; javascript: Node
+  python tests/book_gate.py --book data                  the course: its SQL and its Python, each on its own bench
   python tests/book_gate.py --godbolt [--cache DIR]      Compiler Explorer, gcc 13.3 (or the compiler of the track)
   python tests/book_gate.py --dry-run                    no compiler and no network
 
 This file has the rules for C++. tests/book_bench.py has them for the other books, where each language brings
 its own way to run a piece of code, and tests/book_bench_selftest.py has their good and bad examples.
-Python, SQL and JavaScript run here, so --dry-run runs their books too.
+Python, SQL and JavaScript run here, so --dry-run runs their books and the course too.
 
 --dry-run does everything else: the parser's rules, `screen` lines against `output` (B49), the
 cells in CppEngine and the questions in GuidedEngine (B48, R81, R95), the samples against the
@@ -636,13 +639,17 @@ def load_build():
     return mod
 
 
+FILES = {'till.csv': '\ufeffday;loaves\r\nmonday;7 \r\n'}      # what the examples of the course may open
+
+
 def selftest_dump(build, text, track='cpp'):
     """One example through the real parser."""
     errors, notices = [], []
     lint = build.BookLint('selftest', False, errors, notices)
     world, text = re.fullmatch(r'(?s)(?:world:\n(.*?)\n\n)?(.*)', text).groups()       # books/sql/world.sql, before a SQL example
-    links = build.Links({track: {'beg.a': ('1.1', 'A')}}, track, {'aa': 'aa'})
+    links = build.Links({track: {'beg.a': ('1.1', 'A'), 'beg.b': ('1.2', 'B')}}, track, {'aa': 'aa'})
     p = build.BookParser(track, lint, links, set())
+    p.files = FILES if track in build.COURSES else {}
     entries = []
     if text.startswith('id:'):
         with tempfile.TemporaryDirectory() as d:
@@ -652,7 +659,8 @@ def selftest_dump(build, text, track='cpp'):
         p.read('01-beg.md', '## A {#beg.a}\n' + text, 'beg')
     if errors:
         raise SystemExit(f'book_gate self-test: the parser refuses an example: {"; ".join(errors)}\n{text}')
-    return {'track': track, 'blocks': p.blocks, 'widgets': p.widgets, 'items': p.items, 'glossary': entries, 'page': {'world': world or ''}}
+    return {'track': track, 'blocks': p.blocks, 'widgets': p.widgets, 'items': p.items, 'glossary': entries, 'page': {'world': world or ''},
+            'files': p.files}
 
 
 def selftest(backend, cache, jobs, record):
@@ -698,15 +706,24 @@ def run_rules(todo, jobs):
         return list(pool.map(lambda x: x[1](), todo))
 
 
-def other_selftest(bench, record, show):
+def parts_of(build, book, dump):
+    """{language: its part of the book}: one for a track, and one for each language of a course."""
+    from book_bench import by_lang
+    return {lang: by_lang(dump, lang) for lang in build.COURSES[book]['langs']} if book in build.COURSES else {book: dump}
+
+
+def other_selftest(book, benches, record, show):
     import book_bench
     from book_bench_selftest import EXAMPLES
-    build, problems, rows, programs = load_build(), [], EXAMPLES[bench.track], 0
+    build, problems, rows, programs = load_build(), [], EXAMPLES[book], 0
     for what, good, text in rows:
-        dump = selftest_dump(build, text, bench.track)
-        todo = book_bench.rules(bench, dump)
+        dump = selftest_dump(build, text, book)
+        todo, bad = [], screens(dump)
+        for lang, part in parts_of(build, book, dump).items():      # a bench knows one book at a time, so its rules run at once
+            own = book_bench.rules(benches[lang], part)
+            todo += own
+            bad += [p for p in run_rules(own, benches[lang].jobs) if p]
         programs += len(todo)
-        bad = screens(dump) + [p for p in run_rules(todo, bench.jobs) if p]
         if not todo:
             problems.append(f'self-test: {what}: no program at all')
         elif good and bad:
@@ -716,17 +733,20 @@ def other_selftest(bench, record, show):
         elif bad and show:
             print(f'  {what}: {bad[0]}')
     if record:
-        write_recorded(bench.track, [(f, s, r) for s, f, r in bench.asked])
+        write_recorded(book, [(f, s, r) for s, f, r in benches[book].asked])
     print(f'self-test: {len(rows)} examples, {sum(not good for _, good, _ in rows)} of them bad, {programs} rules, {len(problems)} problems')
     return problems
 
 
 def other_book(args):
-    """The six books beside C++ (BOOK-CPP.md 9)."""
+    """The six books beside C++ (BOOK-CPP.md 9) and the course (docs/data/ENGINEERING.md 8)."""
     import book_bench
-    bench = book_bench.bench_for(args.book, args, Recorded(args.book) if args.dry_run else None)
-    print('it runs with: ' + bench.name)
-    problems, skip = other_selftest(bench, args.record and args.godbolt, args.reasons), args.dry_run and bench.compiled
+    build = load_build()
+    benches = {t: book_bench.bench_for(t, args, Recorded(t) if args.dry_run else None) for t in build.langs_of(args.book)}
+    print('it runs with: ' + ', '.join(bench.name for bench in benches.values()))
+    problems, skip = [], args.dry_run and any(bench.compiled for bench in benches.values())
+    for book in dict.fromkeys([*benches, args.book]):       # for a course the examples of its languages, then its own
+        problems += other_selftest(book, benches, args.record and args.godbolt, args.reasons)
     for content in [args.content] if args.content else [None, FIXTURE]:
         where = (content.relative_to(ROOT) if content and content.is_relative_to(ROOT) else content or Path('src/content')).as_posix()
         if not content and not (ROOT / 'src' / 'content' / 'books' / args.book / 'book.json').is_file():
@@ -736,26 +756,32 @@ def other_book(args):
         problems += [f'{where}: {e}' for e in errors]
         if dump is None:
             continue
-        problems += [f'{where}: {x}' for x in offline(dump)]
-        todo = book_bench.rules(bench, dump)
-        got = [] if skip else run_rules(todo, bench.jobs)
-        problems += [f'{where}: {name}: {p}' for (name, _), p in zip(todo, got) if p]
-        blocks = {(b['section'], b['id']): b for b in dump['blocks']}
-        by_hand = sum(1 for w in dump['widgets'] if w['kind'] == 'scene' and (
-            bench.track == 'sql' and bench.scene(w, blocks.get((w['section'], w['follows'])), [])[1] or bench.track != 'sql' and not w['follows']))
+        todo, by_hand = [], 0
+        for lang, part in parts_of(build, args.book, dump).items():
+            bench = benches[lang]
+            problems += [f'{where}: {x}' for x in offline(part)]
+            own = book_bench.rules(bench, part)
+            got = [] if skip else run_rules(own, bench.jobs)
+            problems += [f'{where}: {name}: {p}' for (name, _), p in zip(own, got) if p]
+            blocks = {(b['section'], b['id']): b for b in part['blocks']}
+            by_hand += sum(1 for w in part['widgets'] if w['kind'] == 'scene' and (
+                lang == 'sql' and bench.scene(w, blocks.get((w['section'], w['follows'])), [])[1] or lang != 'sql' and not w['follows']))
+            todo += own
+            if part is not dump:
+                print(f"{where}: {lang}: {len(part['blocks'])} blocks, {len(part['widgets'])} widgets, {len(part['items'])} questions, {len(own)} rules")
         print(f"{where}: {len(dump['words'])} sections, {len(dump['blocks'])} blocks, {len(dump['widgets'])} widgets, {len(dump['items'])} questions, "
               f"{len(dump['glossary'])} glossary entries; {len(todo)} rules {'not checked (--dry-run)' if skip else 'checked'}; {by_hand} scenes to check by hand")
         if content and not todo:
             problems.append(f'{where}: nothing to check')
     for p in problems:
-        print('PROBLEM ' + p)
+        print('PROBLEM ' + p.replace('\n', '\n    '))      # a step comes with its program and its report
     print(f'book_gate: {"FAIL" if problems else "OK"}, {len(problems)} problems')
     return 1 if problems else 0
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--book', default='cpp', choices=['cpp', 'python', 'sql', 'javascript', 'rust', 'cuda', 'hip'])
+    ap.add_argument('--book', default='cpp', choices=load_build().BOOKS)
     ap.add_argument('--content', type=Path, help='gate only this folder (books/ and glossary/ inside)')
     ap.add_argument('--dry-run', action='store_true', help='no compiler and no network')
     ap.add_argument('--godbolt', action='store_true', help='use Compiler Explorer instead of the local g++')

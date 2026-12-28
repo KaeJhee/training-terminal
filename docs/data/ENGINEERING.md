@@ -1,6 +1,6 @@
 # Databases and Data Cleaning: engineering study
 
-How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Built so far: 3.1 and 3.2 (job E1), 3.3, 6 and 7 (job E2), section 4 with the wrong answers of more than one line (job E3), and section 11 (job E5). Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
+How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Built so far: 3.1 and 3.2 (job E1), 3.3, 6 and 7 (job E2), section 4 with the wrong answers of more than one line (job E3), section 8 (job E4) and section 11 (job E5). Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
 
 ## 1. Answer
 
@@ -188,6 +188,16 @@ The other way, for the owner to choose: put the course into `ghost.book.v1` unde
 
 The leak test limits authors too: a course cell may not pass, nearly copy, or use a reserved name of any SQL or Python question. Tables of its own make a false hit unlikely, but `DISTINCT`, `GROUP BY ... HAVING` and "remove duplicates" are core subjects. Run it for each chapter.
 
+**As built (E4).**
+
+- `python tests/book_gate.py --book data` runs the good and bad examples of both languages and of the course (`COURSE` in `tests/book_bench_selftest.py`: two languages, files, steps), then the course and the sample. `by_lang` cuts a book in two, and each part goes through the rules of its language. `--reasons` prints why each bad example is refused. `--dry-run` runs everything too, since nothing has to be compiled. About a minute.
+- A Python program finds the files of the course in its folder and nothing else, new for each run. A program that names `sqlite3` and one of the functions that its SQLite 3.39.0 lacks, such as `string_agg`, is refused (`TOO_NEW` in `tests/book_bench.py`).
+- What readers type into the cells goes to `tests/fixtures/book_replies.data.json`, as for the other books. Steps do not use it.
+- **Steps:** each program is a rule with a name of its own, such as `may.count/count-coats known 2`. See 11.3.
+- `node tests/answer_leak.mjs --track data` reads the book twice. The code of a part is compared with the questions of its own language. All prose, outputs and answer choices are compared with both, and so are comments, and SQL that stands between quote marks in a Python program (`db.execute("SELECT ...")`). Of a step it reads the starting code, the key, what the checks run, the names, the causes and every hint. A `known` or `reject` program is not read: the page never gets it. A run without `--track` has the course in it.
+- `tests/book_set.py` wants seven books and allows the course; an exercise or a joke may not stand in the course and in a book.
+- `tools/suite.sh` and CI run the gate and the leak test of `data`, and `COURSE` and `PROJECT` in Firefox too.
+
 ## 9. Files and functions
 
 1. `build.py`: `COURSES`, `BOOKS`, `chapters_of`, `VERSIONED_TEXTS`, `SIZE_BUDGETS`, `BOOK_WORDS`, `WIDGET_KEYS`, `CHECK_KEYS`, `GLOSSARY_KEYS`, `lint_book`, `BookParser` (`fence`, `uses`, `widget`, `anatomy`, `scene`, `cell`, `question`, `checkpoint`, `results`, `code_width`), `lint_book_sections`, `read_glossary`, `glossary_page`, `read_book`, `lint_world`, new `course_files`, `dump_book`, `build_beginner`, `build`.
@@ -279,7 +289,8 @@ How to write a `known`:
 
 - Take a line that only this mistake makes. `lacks` alone also fits a program that does something else wrong: put a `shows` beside it that proves the rest is right (`shows: 10`, `shows: 99 | H398`, `lacks: 10 | H308`: one row too many, and it is H308).
 - Say what is wrong and why, in one or two sentences. The way to mend it belongs in the hints.
-- Put it at the check that fails. One failed run may show several causes, one for each check.
+- Put it at the check that fails. One failed run may show several causes, one for each check, because a reader may make two mistakes at once.
+- The program in `from` makes **one** mistake: the page must name its cause and no other. The answer with one thing spoiled is the best start. The starting code is often no good `from`, since it does several things wrong.
 - When in doubt, leave it out. "This page does not know this mistake" beside the two outputs is better than a wrong cause.
 
 ### 11.2 What happens in the page
@@ -301,7 +312,7 @@ In the book file (`d` of the widget): `form: "run"`, `step: [k, n]`, `task`, `co
 | R173 | a step without a `known`; a `known` without a `shows` or `lacks`; one that the right answer also fits |
 | R174 | an `ask` that is no question; a `see` that is no earlier section; an `example` that does not exist, has no output, comes later or is the answer |
 
-`tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check, and no `reject` passes or gets a cause. `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
+`tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check and gets no other cause, and no `reject` passes or gets a cause. `python tests/book_gate.py --book data` runs every step this way, `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
 
 ### 11.4 The same report on a command line
 

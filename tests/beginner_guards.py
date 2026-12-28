@@ -99,6 +99,12 @@ def make_tree() -> None:
             shutil.copyfile(REPO / rel, TREE / rel)
 
 
+def final_tracks() -> list[str]:
+    """The tracks whose book is finished. A course beside them (docs/data/ENGINEERING.md) has no beginner tier."""
+    books = [f.parent.name for f in sorted((TREE / CONTENT / "books").glob("*/book.json")) if json.loads(f.read_text(encoding="utf-8"))["final"]]
+    return [t for t in books if (TREE / CONTENT / "beginner" / t).is_dir()]
+
+
 def close_books() -> list[str]:
     """No book of the copy is `final` from here on; returns the tracks whose book was. The cases about a
     book that is not out keep their meaning, whatever is out in the checkout."""
@@ -840,7 +846,11 @@ def main() -> int:
         shipped = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html")).group(1))
         check(code == 0 and shipped == index["open"], f"shipped: lints clean, BEG_TRACKS is {index['open']}", out)
         # E77.7, R19: a failed exam points to the book of every track that has a finished one.
-        final = [f.parent.name for f in sorted((TREE / CONTENT / "books").glob("*/book.json")) if json.loads(f.read_text(encoding="utf-8"))["final"]]
+        final, course = final_tracks(), CONTENT / "books" / "data" / "book.json"
+        was = read(course) if (TREE / course).is_file() else None
+        write(course, '{"final": true}')
+        check(final_tracks() == final and len(final) == 7, "E77.7: a finished course does not count: it has no groups of questions", str(final_tracks()))
+        write(course, was) if was else shutil.rmtree((TREE / course).parent)
         kept = {t: read(CONTENT / "beginner" / t / "items.json") for t in final}
         for t in final:
             items = json.loads(kept[t])
@@ -856,7 +866,7 @@ def main() -> int:
         books_on = lambda s: json.loads(re.search(r"/\*@BOOKS_ON\*/(.*?)/\*@END_BOOKS_ON\*/", s).group(1))
         page, out_now = read("index.html"), close_books()
         code, out = build()
-        check(code == 0 and books_on(page) == out_now and books_on(read("index.html")) == [] and bare(page) == bare(read("index.html")),
+        check(code == 0 and sorted(books_on(page)) == out_now and books_on(read("index.html")) == [] and bare(page) == bare(read("index.html")),
               f"B62, E79: BOOKS_ON is {out_now}; without `final` it is empty and the page is the same but for hashes", out)
         shipped_cases()
         redteam_cases()

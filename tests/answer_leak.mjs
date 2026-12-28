@@ -90,6 +90,9 @@
  * the code of an exam item (B34); no text quotes 8 words of a prompt (B34, B35). The rules are in
  * tests/lib/book_leak.mjs. `--book DIR` checks only the book in that folder.
  *
+ * The course (docs/data/ENGINEERING.md 8): `--track data` reads its book once for each of its languages, against the
+ * questions, the beginner tier and the exam of that track. It has no lessons, hints and tier of its own.
+ *
  * The Absolute Beginner tiers (docs/v5/ENGINEERING.md 11.1, LEARNING.md L-5, L-7), for each
  * track with files in src/content/beginner: the code of its pages, its items and its exam
  * questions (each line, all lines, each way to fill the gaps, each option, the corrected line)
@@ -124,8 +127,10 @@ const VALID_TAGS = new Set(['bold', 'amber', 'teal', 'green', 'blue', 'purple', 
 const TRACK_ALIASES = {
   js: 'javascript', javascript: 'javascript', sql: 'sql',
   py: 'python', python: 'python', rs: 'rust', rust: 'rust',
-  cpp: 'cpp', 'c++': 'cpp', cuda: 'cuda', cu: 'cuda', hip: 'hip',
+  cpp: 'cpp', 'c++': 'cpp', cuda: 'cuda', cu: 'cuda', hip: 'hip', data: 'data',
 };
+/** Books beside the tracks, and the languages of their code (COURSES in build.py). */
+const COURSES = { data: ['sql', 'python'] };
 const CONCURRENCY = Math.max(2, Math.min(8, (os.cpus() || []).length || 4));
 
 // ---------------------------------------------------------------------------
@@ -157,7 +162,7 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === '--verbose' || a === '-v') {
     verbose = true;
   } else if (a === '--help' || a === '-h') {
-    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip] [--book DIR] [--beginner DIR] [--verbose]');
+    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip|data] [--book DIR] [--beginner DIR] [--verbose]');
     process.exit(0);
   } else {
     die('unknown argument: ' + a);
@@ -169,7 +174,8 @@ tracks = tracks.length
       if (!k) die('unknown track: ' + t);
       return k;
     }))]
-  : ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda', 'hip'];
+  : ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda', 'hip', ...Object.keys(COURSES)];
+if (begDir && tracks.every((t) => COURSES[t])) die('a course has no beginner tier');
 
 function die(msg) {
   console.error('answer_leak: ' + msg);
@@ -1447,17 +1453,20 @@ const graderFor = (track) => (MAKE[track] || makePatternGrader)(track);
 /** Whose questions a book must not answer: CUDA and HIP code is C++ too (B30). */
 const BOOK_AGAINST = { cpp: ['cpp', 'cuda', 'hip'], cuda: ['cuda', 'hip', 'cpp'], hip: ['hip', 'cuda', 'cpp'] };
 
-/** The book of `track` in `dir`: one line per finding, or { harnessError }. */
-async function checkBook(track, dir) {
-  const t0 = Date.now(), py = findPython(), root = path.resolve(ROOT, dir), at = { track, dir };
+/** The book `book` in `dir` against the questions of `track`: one line per finding, or { harnessError }. For a course
+ *  `track` is one of its languages; else the two are the same. */
+async function checkBook(book, dir, track = book) {
+  const t0 = Date.now(), py = findPython(), root = path.resolve(ROOT, dir), at = { track: book, dir, lang: track === book ? '' : track };
   if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d)))) return { ...at, harnessError: 'no such folder with books/ or glossary/ in it' };
-  if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d, track)))) return { ...at, skipped: 'no such book here' };
+  if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d, book)))) return { ...at, skipped: 'no such book here' };
   if (!py) return { ...at, skipped: 'no python3 to run build.py --dump-book' };
-  const r = spawnSync(py, ['build.py', '--dump-book', track, '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = spawnSync(py, ['build.py', '--dump-book', book, '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   if (/\bno book for \w+\s*$/.test(r.stderr || '')) return { ...at, skipped: 'no book.json: this book is not planned yet' };
-  if (!r.stdout || r.status === 2) return { ...at, harnessError: `build.py --dump-book ${track}: ` + (r.stderr || 'no output').trim().slice(0, 400) };
+  if (!r.stdout || r.status === 2) return { ...at, harnessError: `build.py --dump-book ${book}: ` + (r.stderr || 'no output').trim().slice(0, 400) };
   const E = langFor(track, loadPatternEngines(TEMPLATE_TEXT)[{ cuda: 'CudaEngine', hip: 'HipEngine' }[track] || 'CppEngine']);
-  const dump = JSON.parse(r.stdout), pieces = bookPieces(E, dump);
+  const dump = JSON.parse(r.stdout), pieces = bookPieces(E, dump, track), rows = [...dump.blocks, ...dump.widgets, ...dump.items, ...dump.glossary];
+  const strange = COURSES[book] && rows.find((x) => !COURSES[book].includes(x.lang));
+  if (strange) return { ...at, harnessError: `nothing here reads the language ${strange.lang} of ${strange.file}:${strange.line}` };
   if (!pieces.codes.length && !pieces.texts.length) return { ...at, skipped: 'nothing written yet' };
   const units = gradingUnits(E, pieces.codes).filter((u) => !endless(u.code));
   const bank = questionsFor(track).map(({ q }) => q);
@@ -1486,10 +1495,10 @@ async function checkBook(track, dir) {
   const prompts = [...bank, ...items, ...exam].map((q) => ({ id: q.id, prompt: q.prompt || '' }));
   promptLeaks(pieces, prompts, exam, E).forEach((x) => found.push(`${exam.some((e) => e.id === x.id) ? 'B34' : 'B35'} ${x.where}: ${x.id}, ${x.why}`));
   // L-42 for the checkpoints: their questions, answers and code against the exam's.
-  const asked = dump.items.map((x) => ({ where: `books/${track}/${x.file}:${x.line}`, it: x.item })), own = new Set(exam.map((x) => x.id));
+  const asked = dump.items.map((x) => ({ where: `books/${book}/${x.file}:${x.line}`, it: x.item })), own = new Set(exam.map((x) => x.id));
   examCopies(exam, asked, [], loadGuidedEngine(TEMPLATE_TEXT), track).filter((x) => !own.has(x.where))
     .forEach((x) => found.push(`L-42 ${x.where}: ${x.id}, ${x.why}: ${x.what}`));
-  if (!units.length || !near.keys || (track === 'cpp' && reserved.size < 40)) return { ...at, harnessError: 'nothing was compared' };
+  if (!units.length && (!COURSES[book] || rows.some((x) => x.lang === track)) || !near.keys || (track === 'cpp' && reserved.size < 40)) return { ...at, harnessError: 'nothing was compared' };
   return { ...at, found, line: `${units.length} pieces against ${Object.values(targets).reduce((n, q) => n + q.length, 0)} questions, ` +
     `${near.runs} runs of lines against ${near.keys} long keys (highest ${near.top.v.toFixed(2)}${near.top.id ? `, ${near.top.where} against ${near.top.id}` : ''}), ${reserved.size} reserved names, ` +
     `${pieces.texts.length} texts, ${((Date.now() - t0) / 1000).toFixed(1)}s` };
@@ -1649,9 +1658,9 @@ async function runTrack(track) {
 }
 
 const results = [];
-if (!bookDirs) for (const t of tracks) results.push(await runTrack(t));
+if (!bookDirs) for (const t of tracks) if (!COURSES[t]) results.push(await runTrack(t));
 const books = [];
-if (!begDir) for (const t of tracks) for (const dir of bookDirs || ['src/content', 'tests/fixtures/book']) books.push(await checkBook(t, dir));
+if (!begDir) for (const t of tracks) for (const dir of bookDirs || ['src/content', 'tests/fixtures/book']) for (const lang of COURSES[t] || [t]) books.push(await checkBook(t, dir, lang));
 
 let leakCount = 0;
 let harness = false;
@@ -1730,6 +1739,7 @@ for (const r of results) {
   }
 }
 for (const b of books) {
+  if (b.lang) b.dir += `, against ${b.lang}`;
   if (b.harnessError) { harness = true; console.log(`ERROR ${b.track} book ${b.dir}: ${b.harnessError}`); }
   else if (b.skipped) console.log(`SKIP  ${b.track} book ${b.dir}: ${b.skipped}`);
   else {

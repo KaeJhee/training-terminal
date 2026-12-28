@@ -473,6 +473,8 @@ The hints. The writer turns the first column into one question with a `?`, and t
 | `may-explain` | which reason goes deeper when two fit | the order of the cases decides | `match.reasons` | `match.reasons/one-reason-each` |
 | `may-report` | out of how many: what the program matched, or what really had a trip | two shares with the same top and another bottom | `quality.precision-recall` | `quality.range/wilson` |
 
+The gate wants that each `from` makes one mistake and gets one cause. The starting codes of `may-open` and `may-trips` make two and three. Take the answer with one thing spoiled there: `may-open` counts `len(records) + 1`, `may-trips` keeps `ref` as it is. With them all 17 mistakes get exactly their own cause (run on the May data with the benches of the gate).
+
 For each step add at least one `reject` with a mistake that nobody described; it must fail without a cause. A new `known` needs a program that makes it.
 
 7.8 has no checks: it is the whole program, and the reader changes it. GUIDED-PROJECTS.md asks for more than steps, and this is where it goes:

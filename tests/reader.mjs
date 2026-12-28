@@ -1888,7 +1888,7 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
       for (const code of [s.key, ...(s.accept || [])]) { const said = await go(w, code); check(PASS.test(said) && !/Failed|Not checked|cause/.test(said) && !await hints(w).count(), `${name}: a right answer passes every check, and there is no hint`, said); }
       for (const m of s.known) {
         const said = await go(w, m.code), hit = m.check ? (await failedLines(w)).find((x) => x.name === m.check) : { state: 'Failed.', cause: said };
-        check(!PASS.test(said) && hit.state === 'Failed.' && hit.cause.includes('Likely cause: ' + m.text) && !said.includes(UNKNOWN) && await hints(w).count() === 1, `${name}: the mistake "${m.text.slice(0, 40)}" is recognised at its check`, said);
+        check(!PASS.test(said) && hit.state === 'Failed.' && hit.cause.includes('Likely cause: ' + m.text) && said.split('Likely cause: ').every((x, k) => !k || x.startsWith(m.text)) && !said.includes(UNKNOWN) && await hints(w).count() === 1, `${name}: the mistake "${m.text.slice(0, 40)}" is recognised at its check, and no other`, said);
       }
       for (const code of s.reject || []) { const said = await go(w, code); check(!PASS.test(said) && said.includes(UNKNOWN) && !/Likely cause/.test(said) && await hints(w).count() === 1, `${name}: a mistake that nobody described gets no cause`, said); }
       await p.context().close();

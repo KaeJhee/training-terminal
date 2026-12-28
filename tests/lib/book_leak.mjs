@@ -1,8 +1,10 @@
 /**
  * What a book and its glossary may not give away (docs/v5/BOOK-CPP.md 7, B30-B35).
  * Pure functions over the JSON of `build.py --dump-book <track>`; tests/answer_leak.mjs runs them.
- * `E` is the language of the track, from langFor in tests/lib/book_langs.mjs.
+ * `E` is the language of the track, from langFor in tests/lib/book_langs.mjs. A course has code in two languages
+ * (docs/data/ENGINEERING.md 8): it is read once for each, its code of that language and all of its prose.
  */
+import { langFor } from './book_langs.mjs';
 import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './near_copy.mjs';
 
 export const KEY_MIN_TOKENS = 14;          // B31: shorter keys are ordinary C++
@@ -15,11 +17,19 @@ const spansOf = (text) => text.split('`').filter((_, k) => k % 2 === 1);
 const combine = (lists) => lists.reduce((acc, xs) => acc.flatMap((a) => xs.map((x) => a.concat([x]))), [[]]);
 const fillIn = (code, fill) => code.replace(/\[\[([1-3])\]\]/g, (_, n) => fill[n - 1]);
 
+/** SQL that stands between quote marks in a Python program: `db.execute("SELECT ...")` shows it as well as a SQL block does. */
+const PY_TEXT = /[rbfu]{0,2}(?:"""([\s\S]*?)"""|'''([\s\S]*?)'''|"((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)')/gi;
+const PY_TEXTS = new RegExp(`(?:${PY_TEXT.source}\\s*)+`, 'gi');
+export const quotedSql = (code) => (code.match(PY_TEXTS) || []).map((run) => [...run.matchAll(PY_TEXT)].map((m) => m[1] || m[2] || m[3] || m[4] || '').join('')
+  .replace(/\\n/g, '\n').replace(/\\(["'])/g, '$1').trim()).filter((x) => /^(?:select|with|insert|update|delete|create)\b/i.test(x));
+/** The words of a piece of the page's HTML; what stands in <code> keeps its backticks. */
+const wordsOf = (html) => html.replace(/<\/?code>/g, '`').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&');
+
 /** Every text a string of `d` holds, without code (HTML of code, keys, patterns). */
 function textsOf(d) {
   const out = [];
   const walk = (v, key) => {
-    if (typeof v === 'string') { if (!['h', 'given', 'code', 'key', 'start', 'accept', 'out', 'id', 'fmt', 'fix', 'form', 'k', 'sig'].includes(key)) out.push(v); }
+    if (typeof v === 'string') { if (!['h', 'given', 'code', 'key', 'start', 'accept', 'out', 'id', 'fmt', 'fix', 'form', 'k', 'sig', 'run', 'rungs'].includes(key)) out.push(v); }
     else if (Array.isArray(v)) { if (key === 'coach') v.forEach(([, text]) => out.push(text)); else if (key !== 'pieces') v.forEach((x) => walk(x, key)); else v.forEach((p) => out.push(p[1], p[2])); }
     else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
   };
@@ -50,40 +60,58 @@ export function proseCode(track, text) {
 
 /** { codes: [{ where, line, scope, code, whole, quoted }], texts: [{ where, line, text }] } of a dump.
  *  `whole` marks a piece that B31, B32 and B34 read line by line; the others join such pieces.
- *  `quoted` is a `text` fence or an output: prose that may hold code. */
-export function bookPieces(E, dump) {
+ *  `quoted` is a `text` fence or an output: prose that may hold code.
+ *  `lang` is one language of a course. Of the code in the other one only the comments count, and SQL in quote marks. */
+export function bookPieces(E, dump, lang = dump.track) {
   const codes = [], texts = [];
   const file = (kind, name) => `${kind}/${dump.track}/${name}`;
+  const other = (row) => !!row.lang && row.lang !== lang;
+  /** Code of the book itself, where `at.lang` says in which language. */
   const add = (at, scope, code, whole = true, quoted = false) => {
     if (!code || !code.trim()) return;
+    if (other(at)) {
+      const here = { ...at, lang: undefined }, said = whole ? commentsOf(langFor(at.lang), code) : '';
+      if (said.trim()) texts.push({ ...here, text: said });
+      if (lang === 'sql' && at.lang === 'python') quotedSql(code).forEach((x) => add(here, scope + ', between quote marks', x, whole));
+      return;
+    }
     codes.push({ ...at, scope, code: code.trim(), whole, quoted });
     const said = whole && !quoted ? commentsOf(E, code) : '';
     if (said.trim()) texts.push({ ...at, text: said });
   };
-  const quote = (at, scope, text) => { if (text) { add(at, scope, text, true, true); texts.push({ ...at, text }); } };
-  const spans = (at, text) => {
-    proseCode(dump.track, text).forEach((x) => add(at, 'code in a sentence', x, false));
+  // Prose, an output and code in a sentence may show either language.
+  const quote = (at, scope, text) => { if (text) { add({ ...at, lang: undefined }, scope, text, true, true); texts.push({ ...at, text }); } };
+  const spans = (row, text) => {
+    const at = { ...row, lang: undefined };
+    proseCode(lang, text).forEach((x) => add(at, 'code in a sentence', x, false));
     const xs = spansOf(text).map((s) => s.trim()).filter(Boolean);
     xs.forEach((x) => add(at, 'inline code', x));
     if (xs.length > 1) { add(at, 'inline code joined', xs.join('\n'), false); add(at, 'inline code joined', xs.join(' '), false); }
   };
   for (const b of dump.blocks) {
-    const at = { where: file('books', b.file), line: b.line, section: b.section };
+    const at = { where: file('books', b.file), line: b.line, section: b.section, lang: b.lang };
     add(at, `block ${b.id}`, b.code);
     quote(at, `the output of ${b.id}`, b.output);
   }
   for (const t of dump.texts) quote({ where: file('books', t.file), line: t.line, section: t.section }, 'text fence', t.text);
   for (const sid of new Set(dump.blocks.map((b) => b.section))) {
-    const bs = dump.blocks.filter((b) => b.section === sid && !endless(b.code));
+    const bs = dump.blocks.filter((b) => b.section === sid && !other(b) && !endless(b.code));
     if (bs.length > 1) add({ where: file('books', bs[0].file), line: bs[0].line, section: sid }, 'the blocks of the section joined', bs.map((b) => b.code).join('\n'), false);
   }
   for (const w of dump.widgets) {
-    const at = { where: file('books', w.file), line: w.line, section: w.section }, d = w.d;
+    const at = { where: file('books', w.file), line: w.line, section: w.section, lang: w.lang }, d = w.d;
     [w.title, ...textsOf(d)].forEach((text) => { texts.push({ ...at, text }); spans(at, text); });
     if (w.kind === 'anatomy') { add(at, 'anatomy', d.code.join('\n')); add(at, 'anatomy', w.given); }
     if (w.kind === 'scene') d.steps.forEach((s) => s.parts.filter((p) => p.k === 'expr').forEach((p) => add(at, 'scene', p.text.replace(/[{}]/g, ''))));
     if (w.kind === 'scene') d.steps.forEach((s) => s.parts.filter((p) => p.k === 'screen').forEach((p) => add(at, 'scene', p.text, true, true)));
     if (w.kind === 'cell') [w.key, ...(w.accept || [])].forEach((x) => add(at, 'the key of a cell', x));
+    // A step of a project: what its checks run, and its hints, the last of which is the key (docs/data/ENGINEERING.md 11).
+    (d.checks || []).forEach((c) => add(at, 'a check of a step', (c.run || '').split('\n').slice(3).join('\n')));
+    for (const [name, blocks] of d.rungs || []) for (const b of blocks) {
+      if (b.t !== 'html') { add({ ...at, lang: b.lang }, `the hint "${name}"`, wordsOf(b.h)); continue; }
+      texts.push({ ...at, text: wordsOf(b.h) });
+      spans(at, wordsOf(b.h));
+    }
     if (w.kind === 'cell' && w.runs) w.runs.forEach((r) => { add(at, 'cell', r.code); quote(at, 'the output of a cell', r.output); });
     else if (w.kind === 'cell') {
       const given = (Array.isArray(d.given) ? d.given : [d.given || '']).join('\n');
@@ -92,23 +120,23 @@ export function bookPieces(E, dump) {
       if (given.trim()) for (const code of [d.key, ...(d.accept || [])]) add(at, 'cell with its given code', given + '\n' + code, false);
     }
   }
-  for (const { section, file: name, line, given, item } of dump.items) {
-    const at = { where: file('books', name), line, section };
+  for (const { section, file: name, line, given, item, lang: own } of dump.items) {
+    const at = { where: file('books', name), line, section, lang: own };
     textsOf(item).forEach((text) => { texts.push({ ...at, text }); spans(at, text); });
     const code = (item.code || []).join('\n');
     add(at, 'question', given);
     for (const fill of combine((item.blanks || []).map((b) => b.accept))) add(at, 'question', fillIn(code, fill));
     if (item.fix) { add(at, 'question', item.fix); add(at, 'question', item.code.map((l, k) => (k + 1 === item.answer ? item.fix : l)).join('\n')); }
-    (item.options || []).forEach((o) => add(at, 'answer choice', o.text));
+    (item.options || []).forEach((o) => add({ ...at, lang: undefined }, 'answer choice', o.text));
   }
   for (const p of dump.prose) {
     const at = { where: file('books', p.file), line: p.line, section: p.section };
     texts.push({ ...at, text: p.text });
     spans(at, p.spans.map((s) => '`' + s + '`').join(' '));
-    proseCode(dump.track, p.text).forEach((x) => add(at, 'code in a sentence', x, false));
+    proseCode(lang, p.text).forEach((x) => add(at, 'code in a sentence', x, false));
   }
   for (const e of dump.glossary) {
-    const at = { where: file('glossary', e.file), line: e.line, section: e.id };
+    const at = { where: file('glossary', e.file), line: e.line, section: e.id, lang: e.lang };
     texts.push({ ...at, text: e.def });
     spans(at, e.def);
     add(at, 'example', e.example);

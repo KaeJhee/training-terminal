@@ -81,14 +81,14 @@ quick2() {
 }
 quick3() { run node tests/redteam.mjs; run $PY tests/audit_check.py; }
 quick4() { for t in cpp python; do run $PY tests/book_gate.py --book $t --dry-run; done; }
-quick5() { for t in sql javascript rust cuda hip; do run $PY tests/book_gate.py --book $t --dry-run; done; }
+quick5() { for t in sql javascript rust cuda hip data; do run $PY tests/book_gate.py --book $t --dry-run; done; }
 lane B quick1; lane C quick2; lane D quick3; lane E quick4; lane F quick5
 join
 
 leak() { for t in $1; do run node tests/answer_leak.mjs --track $t; done; }
 leak1() { leak cpp; }
 leak2() { leak "cuda python"; }
-leak3() { leak "hip javascript sql rust"; }
+leak3() { leak "hip javascript sql rust data"; }
 guards1() { run $PY tests/beginner_guards.py; }
 guards2() { run $PY tests/book_guards.py; }
 guards3() {
@@ -139,7 +139,7 @@ firefox() {
   sleep 2
   run node tests/answer_keys.mjs http://127.0.0.1:$P2/
   run node tests/page_rows.mjs http://127.0.0.1:$P2/
-  run node tests/reader.mjs T1 T3 T4 T5 SHIPPED
+  run node tests/reader.mjs T1 T3 T4 T5 SHIPPED COURSE PROJECT
   stop
 }
 has_firefox() { node -e 'require(process.env.PLAYWRIGHT_MODULE).firefox.launch().then((b) => b.close(), () => process.exit(1))' >/dev/null 2>&1; }
