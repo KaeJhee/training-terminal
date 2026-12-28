@@ -4,22 +4,22 @@
   "groups": [
     {"id": "gpu", "label": "What a GPU is good at",
      "concepts": ["cpu-gpu", "thread", "same-code"],
-     "read": [{"kind": "beg", "ref": "cuda_beg_r1"}, {"kind": "beg", "ref": "cuda_beg_01"}]},
+     "read": [{"kind": "book", "ref": "beg.why-gpu"}, {"kind": "beg", "ref": "cuda_beg_r1"}, {"kind": "beg", "ref": "cuda_beg_01"}]},
     {"id": "numbers", "label": "Rows of numbers and pointers",
      "concepts": ["data-row", "pointer"],
-     "read": [{"kind": "beg", "ref": "cuda_beg_r2"}, {"kind": "beg", "ref": "cuda_beg_02"}, {"kind": "beg", "ref": "cuda_beg_03"}]},
+     "read": [{"kind": "book", "ref": "beg.rows"}, {"kind": "book", "ref": "beg.pointers"}, {"kind": "beg", "ref": "cuda_beg_r2"}, {"kind": "beg", "ref": "cuda_beg_02"}, {"kind": "beg", "ref": "cuda_beg_03"}]},
     {"id": "kernels", "label": "Writing a kernel",
      "concepts": ["kernel", "global", "task-words"],
-     "read": [{"kind": "beg", "ref": "cuda_beg_r2"}, {"kind": "beg", "ref": "cuda_beg_04"}, {"kind": "beg", "ref": "cuda_beg_05"}, {"kind": "beg", "ref": "cuda_beg_10"}]},
+     "read": [{"kind": "book", "ref": "beg.kernel"}, {"kind": "book", "ref": "beg.own-place"}, {"kind": "beg", "ref": "cuda_beg_r2"}, {"kind": "beg", "ref": "cuda_beg_04"}, {"kind": "beg", "ref": "cuda_beg_05"}, {"kind": "beg", "ref": "cuda_beg_10"}]},
     {"id": "teams", "label": "Blocks and the grid",
      "concepts": ["block", "grid", "block-size"],
-     "read": [{"kind": "beg", "ref": "cuda_beg_r3"}, {"kind": "beg", "ref": "cuda_beg_r4"}, {"kind": "beg", "ref": "cuda_beg_06"}]},
+     "read": [{"kind": "book", "ref": "beg.blocks"}, {"kind": "book", "ref": "beg.who-am-i"}, {"kind": "beg", "ref": "cuda_beg_r3"}, {"kind": "beg", "ref": "cuda_beg_r4"}, {"kind": "beg", "ref": "cuda_beg_06"}]},
     {"id": "index", "label": "Finding your own place",
      "concepts": ["block-index", "thread-index", "component", "global-index"],
-     "read": [{"kind": "beg", "ref": "cuda_beg_r4"}, {"kind": "beg", "ref": "cuda_beg_07"}, {"kind": "beg", "ref": "cuda_beg_08"}]},
+     "read": [{"kind": "book", "ref": "beg.who-am-i"}, {"kind": "book", "ref": "beg.own-place"}, {"kind": "beg", "ref": "cuda_beg_r4"}, {"kind": "beg", "ref": "cuda_beg_07"}, {"kind": "beg", "ref": "cuda_beg_08"}]},
     {"id": "launch", "label": "Host, device and launch",
      "concepts": ["host-device", "launch-read"],
-     "read": [{"kind": "beg", "ref": "cuda_beg_r3"}, {"kind": "beg", "ref": "cuda_beg_09"}]}
+     "read": [{"kind": "book", "ref": "beg.two-sides"}, {"kind": "book", "ref": "beg.launch"}, {"kind": "beg", "ref": "cuda_beg_r3"}, {"kind": "beg", "ref": "cuda_beg_09"}]}
   ],
   "pages": [
     {"id": "cuda_beg_r1", "file": "page-1.md", "before": 1, "title": "One fast worker, or thousands",

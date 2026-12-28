@@ -181,7 +181,7 @@ There are two [[quote-kinds|kinds of quotes]]. Double quotes hold a text of any 
 
 `\n` counts as one character. That is why it may stand in either.
 
-A whole word may not. Put one in single quotes, and many compilers give a warning and then print a number. We tried it with `'Cake'` and got 1130457957. That is a lot of cake.
+A whole word may not. Put four letters in single quotes: some compilers warn, others say nothing, and the program prints a number. We tried `'Cake'` and got 1130457957. That is a lot of cake.
 
 ```widget spot id=strange-number
 title: A number on the menu

@@ -47,7 +47,7 @@ If two files disagree, the owner is right and the other is a bug in the spec. Th
 | C2 | Unchanged, proven by the cost table in ENGINEERING.md 3 (E60). |
 | C3 | Unchanged, plus one rule for access, `coreOpen` (E2): sprint, daily and map previews of a track wait for its beginner tier too. |
 | C4 | GuidedEngine grades five formats, pure and synchronous. `write` uses the track's engine for the verdict (async for Python, JavaScript, SQL), and `coach` / `miss` for the words (LD3). One item schema for tier, exam and book: ENGINEERING.md 4.1. |
-| C5 | Unchanged, and: pool of 36 in 6 groups (L-40), at least 5 of 12 typed, no `write` or `type_along` in an exam. A track without a book lists its pages and items instead of sections. |
+| C5 | Unchanged, and: pool of 36 in 6 groups (L-40), at least 5 of 12 typed, no `write` or `type_along` in an exam. The result lists pages and items, and for a track with a `final` book its sections. |
 | C6 | `src/content/concepts.json`, shape and checks in LEARNING.md 4. "Earlier" is the reach table (4.2). A page, item or lesson must teach the concept; **a book alone fails** (L-30). |
 | C7 | Unchanged, and: the reader is a separate `book-reader.js` and `.css` (R2). `book.json` lists all 60 sections from chunk 1 (B60). Links from questions to sections come from an index in `beginner-bundle.js` (E84). Pattern-graded languages show recorded output; the page never claims to run them (R4). |
 | C8 | Keys `ghost.beg.v1`, `ghost.exam.v1`, `ghost.book.v1`, `ghost.gloss.v1` (ENGINEERING.md 8.1). `STATE_VERSION` stays 4. `export` gains one field, `beginner` (E76). |

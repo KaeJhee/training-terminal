@@ -152,7 +152,7 @@ id: float
 term: float
 also: floats, decimal number, decimal point
 section: beg.types
-def: A number with a decimal point, such as 2.5 or 4.0. The point is a full stop, not a comma. 8 / 2 gives a float as well: 4.0.
+def: A number with a decimal point, such as 2.5 or 4.0. 8 / 2 gives a float as well: 4.0. Many, like 0.1, are kept as the nearest number that fits. So 0.1 + 0.2 is not exactly 0.3: a rounding error.
 example:
   litres = 1.5
   print(litres * 2)   # 3.0

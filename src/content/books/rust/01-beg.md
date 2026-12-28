@@ -91,7 +91,7 @@ Say [[println|println!]] as "print line". The `!` belongs to it, like the bang o
 
 A piece of text in quotes is called a [[string-literal|string]], as if the letters hung on a line to dry. The quotes show where the text starts and stops. They do not appear on the screen.
 
-What stands between them is copied sign by sign: capitals, spaces, even your typos. (The signs `{`, `}` and the backslash are special. They get their turn later.) Rust does not proofread. Write The fery is in, and that is what Pinch will read.
+What stands between them goes to the screen sign by sign. (The signs `{`, `}` and the backslash are special. They get their turn later.) Nobody checks your spelling. Write The fery is in, and that is what Pinch will read.
 
 Last comes the [[semicolon]]. A sentence ends in a full stop, and most statements end in `;`. Between two lines, the compiler will not go on without it.
 
@@ -770,7 +770,7 @@ option: 20 - 3 * 4
   why: It has no quotes, so Rust works it out.
 ```
 
-When a sum makes you stop and think, put brackets in, even if Rust does not need them. The next reader will be grateful, and that reader is often you.
+When a sum makes you stop and think, put brackets in, even if Rust does not need them. In a month you will have forgotten what you meant. The brackets will not.
 
 ```widget cell id=ferry-fare
 title: What does the ferry cost?
@@ -1004,12 +1004,12 @@ spot: Which line does the compiler refuse?
 choose: What does `!=` ask?
   ( ) Are they the same? | That is ==, with two equals signs.
   (x) Are they different? | Yes. Read the ! as not.
-  ( ) Is the left one much bigger? | Rust has no sign for much.
+  ( ) Is the left one at least as big? | That question has another sign: >=.
 ```
 
 ## When the compiler says no {#beg.errors}
 
-Your program will be refused. Often. The people who make Rust get refused by it before breakfast. Nobody is angry with you. It is like the lamp at the end of the pier: it shows where the rocks are.
+Rust will turn your program away. Often. The people who make Rust get turned away before breakfast. Nobody is angry with you. It is like the lamp at the end of the pier: it shows where the rocks are.
 
 Here is a program with a slip in it:
 
@@ -1043,11 +1043,11 @@ This is a [[compile-error|compile error]]: a rule of the language is broken, so 
 
 Often a guess stands below it: here, that there is a box called boats. Rust does not act on the guess. What you meant is for you to say.
 
-### Three habits that save an evening
+### What the harbour teaches
 
-- Fix the first message, then compile again. One missing sign can set off five complaints, and four of them vanish with the first.
+- Start with the first message, then compile again. One slip can bring many messages, as one loose rope sets five boats adrift. Tie it up, and most of the shouting stops.
 - Look at the line above as well. Sometimes the slip stands there, and the compiler only noticed it further on.
-- Read a [[warning]] too. The program is built, but the compiler has raised an eyebrow. It is usually right.
+- Read a [[warning]] too. The program is built all the same. It is like Marit lifting her pencil: nothing is wrong yet, but you should look again.
 
 You be the compiler now. Three rounds, one slip each.
 

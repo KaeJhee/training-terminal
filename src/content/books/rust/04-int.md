@@ -24,7 +24,7 @@ step: The row lies in the shed. boats has the ticket, so boats is the owner.
   line: 1
   stack boats -> R new
   heap R Vec "values=2, 4" new
-step: The ticket goes to yours. The row has not moved an inch.
+step: The ticket goes to yours. The row itself stays where it is.
   line: 2
   stack boats moved
   stack yours -> R new

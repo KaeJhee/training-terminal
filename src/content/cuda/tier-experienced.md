@@ -30,10 +30,11 @@
 # READING SIDE BY SIDE
 
   A warp reads 32 elements at once. The GPU fetches them from global
-  memory in pieces of 32 bytes, which is 8 floats. When the 32 floats
-  stand side by side, 4 pieces are enough. When they are far apart, it
-  needs up to 32 pieces, and that is much slower. Reads that share few
-  pieces are called <<bold>>coalesced<</bold>>.
+  memory in pieces of 32, 64 or 128 bytes. We count in pieces of 32
+  here, which is 8 floats. When the 32 floats stand side by side, 4
+  pieces are enough. When they are far apart, it needs up to 32 pieces,
+  and that is much slower. Reads that share few pieces are called
+  <<bold>>coalesced<</bold>>.
 
   So threads that stand side by side should read elements that stand
   side by side. In a matrix that is stored row after row, those are the
@@ -63,9 +64,9 @@
 
 # COPIES THAT DO NOT WAIT
 
-  <<purple>>cudaMemcpy<</purple>> keeps the host waiting until the copy is done.
-  <<purple>>cudaMemcpyAsync<</purple>> puts the copy into a stream, and the host goes on at
-  once. It takes the four things you know: where to, where from, bytes
+  As a rule, <<purple>>cudaMemcpy<</purple>> keeps the host waiting until the copy is
+  done. <<purple>>cudaMemcpyAsync<</purple>> puts the copy into a stream, and the host
+  goes on at once. It takes the four things you know: where to, where from, bytes
   and direction. The stream is the fifth and comes last.
 
   There is one condition. Such a copy runs beside a kernel only if the

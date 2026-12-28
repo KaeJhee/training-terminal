@@ -6,37 +6,37 @@
       "id": "tables",
       "label": "What a table is",
       "concepts": ["table", "row", "column", "schema"],
-      "read": [{"kind": "beg", "ref": "sql_beg_r1"}, {"kind": "beg", "ref": "sql_beg_01"}, {"kind": "beg", "ref": "sql_beg_r2"}]
+      "read": [{"kind": "book", "ref": "beg.tables"}, {"kind": "book", "ref": "beg.star"}, {"kind": "beg", "ref": "sql_beg_r1"}, {"kind": "beg", "ref": "sql_beg_01"}, {"kind": "beg", "ref": "sql_beg_r2"}]
     },
     {
       "id": "columns",
       "label": "Asking for columns",
       "concepts": ["query", "select", "star", "column"],
-      "read": [{"kind": "beg", "ref": "sql_beg_r2"}, {"kind": "beg", "ref": "sql_beg_02"}, {"kind": "beg", "ref": "sql_beg_03"}, {"kind": "beg", "ref": "sql_beg_05"}]
+      "read": [{"kind": "book", "ref": "beg.asking"}, {"kind": "book", "ref": "beg.star"}, {"kind": "beg", "ref": "sql_beg_r2"}, {"kind": "beg", "ref": "sql_beg_02"}, {"kind": "beg", "ref": "sql_beg_03"}, {"kind": "beg", "ref": "sql_beg_05"}]
     },
     {
       "id": "rows",
       "label": "Keeping some rows",
       "concepts": ["where", "equals", "row"],
-      "read": [{"kind": "beg", "ref": "sql_beg_r3"}, {"kind": "beg", "ref": "sql_beg_07"}]
+      "read": [{"kind": "book", "ref": "beg.where"}, {"kind": "beg", "ref": "sql_beg_r3"}, {"kind": "beg", "ref": "sql_beg_07"}]
     },
     {
       "id": "values",
       "label": "Text and numbers",
       "concepts": ["string-literal", "number", "equals"],
-      "read": [{"kind": "beg", "ref": "sql_beg_r3"}, {"kind": "beg", "ref": "sql_beg_08"}, {"kind": "beg", "ref": "sql_beg_09"}]
+      "read": [{"kind": "book", "ref": "beg.values"}, {"kind": "beg", "ref": "sql_beg_r3"}, {"kind": "beg", "ref": "sql_beg_08"}, {"kind": "beg", "ref": "sql_beg_09"}]
     },
     {
       "id": "order",
       "label": "Keywords and their order",
       "concepts": ["keywords", "clause-order", "select", "from", "where"],
-      "read": [{"kind": "beg", "ref": "sql_beg_r2"}, {"kind": "beg", "ref": "sql_beg_04"}, {"kind": "beg", "ref": "sql_beg_06"}]
+      "read": [{"kind": "book", "ref": "beg.asking"}, {"kind": "book", "ref": "beg.clause-order"}, {"kind": "beg", "ref": "sql_beg_r2"}, {"kind": "beg", "ref": "sql_beg_04"}, {"kind": "beg", "ref": "sql_beg_06"}]
     },
     {
       "id": "tasks",
       "label": "Reading a task",
       "concepts": ["task-words", "from", "where", "star"],
-      "read": [{"kind": "beg", "ref": "sql_beg_r4"}, {"kind": "beg", "ref": "sql_beg_09"}, {"kind": "beg", "ref": "sql_beg_10"}]
+      "read": [{"kind": "book", "ref": "beg.tasks"}, {"kind": "beg", "ref": "sql_beg_r4"}, {"kind": "beg", "ref": "sql_beg_09"}, {"kind": "beg", "ref": "sql_beg_10"}]
     }
   ],
   "pages": [

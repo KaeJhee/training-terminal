@@ -444,21 +444,21 @@ step: Distance 1. Neighbours trade and add. Now everybody has 10.
 ```
 
 ```widget predict id=who-is-my-partner
-title: Find the partner
-prompt: Groups of 8, distance 4. Who is the partner of lane 5?
+title: Up or down?
+prompt: One round earlier: groups of 16, distance 8. Who trades with lane 3?
 code:
-  int lane_no = 5;
-  if (lane_no % 8 < 4) {
-    std::cout << lane_no + 4;
+  int lane_no = 3;
+  if (lane_no % 16 < 8) {
+    std::cout << lane_no + 8;
   } else {
-    std::cout << lane_no - 4;
+    std::cout << lane_no - 8;
   }
-option: 9
-  why: That would be up. But lane 5 is in the upper half, so it looks down.
-option: 1 (x)
-  why: Yes. Lane 5 is in the upper half. And the partner of lane 1 is lane 5.
-option: 4
-  why: That is a neighbour. This round goes 4 places.
+option: 8
+  why: That is the distance. Count it from lane 3.
+option: 11 (x)
+  why: Yes. Lane 3 is in the lower half of its group, so it looks up.
+option: 12
+  why: One too far. Eight places on from 3 is 11.
 ```
 
 The price is the same: six rounds for 64 lanes, and a full wave.
@@ -623,9 +623,9 @@ step: The plain swap. There is nothing else to know.
 step: hipMallocHost exists, but it is the old name. New code turns the words round.
   tile CUDA cudaMallocHost
   tile HIP hipHostMalloc new
-step: The same with giving it back.
+step: For giving it back, both names are current. We take the partner of hipHostMalloc.
   tile CUDA cudaFreeHost
-  tile HIP hipHostFree new
+  tile HIP "hipHostFree or hipFreeHost"
 step: And this error, for when the room runs out, got a plainer name.
   tile CUDA cudaErrorMemoryAllocation
   tile HIP hipErrorOutOfMemory new
@@ -675,13 +675,15 @@ choose: What does deprecated mean?
   ( ) It no longer compiles | It does. That is why old code still works.
   (x) It works, but new code should not use it | Yes. One day it may be gone.
   ( ) It is slower | It is about the name, not about speed.
-fill: New code gives pinned room back.
+fill: Old code says cudaMallocHost. What does new HIP code say?
   given: int* h_songs = nullptr;
   code:
-    HIP_CHECK([[1]](h_songs));
-  blank: hipHostFree | the call
-  wrong: hipFreeHost => That works, and it is the old order of the words.
-  wrong: hipFree => That is the partner of hipMalloc.
+    HIP_CHECK([[1]](
+        &h_songs, 64,
+        hipHostMallocDefault));
+  blank: hipHostMalloc or hipHostAlloc | the call
+  wrong: hipMallocHost => That still compiles, and it is the old name.
+  wrong: hipMalloc => That gets room on the device.
   why: First Host, then what you want.
 ```
 

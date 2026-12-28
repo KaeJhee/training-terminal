@@ -77,6 +77,7 @@ quick2() {
   run $PY tests/rust_engine_parity.py
   run node tests/guided_qa.mjs
   run $PY tests/concept_check.py
+  run $PY tests/book_set.py
 }
 quick3() { run node tests/redteam.mjs; run $PY tests/audit_check.py; }
 quick4() { for t in cpp python; do run $PY tests/book_gate.py --book $t --dry-run; done; }

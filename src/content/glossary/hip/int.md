@@ -213,7 +213,9 @@ given:
   int* h_songs = nullptr;
 example:
   // the new name
-  HIP_CHECK(hipHostFree(h_songs));
+  HIP_CHECK(hipHostMalloc(
+      &h_songs, 64,
+      hipHostMallocDefault));
 see: renamed-error, pinned-alloc
 
 id: device-properties

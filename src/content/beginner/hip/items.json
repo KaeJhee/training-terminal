@@ -4,22 +4,22 @@
   "groups": [
     {"id": "gpu", "label": "The GPU, its threads and HIP",
      "concepts": ["cpu-gpu", "thread", "same-code", "hip-name"],
-     "read": [{"kind": "beg", "ref": "hip_beg_r1"}, {"kind": "beg", "ref": "hip_beg_01"}]},
+     "read": [{"kind": "book", "ref": "beg.why-gpu"}, {"kind": "book", "ref": "beg.hip"}, {"kind": "book", "ref": "beg.kernel"}, {"kind": "beg", "ref": "hip_beg_r1"}, {"kind": "beg", "ref": "hip_beg_01"}]},
     {"id": "numbers", "label": "Rows of numbers and pointers",
      "concepts": ["data-row", "pointer"],
-     "read": [{"kind": "beg", "ref": "hip_beg_r2"}, {"kind": "beg", "ref": "hip_beg_03"}, {"kind": "beg", "ref": "hip_beg_04"}]},
+     "read": [{"kind": "book", "ref": "beg.rows"}, {"kind": "book", "ref": "beg.pointers"}, {"kind": "beg", "ref": "hip_beg_r2"}, {"kind": "beg", "ref": "hip_beg_03"}, {"kind": "beg", "ref": "hip_beg_04"}]},
     {"id": "kernels", "label": "Writing a kernel",
      "concepts": ["kernel", "global", "task-words"],
-     "read": [{"kind": "beg", "ref": "hip_beg_r1"}, {"kind": "beg", "ref": "hip_beg_r2"}, {"kind": "beg", "ref": "hip_beg_r4"}, {"kind": "beg", "ref": "hip_beg_02"}, {"kind": "beg", "ref": "hip_beg_10"}]},
+     "read": [{"kind": "book", "ref": "beg.kernel"}, {"kind": "beg", "ref": "hip_beg_r1"}, {"kind": "beg", "ref": "hip_beg_r2"}, {"kind": "beg", "ref": "hip_beg_r4"}, {"kind": "beg", "ref": "hip_beg_02"}, {"kind": "beg", "ref": "hip_beg_10"}]},
     {"id": "teams", "label": "Blocks, the grid and waves",
      "concepts": ["block", "grid", "block-size", "grid-size", "wave"],
-     "read": [{"kind": "beg", "ref": "hip_beg_r3"}, {"kind": "beg", "ref": "hip_beg_r4"}, {"kind": "beg", "ref": "hip_beg_05"}, {"kind": "beg", "ref": "hip_beg_07"}, {"kind": "beg", "ref": "hip_beg_09"}]},
+     "read": [{"kind": "book", "ref": "beg.blocks"}, {"kind": "book", "ref": "beg.who-am-i"}, {"kind": "book", "ref": "beg.waves"}, {"kind": "beg", "ref": "hip_beg_r3"}, {"kind": "beg", "ref": "hip_beg_r4"}, {"kind": "beg", "ref": "hip_beg_05"}, {"kind": "beg", "ref": "hip_beg_07"}, {"kind": "beg", "ref": "hip_beg_09"}]},
     {"id": "index", "label": "Finding your own place",
      "concepts": ["block-index", "thread-index", "component", "global-index"],
-     "read": [{"kind": "beg", "ref": "hip_beg_r4"}, {"kind": "beg", "ref": "hip_beg_08"}]},
+     "read": [{"kind": "book", "ref": "beg.who-am-i"}, {"kind": "book", "ref": "beg.own-place"}, {"kind": "beg", "ref": "hip_beg_r4"}, {"kind": "beg", "ref": "hip_beg_08"}]},
     {"id": "launch", "label": "Host, device and launch",
      "concepts": ["host-device", "launch-read"],
-     "read": [{"kind": "beg", "ref": "hip_beg_r3"}, {"kind": "beg", "ref": "hip_beg_06"}]}
+     "read": [{"kind": "book", "ref": "beg.launch"}, {"kind": "beg", "ref": "hip_beg_r3"}, {"kind": "beg", "ref": "hip_beg_06"}]}
   ],
   "pages": [
     {"id": "hip_beg_r1", "file": "page-1.md", "before": 1, "title": "A crew of thousands",

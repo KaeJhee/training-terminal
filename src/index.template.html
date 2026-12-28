@@ -8966,7 +8966,7 @@
           "hip_specific":false,
           "hints":[
             "You ask twice: did the kernel start, and did it run well? The order matters.",
-            "A launch gives no status back. hipGetLastError() tells you whether it started. hipDeviceSynchronize() waits, and returns errors from inside the kernel. See LAUNCH ERRORS.",
+            "A launch gives no status back. hipGetLastError() tells you whether it started. hipDeviceSynchronize() waits, and may return an error from inside the kernel. See LAUNCH ERRORS.",
             "`HIP_CHECK(hipStreamSynchronize(side));` waits for one stream only. Yours looks at the last error first, and then waits for the whole GPU." ],
           "prompt":"A kernel has just been launched. Write two lines, each with HIP_CHECK around its call. The first line checks the launch: it returns the last error and sets it back. The second line waits until all work on the GPU is done.",
           "ctx":{"kind": "fn", "sig": "void _q(float* x, int n)", "pre": "scale<<<(n + 255) / 256, 256>>>(x, 2.0f, n);", "prelude": "__global__ void scale(float* x, float a, int n) {}"},

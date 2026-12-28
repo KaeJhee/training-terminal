@@ -839,6 +839,18 @@ def main() -> int:
         index = json.loads(read(CONTENT / "beginner" / "index.json"))
         shipped = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html")).group(1))
         check(code == 0 and shipped == index["open"], f"shipped: lints clean, BEG_TRACKS is {index['open']}", out)
+        # E77.7, R19: a failed exam points to the book of every track that has a finished one.
+        final = [f.parent.name for f in sorted((TREE / CONTENT / "books").glob("*/book.json")) if json.loads(f.read_text(encoding="utf-8"))["final"]]
+        kept = {t: read(CONTENT / "beginner" / t / "items.json") for t in final}
+        for t in final:
+            items = json.loads(kept[t])
+            items["groups"][1]["read"] = [r for r in items["groups"][1]["read"] if r["kind"] != "book"]
+            write_json(CONTENT / "beginner" / t / "items.json", items)
+        code, out = build("--check")
+        red = {t for t in final if re.search(rf"beginner/{t}: group \S+: \[E77\.7\] `read` names no section", out)}
+        check(code == 1 and final and red == set(final) and tags(out) == {"E77.7"}, "E77.7: a group without a section of the finished book is red in every track", out)
+        for t in final:
+            write(CONTENT / "beginner" / t / "items.json", kept[t])
         # E79, B62: `final` alone opens a book. The page differs in that list and in hashes, nothing else.
         bare = lambda s: re.sub(r"'sha256-[^']+'|/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/|/\*@BOOKS_ON\*/.*?/\*@END_BOOKS_ON\*/", "", s)
         books_on = lambda s: json.loads(re.search(r"/\*@BOOKS_ON\*/(.*?)/\*@END_BOOKS_ON\*/", s).group(1))

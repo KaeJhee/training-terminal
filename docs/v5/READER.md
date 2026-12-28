@@ -31,7 +31,7 @@ Code is cited by function or constant name in `src/index.template.html` unless a
 | R16 | Rail and question card | a `BOOK` button beside `REF` (in a track that has a book), and one line on the card: "Read more: 1.4 What a variable is". At 900 px and below, the same line is in the Question sheet. Number and title come from E84; no entry, no line | visible at 375, 768, 1280 |
 | R17 | Links in lessons and pages: `<<sec:cpp:beg.variables>>` | the section. In ANSI output it prints "1.4 What a variable is (type `book 1.4`)", because the terminal has no clickable links today. While that book is not `final`, such a link in a lesson or page is a build error: learners could not open it | link in the HTML form, text in the ANSI form; a link to a book that is not final is red |
 | R18 | Wrong answers | from the second miss on a question, one last line: "Still stuck? `book` opens 1.4 What a variable is." (E84). Once per question visit. In BEG it follows the `show` line of E67 | not on the first miss; not in a sprint or exam |
-| R19 | Exam result | each weak group lists its sections as buttons on the card and as text in the terminal (the group's `read` references, titles from E84) | a failed exam shows at least one book link for C++ |
+| R19 | Exam result | each weak group lists its sections as buttons on the card and as text in the terminal (the group's `read` references, titles from E84) | in every track with a `final` book, a failed exam shows a book link for each weak group (T1c); `build.py` refuses a group without one (E77.7) |
 | R20 | Address: `#book/cpp/beg.variables`, `#glossary/cpp/variable` | opens after boot, without the boot animation. `#book/cpp/1.4` opens that section and gets its lasting address. An unknown address is ignored and removed; a glossary address with an unknown word shows the list | cold load of each form |
 
 | id | Rule | Acceptance check |
@@ -413,6 +413,7 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | # | Test | Covers |
 |---|---|---|
 | T1 | Every entry of 1.1, from a track and from `GHOST>` | R10-R20 |
+| T1c | Exam result with the real tiers and books: each weak group in all seven tracks | R19 |
 | T2 | Commands refused in exam, sprint and while busy; answers that begin with `book` are graded | R21, R22 |
 | T3 | Half-typed answer, one and three lines: open, read, Esc, go on typing. Same with Back, the button, an achievement notice, and a window resize while open | R30 |
 | T4 | Back, Forward, Esc from depth 3, reload at depth 3, deep link cold, bad address, Forward in a sprint | R22, R32, R33 |
