@@ -13,6 +13,9 @@
     {"id": "match", "sections": []},
     {"id": "checks", "sections": []},
     {"id": "quality", "sections": []},
-    {"id": "may", "sections": []}
+    {"id": "may", "sections": [
+      {"id": "may.count", "title": "Read the list", "words": 80, "for": []},
+      {"id": "may.table", "title": "A table that guards itself", "words": 70, "for": []}
+    ]}
   ]
 }

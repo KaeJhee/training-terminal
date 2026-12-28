@@ -419,7 +419,7 @@ New: agreement, agreement by luck, Cohen's kappa. Needs: 6.1. Body: `luck-alone`
 
 ## 5. The capstone: May (`may`)
 
-Before it: chapters 1 to 6. A chapter of its own behind chapter 6, because each step needs a page. It brings no new idea. Steps 1 to 7 work on the raw files and tables of May, but each starts from the state the step before should have reached, so nobody is stuck. The last step does all of it in one program. A step has a short body with an example, one task and a checkpoint; its hints name the section that explains each part.
+Before it: chapters 1 to 6. A chapter of its own behind chapter 6, because each step needs a page. It brings no new idea. Steps 1 to 7 work on the raw files and tables of May, but each starts from the state the step before should have reached, so nobody is stuck. The last step does all of it in one program. A step has a short body with an example, one task and a checkpoint; its hints name the section that explains each part (5.1).
 
 **7.1 `may.load` Open both files** (150, Python) Uses 2.2, 2.3, 2.4. Body: `may-lines`. Task `may-open`: header right, and 12 and 12 records; the hidden mark is back. Checkpoint: the count is right, what do you still not know? (whether the values are).
 
@@ -440,6 +440,48 @@ Before it: chapters 1 to 6. A chapter of its own behind chapter 6, because each 
 *12 lines from the Desk: 9 clean hires, 2 put aside, 1 copy. 12 trips from the Store: 10 with a ref, 1 found by day and pieces (scan 608 is H307), 1 that fits no hire (scan 611). 6 of 11 hires match. Open: H305 left 3 days late. H309 sent 2 for 1. H399 was never booked. H306 and H308 need Winnie. H310 was due out on 31 May: look for it in June's file. Scan 611 needs Cuthbert. Of 32 matches that a person checked, 30 were right (0.94, range 0.8 to 0.98).*
 
 Checkpoint: H306 and H308 (ask the Desk); H399 (ask Cuthbert); the fault `two` comes every month (a rule at the Desk, not a repair here).
+
+### 5.1 The checks, the known mistakes and the hints
+
+Each task of 7.1 to 7.7 is a step of a guided project (ENGINEERING.md 11, GUIDED-PROJECTS.md), so it has `check` in place of `coach`, `miss` and `hint`. The `reject` programs of `cells/7-may.md` become the `from` of a `known`, and their `reply` its text, without the sentence that says how to mend it: that belongs in a hint. "Start" means that the starting code makes the mistake. All signatures were run on the May files with `tests/lib/step_checks.py`: each fits its program and not the answer. `expect` stays as it is, so each step has the last check "Nothing is missing, and nothing is left over" too.
+
+| Step | Checks | Known mistakes: signature, program |
+|---|---|---|
+| `may-open` | *The file of the Desk*: row `desk_may.csv True 12` · *The file of the Store*: row `store_may.csv True 12` | Desk: the header was counted, shows `desk_may.csv * 13` (start) · Store: the hidden mark, shows `store_may.csv False *` (reject 1) |
+| `may-judge` | *The copy of H305 is found*: row `H305 \| exact copy` · *H306 and H308 have their reasons*: rows `H306 \| back before out`, `H308 \| no real pieces` · *No good line is refused*: `rows: 3` | No good line: days compared as they were written, shows `H310 \| back before out` (reject 1) · an empty day became two dashes, shows `H311 \| back before out` (reject 2) |
+| `may-trips` | *Scan 603 has a ref with a zero*: row `603 \| H303 \| 2026-05-06 \| 1` · *Scan 602 left after midnight*: row `602 \| H302 \| 2026-05-05 \| 2` · *Scan 608 has no ref, so NULL*: row `608 \| NULL \| 2026-05-18 \| 5` | 603: the O is still there, shows `603 \| H3O3 \| *` (start) · 602: one hour, as in March, shows `602 \| * \| 2026-05-04 \| 2` (reject 1) · 608: an empty text, shows `608 \|  \| *`, two spaces (reject 2) |
+| `may-tables` | *Nine hires stay*: row `9` · *The lines 8 and 10 are refused*: rows `8 \| H306`, `10 \| H308` · *The 32nd of May is refused*: row `99 \| H398` · *A band leads to a card*: row `cards \| band` | Nine: H311 was refused, shows `13 \| H311` (reject 1) · 8 and 10: the word two got in, shows `10` and `99 \| H398`, lacks `10 \| H308` (reject 2) · 32nd: it got in, shows `10` and `10 \| H308`, lacks `99 \| H398` (reject 3) · band: no link yet, shows `9`, lacks `cards \| band` (reject 4) |
+| `may-no-ref` | *Scan 608 has its hire*: row `608 \| H307` · *Scan 611 is there, with NULL*: row `611 \| NULL` | 611: dropped out, shows `608 \| *`, lacks `611 \| *` (reject 1) · days not compared, shows `611 \| H312` (reject 2) · H313 has its own trip, shows `611 \| H313`, lacks `611 \| H312` (reject 3) |
+| `may-explain` | *Two hires are put aside*: row `put aside \| 2 \| 1` · *One hire has to wait for June*: row `look next month \| 1 \| 0` · *Six hires match*: row `match \| 6 \| 7` | aside: the table was left out, shows `never booked \| 0 \| 2`, lacks `put aside \| *` (reject 1) · H308 as never left, shows `put aside \| 1 \| 1` and `never left \| 1 \| 0` (reject 2) · June: H311 has a scan here, shows `look next month \| 2 \| 1` (reject 3) |
+| `may-report` | *Precision and its range*: row `precision 0.94 (0.8, 0.98)` · *Recall and its range*: row `recall 0.88 (0.73, 0.95)` | Precision: swapped, shows `precision 0.88 *` and `recall 0.94 *` (reject 1) · divided by all 40, shows `precision 0.75*` (start) |
+
+The hints. The writer turns the first column into one question with a `?`, and the second into one or two sentences. Neither may name the function or the clause that is missing. The third hint is a worked example that the learner has seen; the fourth, the answer, comes from `key`.
+
+| Step or check | `ask` is about | `idea` is about | `see` | `example` |
+|---|---|---|---|---|
+| `may-open` | what a header line is, and whether it is a record | open for reading as a table, not as lines | `load.count` | `load.header/by-name` |
+| its check of the Store | what may stand before the first name, and nobody sees it | - | `load.encoding` | - |
+| `may-judge` | which of two equal lines is the copy | one reason for each line, the first that fits | `checks.aside` | `clean.doubles/same-twice` |
+| its check of the good lines | what stands in `back` when a hire is still out, or comes home in June | first make both days comparable, then compare | `clean.dates` | `clean.blanks/what-is-nothing` |
+| `may-trips` | what our clock said when the van left | shift the moment, then take its day | `clean.moments` | `clean.moments/late-van` |
+| its check of 603 | which two signs look the same | - | `clean.lookalikes` | - |
+| its check of 608 | whether an empty text is nothing | - | `clean.blanks` | `clean.blanks/what-is-nothing` |
+| `may-tables` | what must be true of each column of a good hire | one rule for each sentence that must hold | `tables.rules` | `tables.rules/sneaks-in` |
+| its check of the band | how a table knows that a band exists | - | `tables.links` | - |
+| `may-no-ref` | what is left to compare when the ref is missing | keep every scan, and look for its hire | `match.nokey` | `match.nokey/who-is-509` |
+| its check of 611 | what the answer is when nobody fits | - | `match.missing` | - |
+| `may-explain` | which reason goes deeper when two fit | the order of the cases decides | `match.reasons` | `match.reasons/one-reason-each` |
+| `may-report` | out of how many: what the program matched, or what really had a trip | two shares with the same top and another bottom | `quality.precision-recall` | `quality.range/wilson` |
+
+For each step add at least one `reject` with a mistake that nobody described; it must fail without a cause. A new `known` needs a program that makes it.
+
+7.8 has no checks: it is the whole program, and the reader changes it. GUIDED-PROJECTS.md asks for more than steps, and this is where it goes:
+
+- **Brief**, at the start of 7.1: who needs it (Winnie, by Friday), what comes in (two files), what goes out (the tables and the report of 7.8), and that the reader works alone.
+- **Starter files**: `desk_may.csv` and `store_may.csv`, there in every cell. The starting code of each step.
+- **Checklist for what no program can judge**, in 7.8: Does the report say what is open, and who has to decide? Could Cuthbert read it without you? Is each number told with what it is a share of? Do the names in the program say what they hold? Is anything called wrong that is only not known yet?
+- **Interview questions**, in 7.8, three or four, without answers in the page: Why does an empty day back pass a rule? How did you notice that May needs two hours? What would you do with scan 611? Your precision is 0.94: what would you ask before you trust it?
+- **Coach file**: a text for the reader's own AI assistant. It holds the names of the checks and the mistakes of the table above, and these rules: ask first, point at the line and the check, name the section, never write the answer. It must not hold a `key`. 7.8 shows it as a `text` fence to copy.
 
 ## 6. Snowflake notes
 
@@ -539,7 +581,7 @@ All of it is in ENGINEERING.md; the parts that the snippets rely on:
 3. **Wrong answers of more than one line** in a Python cell (`accept`, `reject`).
 4. **`may-in-one-go`** is a `cell` of the `run` form without `expect`: a body block cannot be run or changed.
 5. **World** 12,865 characters, before the four `DROP` lines. The limit asked for is 16,000.
-6. The `reply:` lines in `world/cells/` are not grammar. The writer turns each into a `coach:` pattern or the `miss:` line, and gives each cell one or two hints that do not hold the key.
+6. The `reply:` lines in `world/cells/` are not grammar. The writer turns each into a `coach:` pattern or the `miss:` line, and gives each cell one or two hints that do not hold the key. In chapter 7 they become `known` lines (5.1).
 
 ## 10. For the writers
 
@@ -571,6 +613,7 @@ Engine first, then one job for the frame, then seven chapters that share no file
 | **E2** Reader, host and record (3.3, 6, 7) | E1 | `book-reader.js`, `book-reader.css`, `src/index.template.html`, `sw.js`, `tests/reader.mjs`, `tests/lib/book_site.mjs`, `tests/lib/sw_selfcheck.mjs` | on one page a SQL and a Python cell run; `book data`, `glossary data`, the home link and Escape work; progress goes to `ghost.course.v1`, survives a reload, is cleared by `reset`, and `ghost.book.v1` stays as it was; `start data` is refused; sizes within budget |
 | **E3** World and files: load lines, setup program, `file` fence, answers of more than one line (4) | E1 | `build.py` and `tests/book_guards.py` (E1 has handed them over) | a Python cell opens a file with a hidden mark and Windows line ends byte for byte; a SQL cell sees its raw table and none of the page's four; a second run is clean; a raw tab, uneven rows, a missing file and a world over 16,000 are refused |
 | **E4** Gates (8) | E2, E3 | `tests/book_gate.py`, `tests/book_bench.py`, `tests/answer_leak.mjs`, `tests/lib/book_leak.mjs`, `tests/book_set.py`, `tests/beginner_guards.py`, `tools/suite.sh`, `.github/workflows/ci.yml` | `--book data` runs both languages; a wrong output in either is found; the seven old books and the whole suite are still green |
+| **E5** Checker for guided projects (11) | E2, E3 | `build.py`, `book-reader.js`, `book-reader.css`, `tests/book_guards.py`, `tests/reader.mjs`, `tests/lib/step_checks.py`, chapter `may` of the mixed sample | a sample project of two steps: each planted mistake gets its cause and an unknown one gets none, in the page and outside it; hints by keyboard, by screen reader and at 360 px; each lint has a broken example; sizes within budget |
 
 E2 and E3 can run side by side. A fresh reviewer who built none of it reads E1 to E4 before the text starts.
 
@@ -591,7 +634,7 @@ Each job owns exactly three files: `src/content/books/data/<file>`, `src/content
 | **C4** | `04-match.md` | `4-match.md` | 8 | 12 | 2,270 | chapter 3, entry 3.9; `cells/3-clean.md`, `raw-to-clean` |
 | **C5** | `05-checks.md` | `5-checks.md` | 8 | 12 | 2,230 | chapter 4, entries 4.1, 4.3, 4.6 |
 | **C6** | `06-quality.md` | `6-quality.md` | 8 | 12 | 2,340 | chapter 5, entry 5.1 |
-| **C7** | `07-may.md` | `7-may.md` | 8 | 7 | 1,410 | all of section 4; all cells files |
+| **C7** | `07-may.md` | `7-may.md` | 8 | 7 | 1,410 | all of section 4; section 5.1; ENGINEERING.md 11; `tests/fixtures/book/books/data/07-may.md` as the model of a step; all cells files |
 
 **Every writer reads**, in this order: `CLAUDE.md`; sections 1 to 3, 6, 8 and 10 of this file and the own chapter in section 4 or 5; the own cells file, whole; FACTS.md, the section of the same number and section 7; `docs/v5/LEARNING.md` 7 (voice); `docs/v5/READER.md` 5 (grammar) and ENGINEERING.md 3.2 and 4.3 (what is new); one finished chapter as a model, `src/content/books/sql/04-int.md`. The titles and goals of all other chapters in section 4 are enough to avoid telling something twice.
 
@@ -599,7 +642,7 @@ Each job owns exactly three files: `src/content/books/data/<file>`, `src/content
 
 1. every section has its goal, body, widgets, tasks and checkpoint as planned, with a line that starts "You can now"; a section stays within 20 % of its word target and the chapter within 10 %;
 2. every snippet is the one from the cells file, letter for letter. A change goes into the cells file first, and `check.py` says `OK` again;
-3. every wrong answer has its reply, and every task has a hint that does not hold the key;
+3. every wrong answer has its reply, and every task has a hint that does not hold the key. In chapter 7 each task is a step instead: its checks, known mistakes and hints are those of 5.1, each step has a `reject` that nobody described, and `node tests/reader.mjs PROJECT` is green;
 4. all glossary terms of the chapter have an entry with an example, and each is linked at its first use;
 5. `python build.py`, `python tests/book_gate.py --book data` and the leak test pass for the chapter;
 6. each Snowflake paragraph matches the table of section 6 and is marked for the expert;

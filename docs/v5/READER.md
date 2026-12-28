@@ -172,13 +172,15 @@ Common behaviour of all kinds:
 
 ### 5.2 `cell`: code you can change
 
-Three forms. The build picks one from the keys and rejects mixtures.
+Four forms. The build picks one from the keys and rejects mixtures.
 
 | Form | Keys | Button | Used in |
 |---|---|---|---|
 | **task** | `task`, `key`; optional `accept` (many), `needs` (many), `free: names`, `reject: code => message part` (many), `coach: regex => text` (many), `miss: text`, `start`, `ctx`, `given`, `hint` (up to 3), `output`, `says` (line shown when right) | Check | C++, Rust, CUDA, HIP |
 | **vary** | `code` with slots `{{name:int 0..999=12}}` (range, then the value shown first), `output` with `{{name}}` or one `+ - *` sum of slots | Show output | same tracks |
 | **run** | `code`; optional `task`, `hint`, and `expect` with `key` (one program that prints it, for the gate only); with `key` also `accept` and `reject` (for the gate only), `coach: regex => text` and `miss: text` for a wrong try | Run | Python, SQL, JavaScript |
+
+| **step** | a `run` cell with `check` (2 to 6): also `task`, `key`, `ask`, `idea`, `see`, `example`; optional `expect`, `known`, `accept`, `reject`. A step of a guided project; the whole grammar with an example is in [ENGINEERING.md](../data/ENGINEERING.md) 11 | Run | Python, SQL, JavaScript |
 
 `given` is shown above the box as fixed code. `ctx` is passed to the engine only.
 
@@ -193,6 +195,10 @@ Three forms. The build picks one from the keys and rejects mixtures.
 | R87 | Output: at most 200 lines and 10,000 characters, then "and 340 more lines". Errors show the message first, then the detail in a `<details>`. SQL shows a real `<table>`, 50 rows and 10,000 characters at most; so does an `output` that is drawn with its head (R107). | a fixture that prints 10,000 lines ends with the count and stays under 100 ms to draw |
 | R88 | Input is a plain `<textarea>` with a label, `spellcheck=false`, `autocapitalize=off`, `autocorrect=off`. Tab leaves it (no trap). Ctrl or Cmd+Enter does the main button. Curly quotes, long dashes and special spaces are straightened with a note, as E's folding rule does, but not inside a text of the program (also a JavaScript template or a Python text over several lines). Reset is off until something changed, and while a program runs. Ctrl+Z works after Reset. | keyboard run; phone run |
 | R89 | Hints open one at a time under the box and are not recorded. | three hints, each opened by one press; `ghost.learn.v1` unchanged |
+| R171 | **step** judges what the program gave, never how it is written. Each check has a name and one of `row` (a line that must be there), `rows` (how many lines) and, behind a `run`, `gives` (all of its lines). `run` is code behind the learner's program, in a run of its own. With `expect` a last check compares everything, once the others pass. The report names the step, counts the checks and says "Passed.", "Failed." or "Not checked yet." for each; a failed one shows "Expected:" and "Your code gave:". A program that stops or never ends: "no check could run". | another right program passes; a wrong table fails at its check; an error behind a `run` is shown as what the code gave |
+| R172 | A project is the steps of one chapter, 5 to 8 of them. Each says which one it is: "Step 2 of 7". | two steps are a notice, and red in a `final` book |
+| R173 | A `known` names the likely cause of a mistake by the lines that its output `shows` and `lacks`, or by the message of an error. It never fits the right answer. An output that nobody described gets "This page does not know this mistake, so it names no cause." and still shows both sides. | each `known` is recognised from the program in its `from`; each `reject` gets no cause |
+| R174 | After a failed run one button opens the hints of the failed check that has a cause, or else of the first that failed, in this order: a question, the idea with a link to its section, a similar example, the answer of the step. Nothing opens by itself. They stay open while they are about the same check; Reset closes them. | the answer is not on the page before the fourth press; by keyboard the focus stays on the button; each hint is announced once, code is not |
 
 **Touch:** buttons under the box, so the phone keyboard does not cover them. **Screen reader:** box named by title and task; the result is read once. **Reduced motion:** nothing moves in any case.
 
@@ -433,10 +439,11 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T17 | Reset clears, import keeps, two tabs, broken storage | R170 |
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T20 | The fixture books of the other six tracks, at 1280 dark and 375 paper: every widget, contrast, targets, no sideways scrolling; cells, tables, thread numbers, who stops the code, links between books | R62, R81, R84, R85, R106, R107 |
+| PROJECT | The steps of a guided project, on the sample of the course and on its chapter 7 once that is written: answers, known and unknown mistakes, the report, the hints, keyboard, what is announced, 360 px | R171-R174 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |
 | WRITTEN | Each real book as far as it is written (`WRITTEN:python` for one), by the Next link, at 1280 dark and 375 paper: every page, widget, scene and word card; no sideways scrolling, code included; only the records of the book, its words and the badges change | R59, R101 |
 
-Lints run in `build.py --check`, one broken fixture each in `tests/book_guards.py`: R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, R125, and the rules of BOOK-CPP.md.
+Lints run in `build.py --check`, one broken fixture each in `tests/book_guards.py`: R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, R125, R171-R174, and the rules of BOOK-CPP.md.
 `answer_leak.mjs` reads `--dump-book` (B30), and includes `vary` cells filled at three values.
 
 ## 10. Build order

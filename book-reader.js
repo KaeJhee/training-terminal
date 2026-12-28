@@ -69,7 +69,7 @@
     s.append(p);
     return s;
   }
-  const ICON = { back: 'M10 3 5 8l5 5', mark: 'M4 2h8v12l-4-3-4 3z', find: 'M11.500 7a4.500 4.500 0 1 1-9 0a4.500 4.500 0 0 1 9 0m-1.300 3.200 3.800 3.800', list: 'M2 4h12M2 8h12M2 12h12', page: 'M8 4C6 2.500 4 2.300 2 2.800v9.500c2-.5 4-.3 6 1.200 2-1.500 4-1.700 6-1.200V2.800C12 2.300 10 2.500 8 4v9.500', next: 'm6 3 5 5-5 5' };
+  const ICON = { back: 'M10 3 5 8l5 5', mark: 'M4 2h8v12l-4-3-4 3z', find: 'M11.5 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-1.3 3.2 3.8 3.8', list: 'M2 4h12M2 8h12M2 12h12', page: 'M8 4C6 2.5 4 2.3 2 2.8v9.5c2-.5 4-.3 6 1.2 2-1.5 4-1.7 6-1.2V2.8C12 2.3 10 2.5 8 4v9.5', next: 'm6 3 5 5-5 5' };
   const hidden = (text) => el('span', 'rd-sr', text);
   const wide = () => window.matchMedia('(min-width: 1001px)').matches;
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
@@ -307,11 +307,11 @@
     box.append(code(b.h, 'rd-code' + (b.kind === 'danger' ? ' is-bad' : '')));
     const rows = t === 'sql' && b.out ? drawn(b.out) : null, then = b.out != null;
     if (rows) box.append(el('p', 'rd-k', 'The answer:'), ...rows.filter(Boolean));
-    else if (then) box.append(el('p', 'rd-k', t === 'sql' ? 'The answer:' : 'The screen shows:'), el('pre', 'rd-out', attrs(el('samp', '', b.out), { translate: 'no' })));
-    if (b.warn) box.append(el('p', 'rd-k', 'The compiler warns:'), el('pre', 'rd-out is-said', attrs(el('samp', '', b.warn), { translate: 'no' })));
+    else if (then) box.append(el('p', 'rd-k', t === 'sql' ? 'The answer:' : 'The screen shows:'), samp(b.out));
+    if (b.warn) box.append(el('p', 'rd-k', 'The compiler warns:'), samp(b.warn, ' is-said'));
     // Rust can refuse a program, or stop while it runs.
     const says = then ? 'Then it stops with an error:' : RUNS.includes(t) ? 'It stops with an error:' : t === 'rust' ? 'Rust stops here:' : 'The compiler refuses it:';
-    if (b.error) box.append(el('p', 'rd-k is-bad', says), el('pre', 'rd-out is-said', attrs(el('samp', '', b.error), { translate: 'no' })));
+    if (b.error) box.append(el('p', 'rd-k is-bad', says), samp(b.error, ' is-said'));
     return box;
   }
   let nth = 0;
@@ -378,7 +378,7 @@
     col.append(...draw(b.welcome, { host, track: t, section: '', done: () => '' }));
     const a = link(`${rec.r.length ? 'Go on with' : 'Start with'} ${first.no} ${first.title}`, 'book', t, first.id);
     a.className = 'hud-btn rd-start';
-    col.append(el('p', '', a), attrs(el('div', 'rd-toc rd-inline', contents(t, true)), {}));
+    col.append(el('p', '', a), el('div', 'rd-toc rd-inline', contents(t, true)));
     questions(col);
     return col;
   }
@@ -624,10 +624,11 @@
   /* ---------- widgets: what they share (READER.md 5.1) ---------- */
   const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
   /** Text of the book, `code` between backticks. */
-  const rich = (text) => String(text).split('`').map((x, i) => (i % 2 ? attrs(el('code', '', x), { translate: 'no' }) : x));
+  const rich = (text) => String(text).split('`').map((x, i) => (i % 2 ? coded(x) : x));
   const para = (cls, text) => el('p', cls, ...rich(text));
   const live = (cls) => attrs(el('div', cls), { role: 'status' });
-  const samp = (text) => el('pre', 'rd-out', attrs(el('samp', '', text), { translate: 'no' }));
+  const samp = (text, more = '') => el('pre', 'rd-out' + more, attrs(el('samp', '', text), { translate: 'no' }));
+  const coded = (text) => attrs(el('code', '', text), { translate: 'no' });
   /** An option of a question: words, or code (as build.py decides it). */
   const prose = (text) => /\S\s+\S/.test(text) && !/[;=(){}<>[\]"]|::|[&*]$/.test(text.replace(/`[^`]*`/g, 'x'));
   /** A control that is off keeps the focus, so nobody loses their place (R75). */
@@ -643,10 +644,10 @@
     return b;
   }
   /** One result, as one message: a tone (ok, no or none), a headline and what follows. */
-  function tell(ctx, box, tone, title, ...kids) {
+  function tell(box, tone, title, ...kids) {
     box.className = 'rd-res' + (tone ? ' is-' + tone : '');
     box.replaceChildren(...(title ? [el('p', 'rd-res-t', ...[].concat(title))] : []), ...kids.filter(Boolean));
-    if (box.isConnected) ctx.host.motion.reveal(box.children, { y: 4, duration: 180 });
+    if (box.isConnected) host.motion.reveal(box.children, { y: 4, duration: 180 });
   }
   /** All of `texts` in one place, hidden: the box is as high as the longest of them. */
   const sizers = (texts, draw) => texts.map((t) => attrs(el('div', 'rd-size', ...draw(t)), { 'aria-hidden': 'true' }));
@@ -665,17 +666,16 @@
   }
 
   /* ---------- anatomy (READER.md 5.3) ---------- */
-  const SPOKEN = { '<<': 'two less-than signs', '>>': 'two greater-than signs', '::': 'two colons', '->': 'arrow', '=>': 'arrow', '==': 'two equals signs', '!=': 'not equal', '<=': 'less than or equal', '>=': 'greater than or equal',
-    '&&': 'two ampersands', '||': 'two bars', '++': 'two plus signs', '--': 'two minus signs', '+=': 'plus equals', '-=': 'minus equals', '*=': 'star equals', '[[': 'two square brackets', ']]': 'two closing square brackets',
+  const SPOKEN = { '->': 'arrow', '=>': 'arrow', '!=': 'not equal', '<=': 'less than or equal', '>=': 'greater than or equal', '+=': 'plus equals', '-=': 'minus equals', '*=': 'star equals',
     ';': 'semicolon', '=': 'equals sign', '<': 'less-than sign', '>': 'greater-than sign', '(': 'round bracket', ')': 'closing round bracket', '{': 'brace', '}': 'closing brace', '[': 'square bracket', ']': 'closing square bracket',
     ',': 'comma', '.': 'dot', ':': 'colon', '&': 'ampersand', '*': 'star', '+': 'plus sign', '-': 'minus sign', '/': 'slash', '%': 'percent sign', '!': 'exclamation mark', '?': 'question mark', '|': 'bar', '~': 'tilde', '#': 'hash',
     '"': 'quote mark', "'": 'single quote mark', '`': 'backtick', '\\': 'backslash', '@': 'at sign', '$': 'dollar sign', '^': 'caret' };
-  /** Signs as words: many screen readers leave them out (R92). */
-  const spoken = (text) => text.replace(/\d+\.\d+|[<>:&|+[\]=-]{2}|[^\w\s]/g, (m) => (SPOKEN[m] ? ` ${SPOKEN[m]} ` : /^\d/.test(m) || m.length < 2 ? m : [...m].map((c) => ` ${SPOKEN[c] || c} `).join(''))).replace(/\s+/g, ' ').trim();
+  /** Signs as words: many screen readers leave them out (R92). The same sign twice is "two colons". */
+  const spoken = (text) => text.replace(/\d+\.\d+|[<>:&|+[\]=-]{2}|[^\w\s]/g, (m) => (/^\d/.test(m) ? m : m[1] && m[0] === m[1] ? ` two ${SPOKEN[m[0]]}s ` : SPOKEN[m] ? ` ${SPOKEN[m]} ` : m.length < 2 ? m : [...m].map((c) => ` ${SPOKEN[c]} `).join(''))).replace(/\s+/g, ' ').trim();
   KINDS.anatomy = (box, b, ctx) => {
     const { code: lines, pieces } = b.d, n = pieces.length, text = lines.join('\n');
     const bar = attrs(el('div', 'rd-parts'), { role: 'toolbar', 'aria-label': 'The pieces of the code' }), say = live('rd-say'), more = el('p', 'rd-small rd-word');
-    const sentence = ([t, name, meaning]) => [attrs(el('code', '', t), { translate: 'no' }), ` ${name[0].toUpperCase()}${name.slice(1)}. `, ...rich(meaning)];
+    const sentence = ([t, name, meaning]) => [coded(t), ` ${name[0].toUpperCase()}${name.slice(1)}. `, ...rich(meaning)];
     let at = 0, row = null;
     const all = pieces.map((p, i) => {
       const from = text.indexOf(p[0], at), before = text.slice(at, from);
@@ -742,7 +742,7 @@
         const what = spot ? el('span', 'rd-ot', el('span', 'rd-n', String(i + 1), hidden(':')), ' ', attrs(el('code', '', html(o || ' ')), { translate: 'no' }))
           : words(o.text) ? el('span', 'rd-ot is-prose', ...rich(o.text)) : attrs(el('code', 'rd-ot', o.text.replace(/`/g, '')), { translate: 'no' });
         const l = el('label', 'rd-opt' + (spot ? ' is-line' : ''), r, what, mark);
-        ctx.on(r, 'change', () => { if (end) tell(ctx, out, ''); ready(); });
+        ctx.on(r, 'change', () => { if (end) tell(out, ''); ready(); });
         options.push({ l, r, mark });
         q.append(l);
       });
@@ -756,15 +756,15 @@
     const gives = lang === 'sql' ? 'The answer is ' : 'It prints ';
     /** The words for the right answer: what it prints, or which line it is. */
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
-      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
+      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, coded(String(item.expect))]);
     const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : lang === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
     const why = () => String(item.why).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
-    const fixed = () => item.fix && el('p', '', 'Put right: ', attrs(el('code', '', item.fix), { translate: 'no' }));
+    const fixed = () => item.fix && el('p', '', 'Put right: ', coded(item.fix));
     const again = () => {
       lock(false); unmark();
       options.forEach((o) => { o.r.checked = false; });
       inputs.forEach((f) => { f.value = ''; f.classList.remove('is-bad'); });
-      tell(ctx, out, '');
+      tell(out, '');
       check.textContent = 'Check';
       show.hidden = end && tries < 2;
       ready();
@@ -779,7 +779,7 @@
       unmark();
       mark(right, 'is-right', it);
       if (fill) inputs.forEach((f, i) => { f.value = item.blanks[i].accept[0]; f.classList.remove('is-bad'); });
-      tell(ctx, out, '', answer(), para('', why()), fixed());
+      tell(out, '', answer(), para('', why()), fixed());
       finish();
       turnOff(check, false);
       check.focus();
@@ -788,7 +788,7 @@
       if (over) { again(); return; }
       const at = chosen(), typed = fill ? inputs.map((f) => f.value) : inputs.length ? inputs[0].value : spot ? String(at + 1) : String.fromCharCode(65 + at);
       const r = ctx.host.guided(item, typed, { lang, step: 0, misses: 0 });
-      if (!r.graded) { tell(ctx, out, '', '', para('', r.detail.replace(/, then Enter\./, '.'))); return; }
+      if (!r.graded) { tell(out, '', '', para('', r.detail.replace(/, then Enter\./, '.'))); return; }
       // R95: only the spaces differ, and nobody wrote a reply for this answer.
       const bare = (x) => String(x).replace(/\s+/g, '');
       if (!r.ok && !fill && inputs.length && r.detail.endsWith(item.miss || 'one at a time.') && [item.expect, ...(item.accept || [])].some((x) => bare(x) === bare(typed))) r.detail = 'Nearly: check the spaces.';
@@ -800,14 +800,14 @@
         const note = r.detail.split('\n').slice(1).filter((x) => x && x !== item.why).join(' ');
         const said = [para('', why()), note && para('', note), fixed()], more = end && end();
         finish();
-        tell(ctx, out, 'ok', 'Yes', ...said, more && hidden(more));
+        tell(out, 'ok', 'Yes', ...said, more && hidden(more));
         return;
       }
       tries++;
       if (end) {
         mark(at, 'is-tried', 'Not this one');
         if (r.blank) inputs[r.blank - 1].classList.add('is-bad');
-        tell(ctx, out, 'no', 'Not yet', para('', (inputs.length > 1 && r.blank ? `Gap ${r.blank}. ` : '') + r.detail.replace(/^Not yet\. /, '')));
+        tell(out, 'no', 'Not yet', para('', (inputs.length > 1 && r.blank ? `Gap ${r.blank}. ` : '') + r.detail.replace(/^Not yet\. /, '')));
         show.hidden = tries < 2;
         return;
       }
@@ -815,7 +815,7 @@
       mark(at, 'is-tried', 'Your guess');
       // The engine's own words are for a graded answer.
       const reason = r.detail.replace(/ Look at another one\.$|^Not yet\. (?:Follow the lines from the top, one at a time\.)?/, '');
-      tell(ctx, out, '', answer(), reason && para('', (spot ? `Line ${at + 1}: ` : '') + reason), (spot || inputs.length) && para('', why()), fixed());
+      tell(out, '', answer(), reason && para('', (spot ? `Line ${at + 1}: ` : '') + reason), (spot || inputs.length) && para('', why()), fixed());
       finish();
     };
     const check = control(ctx, 'Check', press, true), show = control(ctx, end ? 'Show me' : 'I\u2019m not sure, show me', reveal);
@@ -932,12 +932,35 @@
     const box = attrs(el('div', 'rd-table', t), { translate: 'no', tabindex: '0', role: 'group', 'aria-label': 'The rows' });
     return [el('p', 'rd-small', `${rows} row${rows === 1 ? '' : 's'}`), box, rows > 50 || cut ? el('p', 'rd-small', rows > 50 ? `and ${rows - 50} more rows` : 'and more text') : null];
   }
+  /* A step of a guided project (R171 to R174): a cell with named checks of what its program gave. */
+  const UNKNOWN = 'This page does not know this mistake, so it names no cause.';
+  /** What to say about an output that looks like that of a mistake which the author described. */
+  const knows = (list, text) => ((list || []).find(([when]) => when.every(([yes, re]) => (text !== '' && new RegExp(re, 'm').test(text)) === !!yes)) || [])[1];
+  /** What each check finds in `texts`: the output of the program, then that of each `run`. Words that are no output stand in brackets. */
+  function judged(d, texts, tidy, unit) {
+    const head = (x) => x.split(x.includes(' | ') ? ' | ' : ' ')[0], count = (n) => `(${n} ${unit}${n === 1 ? '' : 's'})`;
+    let k = 0, bad = false;
+    return d.checks.map((c) => {
+      const text = c.run ? texts[++k] : texts[0], lines = text ? text.split('\n') : [], n = lines.length, miss = c.want.filter((x) => !lines.includes(x)), more = lines.filter((x) => !c.want.includes(x)), number = c.rows !== undefined;
+      if (bad && c.last) return { c };
+      if (number ? n === c.rows : c.part ? !miss.length : tidy(text) === tidy(c.want.join('\n'))) return { c, ok: true };
+      bad = true;
+      const near = c.part ? lines.filter((x) => miss.some((m) => head(m) === head(x))) : more, all = !c.part && Math.max(n, c.want.length) < 7;
+      return { c, cause: knows(c.known, text), want: number ? [count(c.rows)] : miss.length && !all ? miss : c.want,
+        got: !n ? ['(nothing)'] : number ? [count(n), ...lines] : all ? lines : near.length ? near : [`(no such ${unit})`] };
+    });
+  }
+  const checked = ({ c, ok, want, got, cause }) => {
+    const part = (title, v) => [el('p', 'rd-k', title), samp(v.slice(0, 6).join('\n') + (v.length > 6 ? `\n(and ${v.length - 6} more)` : ''), ' is-said')];
+    return el('li', '', el('b', '', ok ? 'Passed. ' : want ? 'Failed. ' : 'Not checked yet. '), c.name, ...(want ? [...part('Expected:', want), ...part('Your code gave:', got), cause && para('', 'Likely cause: ' + cause)] : []));
+  };
   KINDS.cell = (box, b, ctx) => {
-    const d = b.d, t = ctx.lang, own = books[ctx.track], lang = NAMES[t], run = d.form === 'run', out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
-    ctx.head.append(el('span', 'rd-tag', lang));
+    const d = b.d, t = ctx.lang, own = books[ctx.track], lang = NAMES[t], run = d.form === 'run', proof = PROOF[t] || PROOF.other, out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
+    const step = d.checks && `Step ${d.step.join(' of ')}`, stop = step ? step + ': no check could run. ' : '';
+    ctx.head.append(el('span', 'rd-tag', (step ? step + ', ' : '') + lang));
     // R84: the first cell of the book that is not run says so.
     const cells = (s) => (s.blocks || []).filter((x) => x.t === 'w' && x.kind === 'cell' && x.d && x.d.form !== 'run'), home = own && own.list.find((s) => cells(s).length);
-    if (home && home.id === ctx.section && cells(home)[0] === b) box.append(el('p', 'rd-small', (PROOF[t] || PROOF.other)[0]));
+    if (home && home.id === ctx.section && cells(home)[0] === b) box.append(el('p', 'rd-small', proof[0]));
     const h3 = ctx.head.querySelector('h3'), task = d.task ? attrs(para('rd-task', d.task), { id: 'rd-t' + ++nth }) : null;
     if (task) box.append(task);
     if (d.given && d.given.length) box.append(el('p', 'rd-k', 'This is there already:'), codeLines(d.h || d.given));
@@ -960,6 +983,25 @@
       if (changed) put(s);
       return s;
     };
+    /** What to do next after a failed run: the hints for the check with a known cause, or else for the first that failed, opened one at a time. The answer is the last. */
+    const help = el('div', 'rd-help'), seen = el('div', 'rd-seen');
+    let at = -1;
+    const ladder = (i) => {
+      if (i === at) return;
+      at = i;
+      help.replaceChildren();
+      if (i < 0) return;
+      const c = d.checks[i], own = c.help.map((k) => d.rungs[k]), open = el('div', 'rd-hints'), name = () => `Hint ${n + 1} of ${own.length}: ${own[n][0]}`;
+      let n = 0;
+      const more = control(ctx, name(), () => {
+        const kids = draw(own[n][1], ctx);
+        open.append(el('p', 'rd-k', name()), ...kids);
+        ctx.host.announce(name() + '. ' + (n < 2 ? kids[0].textContent : 'It stands below the button.'));
+        reach(open);
+        if (++n < own.length) more.textContent = name(); else turnOff(more, more.textContent = 'All hints are open');
+      });
+      help.append(el('p', 'rd-k', 'What to do next? Open one hint at a time. They are about this check: ' + c.name), more, open);
+    };
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
     /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. */
@@ -968,8 +1010,8 @@
       const read = vary(ctx, d);
       act = () => {
         const r = read(typed());
-        if (r.out !== undefined) tell(ctx, out, 'ok', 'It prints', samp(r.out), changed);
-        else tell(ctx, out, r.no ? 'no' : '', r.no ? 'Not yet' : '', para('', r.no || r.cannot), changed);
+        if (r.out !== undefined) tell(out, 'ok', 'It prints', samp(r.out), changed);
+        else tell(out, r.no ? 'no' : '', r.no ? 'Not yet' : '', para('', r.no || r.cannot), changed);
       };
     } else if (d.form === 'task') {
       // The Rust engine compares with one line at a time, so it is asked once for each.
@@ -977,41 +1019,53 @@
       const graded = (code) => alts.reduce((was, key) => was.then((r) => (r.ok ? r : ctx.host.grade(t, code, q(key)).then((x) => (x.ok ? x : r)))), ctx.host.grade(t, code, q(d.key)));
       act = () => {
         const code = typed();
-        if (!code.trim()) { tell(ctx, out, '', '', para('', 'The box is empty. Type your line first.')); return; }
+        if (!code.trim()) { tell(out, '', '', para('', 'The box is empty. Type your line first.')); return; }
         graded(code).then(ctx.safe((r) => {
           if (r.ok) {
-            tell(ctx, out, 'ok', 'Yes', para('', d.says || 'That does what the task asks.'), ...(d.out ? [el('p', 'rd-k', (PROOF[t] || PROOF.other)[1]), samp(d.out)] : []), changed);
+            tell(out, 'ok', 'Yes', para('', d.says || 'That does what the task asks.'), ...(d.out ? [el('p', 'rd-k', proof[1]), samp(d.out)] : []), changed);
             right();
             return;
           }
           const say = hint(code), detail = String(r.detail || '');
           // A shape that the engine cannot name is not wrong C++ (R81, B48).
-          if (!say && (!detail || /structure mismatch|could not grade|too deeply nested/i.test(detail))) tell(ctx, out, '', 'I can\u2019t tell', para('', 'This page checks code by its shape, and I don\u2019t know this one.'), changed);
-          else tell(ctx, out, 'no', 'Not yet', para('', say || detail[0].toUpperCase() + detail.slice(1)), changed);
+          if (!say && (!detail || /structure mismatch|could not grade|too deeply nested/i.test(detail))) tell(out, '', 'I can\u2019t tell', para('', 'This page checks code by its shape, and I don\u2019t know this one.'), changed);
+          else tell(out, 'no', 'Not yet', para('', say || detail[0].toUpperCase() + detail.slice(1)), changed);
         }), ctx.safe((e) => { throw e; }));
       };
     } else {
       const idle = () => { job = null; clearTimeout(slow); label(); edited(); area.readOnly = false; box.removeAttribute('aria-busy'); };
-      const done = (r, ran) => {
+      const trim = (x) => x.replace(/[ \t]+$/gm, '').replace(/\n+$/, ''), value = (r) => (r.sets ? r.sets.map((s) => s.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : String(r.stdout || ''));
+      // `ordered: false`: the task asks for no order, so the rows may come in any (B48).
+      const tidy = (x) => (d.ordered === false ? trim(x).split('\n').sort().join('\n') : trim(x));
+      /** The message of an error may have several lines: the one that says it, and all. */
+      const message = (error) => { const lines = error.split('\n').map((x) => x.trim()).filter(Boolean); return [(t === 'python' && lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x))) || lines[t === 'python' ? lines.length - 1 : 0] || error, lines]; };
+      const done = (r, ran, all) => {
         python(ui.page || box);
         idle();
         const error = String(r.error || ''), late = TIMEOUT.exec(error);
-        if (r.aborted) { tell(ctx, out, '', '', el('p', '', 'Stopped.')); return; }
-        if (late) { tell(ctx, out, 'no', `It ran for ${late[1]} seconds without finishing.`, el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?')); return; }
+        if (r.aborted) { tell(out, '', '', el('p', '', 'Stopped.')); return; }
+        if (step && error) ladder(0);
+        if (late) { tell(out, 'no', `${stop}It ran for ${late[1]} seconds without finishing.`, el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?')); return; }
         const text = String(r.stdout || ''), before = text ? printed(text) : [];
-        if (/^(Python runtime|SQL engine) unavailable/.test(error)) { tell(ctx, out, 'no', lang + ' did not load.', el('p', '', 'Check the connection, then try again. The rest of the page works without it.')); main.textContent = 'Try again'; delete main.dataset.rLoads; return; }
+        if (/^(Python runtime|SQL engine) unavailable/.test(error)) { tell(out, 'no', lang + ' did not load.', el('p', '', 'Check the connection, then try again. The rest of the page works without it.')); main.textContent = 'Try again'; delete main.dataset.rLoads; return; }
         if (error) {
-          // The message of an error may have several lines.
-          const lines = error.split('\n').map((x) => x.trim()).filter(Boolean), said = t === 'python' ? lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x)) || lines[lines.length - 1] : lines[0];
-          tell(ctx, out, 'no', 'It stopped with an error', ...before, el('p', '', attrs(el('code', '', said || error), { translate: 'no' })), coached(ran) && para('', coached(ran)), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
+          const [said, lines] = message(error), cause = step && knows(d.known, said), also = step ? (cause ? 'Likely cause: ' + cause : UNKNOWN) : coached(ran);
+          tell(out, 'no', stop + 'It stopped with an error', ...before, el('p', '', coded(said)), also && para('', also), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
           return;
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;
-        // `ordered: false`: the task asks for no order, so the rows may come in any (B48).
-        const value = r.sets ? sets.map((s) => s.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : text, tidy = (x) => { const s = x.replace(/[ \t]+$/gm, '').replace(/\n+$/, ''); return d.ordered === false ? s.split('\n').sort().join('\n') : s; };
-        const fits = !d.expect.length || tidy(value) === tidy(d.expect.join('\n'));
+        const fits = !d.expect.length || tidy(value(r)) === tidy(d.expect.join('\n'));
         if (!shown.length) shown.push(el('p', '', t === 'sql' ? 'It ran, and gave no rows back.' : 'It ran, and printed nothing.'));
-        tell(ctx, out, d.expect.length && fits ? 'ok' : '', d.expect.length ? (fits ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', ...(!fits && hint(ran) ? [para('', hint(ran))] : []), ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
+        if (step) {
+          const list = judged(d, all.map((x, i) => (x.error ? message(String(x.error))[0] : trim(i ? value(x).split(/\x1e\n?/)[1] || '' : value(x)))), tidy, t === 'sql' ? 'row' : 'line'), bad = list.filter((x) => x.want), known = bad.some((x) => x.cause);
+          tell(out, bad.length ? 'no' : 'ok', `${step}: ${list.filter((x) => x.ok).length} of ${list.length} checks passed`, el('ol', 'rd-checks', ...list.map(checked)),
+            bad.length && (!known || bad.length > 1) && el('p', '', known ? 'Mend the mistake with a cause first, then run it again. The other checks may change with it.' : UNKNOWN + ' Compare what the step expects with what your code gave.'), changed);
+          seen.replaceChildren(el('p', 'rd-k', 'All that your code gave:'), ...shown.filter(Boolean));
+          ladder(list.indexOf(bad.find((x) => x.cause) || bad[0]));
+          if (!bad.length) right();
+          return;
+        }
+        tell(out, d.expect.length && fits ? 'ok' : '', d.expect.length ? (fits ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', ...(!fits && hint(ran) ? [para('', hint(ran))] : []), ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
         if (d.expect.length && fits) right();
       };
       act = () => {
@@ -1022,20 +1076,23 @@
         edited();
         area.readOnly = true;
         box.setAttribute('aria-busy', 'true');
-        tell(ctx, out, '');
-        slow = setTimeout(ctx.safe(() => { if (job === mine) tell(ctx, out, '', '', el('p', '', 'Still waiting for the program before it.')); }), 1000);
-        ctx.host.run(t, code, (what) => {
+        tell(out, '');
+        seen.replaceChildren();
+        slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still waiting for the program before it.')); }), 1000);
+        // Each check with a `run` has one of its own: the program again, and behind it what looks at its tables or files.
+        const looks = step ? d.checks.filter((c) => c.run) : [], all = [], go = (text) => ctx.host.run(t, text, (what) => {
           if (job !== mine) return false;
           if (mine.on === what) return true;
           mine.on = what;
           clearTimeout(slow);
-          if (what === 'load') tell(ctx, out, '', '', el('p', '', t === 'python' ? 'Loading Python. The first time takes a little while.' : 'Getting ready.'));
-          else { tell(ctx, out, ''); slow = setTimeout(ctx.safe(() => { if (job === mine) tell(ctx, out, '', '', el('p', '', 'Still running')); }), 1000); }
+          if (what === 'load') tell(out, '', '', el('p', '', t === 'python' ? 'Loading Python. The first time takes a little while.' : 'Getting ready.'));
+          else { tell(out, ''); slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still running')); }), 1000); }
           return true;
-        }, own && (t === 'sql' ? own.world : own.setup)).then(ctx.safe((r) => { if (job === mine) done(r, code); }));
+        }, own && (t === 'sql' ? own.world : own.setup)), next = (r) => { const c = looks[all.push(r) - 1]; return c && !all[0].error && job === mine ? go(code + c.run).then(next) : all; };
+        go(code).then(next).then(ctx.safe(() => { if (job === mine) done(all[0], code, all); }));
       };
     }
-    const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { area.focus(); put(first); tell(ctx, out, ''); }), true);
+    const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { area.focus(); put(first); tell(out, ''); seen.replaceChildren(); if (step) ladder(-1); }), true);
     const label = () => {
       main.textContent = d.form === 'vary' ? 'Show output' : !run ? 'Check' : 'Run';
       if (run && t === 'python' && !hasPython) { main.textContent = 'Run (loads Python once, about 10 MB)'; main.dataset.rLoads = ''; }
@@ -1055,7 +1112,7 @@
       row.append(more);
     }
     row.append(reset);
-    box.append(area, row, list, out);
+    box.append(area, row, list, out, help, seen);
   };
 
   /* ---------- scene: diagrams that move (READER.md 5.5) ---------- */
@@ -1409,6 +1466,8 @@
     const cur = ui.words.querySelector('[aria-current]');
     if (cur) ui.words.scrollTop = Math.max(0, cur.offsetTop - ui.words.offsetTop - ui.words.clientHeight / 2);
   }
+  /** Code that is wider than its box: the arrow keys move it once it has the focus. */
+  function reach(box) { box.querySelectorAll('pre').forEach((x) => { if (x.scrollWidth > x.clientWidth) x.tabIndex = 0; }); }
   /** The first layout of a long page is too much for one task. The blocks after the third
    *  wait (`is-late`, not displayed): the window is filled at once, the rest follows in
    *  tasks of a few ms. `all`: now, before something needs to know how tall the page is. */
@@ -1419,7 +1478,7 @@
     ui.late = false;
     clearTimeout(timers.late);
     if (late.length) timers.late = setTimeout(lay, 0);
-    else p.querySelectorAll('pre').forEach((x) => { if (x.scrollWidth > x.clientWidth) { x.tabIndex = 0; } });
+    else reach(p);
     scrolled();
   }
   /** The first use of a word in the page, marked for two seconds (R129). */

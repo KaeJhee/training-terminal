@@ -1,12 +1,14 @@
 /**
  * The book reader in a browser: T1-T20 of docs/v5/READER.md section 9, on the fixture
  * books, from tests/lib/book_site.mjs. The part SHIPPED takes the page as built instead: with the books
- * that are open in it, and with none. COURSE is the course of docs/data, on its sample.
+ * that are open in it, and with none. COURSE is the course of docs/data, on its sample;
+ * PROJECT its guided projects, on the sample and, once it is written, on the real one.
  *
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node tests/reader.mjs [T3 T7 WRITTEN:python ...]
  *
  * Needs Python, as build.py does. It runs its own server. BROWSER=firefox takes another browser than Chrome. Exit 0 when every check is green.
  */
+import { spawnSync } from 'child_process';
 import { createHash } from 'crypto';
 import fs from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -1736,7 +1738,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   await link.hover(); await p.waitForTimeout(400);
   check(at.asked.filter((x) => /\/books\//.test(x)).sort().join() === '/books/book-data.json,/books/glossary-data.json', 'R47: a pointer over the link warms up the course, not the last book', at.asked.filter((x) => /\/books\//.test(x)));
   await link.click(); check(await shown(p) === H1 && (await where(p)).hash === '#book/data', 'the link opens the course', await where(p));
-  check(await p.locator('.rd-toc.rd-main details').count() === 7 && await p.textContent('.rd-sum') === '0 of 2 pages read' && await p.textContent('.rd-title b') === 'Data book', 'its seven chapters', await p.textContent('.rd-head'));
+  check(await p.locator('.rd-toc.rd-main details').count() === 7 && await p.textContent('.rd-sum') === '0 of 4 pages read' && await p.textContent('.rd-title b') === 'Data book', 'its seven chapters', await p.textContent('.rd-head'));
   await p.keyboard.press('Escape'); await gone(p); check(await focus(p) === 'terminal' && (await where(p)).hash === '', 'Escape goes back to the terminal', [await focus(p), await where(p)]);
   await link.focus(); await p.keyboard.press('Enter'); await shown(p); await p.keyboard.press('Escape'); await gone(p);
   check(await p.evaluate(() => document.activeElement.getAttribute('href')) === '#book/data', 'opened with Enter, the focus comes back to the link', await focus(p));
@@ -1807,7 +1809,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   const spots = box(p, 'Find the mistake', 1); await spots.locator('input').nth(0).check(); await button(spots, 'Check').click(); check(/^It is line 2\. .*One bracket never closes\. Put right: WHERE/.test(await res(spots)), 'a mistake to find in SQL', await res(spots));
   // After a reload it is all there, and Escape and `book data` know the place.
   await p.reload(); await ready(p); await title(p, 'Blanks at both ends');
-  check(await p.textContent('.rd-sum') === '1 of 2 pages read', 'a reload keeps the record', await p.textContent('.rd-sum'));
+  check(await p.textContent('.rd-sum') === '1 of 4 pages read', 'a reload keeps the record', await p.textContent('.rd-sum'));
   check(/finished/.test(await p.textContent('.rd-toc a[href="#book/data/tables.tickets"]')) && /Bookmarks/.test(await p.textContent('.rd-toc')), 'the finished section and the bookmark', await p.textContent('.rd-toc'));
   await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data'); check(await shown(p) === 'Blanks at both ends', '`book data` goes back to the page'); await p.keyboard.press('Escape'); await gone(p);
   check(await app(p, (a, g) => g.ShareCode.encode(a.state)) === code && await app(p, (a, g) => a.state.state.version === g.STATE_VERSION && g.STATE_VERSION === 4), 'the share code and the saved progress know nothing of it');
@@ -1829,14 +1831,14 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
     await p.evaluate((h) => { location.hash = h; }, '#book/data/' + s.id); await title(p, s.title);
     for (const [k, b] of s.blocks.filter((x) => x.t === 'w' && x.kind === 'cell').entries()) {
       const w = p.locator('.rd-page .rd-w[data-r-kind=cell]').nth(k), got = [await run(w), await run(w)];
-      check(got[0] === got[1] && (b.d.expect.length ? /^Not yet / : /^It prints /).test(got[0]), `${s.id}/${b.id} runs as it is given`, got);
+      check(got[0] === got[1] && (b.d.checks ? /^Step \d of \d: [\dn]/ : b.d.expect.length ? /^Not yet / : /^It prints /).test(got[0]), `${s.id}/${b.id} runs as it is given`, got);
     }
   }
   await p.context().close(); await plain.close();
 
   // A record that cannot be read is one of a new reader; one book in the record of the other kind counts for nothing.
   for (const [what, store] of [['broken JSON', { [NEW]: '{"v":1,' }], ['another version', { [NEW]: '{"v":2,"b":{"data":{"s":"load.blanks"}}}' }], ['wrong shapes', { [NEW]: '{"v":1,"last":7,"b":{"data":{"s":4,"y":"x","r":"tables.tickets","c":{"a":1},"m":[1,null,"<b>"]}}}' }], ['a course among the books, a book among the courses', { 'ghost.book.v1': '{"v":1,"last":"cpp","b":{"data":{"s":"load.blanks","r":["load.blanks"],"c":["tables.tickets"]}}}', [NEW]: '{"v":1,"b":{"cpp":{"s":"beg.types","c":["beg.program"]}}}' }]]) {
-    p = await visit({ at, store }); await line(p, 'book data'); check(await shown(p) === H1 && await p.textContent('.rd-sum') === '0 of 2 pages read', 'opens as new with ' + what, await shown(p)); await p.keyboard.press('Escape'); await gone(p);
+    p = await visit({ at, store }); await line(p, 'book data'); check(await shown(p) === H1 && await p.textContent('.rd-sum') === '0 of 4 pages read', 'opens as new with ' + what, await shown(p)); await p.keyboard.press('Escape'); await gone(p);
     if (/among/.test(what)) { await line(p, 'book cpp'); check(await shown(p) === 'The C++ book', 'the C++ book, too', await shown(p)); await p.keyboard.press('Escape'); await gone(p); check(!await app(p, (a, g) => g.Achievements.has('chapter_done')), 'and no badge comes of it'); }
     else { await line(p, 'book data 1.1'); await p.click('.rd-next a[data-r-next]'); await title(p, 'Blanks at both ends'); check((await record(p, NEW)).b.data.r.join() === 'tables.tickets', 'and works on with ' + what, await raw(p, NEW)); }
     await p.context().close();
@@ -1863,6 +1865,119 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
 });
 
 /* ---------- T21 ---------- */
+/* ---------- PROJECT ---------- */
+await part('PROJECT', 'a guided project: its checks, known and unknown mistakes, the hints, by keyboard, by ear and on a phone (docs/data/ENGINEERING.md 11)', async () => {
+  const PASS = /^Step (\d+) of (\d+): (\d+) of \3 checks passed/, COUNT = 'Count the coats', PEGS = 'Build the table pegs', UNKNOWN = 'This page does not know this mistake, so it names no cause.';
+  const dumpOf = (dir) => {
+    const r = ['python', 'python3'].map((py) => spawnSync(py, ['build.py', '--dump-book', 'data', '--content', dir], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } })).find((x) => x.status === 0);
+    return JSON.parse(r.stdout).widgets.filter((w) => w.d.checks);
+  };
+  const res = (w) => words(w.locator('.rd-res')), hints = (w) => w.locator('.rd-help button'), area = (w) => w.locator('textarea');
+  const over = async (w) => { await w.locator('.rd-w-body[aria-busy], [aria-busy=true]').first().waitFor({ state: 'detached', timeout: 90000 }).catch(() => {}); await w.page().waitForFunction((e) => !e.querySelector('[aria-busy=true]') && !/^Stop$/.test(e.querySelector('.rd-main-btn').textContent), await w.elementHandle(), { timeout: 90000 }); };
+  const go = async (w, code) => { if (code !== undefined) await area(w).fill(code); await w.locator('.rd-main-btn').click(); await over(w); return res(w); };
+  const failedLines = (w) => w.locator('.rd-checks li').evaluateAll((l) => l.map((x) => { const [state, name] = [x.querySelector('b').textContent.trim(), x.childNodes[1].textContent], [want, got] = [...x.querySelectorAll('pre')].map((e) => e.textContent), last = x.querySelector('pre ~ p:last-child'); return { state, name, want, got, cause: last && /^Likely cause/.test(last.textContent) ? last.textContent : '' }; }));
+  const open = async (at, id, name, more = {}) => { const p = await visit({ at, hash: '#book/data/' + id, ...more }); await shown(p); await p.waitForTimeout(80); await listen(p); return [p, box(p, name)]; };
+
+  // Every step of every project: the answer passes, each mistake that the author describes is recognised, and the others are not.
+  const at = await bookSite({ all: true }), real = fs.existsSync(new URL('../src/content/books/data/07-may.md', import.meta.url)) ? await bookSite({ content: 'src/content' }) : null;
+  for (const [home, dir] of [[at, 'tests/fixtures/book'], ...(real ? [[real, 'src/content']] : [])]) {
+    const steps = dumpOf(dir);
+    check(steps.length > 1 && steps.flatMap((s) => s.known).length > 2, dir + ': at least two steps and three planted mistakes', steps.length);
+    for (const s of steps) {
+      const [p, w] = await open(home, s.section, s.title), name = s.section + '/' + s.id;
+      for (const code of [s.key, ...(s.accept || [])]) { const said = await go(w, code); check(PASS.test(said) && !/Failed|Not checked|cause/.test(said) && !await hints(w).count(), `${name}: a right answer passes every check, and there is no hint`, said); }
+      for (const m of s.known) {
+        const said = await go(w, m.code), hit = m.check ? (await failedLines(w)).find((x) => x.name === m.check) : { state: 'Failed.', cause: said };
+        check(!PASS.test(said) && hit.state === 'Failed.' && hit.cause.includes('Likely cause: ' + m.text) && !said.includes(UNKNOWN) && await hints(w).count() === 1, `${name}: the mistake "${m.text.slice(0, 40)}" is recognised at its check`, said);
+      }
+      for (const code of s.reject || []) { const said = await go(w, code); check(!PASS.test(said) && said.includes(UNKNOWN) && !/Likely cause/.test(said) && await hints(w).count() === 1, `${name}: a mistake that nobody described gets no cause`, said); }
+      await p.context().close();
+    }
+  }
+  if (real) await real.close();
+
+  // What a failed run says: which step, which checks, what stands against what.
+  let [p, w] = await open(at, 'may.count', COUNT);
+  check(/Step 1 of 2, Python/.test(await words(w)) && !/checks passed|Hint/.test(await words(w)), 'before the first run a step says only which one it is', await words(w));
+  await go(w, 'print("007 3")\nprint("012 9")\nprint("031 3")\nprint("3 coats")');
+  let list = await failedLines(w);
+  check(list.map((x) => x.state).join() === 'Passed.,Passed.,Passed.,Failed.' && list[3].want === '007 3\n012 8\n031 3\n3 coats' && list[3].got === '007 3\n012 9\n031 3\n3 coats', 'the last check compares all of it, and shows both', list);
+  check((await res(w)).startsWith('Step 1 of 2: 3 of 4 checks passed') && await w.locator('.rd-res .is-no, .rd-res.is-no').count() + /is-no/.test(await w.locator('.rd-res').innerHTML()) > 0, 'the first line counts the checks', await res(w));
+  await go(w, 'print("007 4")\nprint("3 coats")'); list = await failedLines(w);
+  check(list[0].want === '(4 lines)' && list[0].got === '(2 lines)\n007 4\n3 coats' && list[1].want === '007 3\n031 3' && list[1].got === '007 4' && list[2].state === 'Passed.' && list[3].state === 'Not checked yet.' && list[3].want === undefined, 'a number of lines, and the line of the same ticket', list);
+  check(/Mend the mistake with a cause first/.test(await res(w)) && /All that your code gave: 007 4 3 coats/.test(await words(w)), 'one known and one unknown mistake: what to mend first, and all that came out', await words(w));
+  check(/They are about this check: Blanks are no letters/.test(await words(w.locator('.rd-help'))), 'and the hints are about the check with the cause, not about the first', await words(w.locator('.rd-help')));
+  check(await w.locator('.rd-seen').innerText().then((x) => x.trim().endsWith('3 coats')), 'below the output stands nothing else', await w.locator('.rd-seen').innerText());
+  await go(w, 'for k in range(9): print(k, "x")'); list = await failedLines(w);
+  check(list[0].got === '(9 lines)\n0 x\n1 x\n2 x\n3 x\n4 x\n(and 4 more)', 'a long output is cut in the report and whole below it', list[0]); check(/8 x/.test(await w.locator('.rd-seen').innerText()), 'all of it stands below');
+  let said = await go(w, 'print("<img src=x onerror=alert(1)>")'); check(said.includes('<img src=x') && !await w.locator('img').count(), 'an output is text and no HTML', said);
+  said = await go(w, 'print("hi")\nprint(nothing)');
+  check(/^Step 1 of 2: no check could run\. It stopped with an error/.test(said) && /NameError: name 'nothing' is not defined/.test(said) && said.includes(UNKNOWN) && !await w.locator('.rd-checks').count(), 'a program that stops: no check ran, and no cause is guessed', said);
+  said = await go(w, ''); check(/0 of 4 checks passed/.test(said) && said.includes('(nothing)'), 'an empty box gives nothing, and says so', said);
+  await go(w, 'print("007 3")'); await button(w, 'Reset').click();
+  check(!await res(w) && !await w.locator('.rd-help, .rd-seen').evaluateAll((l) => l.map((x) => x.textContent).join('')) && /csv\.reader/.test(await area(w).inputValue()), 'Reset takes the report, the hints and the output away', await words(w));
+  await go(w, 'print(nothing)'); check(/about this check: Each coat has its line/.test(await words(w.locator('.rd-help'))) && await hints(w).count() === 1, 'a program that stops has hints too, those of the first check', await words(w));
+  await p.context().close();
+
+  // The tables, not the wording: each check looks at the database that the program made.
+  [p, w] = await open(at, 'may.table', PEGS);
+  said = await go(w, 'create table pegs(name text, ticket text unique);\ninsert into pegs(ticket, name) select ticket, rtrim(name) from raw_coats order by line desc;');
+  check(PASS.test(said), 'another way to the same table passes', said);
+  said = await go(w, 'CREATE TABLE coats (ticket TEXT);'); list = await failedLines(w);
+  check(list.every((x) => x.state === 'Failed.' && x.got === 'no such table: pegs') && said.includes(UNKNOWN), 'a check that cannot look shows the message as what the code gave', list);
+  said = await go(w, 'CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT) -- no semicolon'); check(/of 3 checks passed/.test(said) && !/syntax/.test(said), 'a last line without a semicolon, or with a comment, does not break the checks', said);
+  said = await go(w, 'WITH RECURSIVE a(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM a) SELECT COUNT(*) FROM a;');
+  check(/^Step 2 of 2: no check could run\. It ran for \d+ seconds without finishing/.test(said) && await hints(w).count() === 1, 'a program without an end says so, and has hints', said);
+
+  // The hints: one at a time, about the first failed check, the answer last and only on request.
+  await go(w, 'CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT); INSERT INTO pegs SELECT ticket, name FROM raw_coats;');
+  const key = dumpOf('tests/fixtures/book').find((s) => s.id === 'build-pegs').key, help = () => words(w.locator('.rd-help')), names = ['a question', 'the idea', 'a similar example', 'the answer of this step'];
+  check(/They are about this check: No name ends in a blank/.test(await help()) && !await w.locator('.rd-help .rd-hints > *').count(), 'a failed run opens no hint by itself', await help());
+  await p.evaluate(() => { window.__said.length = 0; }); await heard(p);
+  for (const [k, name] of names.entries()) {
+    check(!(await w.innerText()).includes(key.split('\n')[4]), `hint ${k + 1}: the answer is not there yet`);
+    check(await words(hints(w)) === `Hint ${k + 1} of 4: ${name}`, 'the button names the next hint', await words(hints(w)));
+    await hints(w).click();
+    check((await w.locator('.rd-help .rd-hints > .rd-k').allInnerTexts()).join() === names.slice(0, k + 1).map((x, i) => `Hint ${i + 1} of 4: ${x}`).join(), `hint ${k + 1} opens alone`, await help());
+  }
+  const text = await help();
+  check(/What does a text keep at its end/.test(text) && /First make the table with its rule/.test(text) && !/What must be true of a ticket/.test(text), 'a check has its own question in place of that of the step', text);
+  check((await w.locator('.rd-help pre').last().innerText()).trim() === key && await off(hints(w)) && await words(hints(w)) === 'All hints are open', 'the last one is the answer of the step', await words(hints(w)));
+  await p.waitForTimeout(300); const told = await p.evaluate(() => window.__said.join(' / '));
+  check(/Hint 1 of 4: a question\. What does a text keep/.test(told) && /Hint 4 of 4: the answer of this step\. It stands below the button/.test(told) && !told.includes('CREATE TABLE') && !(await heard(p)).length, 'by ear: each hint is said once, and no code is read out', told);
+  await go(w); check((await w.locator('.rd-help .rd-hints > .rd-k').count()) === 4, 'the same check fails again: its hints stay open');
+  await go(w, 'CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT);'); check(!await w.locator('.rd-help .rd-hints > *').count() && /about this check: Every coat is there/.test(await help()), 'another check is the first that fails: its own hints, all closed', await help());
+  await hints(w).click(); await hints(w).click(); await w.locator('.rd-help a').first().click();
+  check(await title(p, 'One ticket, one coat'), 'the idea leads to its section'); await p.goBack(); check(await title(p, 'A table that guards itself'), 'and Back to the step');
+  await p.context().close();
+
+  // By keyboard alone, and what is said meanwhile.
+  [p, w] = await open(at, 'may.table', PEGS); await area(w).focus(); await p.keyboard.press('Control+a'); await p.keyboard.insertText('CREATE TABLE pegs (ticket TEXT, name TEXT);\nINSERT INTO pegs SELECT ticket, trim(name) FROM raw_coats;');
+  await p.keyboard.press('Control+Enter'); await w.locator('.rd-checks').waitFor(); await over(w); await p.waitForTimeout(200);
+  const log = await heard(p), reports = log.filter((x) => /checks passed/.test(x));
+  check(reports.length === 1 && /^Step 2 of 2: 2 of 3 checks passed\s*Passed\. Every coat is there\s*Passed\. No name ends in a blank\s*Failed\. A second coat/.test(reports[0]) && !log.some((x) => /All that your code gave/.test(x)), 'by ear: the report is said once, in words, without the whole output', log);
+  check(await area(w).evaluate((e) => e === document.activeElement), 'the focus stays in the box');
+  const tabTo = async (l) => { for (let k = 0; k < 8; k++) { if (await l.evaluate((e) => e === document.activeElement)) return true; await p.keyboard.press('Tab'); } return false; };
+  check(await tabTo(hints(w)), 'Tab leads to the hints'); for (let k = 0; k < 4; k++) await p.keyboard.press('Enter');
+  check(await off(hints(w)) && await hints(w).evaluate((e) => e === document.activeElement) && await w.locator('.rd-help .rd-hints > .rd-k').count() === 4, 'Enter opens them one by one, and the focus stays on the button');
+  await p.keyboard.press('Enter'); check(await w.locator('.rd-help .rd-hints > .rd-k').count() === 4, 'a fifth Enter does nothing'); check(await tabTo(w.locator('.rd-help a').first()), 'Tab goes on to the link in the hint');
+  await p.context().close();
+
+  // On a phone of 360 px, dark on light sizes and all: nothing moves sideways, everything is tall enough, and colour is not alone.
+  for (const [id, name, code] of [['may.count', COUNT, 'print("007 " + "x" * 80)'], ['may.table', PEGS, 'CREATE TABLE pegs (ticket TEXT, name TEXT);']]) {
+    [p, w] = await open(at, id, name, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); await go(w, code);
+    for (let k = 0; k < 4; k++) await hints(w).click(); await p.waitForTimeout(300);
+    const wide = await p.evaluate(() => { const g = document.querySelector('#reader .rd-page'); return [document.documentElement.scrollWidth - innerWidth, g.scrollWidth - g.clientWidth, ...[...document.querySelectorAll('.rd-w[data-r-kind=cell] .rd-checks, .rd-w[data-r-kind=cell] .rd-help')].map((e) => e.scrollWidth - e.clientWidth)]; });
+    check(wide.every((x) => x <= 0), `360 px: ${id} does not move sideways`, wide);
+    const cut = await w.locator('.rd-help pre').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.tabIndex));
+    check(cut.length && cut.every((x) => x === 0), `360 px: ${id}: code in a hint that is wider than the page moves by keyboard`, cut);
+    const seen = await p.evaluate(contrast), low = await p.evaluate(targets, 44);
+    check(seen.texts > 20 && !seen.bad.length && !seen.small.length, `360 px: ${id}: contrast and sizes`, { bad: seen.bad, small: seen.small }); check(!low.length, `360 px: ${id}: every control is 44 px`, low);
+    await p.context().close();
+  }
+  await at.close();
+});
+
 await part('T21', 'a book under the name of another', async () => {
   const mixed = await bookSite({ all: true }); mixed.files.set('/books/book-sql.json', mixed.files.get('/books/book-python.json'));
   const p = await visit({ at: mixed, hash: '#book/sql/beg.printing' }); await p.waitForTimeout(1500);

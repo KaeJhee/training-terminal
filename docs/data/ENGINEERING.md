@@ -1,6 +1,6 @@
 # Databases and Data Cleaning: engineering study
 
-How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Built so far: 3.1 and 3.2 (job E1), and section 4 with the wrong answers of more than one line (job E3). Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
+How the book reader can carry the course with the smallest sound change. Line numbers are those of commit `f3f681e`. T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. "Measured" means it was run for this study in Chromium on the page of this commit; everything else was read in the code. Built so far: 3.1 and 3.2 (job E1), 3.3, 6 and 7 (job E2), section 4 with the wrong answers of more than one line (job E3), and section 11 (job E5). Where two ways were open, [DECISIONS.md](DECISIONS.md) says why it is this one.
 
 ## 1. Answer
 
@@ -213,3 +213,119 @@ Order: (a) lists and `lang` in `build.py`, with all seven books byte-identical; 
 | Real-looking data | names, addresses and numbers are invented; e-mail at `example.com`, phones `555-01xx`, no bank or routing number, also not a fake one |
 
 Not checked: Safari, a real phone, Firefox for the setup, and every sentence about Snowflake.
+
+## 11. The steps of a guided project
+
+Built in job E5, for [GUIDED-PROJECTS.md](GUIDED-PROJECTS.md). The first user is chapter 7 of the course; the projects in SQL, Python and JavaScript take the same parts. A step is a cell of the `run` form with named checks, so the gate, the leak test and the page treat it as a cell. There is no new widget, page or key. The rules R171 to R174 are in [READER.md](../v5/READER.md) 5.2.
+
+### 11.1 Grammar
+
+A `cell` with at least one `check` is a step. This is step 1 of the sample, shortened (`tests/fixtures/book/books/data/07-may.md`):
+
+````
+```widget cell id=count-coats
+lang: python
+title: Count the coats
+task: Read coats.csv. Print each ticket and ...
+code:
+  the program to start from; it must not pass
+key:
+  the answer of the step; the page shows it as the last hint
+expect:
+  007 3
+  012 8
+  031 3
+  3 coats
+check: Each coat has its line, and the number comes last
+  rows: 4
+check: Blanks are no letters
+  row: 007 3
+  row: 031 3
+  known: The blank behind Ida was counted too. It is part of the text until you take it away.
+    shows: 007 4
+    from:
+      a program that makes this mistake
+  ask: Which sign stands behind Ida in the file?
+  example: load.blanks/not-the-same
+known: The hidden mark still stands in front of the first name, so there is no column of the name ticket.
+  shows: KeyError: 'ticket'*
+  from:
+    a program that stops with this error
+ask: What does each line of the file stand for, also the first?
+idea: A file is read line by line. Take away what nobody sees before you count.
+see: load.blanks
+example: may.count/one-line
+accept: ...
+reject: ...
+```
+````
+
+| Key | In | Means |
+|---|---|---|
+| `code`, `task`, `key` | step | needed. Here the page **does** get `key`: it is the last hint |
+| `expect` | step | all that the program prints, or its rows. With it the build adds a last check, "Nothing is missing, and nothing is left over". It is judged only when the others pass, else it says "Not checked yet". Without `expect` every check needs a `run` |
+| `check: <name>` | step, 2 to 6 | what must be true, in the words of the learner's world. Each name once |
+| `row: <line>` | check, many | this line must be there. SQL cells are joined with ` \| `, and NULL is `NULL`, as in `expect` |
+| `rows: <n>` | check | so many lines |
+| `run:` with `gives:` | check | code that runs **behind** the program of the learner, and all that it must give. It can also stand with `row` or `rows`. This is how a check looks at a table, a file or a function. Several rows in SQL need an `ORDER BY` |
+| `known: <likely cause>` | check, many | a mistake that this page knows by its output. `shows` lines must be there, `lacks` lines must not; `*` stands for any text; all of them must hold. `from` is a program that makes the mistake. The page never gets it: it is for the tests |
+| `known:` | step, many | the same for a program that stops with an error: `shows` is compared with the message, and there is no `lacks` |
+| `ask`, `idea`, `see`, `example` | step, all four; check, any | the hints. `ask` is a question and ends in `?`; `idea` one or two sentences; `see` an earlier section; `example` is `section/block`, a `body` or `program` block with an `output`, also of the same section. A check has its own in place of those of the step |
+| `accept`, `reject` | step | whole programs for the tests: other right answers, and wrong ones that **nobody described**. A `reject` must fail without a cause |
+
+`coach`, `miss` and `hint` are refused in a step. They look at the wording, or come before the program ran.
+
+How to write a `known`:
+
+- Take a line that only this mistake makes. `lacks` alone also fits a program that does something else wrong: put a `shows` beside it that proves the rest is right (`shows: 10`, `shows: 99 | H398`, `lacks: 10 | H308`: one row too many, and it is H308).
+- Say what is wrong and why, in one or two sentences. The way to mend it belongs in the hints.
+- Put it at the check that fails. One failed run may show several causes, one for each check.
+- When in doubt, leave it out. "This page does not know this mistake" beside the two outputs is better than a wrong cause.
+
+### 11.2 What happens in the page
+
+1. The program runs alone. If it stops with an error or never ends, no check runs. The page says so, shows the message, and gives the cause if a `known` of the step has it.
+2. For each check with a `run`, the program runs once more with a line that prints U+001E and the code of the check behind it. What follows the mark is what the check looks at. Each check has a run of its own, since SQLite gives nothing back when one statement fails. An error there is shown as what the code gave.
+3. The report: "Step 2 of 7: 3 of 4 checks passed", then each check with "Passed.", "Failed." or "Not checked yet.". A failed one has "Expected:" and "Your code gave:" (six lines at most; words in brackets are no output, such as `(nothing)`) and maybe "Likely cause:". If no cause is known, one line says so. Below stands all that the program gave.
+4. The hints belong to the check that has a cause, or else to the first one that failed. One button opens them one at a time: a question, the idea with its link, a similar example, the answer of this step. They stay open while they are about the same check, and close when it is another one. Reset closes them. Nothing is recorded.
+5. A screen reader hears the report once, and each hint once. The code of an example or of the answer is not read out; the page says that it stands below the button.
+
+In the book file (`d` of the widget): `form: "run"`, `step: [k, n]`, `task`, `code`, `expect`, `checks: [{name, want, rows?, part?, run?, last?, known?, help}]`, `rungs: [[name, blocks]]` with `help` holding places in it, and `known` of the step. A `known` is `[[[1 or 0, pattern], ...], text]`. The dump (`--dump-book`) has beside it `key`, `accept`, `reject` and `known: [{check, text, code}]`, where `check` is `""` for one of the step.
+
+### 11.3 Checks of the build and the tests
+
+| Rule | Refuses |
+|---|---|
+| R171 | a check without exactly one of `row`, `rows`, `gives`; a check that `expect` does not pass; fewer than 2 or more than 6 checks; a name twice; several rows without `ORDER BY` |
+| R172 | a project (the steps of one chapter) of fewer than 5 or more than 8 steps: a notice while the book is not `final` |
+| R173 | a step without a `known`; a `known` without a `shows` or `lacks`; one that the right answer also fits |
+| R174 | an `ask` that is no question; a `see` that is no earlier section; an `example` that does not exist, has no output, comes later or is the answer |
+
+`tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check, and no `reject` passes or gets a cause. `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
+
+### 11.4 The same report on a command line
+
+Rust, C++, CUDA, HIP and MCP projects are checked on the learner's computer, by one command. It prints plain text in this form, so that a learner, an assistant and a test read the same thing everywhere. `report` in `tests/lib/step_checks.py` prints it:
+
+```
+STEP 1 of 2: Count the coats
+PASS Each coat has its line, and the number comes last
+FAIL Blanks are no letters
+  expected:
+    007 3
+  got:
+    007 4
+  cause: The blank behind Ida was counted too. It is part of the text until you take it away.
+PASS The number of coats is right
+SKIP Nothing is missing, and nothing is left over
+RESULT 2 of 4 checks passed
+NEXT hint 1
+```
+
+- One word in capitals starts each line that is not indented: `STEP`, `STOP`, `PASS`, `FAIL`, `SKIP`, `RESULT`, `NEXT`. The details of a line are indented by two spaces, and lines of an output by four.
+- `STOP <message>` stands in place of the checks when the program does not compile, stops with an error or takes too long. Its `cause:` follows.
+- `cause: not known` when nobody described the mistake. Never a guess, and never left out when no failed check has a cause. If one of them has one, the others print no `cause:` line.
+- At most six lines each of `expected:` and `got:`, then `(and 12 more)`. Words in brackets are no output.
+- `NEXT hint 1` says that there are hints. The command never prints one by itself: `--hint 1` to `--hint 4` prints one of them, in the same order as in the page, and `--hint 4` is the answer.
+- The exit code is 0 if every check passed, 1 if one failed, and 2 for `STOP`.
+- No colour is needed to read it. UTF-8, LF, no control characters.

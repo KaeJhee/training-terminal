@@ -202,6 +202,11 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-area:read-only { color: var(--r-muted) }
 .rd-hints:not(:empty) { margin-top: 14px }
 .rd-w .rd-hints p { margin-bottom: 6px; padding-left: 12px; border-left: 2px solid var(--r-blue) }
+/* a step of a guided project: its checks, the hints, all that came out */
+.rd-w .rd-checks { list-style: none; margin: 0 0 12px; padding: 0 }
+.rd-w .rd-checks li { font-size: 16px; line-height: 1.5; margin: 0 0 8px }
+.rd-checks li:has(.rd-k) { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--r-down) }
+.rd-help:not(:empty), .rd-seen:not(:empty) { margin-top: 16px; border-top: var(--r-rule); padding-top: 6px }
 .rd-table { overflow: auto; max-height: 420px; margin-bottom: 10px }
 .rd-table table { border-collapse: collapse; min-width: 50%; font: 15px/1.4 var(--mono) }
 .rd-table :is(th, td) { padding: 7px 14px 7px 0; border-bottom: var(--r-rule); white-space: nowrap }

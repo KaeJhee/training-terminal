@@ -12,6 +12,7 @@ The two sample sections under tests/fixtures/book are broken in one way at a tim
   others   the same four for the fixture books of Python, SQL, JavaScript, Rust, CUDA and HIP
   course   a book in two languages beside the tracks: its lists, `lang:` and the build (docs/data/ENGINEERING.md 3)
   world    its files and tables, what a cell finds of them, and answers of more than one line (4)
+  steps    the steps of a guided project: their lints, and what their checks say of right and wrong programs (11)
 
 It works in .tmp/book_guards/, a copy of the repo. Exit 0 when every case behaves, 1 otherwise.
 """
@@ -29,6 +30,9 @@ from pathlib import Path
 import beginner_guards as bg
 import page_sqlite
 from beginner_guards import REPO, check
+
+sys.path.insert(0, str(REPO / "tests" / "lib"))
+import step_checks  # noqa: E402
 
 bg.TREE = REPO / ".tmp" / "book_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "book"
@@ -822,6 +826,7 @@ def other_cases() -> None:
 
 
 TABLES, LOAD, PLAN = "books/data/01-tables.md", "books/data/02-load.md", "books/data/book.json"
+MAY = "books/data/07-may.md"
 COATS, WORLD = "books/data/files/coats.csv", "books/data/world.sql"
 SCHEMA = b.page_schema((REPO / "src" / "index.template.html").read_text(encoding="utf-8"))
 # (rule, what is broken, file of the two-language sample, old text, new text, part of the message)
@@ -880,6 +885,34 @@ COURSE_MUTATIONS = [
     ("R70", "`marks` where nothing is hidden", LOAD, "name=coats.csv rows=1-3 marks", "name=plain.csv marks", "nothing to draw"),
     ("R73", "a line of a file that is wider than the page", COATS, "red;", "red;" + "x" * 60, "code line of"),
     ("R70", "a `reject` on the line and below it", LOAD, 'reject: print("ticket")', 'reject: print("ticket")\n  print("ticket")', "one line, or a block"),
+    # The steps of a guided project.
+    ("R70", "a step without its answer", MAY, "key:\n  CREATE", "start:\n  CREATE", "missing: key"),
+    ("R70", "a step without a hint for the idea", MAY, "idea: First make the table with its rule, then fill it with a SELECT.\n", "", "missing: idea"),
+    ("R70", "a step with a `coach`, which looks at the wording", MAY, "ask: What must be", "coach: trim => Good.\nask: What must be", "unknown here: coach"),
+    ("R70", "a check with a key that nobody knows", MAY, "  rows: 4\n", "  rows: 4\n  columns: 2\n", "`columns`"),
+    ("R70", "a known mistake without the program that makes it", MAY,
+     "    from: CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT);\ncheck", "check", "`from`"),
+    ("R171", "a check that says nothing of what must be there", MAY, "  rows: 4\n", "  ask: How many lines?\n", "a check has one of"),
+    ("R171", "a check with two of the three", MAY, "  rows: 4\n", "  rows: 4\n  row: 007 3\n", "a check has one of"),
+    ("R171", "a number of lines in words", MAY, "  rows: 4\n", "  rows: four\n", "a check has one of"),
+    ("R171", "`gives` without a `run`", MAY, "  rows: 4\n", "  gives: 3 coats\n", "a check has one of"),
+    ("R171", "a check that `expect` does not pass", MAY, "  row: 3 coats\n", "  row: 4 coats\n", "and not '4 coats'"),
+    ("R171", "a number of lines that `expect` does not have", MAY, "  rows: 4\n", "  rows: 5\n", "it has 4 lines"),
+    ("R171", "a check with nothing to look at", MAY, "  run: SELECT ticket FROM pegs ORDER BY ticket;\n  gives:\n    007\n    012\n    031\n", "  row: 007\n",
+     "needs a `run`"),
+    ("R171", "several rows in no order", MAY, "SELECT ticket FROM pegs ORDER BY ticket;", "SELECT ticket FROM pegs;", "needs an ORDER BY"),
+    ("R171", "two checks of one name", MAY, "check: No name ends in a blank", "check: Every coat is there", "a name of its own"),
+    ("R173", "a known mistake that looks like the right answer", MAY, "    shows: Ida !\n", "    shows: Ida*\n", "the right answer looks like"),
+    ("R173", "a known mistake that nothing shows", MAY, "    shows: Ida !\n", "", "`shows` or `lacks`"),
+    ("R173", "an error that is known by what it lacks", MAY, "  shows: *no such table: pegs*\n", "  lacks: *no such table: pegs*\n", "the message of the error"),
+    ("R174", "a first hint that is no question", MAY, "ask: What must be true of a ticket, so that it names one coat?", "ask: Think of the ticket.", "is a question"),
+    ("R174", "a hint that leads to the section it stands in", MAY, "see: tables.tickets", "see: may.table", "no earlier section"),
+    ("R174", "a hint that leads to a section that is not planned", MAY, "see: tables.tickets", "see: tables.nothing", "no earlier section"),
+    ("R174", "an example from a later section", MAY, "example: may.count/one-line", "example: may.table/one-rule", "up to here"),
+    ("R174", "an example that is not there", MAY, "example: may.count/one-line", "example: may.count/two-lines", "has no `body` or `program` block"),
+    ("R174", "an example that is the answer", MAY,
+     "CREATE TABLE hooks (hook INTEGER PRIMARY KEY);\nINSERT INTO hooks VALUES (1), (2);\nINSERT OR IGNORE INTO hooks VALUES (2);\nSELECT COUNT(*) AS hooks FROM hooks;",
+     "CREATE TABLE pegs (\n  ticket TEXT PRIMARY KEY, name TEXT);\nINSERT INTO pegs\nSELECT ticket, trim(name)\nFROM raw_coats;", "is the answer of the step"),
 ]
 
 
@@ -905,16 +938,18 @@ def course_cases() -> None:
     check(not errors and out and out["written"], "the sample in two languages is clean", "\n".join(errors))
     dump, page = out["dump"], out["page"]
     want = {"blocks": {"coats": "sql", "all-coats": "sql", "twice": "sql", "not-in-sql": "sql",
-                       "as-number": "python", "lost-zeros": "python", "not-the-same": "python"},
+                       "as-number": "python", "lost-zeros": "python", "not-the-same": "python",
+                       "one-line": "python", "one-rule": "sql"},
             "widgets": {"walk": "python", "same-ticket": "sql", "key-line": "sql", "number-line": "python", "how-many": "sql", "as-numbers": "python",
                         "hang-up": "sql", "three-signs": "python", "look-around": "python", "too-early": "python", "wrong-side": "sql",
-                        "hidden-mark": "python", "trim-names": "sql"},
+                        "hidden-mark": "python", "trim-names": "sql", "count-coats": "python", "build-pegs": "sql"},
             "glossary": {"ticket": "sql", "blank": "python"}}
     got = {k: {x["id"]: x.get("lang") for x in dump[k]} for k in want}
     check(got == want, "lang: each block, widget and entry of the dump has its language, a scene that of its block", str(got))
     asked = {x["item"]["id"]: x.get("lang") for x in dump["items"] if "/check-" in x["item"]["id"]}
     check(asked == {"tables.tickets/check-1": "sql", "tables.tickets/check-2": "python", "tables.tickets/check-3": "sql",
-                    "load.blanks/check-1": "python", "load.blanks/check-2": "sql"},
+                    "load.blanks/check-1": "python", "load.blanks/check-2": "sql",
+                    **{f"may.{x}/check-{k}": "sql" for x in ("count", "table") for k in (1, 2)}},
           "lang: each question of the dump has its own, and without a line that is the first of the course", str(asked))
     blocks = {(s["id"], x.get("id", "check")): x for c in page["chapters"] for s in c["sections"] for x in s["blocks"] if x["t"] != "html"}
     shown = {k[1]: x.get("lang") for k, x in blocks.items() if x["t"] in ("code", "w")}
@@ -1145,6 +1180,83 @@ def world_cases() -> None:
         check((code == 1 and says in said) if says else code == 0, f"B48: answers of two lines that {what}: the gate is {'red' if says else 'green'}", said[-900:])
 
 
+def step_cases() -> None:
+    """The steps of a guided project (docs/data/ENGINEERING.md 11): each check, each planted mistake, and the ones nobody planted."""
+    change = lambda old, new: {**COURSE, MAY: COURSE[MAY].replace(old, new, 1)}
+    errors, notices, out = course_lint(COURSE)
+    check(not errors and not any("[R173]" in n or "[R174]" in n for n in notices), "the sample project is clean", "\n".join(errors))
+    page, dump = out["page"], out["dump"]
+    site = SCHEMA + re.search(r"\bconst SEED_SQL = `([^`]*)`", (REPO / "src" / "index.template.html").read_text(encoding="utf-8"))[1] + page["world"]
+    steps = {w["id"]: w for w in dump["widgets"] if "checks" in w["d"]}
+    check([w["d"]["step"] for w in steps.values()] == [[1, 2], [2, 2]], "R172: each step knows its number", str([w["d"]["step"] for w in steps.values()]))
+    bare = re.sub(r"^( *)known: .*\n(?:\1 +.*\n)+", "", COURSE[MAY], flags=re.M)
+    errors, _, _ = course_lint({**COURSE, MAY: bare})
+    check("known:" not in bare and len([e for e in errors if "[R173]" in e and "at least one mistake" in e]) == 2, "R173: a step that knows no mistake is red", "\n".join(errors))
+    short = lambda rows: any("[R172]" in x and "has 2 steps" in x for x in rows)
+    now, then = course_lint(COURSE), course_lint(COURSE, final=True)
+    check(short(now[1]) and not short(now[0]) and short(then[0]), "R172: a project of two steps is a notice, and red in a finished book")
+    step = steps["count-coats"]
+    helps = [[step["d"]["rungs"][k] for k in c["help"]] for c in step["d"]["checks"]]
+    check(all([name for name, _ in h] == ["a question", "the idea", "a similar example", "the answer of this step"] for h in helps),
+          "R174: each check has its four hints, and the answer is the last", str([[n for n, _ in h] for h in helps]))
+    check("Which sign" in str(helps[1][0]) and "What does each line" in str(helps[0][0]) and helps[1][1] == helps[0][1] and helps[1][2] != helps[0][2]
+          and 'href="#book/data/load.blanks"' in str(helps[0][1]), "R174: a check has its own hints in place of those of the step, and the idea has a link")
+    seen = json.dumps(page, ensure_ascii=False)
+    check(all(m["code"] not in seen and json.dumps(m["code"])[1:-1] not in seen for w in steps.values() for m in w["known"]), "R173: the page gets no wrong program")
+
+    def sql(code: str) -> tuple[str, str]:
+        """As the page answers: the rows of all queries, or the message of the first error and no row."""
+        db, rows = page_sqlite.connect(), []
+        try:
+            db.executescript(site)
+            now = ""
+            for part in re.findall(r"[^;]*;|[^;]+$", code):
+                now += part
+                if page_sqlite.complete_statement(now) and now.strip(" \n;"):
+                    rows += db.execute(now).fetchall()
+                    now = ""
+            return "\n".join(" | ".join("NULL" if v is None else str(v) for v in r) for r in rows), ""
+        except page_sqlite.Error as e:
+            return "", str(e)
+        finally:
+            db.close()
+
+    def python(code: str) -> tuple[str, str]:
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in dump["files"].items():
+                (Path(d) / name).write_bytes(text.encode("utf-8"))
+            failed, said = python_run("", code, Path(d))
+            return ("", said.strip().split("\n")[-1]) if failed else (said, "")
+
+    run = {"sql": sql, "python": python}
+    prove = lambda w: step_checks.prove(w, run[w["lang"]])
+    for wid, w in steps.items():
+        wrong = prove(w)
+        check(not wrong and len(w["known"]) >= 3, f"{wid}: the key passes, each of the {len(w['known'])} planted mistakes gets its cause, and the others get none", "\n".join(wrong))
+    for wid, what, old, new, says in (
+            ("count-coats", "a key that is wrong", 'name = row["name"].strip()', 'name = row["name"]', "the key does not pass"),
+            ("count-coats", "an `accept` that is wrong", 'print("012 8")', 'print("012 7")', "an `accept` does not pass"),
+            ("count-coats", "a `reject` that is right", 'print("012 9")', 'print("012 8")', "a `reject` passes every check"),
+            ("count-coats", "a `reject` that looks like a known mistake", 'reject: print("x" * 3)', 'reject: print("4 coats")', "names a cause for it"),
+            ("count-coats", "a known mistake that its program does not make", "    shows: 007 4\n", "    shows: 007 5\n", "is not recognised"),
+            ("build-pegs", "an error that is not known by its message", "  shows: *no such table: pegs*\n", "  shows: no such table\n", "is not recognised"),
+            ("build-pegs", "a starting code that is done", "  CREATE TABLE pegs (\n    ticket TEXT, name TEXT);\nkey:",
+             "  CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT);\n  INSERT INTO pegs SELECT ticket, trim(name) FROM raw_coats;\nkey:", "passes already")):
+        check(COURSE[MAY].count(old) >= 1, f"the sample project still holds {old!r}")
+        errors, _, out = course_lint(change(old, new))
+        wrong = "" if errors else "\n".join(prove(next(w for w in out["dump"]["widgets"] if w["id"] == wid)))
+        check(says in wrong, f"steps: {what} is found when the programs run", "\n".join(errors) or wrong or "no problem")
+
+    # The report of a checker on the command line, word for word (docs/data/ENGINEERING.md 11).
+    whole = lambda w, code: step_checks.report(w["d"], *step_checks.attempt(w["d"], code, run[w["lang"]]), w["title"])
+    said = whole(step, step["known"][0]["code"])
+    text = re.sub(r"\s+", " ", (REPO / "docs" / "data" / "ENGINEERING.md").read_text(encoding="utf-8"))
+    check(re.sub(r"\s+", " ", said) in text, "ENGINEERING.md 11 shows the report that the checker prints", said)
+    check("STOP NameError: name 'undefined_name' is not defined\n  cause: not known\nRESULT 0 of 4 checks passed\nNEXT hint 1" in whole(step, step["reject"][-1]),
+          "the report of a program that stops says so, and guesses nothing", whole(step, step["reject"][-1]))
+    check(whole(step, step["key"]).endswith("RESULT 4 of 4 checks passed"), "the report of the answer has no next hint")
+
+
 def main() -> int:
     bg.make_tree()
     bg.close_books()
@@ -1161,6 +1273,7 @@ def main() -> int:
         map_cases()
         course_cases()
         world_cases()
+        step_cases()
         build_cases()
         gate_cases()
         leak_cases()

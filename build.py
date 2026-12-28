@@ -3311,7 +3311,7 @@ WIDGET_KEYS = {
              "fixed": "1", "because": "1", "output": "c"},
     "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*", "free": "1",
              "reject": "1*", "coach": "1*", "miss": "1", "hint": "1*", "says": "1", "code": "c", "output": "c",
-             "expect": "c", "closure": "1*"},
+             "expect": "c", "closure": "1*", "check": "b*", "known": "b*", "ask": "1", "idea": "1", "see": "1", "example": "1"},
 }
 # In a `run` cell `accept` and `reject` are whole programs, for the gate alone: one line, or a block below the key.
 RUN_CELL_KEYS = {**WIDGET_KEYS["cell"], "accept": "c*", "reject": "c*"}
@@ -3319,7 +3319,16 @@ RUN_CELL_KEYS = {**WIDGET_KEYS["cell"], "accept": "c*", "reject": "c*"}
 CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "free", "reject", "coach", "miss", "start", "ctx", "given",
                                          "hint", "output", "says", "closure")),
               "vary": (("code", "output"), ("title",)),
-              "run": (("code",), ("title", "task", "expect", "key", "hint", "accept", "reject", "coach", "miss"))}
+              "run": (("code",), ("title", "task", "expect", "key", "hint", "accept", "reject", "coach", "miss")),
+              # A `run` cell with `check` is a step of a guided project (docs/data/ENGINEERING.md 11, R171 to R174).
+              "step": (("code", "task", "key", "check", "ask", "idea", "see", "example"), ("title", "expect", "accept", "reject", "known"))}
+LADDER = ("ask", "idea", "see", "example")                   # a check may have its own rungs in place of those of its step
+STEP_CHECK_KEYS = {"row": "1*", "rows": "1", "run": "c", "gives": "c", "known": "b*", **{k: "1" for k in LADDER}}
+KNOWN_KEYS = {"shows": "1*", "lacks": "1*", "from": "c!"}
+PROJECT_STEPS = (5, 8)                                       # docs/data/GUIDED-PROJECTS.md
+WHOLE_CHECK = "Nothing is missing, and nothing is left over"  # the last check of a step with `expect`
+# What a check runs stands behind the program of the reader. The line between them tells the two outputs apart.
+STEP_MARK = {"sql": "\n;\nSELECT char(30);\n", "python": "\nprint('\\x1e')\n", "javascript": "\n;console.log('\\x1e');\n"}
 # B47: what is wrong with a line that no error message names. Each needs the `fixed` line.
 SPOT_BECAUSE = ("warning", "danger", "wrong result", "stops elsewhere", "endless")
 CHECK_KEYS = {
@@ -3482,6 +3491,16 @@ def take_lang(l: BookLint, at: str, book: str, f: dict[str, list[Field]]) -> str
     if named and named[0].value not in langs:
         l("R70", f"line {named[0].line}, {at}", f"`lang` is one of {', '.join(langs)}, not {named[0].value!r}")
     return named[0].value if named and named[0].value in langs else langs[0]
+
+
+def line_pattern(text: str) -> str:
+    """A line of an output as a regular expression for the page and for Python; `*` stands for any text (R173)."""
+    return "^" + ".*".join(re.sub(r"[\\^$.|?+()\[\]{}/]", r"\\\g<0>", x) for x in text.split("*")) + "$"
+
+
+def fits_mistake(when: list[list], text: str) -> bool:
+    """Does an output look like that of a known mistake? `judged` in book-reader.js does the same."""
+    return all(bool(text and re.search(rx, text, re.M)) == bool(yes) for yes, rx in when)
 
 
 def split_bar(text: str) -> list[str]:
@@ -4157,7 +4176,7 @@ class BookParser:
     def cell(self, sid: str, at: str, f: dict, row: dict, lang: str) -> tuple[dict | None, str]:
         """The three forms of READER.md 5.2."""
         l, runs, whole = self.l, lang in BOOK_RUN_TRACKS, "fn main()" if lang == "rust" else "fn void _q()"
-        form = "run" if runs else "task" if {"key", "task"} & set(f) else "vary"
+        form = "step" if runs and "check" in f else "run" if runs else "task" if {"key", "task"} & set(f) else "vary"
         required, optional = CELL_FORMS[form]
         odd, missing = [k for k in f if k not in required + optional], [k for k in required if k not in f]
         if odd or missing:
@@ -4170,7 +4189,7 @@ class BookParser:
         self.lanes(at, [x.value for x in f.get("accept", [])], lang)
         for k in ("code", "given", "start", "key"):
             self.code_width(at, block(k), lang)
-            if form != "run":
+            if not runs:
                 self.results(at, block(k), lang, "\n".join(block("output")) if form == "task" else "")
         self.says(sid, at, one("task"), one("miss"), one("says"), *hints)
         if len(hints) > 3:
@@ -4183,6 +4202,8 @@ class BookParser:
             self.says(sid, at, pair[1] if pair else "", reply=True, count=False)
         # A reader sees one of them at a time, and only after that slip: the longest counts (B3).
         self.info[sid]["widget_words"] += max((len(pair[1].split()) for _, pair in coach if pair), default=0)
+        if form == "step":
+            return self.step(sid, at, f, row, lang), "\n".join([one("task"), *block("code")])
         if form == "run":
             # For the gate alone: programs that do the task, and programs that do not (B48).
             row.update(key="\n".join(block("key")), **{k: ["\n".join(x.lines()) for x in f[k]] for k in ("accept", "reject") if k in f})
@@ -4230,6 +4251,121 @@ class BookParser:
         if sid.partition(".")[0] in ("beg", "intro") and not (d["miss"] and d["coach"]):
             l("R81", at, "in the first two chapters a cell needs `miss` and at least one `coach`")
         return d, "\n".join([d["task"], *d["given"], "One way to write it: " + d["key"]])
+
+    def step(self, sid: str, at: str, f: dict, row: dict, lang: str) -> dict:
+        """A step of a guided project (docs/data/ENGINEERING.md 11): named checks of what the program of the reader gave,
+        the mistakes that the page knows by what they give, and the hints, which open one at a time."""
+        l, one, lines = self.l, lambda key, g=f: g[key][0].value if key in g else "", lambda key, g=f: g[key][0].lines() if key in g else []
+        expect, answer, known = lines("expect"), "\n".join(lines("key")), []
+        # For the gate alone, as in every `run` cell. `known`: each mistake, with a program that makes it.
+        row.update(key=answer, known=known, **{k: ["\n".join(x.lines()) for x in f[k]] for k in ("accept", "reject") if k in f})
+        order = list(self.links.sections.get(self.track, {}))
+
+        def ladder(where: str, g: dict) -> dict:
+            """The rungs that stand in `g`, as blocks of the page. `see` and `example` belong to an earlier section."""
+            out, own = {k: one(k, g) for k in LADDER if k in g}, {}
+            text = lambda t: {"t": "html", "h": f"<p>{self.closed(at, t)}</p>"}
+            read = lambda to: text(f"Read <<sec:{self.track}:{to}>>.") if to in order else text("Read on.")
+            self.says(sid, where, out.get("ask"), out.get("idea"), count=g is f)      # a reader sees the hints of one check
+            if "ask" in out and not out["ask"].endswith("?"):
+                l("R174", where, "`ask` is a question, with its `?`")
+            home, _, wanted = out.get("example", "").partition("/")
+            for key, to in (("see", out.get("see", "")), ("example", home)):
+                if key in out and (to not in order or order.index(to) > order.index(sid) or key == "see" and to == sid):
+                    l("R174", where, f"`{key}`: {to!r} is no {'earlier ' if key == 'see' else ''}section of this book"
+                                     f"{'' if key == 'see' else ' up to here, as in `clean.dates/iso-day`'}")
+                elif key == "example" and key in out and to not in self.info:      # `see` is a link, and those are looked at later
+                    l.soft("B62", where, f"`example` leads to {to}, which is not written")
+                elif key == "example" and key in out:
+                    b = self.info[to]["ids"].get(wanted) or {}
+                    if b.get("kind") not in ("body", "program") or b.get("output") is None:
+                        l("R174", where, f"`example`: {to} has no `body` or `program` block {wanted!r} with an `output`")
+                    elif b["code"].strip() == answer.strip():
+                        l("R174", where, "`example` is the answer of the step: take a similar one")
+                    else:
+                        shown = next(x for x in self.sections[to]["blocks"] if x.get("id") == wanted)
+                        own["example"] = ["a similar example", [shown, *([read(to)] if to != sid else [])]]
+            if "ask" in out:
+                own["ask"] = ["a question", [text(out["ask"])]]
+            for key in {"idea", "see"} & set(out):
+                own[key] = text(out["idea"]) if key == "idea" else read(out["see"])
+            return own
+
+        def rungs_of(g: dict) -> list[int]:
+            """The hints of a check in their order, as places in `rungs`. The answer of the step is the last."""
+            idea = ["the idea", [g[k] for k in ("idea", "see") if k in g]]
+            own = [*filter(None, (g.get("ask"), idea, g.get("example"))), ["the answer of this step", [
+                {"t": "code", "id": "answer", "kind": "body", **self.tag(lang), "h": "\n".join(colour_code(lines("key"), lang))}]]]
+            rungs.extend(r for r in own if r not in rungs)
+            return [rungs.index(r) for r in own]
+
+        def mistakes(where: str, g: dict, name: str, right: str | None) -> list[list]:
+            """[[what the output shows or lacks], what to say] for each `known`. `right`: what a program that is right gives."""
+            out = []
+            for m in g.get("known", []):
+                here = f"line {m.line}, {at}"
+                k = read_fields(l, f"{at} known", m.body, KNOWN_KEYS)
+                when = [[yes, line_pattern(x.value)] for yes, key in ((1, "shows"), (0, "lacks")) for x in k.get(key, [])]
+                self.says(sid, here, m.value, reply=True, count=False)
+                if not when or not name and "lacks" in k:
+                    l("R173", here, "a `known` has a line that its output `shows`" + (" or `lacks`" if name else ": the message of the error, with `*` around it"))
+                elif right is not None and fits_mistake(when, right):
+                    l("R173", here, "the right answer looks like this mistake too: say what only the mistake `shows` or `lacks`")
+                out.append([when, m.value])
+                known.append({"check": name, "text": m.value, "code": "\n".join(lines("from", k))})
+            return out
+
+        common, rungs, checks, names = ladder(at, f), [], [], []
+        for c in f["check"]:
+            where, g = f"line {c.line}, {at}", read_fields(l, f"{at} check", c.body, STEP_CHECK_KEYS)
+            self.says(sid, where, c.value)
+            names.append(c.value)
+            kinds, look = [k for k in ("row", "rows", "gives") if k in g], "run" in g
+            if len(kinds) != 1 or kinds == ["gives"] and not look or "rows" in g and not re.fullmatch(r"\d+", one("rows", g)):
+                l("R171", where, "a check has one of `row` (a line that must be there), `rows` (how many lines) and, behind a `run`, `gives` (all of its lines)")
+                continue
+            want = [x.value for x in g["row"]] if "row" in g else lines("gives", g)
+            new: dict = {"name": c.value, "want": want}
+            if "rows" in g:
+                new["rows"] = int(one("rows", g))
+            if "row" in g:
+                new["part"] = 1
+            if look:
+                new["run"] = STEP_MARK[lang] + "\n".join(lines("run", g))
+                if len(want) > 1 and lang == "sql" and not sql_ordered(new["run"]):
+                    l("R171", where, "`gives` has several rows, so its `run` needs an ORDER BY")
+            elif not expect:
+                l("R171", where, "without `expect` a check needs a `run`: there is no output to look at")
+            elif [x for x in want if x not in expect] or new.get("rows", len(expect)) != len(expect):
+                l("R171", where, f"`expect` does not pass this check: it has {len(expect)} lines" + (f", and not {want[0]!r}" if want else ""))
+            right = "\n".join(expect) if not look else "\n".join(want) if "gives" in g else None
+            if "known" in g:
+                new["known"] = mistakes(where, g, c.value, right)
+            checks.append({**new, "help": rungs_of({**common, **ladder(where, g)})})
+        if expect:
+            checks.append({"name": WHOLE_CHECK, "want": expect, "last": 1, "help": rungs_of(common)})
+        if not 2 <= len(names) <= 6 or len({*names, WHOLE_CHECK}) <= len(names):
+            l("R171", at, f"a step has 2 to 6 checks, each with a name of its own: {len(names)} here")
+        d = {"form": "run", "task": one("task"), "code": lines("code"), "expect": expect, "hints": [], "checks": checks, "rungs": rungs,
+             "known": mistakes(at, f, "", None)}
+        if not known:
+            l("R173", at, "a step knows at least one mistake: `known`, with what its output `shows` and the program it comes `from`")
+        if lang == "sql" and expect:
+            d["ordered"] = sql_ordered(answer)
+        return d
+
+    def number_steps(self) -> None:
+        """Each step of a project says which one it is: a project is the steps of one chapter (R172)."""
+        steps: dict[str, list[tuple[str, dict]]] = {}
+        for sec in self.sections.values():
+            for b in sec["blocks"]:
+                if b.get("kind") == "cell" and "checks" in b["d"]:
+                    steps.setdefault(sec["id"].partition(".")[0], []).append((self.info[sec["id"]]["at"], b["d"]))
+        for stem, own in steps.items():
+            for k, (_, d) in enumerate(own, 1):
+                d["step"] = [k, len(own)]
+            if not PROJECT_STEPS[0] <= len(own) <= PROJECT_STEPS[1]:
+                self.l.soft("R172", own[0][0], f"the project {stem} has {len(own)} steps, must be {PROJECT_STEPS[0]} to {PROJECT_STEPS[1]}")
 
     def vary(self, at: str, code: list[str], output: list[str], row: dict, lang: str) -> tuple[dict | None, str]:
         """R82, R83. `runs` are the programs the gate runs: each slot at its ends, one above
@@ -4688,6 +4824,7 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
     for where, sid in p.links_out + defs.links_out:
         if sid in homes and sid not in p.info:
             l.soft("B62", where, f"links to {sid}, which is not written")
+    p.number_steps()
     lint_book_sections(l, p, book["targets"])
     lint_first_use(l, p, entries, planned, homes, book["common_words"])
     chapters = []
