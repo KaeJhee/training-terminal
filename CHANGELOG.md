@@ -16,10 +16,10 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `44d3ddbf10b757042eff1ef4a0cf2229` (1,921,651 bytes)
+- **`index.html`** md5: `d025be50a1a832ca748dbe7198f11048` (1,921,651 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `e0439d56add893f064bbc21731e61b92` (374,916 bytes)
-- **`book-reader.js`** md5: `0b04bfe196f45f1b206bd78dadf5ef59` (99,351 bytes)
+- **`book-reader.js`** md5: `edcd0155bcbfb4e36ce19a80f4566eb4` (99,460 bytes)
 - **`book-reader.css`** md5: `28ab6b9f3ae9ca08940fa1dfddad0a43` (31,092 bytes)
 - **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
 - **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
@@ -42,6 +42,10 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **Test-out exam:** `exam`, or `start <track> beginner exam`. 12 questions drawn from 36, 10 right open Introductory, no hints, any number of tries; a failed exam names the pages and the sections of the book to read.
 - **Nobody is pushed back.** A track with at least one right core answer goes on at its next question. A track with misses or hints only starts with the new tier.
 - **Graded by `GuidedEngine`.** Red team: 1,808 cases, 0 false accepts, 5 known false rejects.
+
+### Fixed after the release, same version
+
+- **2026-12-28, the demos in the books:** a part that left the picture faded out, came back for a quarter of a second and then vanished, most visibly with Back. It now fades and stays away (`book-reader.js`; R103 in `tests/reader.mjs`).
 
 ### Seven books and glossaries
 

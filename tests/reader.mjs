@@ -883,6 +883,10 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   check(place.full === place.off && place.reduced === place.off, 'R103: the same picture at each level', place);
   // What each kind of change looks like in full motion (R103): part, first and last frame, end.
   p = await widgetsOf(PARTS, { motion: 'full' });
+  // Between the end of its fade and the tidying up, a part that left stays out of sight: at every step, there and back.
+  const back = await p.evaluate(() => { let left = 0; const seen = []; for (const x of document.querySelectorAll('[data-r-kind=scene]')) { const [b, n] = x.querySelectorAll('button'), pos = x.querySelector('.rd-pos'), last = Number(pos.textContent.split(' of ')[1]) - 1; for (let i = 0; i < 2 * last; i++) { (i < last ? n : b).click(); x.querySelector('.rd-stage').getAnimations({ subtree: true }).forEach((a) => a.finish()); x.querySelectorAll('.is-leaving').forEach((e) => { left++; if (getComputedStyle(e).opacity !== '0') seen.push(`${i < last ? 'Next' : 'Back'} to ${pos.textContent}: ${e.dataset.rK || e.className}`); }); } } return { left, seen }; });
+  check(back.left > 5 && !back.seen.length, 'R103: what faded out does not come back before it is removed', back);
+  await p.context().close(); p = await widgetsOf(PARTS, { motion: 'full' });
   const moves = async (name, step) => {
     w = box(p, name); await w.scrollIntoViewIfNeeded();
     for (let i = 2; i < step; i++) await button(w, 'Next').click();

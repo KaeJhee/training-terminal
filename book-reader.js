@@ -1233,8 +1233,9 @@
         if (j[0] === v) j[0] = null; else j[1] = [{ opacity: 0 }, { opacity: 1 }];
       });
     }
-    left.forEach((e) => { e.classList.add('is-leaving'); jobs.push([e, [{ opacity: 1 }, { opacity: 0 }], 200, 0]); });
-    jobs.forEach(([e, frames, duration, delay]) => { if (e && e.animate) e.animate(frames, { duration, delay, easing: EASE, fill: 'backwards' }); });
+    // `both`: it stays out of sight until it is tidied away, some time after its fade.
+    left.forEach((e) => { e.classList.add('is-leaving'); jobs.push([e, [{ opacity: 1 }, { opacity: 0 }], 200, 0, '', 'both']); });
+    jobs.forEach(([e, frames, duration, delay, , fill = 'backwards']) => { if (e && e.animate) e.animate(frames, { duration, delay, easing: EASE, fill }); });
     return () => left.forEach((e) => e.classList.remove('is-leaving'));
   }
   KINDS.scene = (box, b, ctx) => {
