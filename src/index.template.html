@@ -13459,7 +13459,8 @@
       b.hidden = !BOOKS_ON.includes(this.track()); b.disabled = !!this.waits(true);
     },
     help(seen) {
-      return this.on() ? [['book [track]', `A book for each language: \`book ${this.last()}\`, or \`book ${this.last()} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ['glossary [word]', 'What a word means, also `glossary ' + this.last() + ' error`. Alone: the whole list']] : [];
+      const t = BOOKS_ON.includes(this.track()) ? this.track() : this.last();
+      return this.on() ? [['book [track]', `A book for each language: \`book ${t}\`, or \`book ${t} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ['glossary [word]', 'What a word means, also `glossary ' + t + ' index`. Alone: the whole list']] : [];
     },
     palette(add) {
       if (!this.on() || this.waits()) return;

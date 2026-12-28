@@ -1820,7 +1820,7 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   const real = await bookSite({ shipped: true }), names = { python: 'Python', sql: 'SQL', javascript: 'JavaScript', rust: 'Rust', cuda: 'CUDA', hip: 'HIP' };
   p = await visit({ at: real, seed: false });
   await clearScreen(p); await line(p, 'help'); let text = flat(await screen(p));
-  check(/book \[track\]/.test(text) && /A book for each language: `book \w+`, or `book \w+ 1\.4`\. Alone: where you stopped\. Esc comes back here/.test(text) && /glossary \[word\] What a word means, also `glossary \w+ error`\. Alone: the whole list/.test(text), 'open: help says what the two words do', text.slice(0, 600));
+  check(/book \[track\]/.test(text) && /A book for each language: `book \w+`, or `book \w+ 1\.4`\. Alone: where you stopped\. Esc comes back here/.test(text) && /glossary \[word\] What a word means, also `glossary \w+ index`\. Alone: the whole list/.test(text), 'open: help says what the two words do', text.slice(0, 600));
   for (const [part, whole] of [['boo', 'book '], ['gl', 'glossary ']]) { await p.keyboard.type(part); await p.keyboard.press('Tab'); check(await app(p, (a) => a.inputBuffer) === whole, 'open: Tab completes ' + whole); await app(p, (a) => a._replaceBuffer('')); }
   const rows = await palette(p, 'open the'); check(rows.some((x) => /Open the C\+\+ book/.test(x)) && rows.some((x) => /Open the glossary/.test(x)), 'open: the palette', rows); await p.keyboard.press('Escape');
   check(!real.asked.some((x) => /book-reader|\/books\//.test(x)), 'open: nothing of a book is loaded before it is opened', real.asked);
@@ -1829,6 +1829,7 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
     if (list.includes(t)) { check(await isOpen(p), `open: the ${name} book`); await p.keyboard.press('Escape'); await gone(p); } else check(!await isOpen(p) && text.includes(`The ${name} book is not ready yet. Its lessons are above.`), 'R23: ' + name, text.slice(-200));
     await clearScreen(p); await line(p, 'glossary qqq'); check(/No word like that yet in the/.test(flat(await screen(p))), 'open: `glossary <word>` answers', await screen(p));
   }
+  for (const t of list) { await clearScreen(p); await line(p, `glossary ${t} index`); const got = flat(await screen(p)); check(/Taught in/.test(got), `open: the example that help gives for \`glossary\` finds a word (${t})`, got); }
   await line(p, 'book'); check(await shown(p) === 'The C++ book' && /^0 of 60/.test(await p.textContent('.rd-sum')), 'open: `book` for a new learner is the contents');
   await p.keyboard.press('Escape'); await gone(p);
   await line(p, 'start cpp'); await line(p, 'start cpp beginner 1'); await idle(p);

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7DJ3UyFGWbXP6cEy5DsXnSYtbfgBcFuz7SUyKcZsLE0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-69XawdR/fmtnA09cxaso1nY6GEiRYXZTaHsk+xuOfYw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -13500,7 +13500,8 @@
       b.hidden = !BOOKS_ON.includes(this.track()); b.disabled = !!this.waits(true);
     },
     help(seen) {
-      return this.on() ? [['book [track]', `A book for each language: \`book ${this.last()}\`, or \`book ${this.last()} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ['glossary [word]', 'What a word means, also `glossary ' + this.last() + ' error`. Alone: the whole list']] : [];
+      const t = BOOKS_ON.includes(this.track()) ? this.track() : this.last();
+      return this.on() ? [['book [track]', `A book for each language: \`book ${t}\`, or \`book ${t} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ['glossary [word]', 'What a word means, also `glossary ' + t + ' index`. Alone: the whole list']] : [];
     },
     palette(add) {
       if (!this.on() || this.waits()) return;
