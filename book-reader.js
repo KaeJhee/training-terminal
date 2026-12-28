@@ -1139,7 +1139,7 @@
       rows[p.k === 'stack' || p.k === 'heap' ? p.k : planKey(p)].append(e);
     });
     layer.querySelectorAll('[data-r-k]').forEach((e) => at.set(e.dataset.rK, e));
-    Object.entries(plan.wide).forEach(([k, n]) => { if (at.has(k)) at.get(k).firstElementChild.style.minWidth = `calc(${n}ch + 20px)`; });   // 20px: its padding and border
+    Object.entries(plan.wide).forEach(([k, n]) => { if (at.has(k)) at.get(k).firstElementChild.style.minWidth = `calc(${n}ch + var(--edge, 20px))`; });   // --edge: its padding and border
     step.parts.filter((p) => p.k === 'label').forEach((p) => {
       const on = at.get(p.to), tag = named(el('span', 'rd-label' + p.marks.map((m) => ' is-' + m).join(''), p.name, p.marks.length ? el('small', '', p.marks.map((m) => MARK[m]).join(', ')) : null), p.name);
       let into = on.querySelector(':scope > .rd-tags');

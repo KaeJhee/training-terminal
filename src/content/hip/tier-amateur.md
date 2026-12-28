@@ -261,8 +261,9 @@
   box. When the box is an <<teal>>unsigned int<</teal>>, you may also write the number
   as 1u. The u says that it is unsigned.
 
-  A row in LDS starts with garbage. So before the first atomic the
-  threads set every box to 0, and the block meets at a barrier.
+  Nobody promises what is in a row in LDS at the start. So before the
+  first atomic the threads set every box to 0, and the block meets at
+  a barrier.
 
   The ending _block is a cheaper kind in CUDA that counts only for the
   threads of one block. HIP has no such names, and you lose nothing.

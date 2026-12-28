@@ -383,6 +383,10 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-player .rd-pos { grid-area: 1 / 1 / auto / -1; margin: 0 }
   .rd-layer { padding: 16px 12px 14px }
   .rd-mem { grid-template-columns: minmax(0, 1fr); padding-right: 40px }
+  /* a row of 6 to 8 cells, such as a wave drawn as eight lanes, fits without scrolling */
+  .rd-cells:has(> :nth-child(6)):not(:has(> :nth-child(9))) > .rd-c { flex: 1 0 auto; min-width: 34px }
+  .rd-cells:has(> :nth-child(6)):not(:has(> :nth-child(9))) > .rd-c > .rd-v { --edge: 4px; padding: 4px 1px }
+  .rd-cells:has(> :nth-child(6)):not(:has(> :nth-child(9))) > .rd-c > .rd-mark { width: 0; min-width: 100% }   /* a mark makes no cell wider */
   .rd-card { left: 8px; right: 8px; width: auto; max-height: 60%; bottom: calc(60px + env(safe-area-inset-bottom)) }
 }
 @media (max-height: 480px) {

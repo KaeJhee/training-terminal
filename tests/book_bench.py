@@ -460,7 +460,7 @@ class Gpu(Compiled):
     PRINT = 'std::cout << std::boolalpha << %s << "\\n";'
     # Code that stands on its own in a file: functions, types, macros and constants. The rest goes in a function.
     OWN_FILE = re.compile(r'^\s*(?:#|(?:template|struct|class|enum|using|typedef|constexpr|static|inline|__\w+__)\b)')
-    ON_CARD = re.compile(r'\b(?:threadIdx|blockIdx|blockDim|gridDim|wmma::|__\w+(?:__|_sync)?\s*\(|atomic[A-Z]\w+)')
+    ON_CARD = re.compile(r'\b(?:threadIdx|blockIdx|blockDim|gridDim|wmma::|__\w+(?:__|_sync)?\s*\(|atomic[A-Z]\w+|cg::\w+)')
     LAUNCH = re.compile(r'(\w+(?:<[^<>;]*>)?)\s*<<<([^;]*?)>>>\s*(\([^;]*\));')
 
     def __init__(self, args, recorded):
@@ -502,9 +502,10 @@ class Gpu(Compiled):
             flags = flags + gate.STRICT_EXTRA.get(self.track, [])
         else:       # a book shows this one as the warning that it is: a mask of 64 lanes in 32 bits
             flags = [f.replace('-Werror=shorten', '-Wshorten') for f in flags]
-        # The book leaves `using namespace nvcuda;` out, and says so.
+        # The CUDA book leaves `using namespace nvcuda;` out, and says so. The HIP book needs one header more (H-25).
+        more = ['hip/hip_cooperative_groups.h'] if self.track == 'hip' and 'cooperative_groups' in rest else []
         tiles = ['using namespace nvcuda;'] if self.track == 'cuda' and 'wmma::' in rest else []
-        head = '\n'.join([*(f'#include <{h}>' for h in gate.HEADERS[self.track]), *tiles, gate.PRELUDE.get(self.track, '')])
+        head = '\n'.join([*(f'#include <{h}>' for h in gate.HEADERS[self.track] + more), *tiles, gate.PRELUDE.get(self.track, '')])
         res = self.ask(self.backend, f'{head}\n{rest}', flags)
         text = book.ANSI_RE.sub('', res['stderr'])
         said = [(m[2], int(m[1]), m[3]) for m in self.DIAGNOSTIC.finditer(text)]

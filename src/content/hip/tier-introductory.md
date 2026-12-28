@@ -142,8 +142,8 @@
   notice. But the GPU would look in the old place. <<bold>>Pinned<</bold>> memory is
   locked in place. So the GPU can copy to it and from it directly.
 
-  Pinned memory can also be <<bold>>mapped<</bold>>. Then it has an address that the GPU
-  can use, and a kernel reads it with no copy at all.
+  On AMD, pinned memory is also <<bold>>mapped<</bold>>. That means: it has an address
+  that the GPU can use, and a kernel reads it with no copy at all.
 
   CUDA gives you pinned memory with <<purple>>cudaHostAlloc<</purple>>. In HIP the call is
   <<purple>>hipHostMalloc<</purple>>, so here you change more than the prefix. It takes the

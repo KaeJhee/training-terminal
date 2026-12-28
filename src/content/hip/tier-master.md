@@ -45,6 +45,9 @@
   that instead. The broadcast stands behind the <<amber>>if<</amber>>, not inside it. All
   lanes have to be there to hear the number.
 
+  For a plain count like this one, AMD's compiler often does the trick
+  by itself. Learn it for the cases that the compiler does not see.
+
 # TEMPLATE KERNELS AND THE MACRO
 
   A <<bold>>template<</bold>> is a recipe with gaps. You fill the gaps between < and >
