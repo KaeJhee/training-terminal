@@ -13,7 +13,7 @@
  *
  * `on` takes cuda, sql, javascript and python too: small books that hold only widgets
  * (tests/fixtures/book/widgets), without an index in beginner-bundle.js. With `all`, every track has its
- * own fixture book of two sections, with a glossary and an index (tests/fixtures/book/books).
+ * own fixture book of two sections, with a glossary and an index (tests/fixtures/book/books), and so has the course `data`.
  *
  * `shipped`: the checkout as it is, no fixture; with `on` (also []) only the list of open books in the page differs.
  *
@@ -33,6 +33,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 const TRACKS = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda', 'hip'];
+const BOOKS = [...TRACKS, 'data'];   // the course stands behind the tracks, as in BOOKS_ON
 const PREFIX = { python: 'py', sql: 'sql', javascript: 'js', rust: 'rs', cuda: 'cuda', hip: 'hip' };
 
 export function fixture(content, all) {
@@ -87,15 +88,16 @@ export async function bookSite({ port = 0, beg = [], content = '', all = false, 
   const put = (name, body) => files.set('/' + name, body);
   put('beginner-bundle.js', made['beginner-bundle.js']);
   put('books/book-cpp.json', JSON.stringify(book));
-  if (!on) on = content || all ? TRACKS.filter((t) => made[`books/book-${t}.json`]) : ['cpp'];
+  if (!on) on = content || all ? BOOKS.filter((t) => made[`books/book-${t}.json`]) : ['cpp'];
   const small = on.filter((t) => t !== 'cpp');
   small.forEach((t) => put(`books/book-${t}.json`, made[`books/book-${t}.json`]));
-  TRACKS.forEach((t) => put(`books/glossary-${t}.json`, made[`books/glossary-${t}.json`] || JSON.stringify(smallGlossary(t))));
+  const lists = BOOKS.filter((t) => TRACKS.includes(t) || made[`books/glossary-${t}.json`]);
+  lists.forEach((t) => put(`books/glossary-${t}.json`, made[`books/glossary-${t}.json`] || JSON.stringify(smallGlossary(t))));
 
   const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
   const keys = JSON.parse(/\/\*@ASSET_V\*\/(.*?)\/\*@END_ASSET_V\*\//.exec(html)[1]);
   html = withMarks(html, { BOOKS_ON: on, BEG_TRACKS: beg, ASSET_V: { ...keys, beginner: hash(files.get('/beginner-bundle.js')), ...Object.fromEntries(['cpp', ...small].map((t) => ['book_' + t, hash(files.get(`/books/book-${t}.json`))])),
-    ...Object.fromEntries(TRACKS.map((t) => ['gloss_' + t, hash(files.get(`/books/glossary-${t}.json`))])) } });
+    ...Object.fromEntries(lists.map((t) => ['gloss_' + t, hash(files.get(`/books/glossary-${t}.json`))])) } });
   put('index.html', html);
   return { ...await serve({ port, files }), book, books: { ...Object.fromEntries(small.map((t) => [t, JSON.parse(made[`books/book-${t}.json`])])), cpp: book }, glossary: JSON.parse(made['books/glossary-cpp.json']), html };
 }

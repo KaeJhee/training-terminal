@@ -1,7 +1,7 @@
 /**
  * The book reader in a browser: T1-T20 of docs/v5/READER.md section 9, on the fixture
  * books, from tests/lib/book_site.mjs. The part SHIPPED takes the page as built instead: with the books
- * that are open in it, and with none.
+ * that are open in it, and with none. COURSE is the course of docs/data, on its sample.
  *
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node tests/reader.mjs [T3 T7 WRITTEN:python ...]
  *
@@ -286,7 +286,7 @@ await part('T1c', 'exam result (R19) in every track whose book is open, with the
     ['cuda', 'hip'].forEach((t) => { a.state.state.completed[t][g.QUESTIONS[t].introductory[0].id] = true; });   // one answer from before keeps a locked track open
     return g.TRACKS.filter((t) => g.BookHost.sections(t).length);
   });
-  check(tracks.length === JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]).length, 'R19: every open book is looked at', tracks);
+  check(tracks.length === JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]).filter((t) => t !== 'data').length, 'R19: every open book is looked at', tracks);
   for (const t of tracks) {
     await line(p, `start ${t} beginner exam`);
     const groups = await p.evaluate((x) => window.BEGINNER_BUNDLE.tracks[x].groups, t);
@@ -1714,6 +1714,155 @@ await part('T20', 'the fixture books of the other six tracks', async () => {
   await field.fill('1990'); await next.click(); check(!await w.locator('.rd-test').isVisible() && await w.locator('.is-now .rd-tr').count() === 2, 'R106: the answer has its rows'); await button(w, 'Back').click(); check(await off2() === 2, 'R106: a step starts as it was written'); await p.context().close(); await all.close();
 });
 
+/* ---------- COURSE ---------- */
+await part('COURSE', 'a course: two languages on one page, its own record, and every way in (docs/data/ENGINEERING.md 3.3, 6, 7)', async () => {
+  const at = await bookSite({ all: true, beg: ['cpp', 'sql'] }), data = JSON.parse(at.files.get('/books/book-data.json')), H1 = data.title, NEW = 'ghost.course.v1';
+  // The sample has no files of its own: tables and a file as build.py writes them, and lines of the file on the page.
+  data.world = 'DROP TABLE work_orders;\nDROP TABLE vehicles;\nDROP TABLE mechanics;\nDROP TABLE customers;\nCREATE TABLE hooks (hook INTEGER, coat TEXT);\nINSERT INTO hooks VALUES (1, \'red\'), (2, NULL);';
+  data.setup = 'def _start():\n    import os\n    for x in os.listdir():\n        os.remove(x)\n    with open("coats.csv", "wb") as f:\n        f.write(b"\\xef\\xbb\\xbfticket;name\\r\\n007;Zo\\xc3\\xab \\r\\n")\n_start()\ndel _start';
+  data.chapters[1].sections[0].blocks.splice(1, 0, { t: 'text', h: 'ticket;name<span class="cs-dim">\u21b5</span>', name: 'coats.csv, line 1 of 2 (\u21b5 carriage return)' });
+  at.files.set('/books/book-data.json', JSON.stringify(data));
+  // A word of the course that is called as the second half of "data race".
+  const gloss = JSON.parse(at.files.get('/books/glossary-data.json')); gloss.entries.find((e) => e.id === 'ticket').keys.push('race'); at.files.set('/books/glossary-data.json', JSON.stringify(gloss));
+  const old = { v: 1, last: 'cpp', b: { cpp: { s: 'beg.types', y: 0.2, r: ['beg.program'], c: ['beg.program'], m: [] } } }, seven = JSON.stringify(old);
+  const raw = (p, k = 'ghost.book.v1') => p.evaluate((x) => localStorage.getItem(x), k), res = (w) => words(w.locator('.rd-res'));
+  const run = async (w, code) => { if (code !== undefined) await w.locator('textarea').fill(code); await w.locator('.rd-main-btn').click(); await w.locator('.rd-main-btn:text-is("Run")').waitFor({ timeout: 90000 }); return res(w); };
+
+  // From the home screen, by the link; Enter works as a click does.
+  let p = await visit({ at, store: { 'ghost.book.v1': seven } });
+  const code = await app(p, (a, g) => g.ShareCode.encode(a.state)), link = p.locator('#active-question a[href="#book/data"]');
+  check(await link.count() === 1 && flat(await p.textContent('#active-question')).includes('Or read a course: Databases and Data Cleaning, in SQL and Python. It is always open.') && await p.locator('#active-question .start-btn').count() === 7, 'the home screen has a link to the course, beside the seven tracks', await p.textContent('#active-question'));
+  check(!at.asked.some((x) => /book-reader|\/books\//.test(x)), 'and loads nothing of it');
+  await link.hover(); await p.waitForTimeout(400);
+  check(at.asked.filter((x) => /\/books\//.test(x)).sort().join() === '/books/book-data.json,/books/glossary-data.json', 'R47: a pointer over the link warms up the course, not the last book', at.asked.filter((x) => /\/books\//.test(x)));
+  await link.click(); check(await shown(p) === H1 && (await where(p)).hash === '#book/data', 'the link opens the course', await where(p));
+  check(await p.locator('.rd-toc.rd-main details').count() === 7 && await p.textContent('.rd-sum') === '0 of 2 pages read' && await p.textContent('.rd-title b') === 'Data book', 'its seven chapters', await p.textContent('.rd-head'));
+  await p.keyboard.press('Escape'); await gone(p); check(await focus(p) === 'terminal' && (await where(p)).hash === '', 'Escape goes back to the terminal', [await focus(p), await where(p)]);
+  await link.focus(); await p.keyboard.press('Enter'); await shown(p); await p.keyboard.press('Escape'); await gone(p);
+  check(await p.evaluate(() => document.activeElement.getAttribute('href')) === '#book/data', 'opened with Enter, the focus comes back to the link', await focus(p));
+
+  // The words of the terminal.
+  const closed = async (text) => { await clearScreen(p); await line(p, text); const open = await isOpen(p); if (open) { await shown(p); await p.keyboard.press('Escape'); await gone(p); } return !open && flat(await screen(p)); };
+  for (const [text, want] of [['book data', H1], ['book data 1.1', 'One ticket, one coat'], ['BOOK Data 2.1', 'Blanks at both ends'], ['book data load.blanks', 'Blanks at both ends'], ['book data', 'Blanks at both ends'], ['book data 9.9', H1], ['glossary data', 'Data glossary']]) {
+    await line(p, text); check(await shown(p) === want, `\`${text}\``, await isOpen(p) && await shown(p)); await p.keyboard.press('Escape'); await gone(p);
+  }
+  let text = await closed('glossary data ticket');
+  check(/ticket A number that names one thing\./.test(text) && /Taught in 1\.1 One ticket, one coat, in the Data book\./.test(text) && /SELECT '007' AS ticket;/.test(text), '`glossary data ticket`', text);
+  check(/A number that names one thing/.test(await closed('glossary tickets data')), 'the name of the course behind the word');
+  // "data race" is a word of C++, also after the name of a course was put in front of it.
+  await line(p, 'start cpp'); text = await closed('glossary data race'); check(/^.*data race .*in the C\+\+ book/.test(text), '`glossary data race` in C++ is the word of C++', text);
+  text = await closed('glossary data ticket'); check(/Taught in .*Data book/.test(text), 'and a word of the course is found from there', text);
+  text = await closed('glossary ticket'); check(/Not in the C\+\+ glossary\. Try `glossary data ticket`\./.test(text), 'a word that only the course has', text);
+  await line(p, 'exit'); await line(p, 'start sql'); text = await closed('glossary data race'); check(/A number that names one thing/.test(text), 'and in SQL, which has no such word, that of the course', text);
+  text = await closed('glossary data pointer'); check(/Not in the Data glossary\. Try `glossary cpp pointer`\./.test(text), 'a word that the course has not: the command that finds it', text);
+  text = await closed('glossary data zzz'); check(/No word like that yet in the Data glossary\./.test(text), 'a word that nobody has', text);
+  await line(p, 'exit'); await p.context().close();
+  ['cpp', 'python'].forEach((t) => at.fail.add(`/books/glossary-${t}.json`)); p = await visit({ at }); text = await closed('glossary data blank'); check(/A sign that you cannot see/.test(text), 'a word of the course needs no other glossary, for a visit without a connection', text); at.fail.clear();
+  check(!/Unknown/.test(await closed('help')) && /book data +Databases and Data Cleaning: a course in SQL and Python, always open/.test(await closed('help')), '`help` has a row for it', await screen(p));
+  const rows = await palette(p, 'open the'); check(rows.some((x) => /^Open the Data book/.test(x)) && rows.findIndex((x) => /Data book/.test(x)) > rows.findIndex((x) => /SQL book/.test(x)), 'the palette, behind the tracks', rows);
+  await p.keyboard.type(' data'); await p.keyboard.press('Enter'); check(await shown(p) === H1, 'the palette opens it'); await p.keyboard.press('Escape'); await gone(p);
+  await line(p, 'book'); check(await shown(p) === at.books.python.title, '`book` alone is still the first book of the tracks', await shown(p)); await p.keyboard.press('Escape'); await gone(p);
+
+  // It is no track.
+  text = await closed('start data'); check(/Usage: start <python\|sql\|javascript\|rust\|cpp\|cuda\|hip>/.test(text) && await app(p, (a) => a.mode) === 'IDLE', '`start data` is refused', text);
+  text = await closed('data'); check(/Unknown command: data/.test(text), 'nor is its name a command', text);
+  check(await app(p, (a, g) => g.TRACKS.length === 7 && !g.TRACK_META.data && g.resolveTrack('data') === null && !('data' in a.state.state.completed)), 'it is in no list of tracks');
+  await p.context().close();
+
+  // Two languages on one page.
+  p = await visit({ at, hash: '#book/data/tables.tickets', store: { 'ghost.book.v1': seven } }); await title(p, 'One ticket, one coat');
+  const heads = await p.$$eval('.rd-page .rd-codebox', (l) => l.map((x) => [...x.querySelectorAll('.rd-k')].map((k) => k.textContent).join(' ')));
+  check(heads.join('|') === '|The answer:||The screen shows:|It stops with an error:' && await p.locator('.rd-codebox table').count() === 1 && await p.locator('.rd-page .rd-plain').count() === 0, 'SQL gives an answer, Python fills the screen, and every widget starts', heads);
+  const sql = box(p, 'Hang up one more coat'), py = box(p, 'Give the zeros back'), free = box(p, 'Your turn');
+  check(await sql.locator('.rd-tag').textContent() === 'SQL' && await py.locator('.rd-tag').textContent() === 'Python' && await sql.locator('.rd-main-btn').textContent() === 'Run' && /^Run \(loads Python once/.test(await py.locator('.rd-main-btn').textContent()), 'each cell names its language, and only Python has something to load', [await sql.innerText(), await py.innerText()]);
+  text = await run(sql); check(/^Not yet Without quote marks it is a number, .* 31 blue The task asks for: 031 \| blue$/.test(text), 'a SQL cell runs, and a mistake has its reply', text);
+  text = await run(sql, "CREATE TABLE coats (ticket TEXT, colour TEXT);\nINSERT INTO coats VALUES ('031', 'blue');\nSELECT ticket, colour FROM coats;"); check(/^Yes /.test(text), 'the right rows', text);
+  for (const n of [1, 2]) { text = await run(sql, "SELECT name FROM sqlite_master ORDER BY name;\nSELECT hook, coat FROM hooks;\nCREATE TABLE customers (id INTEGER);"); check(/1 row name hooks 2 rows hook coat 1 red 2 NULL/.test(text), `run ${n}: a SQL cell has the tables of the course and none of the page`, text); }
+  text = await run(py); check(/^Not yet Three signs, with zeros in front\. 7 The task asks for: 007$/.test(text), 'a Python cell runs on the same page', text);
+  check(await free.locator('.rd-main-btn').textContent() === 'Run', 'and Python is loaded once');
+  text = await run(py, 'print(str(7).zfill(2))'); check(/^Not yet That makes two signs\./.test(text), 'its reply', text);
+  text = await run(py, 'print(str(7).zfill(3))'); check(/^Yes 007$/.test(text), 'the right output', text);
+  text = await run(free); check(text === 'It prints 007012', 'a cell to look around', text);
+  for (const n of [1, 2]) { text = await run(free, 'import os\nprint(sorted(os.listdir()), "_start" in globals())\nprint(open("coats.csv", "rb").read())\nopen("mine.txt", "w").write("x")\nopen("coats.csv", "w").write("y")'); check(text === "It prints ['coats.csv'] False b'\\xef\\xbb\\xbfticket;name\\r\\n007;Zo\\xc3\\xab \\r\\n'", `run ${n}: a Python cell finds the files as they were, byte for byte`, text); }
+  text = await run(free, 'x = 1\ny = z'); check(/^It stopped with an error NameError: name 'z' is not defined/.test(text) && !/_start/.test(text), 'an error of the reader names no program of the page', text);
+  text = await run(sql, 'SELEC 1'); check(/^It stopped with an error .*syntax/i.test(text), 'and SQL goes on after Python', text);
+  // The questions: the words and the engine of the language.
+  const guess = async (name, answer) => { const w = box(p, name); await w.locator('input').fill(answer); await button(w, 'Check').click(); return res(w); };
+  text = await guess('What comes back?', '3'); check(/^The answer is 2/.test(text), 'a question about SQL', text);
+  text = await guess('What does this print?', 'False'); check(/^It prints True As numbers they are the same\./.test(text), 'a question about Python', text);
+
+  // The checkpoint: SQL and Python in one, and what is stored.
+  check(await raw(p) === seven && (await record(p, NEW)).b.data.s === 'tables.tickets' && !(await record(p, NEW)).b.data.c.length, 'the place goes to the record of the course, that of the books stays as it was', [await raw(p), await raw(p, NEW)]);
+  const ck = p.locator('.rd-ck'), press = async (i, name = 'Check') => { await button(ck.nth(i), name).click(); return words(ck.nth(i).locator('.rd-res')); };
+  await ck.nth(0).locator('.rd-opt', { hasText: 'Nobody counts with it' }).locator('input').check(); await press(0);
+  await ck.nth(1).locator('input').fill('007'); text = await press(1); check(/Python refuses a number that starts with zeros/.test(text), 'a gap in Python', text);
+  await ck.nth(1).locator('input').fill('\'007\''); text = await press(1); check(/^Yes/.test(text), 'the other quote marks of Python', text);
+  for (const x of ['7', '8']) { await ck.nth(2).locator('input').fill(x); await press(2); } text = await press(2, 'Show me'); check(/^The answer is 007 A text comes back/.test(text), 'a question about SQL beside it', text); await press(2, 'Try again');
+  await ck.nth(2).locator('input').fill('007'); text = await press(2); check(/^Yes/.test(text) && /Section done\./.test(await p.textContent('.rd-done')), 'the last one: the section is done', [text, await p.textContent('.rd-done')]);
+  let r = await record(p, NEW); check(r.v === 1 && Object.keys(r.b).join() === 'data' && r.b.data.c.join() === 'tables.tickets' && r.b.data.r.join() === 'tables.tickets' && await raw(p) === seven, 'the checkpoint is stored in ghost.course.v1 alone', [r, await raw(p)]);
+  check(await app(p, (a, g) => g.Achievements.has('chapter_done') && !g.Achievements.has('bookworm')), 'a chapter of the course counts for the badge of a chapter');
+  await p.click('.rd-head [aria-pressed]'); await p.click('.rd-next a[data-r-next]'); await title(p, 'Blanks at both ends');
+  check(flat(await p.locator('.rd-codebox').first().innerText()) === 'The file coats.csv, line 1 of 2 (\u21b5 carriage return): ticket;name\u21b5', 'the caption of a file, and what nobody sees', await p.locator('.rd-codebox').first().innerText());
+  if (kind === 'chromium') { const see = await p.evaluate(contrast); check(!see.bad.length && !see.small.length, 'and both can be read', see); }
+  const spots = box(p, 'Find the mistake', 1); await spots.locator('input').nth(0).check(); await button(spots, 'Check').click(); check(/^It is line 2\. .*One bracket never closes\. Put right: WHERE/.test(await res(spots)), 'a mistake to find in SQL', await res(spots));
+  // After a reload it is all there, and Escape and `book data` know the place.
+  await p.reload(); await ready(p); await title(p, 'Blanks at both ends');
+  check(await p.textContent('.rd-sum') === '1 of 2 pages read', 'a reload keeps the record', await p.textContent('.rd-sum'));
+  check(/finished/.test(await p.textContent('.rd-toc a[href="#book/data/tables.tickets"]')) && /Bookmarks/.test(await p.textContent('.rd-toc')), 'the finished section and the bookmark', await p.textContent('.rd-toc'));
+  await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data'); check(await shown(p) === 'Blanks at both ends', '`book data` goes back to the page'); await p.keyboard.press('Escape'); await gone(p);
+  check(await app(p, (a, g) => g.ShareCode.encode(a.state)) === code && await app(p, (a, g) => a.state.state.version === g.STATE_VERSION && g.STATE_VERSION === 4), 'the share code and the saved progress know nothing of it');
+  // Back to a question, with what was typed.
+  await line(p, 'start sql'); const q = await app(p, (a) => a.currentQ.id); await p.keyboard.type('SELECT na'); const typed = await app(p, (a) => a.inputBuffer);
+  await p.keyboard.type('\nbook data 1.1'); if (!await isOpen(p)) await p.keyboard.press('Enter'); check(await title(p, 'One ticket, one coat'), '`book data 1.1` on a line below an answer opens it', await app(p, (a) => a.inputBuffer));
+  await p.keyboard.press('Escape'); await gone(p); check(await app(p, (a) => a.currentQ.id) === q && (await app(p, (a) => a.inputBuffer)).trim() === typed && await focus(p) === 'terminal', 'Escape comes back to the question with the typed text', [await app(p, (a) => a.inputBuffer), await focus(p)]);
+  await p.click('#btn-book'); await shown(p); check(/SQL book$/.test(await p.title()), 'and the button there still opens the book of the track', await p.title()); await p.keyboard.press('Escape'); await gone(p);
+  await app(p, (a) => a._replaceBuffer('')); await line(p, 'exit');
+  // `reset` and an import.
+  const before = await raw(p, NEW), json = await app(p, (a) => JSON.stringify(a.state.state)); await line(p, 'import'); await p.keyboard.type(json); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  check(before && await raw(p, NEW) === before, 'an import keeps the record');
+  await line(p, 'reset'); await line(p, 'yes'); await p.waitForTimeout(100); check(await raw(p, NEW) === null && await raw(p) === null, '`reset` clears it, with that of the books', [await raw(p, NEW), await raw(p)]);
+  check(!(await p.evaluate(() => window.__csp)).length, 'the policy of the page stops nothing', await p.evaluate(() => window.__csp)); await p.context().close();
+
+  // The sample as build.py makes it, tables and files included: every cell runs as it is given, twice with the same result, and none is right yet.
+  const plain = await bookSite({ all: true }); p = await visit({ at: plain, hash: '#book/data' }); await shown(p);
+  for (const s of plain.books.data.chapters.flatMap((c) => c.sections)) {
+    await p.evaluate((h) => { location.hash = h; }, '#book/data/' + s.id); await title(p, s.title);
+    for (const [k, b] of s.blocks.filter((x) => x.t === 'w' && x.kind === 'cell').entries()) {
+      const w = p.locator('.rd-page .rd-w[data-r-kind=cell]').nth(k), got = [await run(w), await run(w)];
+      check(got[0] === got[1] && (b.d.expect.length ? /^Not yet / : /^It prints /).test(got[0]), `${s.id}/${b.id} runs as it is given`, got);
+    }
+  }
+  await p.context().close(); await plain.close();
+
+  // A record that cannot be read is one of a new reader; one book in the record of the other kind counts for nothing.
+  for (const [what, store] of [['broken JSON', { [NEW]: '{"v":1,' }], ['another version', { [NEW]: '{"v":2,"b":{"data":{"s":"load.blanks"}}}' }], ['wrong shapes', { [NEW]: '{"v":1,"last":7,"b":{"data":{"s":4,"y":"x","r":"tables.tickets","c":{"a":1},"m":[1,null,"<b>"]}}}' }], ['a course among the books, a book among the courses', { 'ghost.book.v1': '{"v":1,"last":"cpp","b":{"data":{"s":"load.blanks","r":["load.blanks"],"c":["tables.tickets"]}}}', [NEW]: '{"v":1,"b":{"cpp":{"s":"beg.types","c":["beg.program"]}}}' }]]) {
+    p = await visit({ at, store }); await line(p, 'book data'); check(await shown(p) === H1 && await p.textContent('.rd-sum') === '0 of 2 pages read', 'opens as new with ' + what, await shown(p)); await p.keyboard.press('Escape'); await gone(p);
+    if (/among/.test(what)) { await line(p, 'book cpp'); check(await shown(p) === 'The C++ book', 'the C++ book, too', await shown(p)); await p.keyboard.press('Escape'); await gone(p); check(!await app(p, (a, g) => g.Achievements.has('chapter_done')), 'and no badge comes of it'); }
+    else { await line(p, 'book data 1.1'); await p.click('.rd-next a[data-r-next]'); await title(p, 'Blanks at both ends'); check((await record(p, NEW)).b.data.r.join() === 'tables.tickets', 'and works on with ' + what, await raw(p, NEW)); }
+    await p.context().close();
+  }
+  // E82: somebody who read the course alone has it again after a release.
+  const from = at.asked.length; p = await visit({ at, store: { [NEW]: { v: 1, last: 'data', b: { data: { s: 'load.blanks', y: 0, r: [], c: [], m: [] } } } } }); await p.waitForTimeout(8600);
+  check(at.asked.slice(from).filter((x) => /\/books\/|book-reader/.test(x)).sort().join() === '/book-reader.css,/book-reader.js,/books/book-data.json,/books/glossary-data.json', 'E82: the course is stored again after a release', at.asked.slice(from)); await p.context().close();
+
+  // Not finished yet: its files are there, and nothing shows.
+  const draft = await bookSite({ all: true, on: ['cpp', 'sql'] }); draft.files.set('/books/book-data.json', JSON.stringify(data));
+  draft.files.set('/books/glossary-data.json', at.files.get('/books/glossary-data.json')); draft.files.set('/index.html', withMarks(draft.html, { ASSET_V: { ...JSON.parse(/\/\*@ASSET_V\*\/(.*?)\/\*@END_ASSET_V\*\//.exec(draft.html)[1]), book_data: 'x', gloss_data: 'x' } }));
+  p = await visit({ at: draft }); check(!/course/i.test(await p.textContent('#active-question')), 'a draft: no link'); check(!/course/.test(await screen(p)), 'a draft: the greeting does not name it'); text = await closed('book data'); check(/Type `book`/.test(text), 'a draft: `book data` opens nothing', text);
+  check(!/book data/.test(await closed('help')) && !(await palette(p, 'data')).some((x) => /Data book/.test(x)), 'a draft: no row in `help` or in the palette'); await p.keyboard.press('Escape');
+  text = await closed('glossary data ticket'); check(text && !/names one thing/.test(text) && !/glossary data/.test(text.replace(/^.*?GHOST> glossary data ticket/, '')), 'a draft: nor its words', text);
+  for (const h of ['#book/data', '#book/data/tables.tickets', '#glossary/data', '#glossary/data/ticket']) { await p.goto(draft.url + h); await p.waitForTimeout(150); check(!await isOpen(p), 'a draft: ' + h); }
+  await line(p, 'glossary'); await p.waitForSelector('.rd-toc select'); check(!(await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.value))).includes('data'), 'a draft: not in the list of glossaries'); await p.context().close(); await draft.close();
+  // In the list of an open course it is the last.
+  p = await visit({ at, hash: '#glossary/data' }); await p.waitForSelector('.rd-toc select'); check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).join() === 'SQL,Python,JavaScript,Rust,C++,CUDA,HIP,Data' && await p.$eval('.rd-toc select', (s) => s.value) === 'data', 'the glossaries of an open course', await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
+  await p.click('.rd-head [aria-label="Back to page"]'); check(await title(p, H1), 'and the way from there to the course', await shown(p)); await p.context().close();
+  // On a phone the link is there, tall enough and inside the window.
+  p = await visit({ at, viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true }); check(/For the course Databases and Data Cleaning, type `book data`\./.test(flat(await screen(p))), 'a phone shows no card at first: the greeting names the course', await screen(p));
+  await p.click('[data-sheet-open="question"]'); const there = p.locator('a[href="#book/data"]:visible'); await there.waitFor(); await p.waitForTimeout(300); const o = await there.evaluate((a) => { const r = a.getBoundingClientRect(); return [r.left, innerWidth - r.right, innerHeight - r.bottom, document.documentElement.scrollWidth - innerWidth]; });
+  check(o[0] > 0 && o[1] > 0 && o[2] > 0 && o[3] <= 0, 'and QUESTION has the link, inside the window', o); await there.click(); check(await shown(p) === H1, 'which opens it there, too'); await p.context().close(); await at.close();
+});
+
+/* ---------- T21 ---------- */
 await part('T21', 'a book under the name of another', async () => {
   const mixed = await bookSite({ all: true }); mixed.files.set('/books/book-sql.json', mixed.files.get('/books/book-python.json'));
   const p = await visit({ at: mixed, hash: '#book/sql/beg.printing' }); await p.waitForTimeout(1500);
@@ -1777,7 +1926,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
       }
       if (i < secs.length - 1) await p.locator('.rd-next a[data-r-next]').click();
     }
-    const now = await saved(), changed = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((k) => before[k] !== now[k] && !['ghost.book.v1', 'ghost.gloss.v1', 'ghost.achv.v1'].includes(k));
+    const now = await saved(), changed = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((k) => before[k] !== now[k] && ![t === 'data' ? 'ghost.course.v1' : 'ghost.book.v1', 'ghost.gloss.v1', 'ghost.achv.v1'].includes(k));
     check(!changed.length, `reading changes nothing but the records of the book, its words and the badges, at ${width}`, changed.map((k) => [k, before[k], now[k]]));
     await p.context().close();
   }

@@ -16,8 +16,8 @@
 (() => {
   'use strict';
   if (window.GhostReader) return;   // a second try to load this file while the first was only slow (R46)
-  const BOOK = 'ghost.book.v1', KEEP = 5, NAMES = {
-    python: 'Python', sql: 'SQL', javascript: 'JavaScript', rust: 'Rust', cpp: 'C++', cuda: 'CUDA', hip: 'HIP',
+  const KEEP = 5, NAMES = {
+    python: 'Python', sql: 'SQL', javascript: 'JavaScript', rust: 'Rust', cpp: 'C++', cuda: 'CUDA', hip: 'HIP', data: 'Data',
   };
   /** Languages whose code stops while it runs: the message is not a compiler's. */
   const RUNS = ['python', 'sql', 'javascript'];
@@ -26,7 +26,8 @@
   const PROOF = { cuda: GPU, hip: GPU, other: ['This page reads your code; it does not run it. Outputs were recorded from a real compiler.', 'A real compiler prints:'] };
   const TIER = { beginner: '--h-blue', introductory: '--h-up', amateur: '--h-hit', intermediate: '--h-amber', experienced: '--h-violet', master: '--h-magenta' };
   /* Widgets by kind: (box, block, ctx) fills `box` and may throw (R79). ctx is
-     { host, track, section, blocks, head, done(), on(), safe() }: `head` is the title line,
+     { host, track, lang, section, blocks, head, done(), on(), safe() }: `track` is the book, `lang`
+     the language of the block (a course has two, docs/data/ENGINEERING.md 3), `head` the title line,
      done() marks the checkpoint as finished, and what throws inside on() or safe() leaves the
      plain text of the widget, as a kind that is not here does. */
   const KINDS = {};
@@ -88,7 +89,7 @@
   function book(t, data) {
     if (data && data.track !== t) throw new Error(`the book of ${data.track} under the name of ${t}`);
     if (data && !books[t]) {
-      const b = books[t] = { title: data.title, world: data.world || '', welcome: data.welcome || [], chapters: [], list: [], by: {} };
+      const b = books[t] = { title: data.title, world: data.world || '', setup: data.setup || '', welcome: data.welcome || [], chapters: [], list: [], by: {} };
       data.chapters.forEach((c, i) => {
         const ch = { no: i + 1, title: c.title, tier: c.tier, list: [] };
         c.sections.forEach((s, k) => {
@@ -103,15 +104,15 @@
   const name = (t) => (NAMES[t] || t) + ' book';
   const recap = (s) => /\.recap$/.test(s.id);
 
-  /* ---------- what was read (READER.md 8.2) ---------- */
+  /* ---------- what was read (READER.md 8.2); a course has a record of its own ---------- */
   function clean(e) {
     const x = e && typeof e === 'object' ? e : {};
     const ids = (v, n) => (Array.isArray(v) ? v : []).filter((s, i, all) => typeof s === 'string' && /^[a-z0-9.-]{1,60}$/.test(s) && all.indexOf(s) === i).slice(0, n);
     return { s: ids([x.s], 1)[0] || '', y: x.y > 0 && x.y <= 1 ? x.y : 0, r: ids(x.r, 200), c: ids(x.c, 200), m: ids(x.m, 50) };
   }
-  function record(t) { const o = host.store.read(BOOK); return clean(o && o.b && o.b[t]); }
+  function record(t) { const o = host.store.read(host.recordOf(t)); return clean(o && o.b && o.b[t]); }
   function save(t, fn) {
-    host.store.update(BOOK, (o) => {
+    host.store.update(host.recordOf(t), (o) => {
       if (!o.b || typeof o.b !== 'object' || Array.isArray(o.b)) o.b = {};
       const e = o.b[t] = clean(o.b[t]);
       o.last = t;
@@ -332,8 +333,10 @@
   function draw(blocks, ctx) {
     return blocks.flatMap((b) => {
       if (b.t === 'html') return [...html(b.h).children];
-      if (b.t === 'text') return [el('div', 'rd-codebox', code(b.h, 'rd-out'))];
-      return b.t === 'code' ? [codeBlock(b, ctx.track)] : [widget(b, Object.assign({ blocks }, ctx))];
+      // `name`: the file that these lines come from, with what build.py says about them.
+      if (b.t === 'text') return [el('div', 'rd-codebox', b.name && el('p', 'rd-k', `The file ${b.name}:`), code(b.h, 'rd-out'))];
+      const lang = b.lang || ctx.track;
+      return b.t === 'code' ? [codeBlock(b, lang)] : [widget(b, Object.assign({ blocks, lang }, ctx))];
     });
   }
   function column(t, s) {
@@ -714,7 +717,7 @@
     const name = 'rd-q' + ++nth, spot = item.fmt === 'spot_mistake', fill = item.fmt === 'fill_gap', out = live('rd-res'), row = el('div', 'rd-btns');
     const q = fill || !(item.options || spot) ? el('div', 'rd-ask', attrs(para('rd-prompt', item.prompt), { id: name })) : el('fieldset', 'rd-ask', el('legend', 'rd-prompt', ...rich(item.prompt)));
     if (item.prompt.replace(/`/g, '') === ctx.head.querySelector('h3').textContent) q.firstChild.classList.add('rd-sr');   // the title of the widget says it
-    const inputs = [], options = [], correct = item.options && item.options.find((o) => o.ok).text;
+    const lang = item.lang || ctx.lang, inputs = [], options = [], correct = item.options && item.options.find((o) => o.ok).text;
     /** Is an option words, or code? In a `predict` the right one is the exact output, or words about an error (B46). */
     const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => !text.includes('\n') && (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
     let tries = 0, over = false;
@@ -750,11 +753,11 @@
     const lock = (yes) => { over = yes; options.forEach((o) => { o.r.disabled = yes; }); inputs.forEach((f) => { f.readOnly = yes; }); };
     const mark = (i, cls, word) => { if (options[i]) { options[i].l.classList.add(cls); options[i].mark.textContent = word; } };
     const unmark = () => options.forEach((o) => { o.l.classList.remove('is-right', 'is-tried'); o.mark.textContent = ''; });
-    const gives = ctx.track === 'sql' ? 'The answer is ' : 'It prints ';
+    const gives = lang === 'sql' ? 'The answer is ' : 'It prints ';
     /** The words for the right answer: what it prints, or which line it is. */
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
       : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
-    const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : ctx.track === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
+    const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : lang === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
     const why = () => String(item.why).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
     const fixed = () => item.fix && el('p', '', 'Put right: ', attrs(el('code', '', item.fix), { translate: 'no' }));
     const again = () => {
@@ -784,7 +787,7 @@
     const press = () => {
       if (over) { again(); return; }
       const at = chosen(), typed = fill ? inputs.map((f) => f.value) : inputs.length ? inputs[0].value : spot ? String(at + 1) : String.fromCharCode(65 + at);
-      const r = ctx.host.guided(item, typed, { lang: ctx.track, step: 0, misses: 0 });
+      const r = ctx.host.guided(item, typed, { lang, step: 0, misses: 0 });
       if (!r.graded) { tell(ctx, out, '', '', para('', r.detail.replace(/, then Enter\./, '.'))); return; }
       // R95: only the spaces differ, and nobody wrote a reply for this answer.
       const bare = (x) => String(x).replace(/\s+/g, '');
@@ -868,7 +871,7 @@
   const WHOLE = /^(?:0|[1-9](?:'?\d)*|0(?:'?[0-7])+|0x[\da-f](?:'?[\da-f])*|0b[01](?:'?[01])*)$/i;
   /** What a program with slots prints, or why this page cannot tell (R82). */
   function vary(ctx, d) {
-    const lang = NAMES[ctx.track], toks = (s) => { const r = ctx.host.lex(ctx.track, s); return r.err ? r : r.toks.map((t) => ({ t, v: [t.t, t.pre || '', t.t === 'num' ? t.raw : t.v].join(' '), slot: '' })); };
+    const lang = NAMES[ctx.lang], toks = (s) => { const r = ctx.host.lex(ctx.lang, s); return r.err ? r : r.toks.map((t) => ({ t, v: [t.t, t.pre || '', t.t === 'num' ? t.raw : t.v].join(' '), slot: '' })); };
     const first = d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v), want = toks(first), names = Object.keys(d.slots);
     let shift = 0;
     d.code.join('\n').replace(SLOT, (m, n, lo, hi, v, at) => {
@@ -930,10 +933,10 @@
     return [el('p', 'rd-small', `${rows} row${rows === 1 ? '' : 's'}`), box, rows > 50 || cut ? el('p', 'rd-small', rows > 50 ? `and ${rows - 50} more rows` : 'and more text') : null];
   }
   KINDS.cell = (box, b, ctx) => {
-    const d = b.d, t = ctx.track, lang = NAMES[t], run = d.form === 'run', out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
+    const d = b.d, t = ctx.lang, own = books[ctx.track], lang = NAMES[t], run = d.form === 'run', out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
     ctx.head.append(el('span', 'rd-tag', lang));
     // R84: the first cell of the book that is not run says so.
-    const cells = (s) => (s.blocks || []).filter((x) => x.t === 'w' && x.kind === 'cell' && x.d && x.d.form !== 'run'), home = books[t] && books[t].list.find((s) => cells(s).length);
+    const cells = (s) => (s.blocks || []).filter((x) => x.t === 'w' && x.kind === 'cell' && x.d && x.d.form !== 'run'), home = own && own.list.find((s) => cells(s).length);
     if (home && home.id === ctx.section && cells(home)[0] === b) box.append(el('p', 'rd-small', (PROOF[t] || PROOF.other)[0]));
     const h3 = ctx.head.querySelector('h3'), task = d.task ? attrs(para('rd-task', d.task), { id: 'rd-t' + ++nth }) : null;
     if (task) box.append(task);
@@ -1029,7 +1032,7 @@
           if (what === 'load') tell(ctx, out, '', '', el('p', '', t === 'python' ? 'Loading Python. The first time takes a little while.' : 'Getting ready.'));
           else { tell(ctx, out, ''); slow = setTimeout(ctx.safe(() => { if (job === mine) tell(ctx, out, '', '', el('p', '', 'Still running')); }), 1000); }
           return true;
-        }, books[t] && books[t].world).then(ctx.safe((r) => { if (job === mine) done(r, code); }));
+        }, own && (t === 'sql' ? own.world : own.setup)).then(ctx.safe((r) => { if (job === mine) done(r, code); }));
       };
     }
     const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { area.focus(); put(first); tell(ctx, out, ''); }), true);
