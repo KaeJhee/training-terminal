@@ -2107,7 +2107,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"dev","bundle":"dev","pyworker":"dev","sqlworker":"dev","themeboot":"dev","reader":"","readercss":"","book_python":"","book_sql":"","book_javascript":"","book_rust":"","book_cpp":"","book_cuda":"","book_hip":"","gloss_python":"","gloss_sql":"","gloss_javascript":"","gloss_rust":"","gloss_cpp":"","gloss_cuda":"","gloss_hip":""}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"dev","bundle":"dev","pyworker":"dev","sqlworker":"dev","themeboot":"dev","reader":"","readercss":"","book_python":"","book_sql":"","book_javascript":"","book_rust":"","book_cpp":"","book_cuda":"","book_hip":"","book_data":"","gloss_python":"","gloss_sql":"","gloss_javascript":"","gloss_rust":"","gloss_cpp":"","gloss_cuda":"","gloss_hip":"","gloss_data":""}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -12306,20 +12306,28 @@
 
   /* The reader's records (READER.md section 8). The reader writes them; the
      achievements below and `reset` need them before it exists. */
-  const BOOK_KEYS = ['ghost.book.v1', 'ghost.gloss.v1'];
+  const BOOK_KEYS = ['ghost.book.v1', 'ghost.gloss.v1', 'ghost.course.v1'];
+  /* The books that belong to no track (docs/data/ENGINEERING.md 6). Never in TRACKS or
+     TRACK_META: `start data` and an import must not meet a track. */
+  const COURSES = { data: { label: 'Data', title: 'Databases and Data Cleaning' } };
+  /** The record of a book: the courses have their own, so that of the tracks keeps its meaning. */
+  const bookKey = (t) => BOOK_KEYS[Object.keys(COURSES).includes(t) ? 2 : 0];
   // The finished books (build.py). Empty: nothing of the reader shows.
   const BOOKS_ON = /*@BOOKS_ON*/[]/*@END_BOOKS_ON*/;
+  const COURSES_ON = Object.keys(COURSES).filter((t) => BOOKS_ON.includes(t));
   /** [[track, record], ...] of one of them; [] for anything unreadable. */
   function bookRecords(key, field) {
     const o = begParse(PromoStore.get(key), 65536);
     return o && begPlain(o[field]) ? Object.entries(o[field]).filter(([t]) => BEG_TRACK_RE.test(t)) : [];
   }
+  /** The same for all books, each from its own record. */
+  const booksRead = () => [BOOK_KEYS[0], BOOK_KEYS[2]].flatMap((key) => bookRecords(key, 'b').filter(([t]) => bookKey(t) === key));
   const bookIds = (v) => (Array.isArray(v) ? v : [v]).filter((s) => typeof s === 'string' && /^[a-z0-9.-]{1,60}$/.test(s));
   /** Per book with a record, one boolean per chapter: is every checkpoint
    *  in it answered? A recap has none. [] until the bundle is there. */
   function bookChapters() {
     const books = (window.BEGINNER_BUNDLE && window.BEGINNER_BUNDLE.books) || {};
-    return bookRecords('ghost.book.v1', 'b').filter(([t, e]) => books[t] && begPlain(e)).map(([t, e]) => {
+    return booksRead().filter(([t, e]) => books[t] && begPlain(e)).map(([t, e]) => {
       const done = bookIds(e.c), chapters = {};
       books[t].sections.forEach(([id]) => {
         const ch = id.split('.')[0];
@@ -12337,7 +12345,7 @@
     { id: 'basic_training', label: 'From zero', desc: 'Finish all ten steps of an Absolute Beginner tier.',
       derive: () => Object.values(BegLog.read().t).some((e) => !!e.d && e.d.length >= BEG_SIZE) },
     { id: 'first_page', label: 'First page', desc: 'Open a page of a book.', book: true,
-      derive: () => bookRecords('ghost.book.v1', 'b').some(([, e]) => begPlain(e) && bookIds(e.s).concat(bookIds(e.r)).length > 0) },
+      derive: () => booksRead().some(([, e]) => begPlain(e) && bookIds(e.s).concat(bookIds(e.r)).length > 0) },
     { id: 'chapter_done', label: 'Chapter done', desc: 'Answer every checkpoint in one chapter of a book.', book: true,
       derive: () => bookChapters().some((chapters) => chapters.includes(true)) },
     { id: 'bookworm', label: 'Bookworm', desc: 'Finish every chapter of one book.', book: true,
@@ -13086,12 +13094,13 @@
         if (!a.closest('.reader')) this.open(this.read(a.hash) || this.more(), e.detail && e.pointerType !== '' ? null : a);   // Firefox counts Enter on a link as a click, but names no pointer
       });
       ['pointerover', 'focusin'].forEach((ev) => document.addEventListener(ev, (e) => {
-        if (link(e) && !this.layer && e.pointerType !== 'touch' && !(navigator.connection || {}).saveData) this.load(this.more()).catch(() => 0);
+        if (link(e) && !this.layer && e.pointerType !== 'touch' && !(navigator.connection || {}).saveData) this.load(this.read(link(e).hash) || this.more()).catch(() => 0);
       }));
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !GhostSettingsUI.isOpen()) this.leave(); });
       window.addEventListener('error', (e) => { if (/book-reader\.js/.test(e.filename)) this.crash(); });
       // E82: offline also after a release.
-      if (PromoStore.get(BOOK_KEYS[0])) setTimeout(() => Object.values(this.urls({ t: this.last() })).forEach((u) => fetch(u).catch(() => 0)), 8000);
+      const read = [...(PromoStore.get(BOOK_KEYS[0]) ? [this.last()] : []), ...booksRead().map(([t]) => t).filter((t) => COURSES_ON.includes(t))];
+      if (read.length) setTimeout(() => new Set(read.flatMap((t) => Object.values(this.urls({ t })))).forEach((u) => fetch(u).catch(() => 0)), 8000);
     },
     start() { if (this.on() && !this.layer) this.pop(); },
     book(t) { return (BOOKS_ON.includes(t) && ((window.BEGINNER_BUNDLE || {}).books || {})[t]) || { sections: [], of: {} }; },
@@ -13102,12 +13111,17 @@
         return { t, id, title, no, name: `${no} ${title}` };
       });
     },
+    label: (t) => (COURSES[t] ? COURSES[t].label : trackLabel(t)),
+    /** What a typed word names: a track, or a course that is open. */
+    which: (w) => resolveTrack(w) || COURSES_ON.find((t) => t === w) || null,
+    /** Is there a glossary? That of a course opens with its book. */
+    gloss: (t) => !!ASSET_V['gloss_' + t] && (!COURSES[t] || COURSES_ON.includes(t)),
     section(t, ref) { return this.sections(t).find((s) => s.id === ref || s.no === ref); },
     track() { return this.app._scratch ? this.app._scratch.track : this.app.state.getActiveTrack(); },
     last() { const t = (begParse(PromoStore.get(BOOK_KEYS[0]), 65536) || {}).last; return BOOKS_ON.includes(t) ? t : BOOKS_ON[0]; },
     of(qid) { const t = this.track(); return this.section(t, this.book(t).of[qid]); },
     place(t) {
-      const e = (bookRecords(BOOK_KEYS[0], 'b').find(([b]) => b === t) || [])[1], s = this.section(t, e && e.s);
+      const e = (bookRecords(bookKey(t), 'b').find(([b]) => b === t) || [])[1], s = this.section(t, e && e.s);
       return { k: 'book', t, id: s ? s.id : '', last: true };
     },
     more() {
@@ -13116,18 +13130,18 @@
     },
     glossary() {
       const t = this.track(), w = this.words, k = w.t && w.from === t ? w.t : t || this.last();
-      return { k: 'glossary', t: ASSET_V['gloss_' + k] ? k : 'cpp', id: w[k] || '', last: true };
+      return { k: 'glossary', t: this.gloss(k) ? k : 'cpp', id: w[k] || '', last: true };
     },
     parse(line) {
       const [kind, ...w] = line.toLowerCase().split(/\s+/), ref = /^(\d+\.\d+|[a-z]+\.[a-z][a-z0-9-]*)$/;
       if (!this.on() || line.includes('\n')) return null;
       // A track's name before or behind the word says which glossary; before it, it does not count as one of the four.
       if (kind === 'glossary') {
-        const first = w[1] && resolveTrack(w[0]), last = w[1] && resolveTrack(w[w.length - 1]);
+        const first = w[1] && this.which(w[0]), last = w[1] && this.which(w[w.length - 1]);
         return w.length < (first ? 6 : 5) && !/[;(='"`]/.test(line) ? { word: w.join(' '), in: [first && [first, w.slice(1).join(' ')], last && [last, w.slice(0, -1).join(' ')]].filter(Boolean) } : null;
       }
       if (kind !== 'book') return null;
-      const t = w[0] && !ref.test(w[0]) ? resolveTrack(w.shift()) : '';
+      const t = w[0] && !ref.test(w[0]) ? this.which(w.shift()) : '';
       return t !== null && (!w.length || (!w[1] && ref.test(w[0]))) ? { book: 1, t, ref: w[0] || '' } : null;
     },
     /** `own`: from a typed command, which owes a prompt. */
@@ -13170,36 +13184,39 @@
     list(t) { this.app.writePrompt(); this.open({ k: 'glossary', t, id: '' }, null, true); },
     /** R14: in the glossary that is named, else in that of the active track, else in that of the page seen last. */
     async look({ word, in: named }, seq) {
-      const app = this.app, C = app.C, here = this.track(), base = here && ASSET_V['gloss_' + here] ? here : this.glossary().t;
-      let t, w, e;
-      for ([t, w] of [...named.flatMap(([x, rest]) => [[x, rest], [x, word]]), [base, word]].filter(([x]) => ASSET_V['gloss_' + x])) {
+      const app = this.app, C = app.C, here = this.track(), base = here && this.gloss(here) ? here : this.glossary().t;
+      // "data race" is a word of C++: when a course is named, the whole phrase is looked up at home first, if that is there.
+      const home = named.some(([x]) => COURSES[x]) ? [[base, word, true]] : [];
+      let t, w, spare, e;
+      for ([t, w, spare] of [...home, ...named.flatMap(([x, rest]) => [[x, rest], [x, word]]), [base, word]].filter(([x]) => this.gloss(x))) {
         const g = await this.load({ k: 'glossary', t }).catch(() => null);
         if (app._aborted(seq)) return;
+        if (spare && (!g || this.old(g))) continue;
         if (!g || this.old(g)) { this.say(g ? BOOK_OLD : this.failed({ k: 'glossary' }), true); return; }
         e = window.GhostReader.find(g, w);
         if (e) break;
       }
       if (!e) {
-        const list = resolveTrack(word);
-        if (list && ASSET_V['gloss_' + list]) { this.list(list); return; }
+        const list = this.which(word);
+        if (list && this.gloss(list)) { this.list(list); return; }
         const asked = named[0] || [base, word], other = await this.elsewhere(...asked);
         if (app._aborted(seq)) return;
-        this.say(other ? `Not in the ${trackLabel(asked[0])} glossary. Try \`glossary ${other} ${asked[1]}\`.`
-          : `No word like that yet in the ${trackLabel(asked[0])} glossary. Type \`glossary\` for the whole list.`, true);
+        this.say(other ? `Not in the ${this.label(asked[0])} glossary. Try \`glossary ${other} ${asked[1]}\`.`
+          : `No word like that yet in the ${this.label(asked[0])} glossary. Type \`glossary\` for the whole list.`, true);
         return;
       }
       const s = this.section(t, e.section), n = /_beg_(\d+)$/.exec(e.section);
       app.writeln('  ' + C.amber + C.bold + e.term + C.reset);
       app.writeWrapped('  ' + e.def);
       e.example.split('\n').forEach((l) => app.writeln('    ' + C.green + l + C.reset));
-      if (s || n) app.writeWrapped(`  ${C.dim}Taught in ${s ? `${s.name}, in the ${trackLabel(t)} book` : `\`start ${t} beginner ${Number(n[1])}\``}.${C.reset}`);
+      if (s || n) app.writeWrapped(`  ${C.dim}Taught in ${s ? `${s.name}, in the ${this.label(t)} book` : `\`start ${t} beginner ${Number(n[1])}\``}.${C.reset}`);
       this.say('Type `glossary` for the whole list.', true, `${e.term}: ${e.def} ${this.looked(t, e.id)}`);
     },
     /** Another glossary that has the word, or ''. Not on a connection that saves data; 3 s at most. */
     async elsewhere(not, word) {
       if ((navigator.connection || {}).saveData) return '';
       const has = (t) => this.data('glossary', t).then((g) => (!this.old(g) && window.GhostReader.find(g, word) ? t : '')).catch(() => '');
-      const found = await Promise.race([Promise.all(TRACKS_DISPLAY.filter((t) => t !== not && ASSET_V['gloss_' + t]).map(has)), new Promise((r) => setTimeout(r, 3000, []))]);
+      const found = await Promise.race([Promise.all([...TRACKS_DISPLAY, ...COURSES_ON].filter((t) => t !== not && this.gloss(t)).map(has)), new Promise((r) => setTimeout(r, 3000, []))]);
       return found.find(Boolean) || '';
     },
     /** What did not load, and what to do. */
@@ -13231,7 +13248,7 @@
     read(hash) {
       const [, k, t, id] = /^#(book|glossary)\/([a-z]+)(?:\/([a-z0-9.-]{1,60}))?$/.exec(hash) || [];
       const s = k === 'book' && this.section(t, id), no = k === 'book' && !s && /^\d/.test(id) ? id : '';
-      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || s || !this.book(t).sections.length || (history.state || {}).ghostBook) : ASSET_V['gloss_' + t]) ? { k, t, id: s ? s.id : no ? '' : id || '', no } : null;
+      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || s || !this.book(t).sections.length || (history.state || {}).ghostBook) : this.gloss(t)) ? { k, t, id: s ? s.id : no ? '' : id || '', no } : null;
     },
     at: (v) => `#${v.k}/${v.t}${v.id ? '/' + v.id : ''}`,
     open(v, from, own) {
@@ -13381,7 +13398,8 @@
       if (v.k === 'book') this.data('glossary', v.t).catch(() => {});
       return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
     },
-    /** R85: a program of the reader, after the ones before it. `on` hears `load` and `run`; false calls it off. */
+    /** R85: a program of the reader, after the ones before it. `on` hears `load` and `run`; false calls it off.
+     *  `world`: what the book lays out before each run: the tables of SQL, or the program that writes the files of Python. */
     run(t, code, on, world) {
       const e = this.app._engineFor(t), el = this.layer;
       return this.runs = Promise.resolve(this.runs).then(async () => {
@@ -13392,7 +13410,7 @@
         // A load that failed before is tried again.
         if (failed && !e.loading && e._kill) { e._kill(); e.failed = false; }
         await e.init();
-        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : t === 'sql' ? world : null) : { aborted: true };
+        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : t === 'sql' ? world : t === 'python' && world ? { setup: world } : null) : { aborted: true };
         // A load that failed here is no reason for the Python track to give up.
         if (t === 'python' && e.failed && !failed) { Object.assign(e, { failed: false, requested }); e._changed(); }
         return r;
@@ -13414,7 +13432,8 @@
         go: (v) => this.open(v),
         section: (t, id) => this.section(t, id),
         data: (k, t) => this.data(k, t),
-        glossaries: TRACKS_DISPLAY.filter((t) => ASSET_V['gloss_' + t]),
+        glossaries: [...TRACKS_DISPLAY, ...COURSES_ON].filter((t) => this.gloss(t)),
+        recordOf: bookKey,
         store: { read: (key) => begParse(PromoStore.get(key), 65536), update: (key, fn) => this.update(key, fn) },
         looked: (t, id) => this.looked(t, id),
         award: () => this.award(),
@@ -13469,7 +13488,7 @@
     },
     help(seen) {
       const t = BOOKS_ON.includes(this.track()) ? this.track() : this.last();
-      return this.on() ? [['book [track]', `A book for each language: \`book ${t}\`, or \`book ${t} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ['glossary [word]', 'What a word means, also `glossary ' + t + ' index`. Alone: the whole list']] : [];
+      return this.on() ? [['book [track]', `A book for each language: \`book ${t}\`, or \`book ${t} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ...COURSES_ON.map((c) => ['book ' + c, `${COURSES[c].title}: a course in SQL and Python, always open`]), ['glossary [word]', 'What a word means, also `glossary ' + t + ' index`. Alone: the whole list']] : [];
     },
     palette(add) {
       if (!this.on() || this.waits()) return;
@@ -13479,7 +13498,7 @@
         this.sections(BOOKS_ON.includes(this.v.t) ? this.v.t : this.last()).forEach((x) => go(x.name, '', { k: 'book', t: x.t, id: x.id }));
       } else {
         if (s) go('Book: more on this question', s.name, this.more());
-        BOOKS_ON.forEach((t) => go(`Open the ${trackLabel(t)} book`, '', this.place(t)));
+        BOOKS_ON.forEach((t) => go(`Open the ${this.label(t)} book`, COURSES[t] ? COURSES[t].title : '', this.place(t)));
       }
       go('Open the glossary', '', this.glossary());
     },
@@ -17957,7 +17976,8 @@
         this.activeQ.innerHTML = `
           <div class="q-card hud-panel">
             <div class="q-empty">Pick a track to start. You can also type <code>start sql</code> at the prompt.</div>
-            <div class="start-row"></div>
+            <div class="start-row"></div>${COURSES_ON.map((t) => `
+            <div class="q-hint">Or read a course: <a class="cs-qid" href="#book/${t}">${esc(COURSES[t].title)}</a>, in SQL and Python. It is always open.</div>`).join('')}
           </div>`;
         this.renderStartRow(this.activeQ.querySelector('.start-row'));
         return;
@@ -29370,7 +29390,7 @@
         const b = document.querySelector('#start-bar [data-track="python"]');     // its text is shorter on a phone
         this.writeWrapped(`  ${this.C.amber}New to coding? Press ${(b && b.innerText.trim() || 'Start Python').toUpperCase()}, or type \`start python\`. It begins at zero.${this.C.reset}`);
       }
-      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + (bootLocked && BOOKS_ON.length ? ' You can read the books of all of them now: type `book`.' : '') + this.C.reset);
+      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + (bootLocked && BOOKS_ON.length ? ' You can read the books of all of them now: type `book`.' : '') + COURSES_ON.map((c) => ` For the course ${COURSES[c].title}, type \`book ${c}\`.`).join('') + this.C.reset);
 
       if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
         // A saved specialization that is locked again (an import or reset).

@@ -22,12 +22,12 @@ const settle = async () => { for (let quiet = 0; quiet < 20; quiet = hashing ? 0
 const src = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
 
 const stamp = (t) => createHash('sha256').update(t).digest('hex').slice(0, 12);
-const TEXT = { beginner: 'window.B = 1;', bundle: 'window.C = 1;', pyworker: '1;', sqlworker: '2;', themeboot: '3;', book_cpp: '{"schema":1}' }, V = Object.fromEntries(Object.entries(TEXT).map(([k, t]) => [k, stamp(t)]));
+const TEXT = { beginner: 'window.B = 1;', bundle: 'window.C = 1;', pyworker: '1;', sqlworker: '2;', themeboot: '3;', book_cpp: '{"schema":1}', book_data: '{"schema":1,"track":"data"}', gloss_data: '{"schema":1,"entries":[]}' }, V = Object.fromEntries(Object.entries(TEXT).map(([k, t]) => [k, stamp(t)]));
 const PARAMS = new URLSearchParams(V).toString(), HTML = '<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="x"><p>page</p></html>\n';
 const TYPE = { js: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm' };
 /** What the server has at `url`. */
 const real = (url) => {
-  const p = new URL(url, 'http://x/').pathname, name = p.split('/').pop(), key = { 'beginner-bundle.js': 'beginner', 'content-bundle.js': 'bundle', 'pyodide-worker.js': 'pyworker', 'sql-worker.js': 'sqlworker', 'theme-boot.js': 'themeboot', 'book-cpp.json': 'book_cpp' }[name];
+  const p = new URL(url, 'http://x/').pathname, name = p.split('/').pop(), key = { 'beginner-bundle.js': 'beginner', 'content-bundle.js': 'bundle', 'pyodide-worker.js': 'pyworker', 'sql-worker.js': 'sqlworker', 'theme-boot.js': 'themeboot', 'book-cpp.json': 'book_cpp', 'book-data.json': 'book_data', 'glossary-data.json': 'gloss_data' }[name];
   const html = !name || name === 'index.html', body = html ? HTML : key ? TEXT[key] : fs.readFileSync(path.join(REPO, p));
   return { body, type: html ? 'text/html' : TYPE[name.split('.').pop()] || 'image/png' };
 };
@@ -136,7 +136,7 @@ sees('nothing stored and no network is an error', await visit({}, dead), { befor
 
 // Every kind of file that is served from the store: a wrong answer with status 200 is passed on and never kept.
 const file = (f, k) => 'http://x/' + f + (k ? '?v=' + V[k] : '');
-for (const [at, lib] of [[file('books/book-cpp.json', 'book_cpp')], [file('beginner-bundle.js', 'beginner')], [file('content-bundle.js', 'bundle')], [file('sub/vendor/xterm/xterm.js'), 'vendor/xterm/xterm.js'], ['https://cdn.jsdelivr.net/pyodide/x.wasm', 0], ['https://cdn.jsdelivr.net/pyodide/x.zip', 0]]) {
+for (const [at, lib] of [[file('books/book-cpp.json', 'book_cpp')], [file('books/book-data.json', 'book_data')], [file('books/glossary-data.json', 'gloss_data')], [file('beginner-bundle.js', 'beginner')], [file('content-bundle.js', 'bundle')], [file('sub/vendor/xterm/xterm.js'), 'vendor/xterm/xterm.js'], ['https://cdn.jsdelivr.net/pyodide/x.wasm', 0], ['https://cdn.jsdelivr.net/pyodide/x.zip', 0]]) {
   const cdn = lib === 0, r = cdn ? { body: 'bytes', type: at.endsWith('wasm') ? 'application/wasm' : 'application/zip' } : lib ? { body: fs.readFileSync(path.join(REPO, lib)), type: TYPE.js } : real(at);
   const good = await visit({}, () => send(r.body, r.type), at, { mode: 'cors' }), name = at.split('/').pop().split('?')[0];
   check(good.kept[at] === String(r.body), `sw: ${name} is stored`, Object.keys(good.kept));
