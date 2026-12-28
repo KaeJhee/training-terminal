@@ -1,6 +1,6 @@
 # v5 Foundations: Absolute Beginner, learning model, books and glossaries (plan)
 
-Status: brainstorm settled with the PO on 2026-12-18. The full build spec is written after HIP v4.5.0 ships. Nothing here is built yet.
+Status: brainstorm settled with the PO on 2026-12-18. Built and released as v5.0.0 on 2026-12-29; the build spec is `docs/v5/README.md`.
 
 ## Why
 

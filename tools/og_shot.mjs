@@ -94,7 +94,7 @@ await page.evaluate(async ([track, fromTier]) => {
   await app.doSubmit();
 }, [track, fromTier]);
 await page.waitForTimeout(1500);
-await page.evaluate(() => { const t = document.getElementById('achv-toast'); if (t) t.hidden = true; });
+await page.evaluate(() => { const t = document.getElementById('achv-toast'); if (t) t.hidden = true; window.__ghost.app.term.options.cursorBlink = false; });
 await page.waitForTimeout(100);
 await page.screenshot({ path: out });
 const text = await page.evaluate(() => document.body.innerText);
