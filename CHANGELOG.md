@@ -53,7 +53,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 ### The 350 core questions
 
 - **Audit** (`docs/v5/AUDIT.md`): prompts, hints and lessons rewritten so that no question needs an idea that was not explained before; `src/content/concepts.json` and `tests/concept_check.py` hold that. Facts read again and code compiled.
-- **Replies for the first five questions of every track** say what is right and what to change.
+- **Replies for the first five questions of every track** (C++: four) say what is right and what to change.
 
 **Checked more strictly.** Finished questions stay finished.
 
