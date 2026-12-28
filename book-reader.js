@@ -33,6 +33,7 @@
 
   let host = null, root = null, view = null, ui = {}, card = null, off = [], timers = {}, glossary = {};
   const books = {}, pages = new Map(), places = {}, asked = {};
+  let spots = {};
   let lastBook = null;
 
   /* ---------- small tools ---------- */
@@ -176,6 +177,10 @@
       // A browser follows Enter only on a link with an address; a question link has none (R24).
       const t = (e.key === ' ' || e.key === 'Enter') && e.target.closest('a[role="button"], a[role="link"]');
       if (t && (e.key === ' ' || !t.hasAttribute('href'))) { e.preventDefault(); t.click(); }
+    });
+    // The card goes when the focus goes on, or it would lie over what comes next. One that a pointer rests on stays.
+    on(root, 'focusin', (e) => {
+      if (card && !card.box.contains(e.target) && !card.at.contains(e.target) && !(card.hover && (card.box.matches(':hover') || card.at.matches(':hover')))) closeCard();
     });
     on(root, 'pointerover', over);
     on(root, 'pointerout', out);
@@ -462,12 +467,20 @@
       if (!e) { host.announce('This word is not in the glossary yet.'); return; }
       const kids = [el('b', 'rd-term', e.term), el('p', '', html(e.h)), example(e), link('Open in the glossary', 'glossary', t, e.id)];
       if (s && s.id !== view.id) kids.push(link(`Taught in ${s.no} ${s.title}`, 'book', t, s.id, e.id));
-      a.setAttribute('aria-expanded', 'true');
-      popup(a, e.term, kids, hover).seen = () => { const x = host.looked(t, e.id); if (x) host.announce(x); };
+      // A word in a card goes with that card: the new one hangs on the same word of the page.
+      const inside = card && card.box.contains(a), at = inside ? card.at : a;
+      popup(at, e.term, kids, hover).seen = () => { const x = host.looked(t, e.id); if (x) host.announce(x); };
+      if (at.dataset.rTerm) at.setAttribute('aria-expanded', 'true');
+      if (inside && !hover) at.focus({ preventScroll: true });
       if (hover) timers.look = setTimeout(() => { try { card.seen(); } catch (err) { trouble(err); } }, 1000);
       const got = hover ? '' : host.looked(t, e.id);
       host.announce(`${e.term}: ${e.def}${got ? ' ' + got : ''}`);
-    }).catch(() => { if (view === now) note('The glossary did not load. Check the connection.'); });
+    }, (err) => {
+      if (view !== now) return;
+      const text = err.message === 'schema' ? 'The book was updated. Reload the page to read it.' : navigator.onLine ? 'The glossary did not load. Check the connection.' : 'Connect once to download this glossary. After that it works offline.';
+      note(text);
+      if (!hover) host.announce(text);
+    }).catch(trouble);
   }
   function over(e) {
     if (e.pointerType !== 'mouse') return;
@@ -1414,8 +1427,23 @@
     clearTimeout(timers.here);
     timers.here = setTimeout(() => a.classList.remove('is-here'), 2000);
   }
+  /** Where the focus is on a page that goes, for the way back to it. In a card: the word of the card. */
+  const spot = (x) => x.getAttribute('href') || x.dataset.rTerm || x.dataset.rQid || x.textContent, STOPS = 'a, button, input, select, textarea, summary, [tabindex]';
+  function leaving() {
+    const f = document.activeElement, x = card && card.box.contains(f) ? card.at : f;
+    const kept = ui.page.contains(x) && x.matches(STOPS) && x.tagName !== 'H1' && { x, key: spot(x), n: [...ui.page.querySelectorAll(STOPS)].filter((o) => spot(o) === spot(x)).indexOf(x) };
+    spots[address(view.k, view.t, view.id)] = kept;
+  }
+  /** The same control, on a page that was drawn again the one like it; else the first one in sight. */
+  function returned(v, y) {
+    const s = spots[address(v.k, v.t, v.id)], all = [...ui.page.querySelectorAll(STOPS)];
+    if (s) return ui.page.contains(s.x) ? s.x : all.filter((o) => spot(o) === s.key)[s.n];
+    const top = ui.page.getBoundingClientRect().top;
+    return y > 0 && all.find((o) => o.tabIndex >= 0 && o.getClientRects()[0] && o.getBoundingClientRect().top >= top);
+  }
   function open(at, h, v, how) {
     const first = root !== at || !ui.head || ui.head.parentNode !== at;
+    if (first) spots = {}; else leaving();
     if (!first) { closeCard(); drawer(false); keepPlace(); settle(); }
     // Nothing takes the focus from a person who moved it while the book loaded (R45).
     const f = document.activeElement, moved = first && f && f !== document.body && !(at.contains(f) && f.closest('.reader-note'));
@@ -1439,15 +1467,16 @@
     if (how.back) y = was && was.id === v.id ? was.y : rec && rec.s === v.id ? rec.y : 0;
     else if (v.last && rec && rec.s === v.id) y = rec.y;
     ui.late = true;
-    lay(y || v.term);
+    const again = !first && (how.back || v.last);
+    lay(y || v.term || again);
     ui.page.scrollTop = y * ui.page.scrollHeight;
     if (v.term) firstUse(v.term);
     scrolled();
     if (!moved && !(stays && f.isConnected)) {
       const words = v.k === 'glossary' && (!v.id || v.last), row = words && ui.words.querySelector('a[tabindex="0"]');
-      const to = typing ? ui.find : v.kept ? ui.toc.querySelector('select') : words && !how.back ? (touch() ? (ui.toc.offsetParent ? row : null) : ui.find) : null;
+      const to = typing ? ui.find : v.kept ? ui.toc.querySelector('select') : words && !how.back ? (touch() ? (ui.toc.offsetParent ? row : null) : ui.find) : again ? returned(v, y) : null;
       const h1 = ui.page.querySelector('h1');
-      if (to && to.offsetParent) to.focus({ preventScroll: true }); else if (h1.offsetParent) h1.focus({ preventScroll: true }); else (row || ui.find).focus({ preventScroll: true });
+      if (to && to.getClientRects()[0]) to.focus({ preventScroll: true }); else if (h1.offsetParent) h1.focus({ preventScroll: true }); else (row || ui.find).focus({ preventScroll: true });
       if (typing) ui.find.setSelectionRange(caret, caret);
     }
     if (how.after >= 0) begin(how.after);

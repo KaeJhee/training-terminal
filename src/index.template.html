@@ -530,6 +530,12 @@
     border-radius: 0;
     font-size: 11px;
   }
+  .q-lesson { margin-top: 10px; padding-top: 8px; border-top: 1px solid hsl(var(--h-border)); font-size: 12px; line-height: 1.55; }
+  .q-lesson summary { padding: 4px 0; color: hsl(var(--h-amber)); cursor: pointer; }
+  .q-lesson :is(h3, p, pre) { margin-top: 8px; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .q-lesson h3 { margin-top: 14px; color: hsl(var(--h-amber)); }
+  .q-lesson pre { padding-left: 2ch; color: hsl(var(--h-up)); }
+  @media (pointer: coarse) { .q-lesson summary { padding: 11px 0; } }
   .q-empty {
     color: hsl(var(--h-muted));
     font-size: 12px;
@@ -2027,6 +2033,8 @@
   function trackLockedEmpty(state, t) {
     return !!(TRACK_META[t] && TRACK_META[t].requires) && !trackHasQuestions(t) && trackReqMet(state, t);
   }
+  /** A locked track cannot be played yet; its book can be read. */
+  function lockRead(t) { return BOOKS_ON.includes(t) ? ` You can read its book now: \`book ${t}\`.` : ''; }
   /** Why `t` is locked, e.g. "CUDA unlocks after C++ Intermediate (you are on
       C++ Amateur, 4/10)"; '' when it is open. U4: when the required track is
       itself locked, its lock is named instead of its progress: "HIP unlocks
@@ -12492,7 +12500,7 @@
     async _engine(app, track, seq) {
       const e = app._engineFor(track);
       if (!e.ready && !e.failed) {
-        this._say(app, `>> ${trackUpper(track)} engine loading… Ctrl+C cancels.`, app.C.amber);
+        this._say(app, `>> ${trackUpper(track)} engine loading…${isTouch() ? '' : ' Ctrl+C cancels.'}`, app.C.amber);
         if (track === 'python' && IS_IOS) this._say(app, IOS_PYTHON.trim());
         const pending = e.init();
         app.updateEngineStatus();
@@ -12549,22 +12557,14 @@
     /** The end of every step: one live message, the prompt, and the view: from
      *  the step's first line when it is taller than the terminal. */
     _ready(app, said, prompted) {
-      const term = app.term, top = this._top || {};
+      const top = this._top || {};
       this._top = null;
       this._t = performance.now();
       announce(said.replace(/`/g, ''));
       if (!prompted) app.writePrompt();
-      term.write('', () => {
-        const b = term.buffer.active, m = top.mark;
-        if (m && m.line >= 0 && b.baseY + b.cursorY - m.line >= term.rows) term.scrollToLine(m.line);
-        else term.scrollToBottom();
-        if (m) m.dispose();
-      });
+      app.viewFrom(top);
     },
-    _mark(app) {
-      const top = this._top = {};
-      app.term.write('', () => { top.mark = app.term.registerMarker(0); });
-    },
+    _mark(app) { this._top = app.markView(); },
     _tag(app, text) { app.writeWrapped(`  ${app.C.label}[${trackUpper(app._beg.track)} / ${this._exam(app) ? 'EXAM' : 'BEGINNER'} / ${text}]${app.C.reset}`); },
     /** The tag line and what `body` prints below it. A step that ends below the
      *  terminal says so in its tag: `body` runs first on a stand-in, for its rows. */
@@ -12573,8 +12573,7 @@
       let s = `[${trackUpper(app._beg.track)} / ${this._exam(app) ? 'EXAM' : 'BEGINNER'} / ${name}]\r\n`;
       app.term = Object.create(term, { write: { value: (x) => { s += x; } } });
       try { body(); } finally { app.term = term; }
-      const rows = s.replace(/\x1b\[[\d;]*m/g, '').split('\r\n').reduce((n, l) => n + Math.ceil(l.length / term.cols || 1), m && m.line >= 0 ? b.baseY + b.cursorY - m.line : 0);
-      this._tag(app, name + (rows > term.rows ? ' · scroll down for the rest' + (isNarrowView() ? '' : ' (Page Down)') : ''));
+      this._tag(app, name + app.moreBelow(s, m && m.line >= 0 ? b.baseY + b.cursorY - m.line : 0));
       body();
     },
     _page(app, page, foot) {
@@ -12651,7 +12650,7 @@
       st.recordAttempt(r.ok, { streak: false });
       app._sessGrade(app.currentQ, track, r.ok, last && !BegLog.get(track).d.includes(at.n));
       const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.' + (it.blanks && it.blanks[1] ? ` Look at gap ${r.blank}.` : ''), ...r.detail.split('\n')];
-      if (!r.ok && (it.steps || it.q)) rest.push('Up brings your line back.');
+      if (!r.ok && (it.steps || it.q)) rest.push(isTouch() ? 'Tap LAST LINE to get your line back.' : 'Up brings your line back.');
       if (!r.ok && B.misses === 1) rest.push(...[BookHost.stuck(app.currentQ.id)].filter(Boolean));
       this._say(app, (r.ok ? '✓ ' : '✗ ') + head, r.ok ? C.green : C.amber);
       if (rest.length) this._say(app, rest.join('\n'), C.reset);
@@ -12660,6 +12659,7 @@
         if (r.ok) { B.step++; B.tried = []; said += ' Next line: ' + it.steps[B.step].line; this._drawCode(app); }
         else { BegLog.miss(track, at.n); B.misses++; B.tried = typed; B.gaps = typed.slice(0, (r.blank || 1) - 1); }
         this._refresh(app);
+        if (isTouch()) app.fit();                                  // LAST LINE may have come or gone
         app._fx('onGraded', { ok: r.ok, beg: true });
         this._ready(app, said);
         return;
@@ -12723,7 +12723,7 @@
       app._srMute = true;
       try { await app.cmdStart(track, seq, { fromBeg: true }); } finally { app._srMute = false; }
       if (app.mode !== 'TRACK' || app._aborted(seq)) return;
-      this._ready(app, said + 'Read the lesson first, then question 1.', true);
+      this._ready(app, said + 'The lesson is in the Question panel, under Lesson and examples. Read it first, then question 1.', true);
       if (isNarrowView() && document.activeElement === document.body) document.getElementById('btn-submit').focus();
       const motion = promoMotion();
       if (!first || motion === 'off') return;
@@ -12868,9 +12868,9 @@
         this._ready(app, `Page: ${p.page.title}. It is in the terminal.`);
       } else if (word === 'examples') this._tell(app, 'Examples start in Introductory. `hint` helps with this item.');
       else if (word === 'help') {
-        this._keys(app, [['Enter', 'Checks the answer, or goes on from a page. In item 10 it starts a new line'], ['Ctrl+Enter', 'Checks the answer, in every item'],
-          ['hint', 'A nudge, three for each item'], ['show', 'The answer, after two tries'], ...(B.track === 'sql' ? [['schema', 'The tables of the garage, with their columns']] : []), ['next, back', 'Move between the pages and items you have done'], ['Page Up', 'Scrolls back in the terminal. Page Down goes on'],
-          ['concepts', 'The last page again'], ['exam', 'Test out: 12 questions, 10 right opens Introductory'], ...BookHost.help('The book, where you stopped'), ['exit', 'Leave. Your progress is kept']]);
+        this._keys(app, [['Enter', 'Checks the answer, or goes on from a page. In item 10 it starts a new line'], ...(isTouch() ? [['CHECK', 'Checks the answer, in every item']] : [['Ctrl+Enter', 'Checks the answer, in every item'], ['Shift+Tab', 'Leaves the terminal and goes to the buttons']]),
+          ['hint', 'A nudge, three for each item'], ['show', 'The answer, after two tries'], ...(B.track === 'sql' ? [['schema', 'The tables of the garage, with their columns']] : []), ['next, back', 'Move between the pages and items you have done'], ...(isTouch() ? [] : [['Page Up', 'Scrolls back in the terminal. Page Down goes on']]),
+          ['concepts', 'The last page again'], ['exam', 'Test out: 12 questions, 10 right opens Introductory'], ...BookHost.help('where you stopped'), ['exit', 'Leave. Your progress is kept']]);
       } else return false;
       return true;
     },
@@ -12992,9 +12992,17 @@
       $('btn-run').hidden = !!B;
       rev.querySelector('.btn-text').textContent = B ? ' SHOW ME' : ' REVEAL';
       rev.setAttribute('aria-label', B ? 'Show me the answer' : 'Reveal a canonical answer (counts as a full hint)');
-      const list = it ? this._choices(B, it) : [], key = JSON.stringify(list);
-      if (box.dataset.key !== key) { box.dataset.key = key; box.textContent = ''; this._buttons(box, list, 'action-btn', false); }
-      box.hidden = !list.length;
+      const last = !!it && !it.options && isTouch() && B.tried[B.gaps.length] !== undefined;   // a phone has no Up key
+      const list = it ? this._choices(B, it) : [], key = JSON.stringify([list, last]);
+      if (box.dataset.key !== key) {
+        box.dataset.key = key; box.textContent = ''; this._buttons(box, list, 'action-btn', false);
+        if (last) {
+          const b = box.appendChild(hEl('button', 'action-btn', 'LAST LINE'));
+          b.type = 'button'; b.id = 'btn-last';
+          b.onclick = () => { if (!app._busy && app._beg) { app._replaceBuffer(app._beg.tried[app._beg.gaps.length] || ''); app.term.scrollToBottom(); app.term.focus(); } };
+        }
+      }
+      box.hidden = !list.length && !last;
       const live = document.querySelector('.live-region');   // xterm's own: here `announce` says it all
       if (live) live.setAttribute('aria-live', B ? 'off' : 'assertive');
       if (!B) return;
@@ -13104,7 +13112,11 @@
     parse(line) {
       const [kind, ...w] = line.toLowerCase().split(/\s+/), ref = /^(\d+\.\d+|[a-z]+\.[a-z][a-z0-9-]*)$/;
       if (!this.on() || line.includes('\n')) return null;
-      if (kind === 'glossary') return w.length < 5 && !/[;(='"`]/.test(line) ? { word: w.join(' ') } : null;
+      // A track's name before or behind the word says which glossary; before it, it does not count as one of the four.
+      if (kind === 'glossary') {
+        const first = w[1] && resolveTrack(w[0]), last = w[1] && resolveTrack(w[w.length - 1]);
+        return w.length < (first ? 6 : 5) && !/[;(='"`]/.test(line) ? { word: w.join(' '), in: [first && [first, w.slice(1).join(' ')], last && [last, w.slice(0, -1).join(' ')]].filter(Boolean) } : null;
+      }
       if (kind !== 'book') return null;
       const t = w[0] && !ref.test(w[0]) ? resolveTrack(w.shift()) : '';
       return t !== null && (!w.length || (!w[1] && ref.test(w[0]))) ? { book: 1, t, ref: w[0] || '' } : null;
@@ -13118,16 +13130,16 @@
     waits(own) {
       const app = this.app;
       return BeginnerFlow._exam(app) ? BEG_SEALED : app._sprintRunning() ? 'Finish or exit the sprint first. The clock is running.'
-        : app._busy && !own ? 'Something is still running. `Ctrl+C` stops it.' : '';
+        : app._busy && !own ? 'Something is still running. ' + (isTouch() ? 'Wait a moment.' : '`Ctrl+C` stops it.') : '';
     },
     async command(app, line, seq) {
       const at = this.parse(line.trim()), t = this.track();
       if (!at) {
         if (!this.on() || app.mode !== 'IDLE' || !/^(book|glossary)\b/i.test(line)) return false;
-        this.say('Type `book`, `book cpp 1.4` or `glossary pointer`.', true);
+        this.say('Type `book`, `book cpp 1.4`, `glossary pointer` or `glossary cuda kernel`.', true);
       } else if (this.waits(true)) this.say(this.waits(true), true);
-      else if (at.word) await this.look(at.word, seq);
-      else if (!at.book) { app.writePrompt(); this.open(this.glossary(), null, true); }
+      else if (at.word) await this.look(at, seq);
+      else if (!at.book) this.list(this.glossary().t);
       else {
         const b = at.t || (t && (!at.ref || BOOKS_ON.includes(t)) ? t : this.last()), s = this.section(b, at.ref);
         if (!BOOKS_ON.includes(b)) {
@@ -13145,19 +13157,44 @@
       }
       return true;
     },
-    async look(word, seq) {
-      const app = this.app, C = app.C, v = this.glossary(), t = v.t;
-      const g = await this.load(v).catch(() => null);
-      if (app._aborted(seq)) return;
-      const old = g && this.old(g), e = g && !old && window.GhostReader.find(g, word);
-      if (!e) { this.say(!g ? 'The glossary did not load. Check the connection.' : old ? BOOK_OLD : 'No word like that yet. Type `glossary` for the whole list.', true); return; }
+    /** The whole list of a glossary, from a typed command. */
+    list(t) { this.app.writePrompt(); this.open({ k: 'glossary', t, id: '' }, null, true); },
+    /** R14: in the glossary that is named, else in that of the active track, else in that of the page seen last. */
+    async look({ word, in: named }, seq) {
+      const app = this.app, C = app.C, here = this.track(), base = here && ASSET_V['gloss_' + here] ? here : this.glossary().t;
+      let t, w, e;
+      for ([t, w] of [...named.flatMap(([x, rest]) => [[x, rest], [x, word]]), [base, word]].filter(([x]) => ASSET_V['gloss_' + x])) {
+        const g = await this.load({ k: 'glossary', t }).catch(() => null);
+        if (app._aborted(seq)) return;
+        if (!g || this.old(g)) { this.say(g ? BOOK_OLD : this.failed({ k: 'glossary' }), true); return; }
+        e = window.GhostReader.find(g, w);
+        if (e) break;
+      }
+      if (!e) {
+        const list = resolveTrack(word);
+        if (list && ASSET_V['gloss_' + list]) { this.list(list); return; }
+        const asked = named[0] || [base, word], other = await this.elsewhere(...asked);
+        if (app._aborted(seq)) return;
+        this.say(other ? `Not in the ${trackLabel(asked[0])} glossary. Try \`glossary ${other} ${asked[1]}\`.`
+          : `No word like that yet in the ${trackLabel(asked[0])} glossary. Type \`glossary\` for the whole list.`, true);
+        return;
+      }
       const s = this.section(t, e.section), n = /_beg_(\d+)$/.exec(e.section);
       app.writeln('  ' + C.amber + C.bold + e.term + C.reset);
       app.writeWrapped('  ' + e.def);
       e.example.split('\n').forEach((l) => app.writeln('    ' + C.green + l + C.reset));
-      if (s || n) app.writeWrapped(`  ${C.dim}Taught in ${s ? s.name : `\`start ${t} beginner ${Number(n[1])}\``}.${C.reset}`);
+      if (s || n) app.writeWrapped(`  ${C.dim}Taught in ${s ? `${s.name}, in the ${trackLabel(t)} book` : `\`start ${t} beginner ${Number(n[1])}\``}.${C.reset}`);
       this.say('Type `glossary` for the whole list.', true, `${e.term}: ${e.def} ${this.looked(t, e.id)}`);
     },
+    /** Another glossary that has the word, or ''. Not on a connection that saves data; 3 s at most. */
+    async elsewhere(not, word) {
+      if ((navigator.connection || {}).saveData) return '';
+      const has = (t) => this.data('glossary', t).then((g) => (!this.old(g) && window.GhostReader.find(g, word) ? t : '')).catch(() => '');
+      const found = await Promise.race([Promise.all(TRACKS_DISPLAY.filter((t) => t !== not && ASSET_V['gloss_' + t]).map(has)), new Promise((r) => setTimeout(r, 3000, []))]);
+      return found.find(Boolean) || '';
+    },
+    /** What did not load, and what to do. */
+    failed({ k }) { return navigator.onLine ? `The ${k} did not load. Check the connection.` : `Connect once to download this ${k}. After that it works offline.`; },
     /** R120. Returns what it earned. */
     looked(t, id) {
       this.words[t] = id;
@@ -13237,7 +13274,8 @@
     },
     show(v, from, back) {
       this.v = v;
-      if (v.k === 'glossary') Object.assign(this.words, { t: v.t, from: this.track() });
+      // Outside a track the glossary goes with the page seen last, of a book too.
+      if (v.k === 'glossary' || !this.track()) Object.assign(this.words, { t: v.t, from: this.track() });
       if (!this.layer) this._mount(from);
       this._paint(back);
     },
@@ -13266,6 +13304,7 @@
       this._end();
       this.layer.replaceChildren(box);
       box.querySelector('button').focus();
+      if (act) announce(text);   // a status that comes with its text is not read out
     },
     async _paint(back) {
       const v = this.v, el = this.layer, what = 'Opening the ' + v.k;
@@ -13280,7 +13319,7 @@
       clearTimeout(this._slow);
       delete el.dataset.busy;
       if (!data) {
-        this._note(navigator.onLine ? 'The book did not load. Check the connection.' : 'Connect once to download this book. After that it works offline.',
+        this._note(this.failed(v),
           'Try again', () => { this._note(what); this._paint(back); });
       } else if (this.old(data)) this._note(BOOK_OLD, 'Reload', () => location.reload());
       else try { window.GhostReader.open(el, this.host(), v, { data, back, after: this.up ? -1 : performance.now() - this.t0 }); this.up = true; } catch (_) { this.up = true; this.crash(); }
@@ -13420,7 +13459,7 @@
       b.hidden = !BOOKS_ON.includes(this.track()); b.disabled = !!this.waits(true);
     },
     help(seen) {
-      return this.on() ? [['book [section]', `${seen}, or \`book 1.4\`. Esc comes back here`], ['glossary [word]', 'What a word means. Alone: the whole list']] : [];
+      return this.on() ? [['book [track]', `A book for each language: \`book ${this.last()}\`, or \`book ${this.last()} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ['glossary [word]', 'What a word means, also `glossary ' + this.last() + ' error`. Alone: the whole list']] : [];
     },
     palette(add) {
       if (!this.on() || this.waits()) return;
@@ -14351,7 +14390,7 @@
       ];
     }
 
-    function promoteRows(info, W, narrow, H) {
+    function promoteRows(info, W, narrow, H, two = 2) {
       const { from, to } = info;
       const T = trackUpper(info.track);
       const c = A[to], S = PROMO_STYLE[to];
@@ -14371,7 +14410,7 @@
           rows.push({ id: 'most', s: '  ' + lbl('most     ') + A.fg + info.summary.worst.qid + R + A.dim + `: ${info.summary.worst.submits} submits` + R });
         }
         if (d) {
-          const lede = d.lede ? H.wrap(d.lede, W - 9, 2) : [];
+          const lede = d.lede ? H.wrap(d.lede, W - 9, two) : [];
           if (lede[0]) rows.push({ id: 'lede1', s: '  ' + lbl('next     ') + A.fg + lede[0] + R });
           if (lede[1]) rows.push({ id: 'lede2', s: '  ' + ' '.repeat(9) + A.fg + lede[1] + R });
           if (d.topics && d.topics.length) rows.push({ id: 'topics', s: '  ' + lbl('topics   ') + c + H.topicsLine(d.topics, W - 9) + R });
@@ -14391,13 +14430,12 @@
       rows.push({ id: 'counts', s: '  ' + A.fg + H.counts(info.summary, true) + R });
       if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + unlockFit(info.unlock, W, H) + R });
       if (d) {
-        const lede = d.lede ? H.wrap('next: ' + d.lede, W, 2) : [];
+        const lede = d.lede ? H.wrap('next: ' + d.lede, W, two) : [];
         if (lede[0]) rows.push({ id: 'lede1', s: '  ' + A.fg + lede[0] + R });
         if (lede[1]) rows.push({ id: 'lede2', s: '  ' + A.fg + lede[1] + R });
         if (d.topics && d.topics.length) rows.push({ id: 'topics', s: '  ' + c + H.topicsLine(d.topics, W) + R });
       }
-      const point = !d ? '`concepts` = ' + TIER_LABELS[to] + ' notes once lessons load'
-        : (to === 'master' ? 'Last tier · `concepts` = full notes' : '`concepts` = full notes · `rank` again');
+      const point = (to === 'master' ? 'Last tier · ' : '') + '`rank` shows this again';
       rows.push({ id: 'point', s: '  ' + A.dim + point + R });
       rows.push({ id: 'rule2', s: '  ' + c + S.rule.repeat(W) + R });
       return rows;
@@ -14488,6 +14526,8 @@
       for (const id of ['most', 'lede2', 'lede1']) {
         if (rows.length <= cap) break;
         rows = rows.filter((r) => r.id !== id);
+        // One row of two: it ends as a sentence, or with …
+        if (id === 'lede2') rows = rows.map((r) => (r.id === 'lede1' ? promoteRows(info, W, narrow, H, 1).find((x) => x.id === 'lede1') : r));
       }
       if (rows.length > cap) rows = rows.slice(0, cap - 1).concat(rows[rows.length - 1]);
       // Brief lines may wrap on very narrow terminals (no right borders).
@@ -16676,7 +16716,7 @@
       if (mode === 'TRACK' && app._scratch) {
         // v4.2 scratch: runs only; the rest leaves scratch first.
         const st = app._scratch.track;
-        add('Run', 'Run the buffer, not graded (Ctrl+Enter)', 'action', { btn: 'btn-run', label: '▶ run' });
+        add('Run', 'Run the buffer, not graded' + (isTouch() ? '' : ' (Ctrl+Enter)'), 'action', { btn: 'btn-run', label: '▶ run' });
         add('exit', 'Leave scratch', 'scratch');
         add('help', 'Scratch help', 'scratch');
         TRACKS_SQL_FIRST.filter((t) => t !== st).forEach((t) => add('scratch ' + t,
@@ -16705,11 +16745,11 @@
       } else if (mode === 'TRACK') {
         if (app._sprintRunning()) {
           add('skip', 'Move to the next sprint item (counts as not correct)', 'practice');
-          add('Abandon sprint', 'Stop the sprint without saving it (Esc)', 'practice', { btn: 'mode-act', label: 'abandon sprint' });
+          add('Abandon sprint', 'Stop the sprint without saving it' + (isTouch() ? '' : ' (Esc)'), 'practice', { btn: 'mode-act', label: 'abandon sprint' });
         }
         if (app.currentQ) {
-          add('Run', 'Run your code without grading (Ctrl+Enter)', 'action', { btn: 'btn-run', label: '▶ run' });
-          add('Submit', 'Grade your answer (Ctrl+Shift+Enter)', 'action', { btn: 'btn-submit', label: '✓ submit' });
+          add('Run', 'Run your code without grading' + (isTouch() ? '' : ' (Ctrl+Enter)'), 'action', { btn: 'btn-run', label: '▶ run' });
+          add('Submit', 'Grade your answer' + (isTouch() ? '' : ' (Ctrl+Shift+Enter)'), 'action', { btn: 'btn-submit', label: '✓ submit' });
         }
         add('hint', 'Show the hint for the current question', 'track');
         if (app._revealState().open) add('reveal', 'Show a canonical answer (counts as a full hint)', 'track');
@@ -17389,7 +17429,7 @@
         }
         x.textContent = P.finished ? 'Done' : `${Math.min(done + 1, n)} of ${n}${isTouch() ? '' : ' · Esc abandons'}`;
         clock.hidden = false;
-        if (P.finished) setAct(null); else setAct('abandon', '✕', 'Abandon', 'Abandon sprint (Esc)');
+        if (P.finished) setAct(null); else setAct('abandon', '✕', 'Abandon', 'Abandon sprint' + (isTouch() ? '' : ' (Esc)'));
         this._startClock();
       } else {
         while (pips.firstChild) pips.removeChild(pips.firstChild);
@@ -17899,7 +17939,7 @@
           <div class="q-card hud-panel scratch-card" data-practice="scratch">
             <div class="q-tag"><span class="tier-pill">Scr</span><span class="q-tag-text">${esc(T)} · scratch · not graded</span></div>
             <div class="q-prompt">Free runs. Nothing here is graded or saved, and progress and stats do not change.</div>
-            <div class="q-hint"><code>Ctrl+Enter</code> or Run runs the buffer. <code>Enter</code> adds a line or runs a one-line command. Type <code>exit</code> to leave.</div>
+            <div class="q-hint">${isTouch() ? 'RUN' : '<code>Ctrl+Enter</code> or RUN'} runs the buffer. <code>Enter</code> adds a line or runs a one-line command. Type <code>exit</code> to leave.</div>
           </div>`;
         return;
       }
@@ -17936,7 +17976,30 @@
           <div class="q-prompt">${esc(question.prompt)}</div>
           ${flowHint}
         </div>`;
+      this._lesson(track, tier);
       BookHost.card(this.activeQ, question.id);
+    }
+    /** The tier's lesson and examples as page text, for a screen reader and for a second look: the
+     *  terminal is a picture to the first. Filled when it is opened. */
+    _lesson(track, tier) {
+      const b = (window.CONTENT_BUNDLE || {})[track], n = TIER_NUM[tier], parts = b && b.tiers[n] ? [b.tiers[n], ...(b.examples[n] || [])] : [];
+      if (!parts.length) return;
+      const box = hEl('details', 'q-lesson'), body = hEl('div');
+      box.append(hEl('summary', '', `Lesson and examples: ${TIER_LABELS[tier]}`), body);
+      const fill = () => {
+        this._read = box.open;
+        if (!box.open || body.firstChild) return;
+        parts.join('\r\n\r\n').split(/(?:\r\n){2,}/).forEach((x) => {
+          const head = /^\x1b\[1m\x1b\[33m([^\x1b]+)\x1b\[39m\x1b\[22m$/.exec(x), text = x.replace(/\x1b\[[\d;]*m/g, '').replace(/\r/g, '');
+          if (!text.trim()) return;
+          const lines = text.split('\n'), pad = Math.min(...lines.filter((l) => l.trim()).map((l) => l.search(/\S/)));
+          body.append(hEl(head ? 'h3' : pad > 3 ? 'pre' : 'p', '', head ? head[1] : lines.map((l) => l.slice(pad)).join('\n')));
+        });
+      };
+      box.addEventListener('toggle', fill);
+      box.open = !!this._read;
+      fill();
+      this.activeQ.querySelector('.q-card').append(box);
     }
 
     renderActivity() {
@@ -29082,6 +29145,28 @@
       }
       return ran > 0;
     }
+    /** For a long text: where it begins, and after the prompt the view from there
+     *  when it is taller than the terminal. */
+    markView() {
+      const top = {};
+      this.term.write('', () => { top.mark = this.term.registerMarker(0); });
+      return top;
+    }
+    viewFrom(top) {
+      const term = this.term;
+      term.write('', () => {
+        const b = term.buffer.active, m = top.mark;
+        if (m && m.line >= 0 && b.baseY + b.cursorY - m.line >= term.rows) term.scrollToLine(m.line);
+        else term.scrollToBottom();
+        if (m) m.dispose();
+      });
+    }
+    /** What the heading of `text` adds when that, `above` rows further down, ends below the terminal. */
+    moreBelow(text, above = 0) {
+      const { rows, cols } = this.term;
+      return text.replace(/\x1b\[[\d;]*m/g, '').split('\r\n').reduce((n, l) => n + Math.ceil(l.length / cols || 1), above) > rows
+        ? ' · scroll down for the rest' + (isNarrowView() || isTouch() ? '' : ' (Page Down)') : '';
+    }
     writePrompt() {
       this.term.write(this.C.amber + this.prompt + this.C.reset);
       this.renderedLines = 1;
@@ -29261,12 +29346,12 @@
         const b = document.querySelector('#start-bar [data-track="python"]');     // its text is shorter on a phone
         this.writeWrapped(`  ${this.C.amber}New to coding? Press ${(b && b.innerText.trim() || 'Start Python').toUpperCase()}, or type \`start python\`. It begins at zero.${this.C.reset}`);
       }
-      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + this.C.reset);
+      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + (bootLocked && BOOKS_ON.length ? ' You can read the books of all of them now: type `book`.' : '') + this.C.reset);
 
       if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
         // A saved specialization that is locked again (an import or reset).
         const go = trackLockStart(this.state, saved);
-        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)}, now locked. ${trackLockText(this.state, saved)}.` + (go ? ` Type \`start ${go}\`.` : '') + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)}, now locked. ${trackLockText(this.state, saved)}.` + (go ? ` Type \`start ${go}\`.` : '') + lockRead(saved) + this.C.reset);
       } else if (saved && TRACKS.includes(saved)) {
         const tier = this.state.getCurrentTier(saved);
         const done = this.state.countCompleteInTier(saved, tier);
@@ -29277,7 +29362,7 @@
       if (exam) BeginnerFlow._say(this, exam);
       // For learners from before the beginner tier, once.
       if (BEG_TRACKS.length && this.state.totalCompleted() && !BegLog.any() && BegLog.news()) {
-        this.writeWrapped(this.C.amber + '  New in v5.0: a new track starts with Absolute Beginner, ten short steps from zero. Tracks in which you have answered a question right stay open.' + this.C.reset);
+        this.writeWrapped(this.C.amber + '  New in v5.0: a new track starts with Absolute Beginner, ten short steps from zero. Tracks in which you have answered a question right stay open.' + (BOOKS_ON.length ? ` New too: ${TRACKS_DISPLAY.every((t) => BOOKS_ON.includes(t)) ? 'a book for every track' : 'books'}. Type \`book\`.` : '') + this.C.reset);
       }
       // v4.5 (H13, U7): a learner already past CUDA Intermediate is told
       // once that HIP is open (seen key hip:announced; _promote marks it
@@ -29742,6 +29827,16 @@
 
     /** Return the trimmed meta-command text if `buf` is a recognized
      *  single-line meta-command for the current track, else null. */
+    /** What a word that works in another place says at a core question, or ''. As text it would be graded. */
+    _elsewhere(lower) {
+      const st = /^start(\s+(\S+)(\s+beginner(\s+(\d+|exam(\s+new)?))?)?)?$/.exec(lower), t = st && resolveTrack(st[2]);
+      if (this._beg || (st && st[2] && !t)) return '';
+      if (st) return `Type \`exit\` first, then \`${st[2] ? lower : 'start ' + this.state.getActiveTrack()}\`.`;
+      if (!this.currentQ) return '';
+      if (lower === 'exam' || (!this.exState && ['back', 'next'].includes(lower))) return `\`${lower}\` belongs to Absolute Beginner. \`exit\` leaves this question.`;
+      if (lower === 'skip') return '`skip` works in a sprint and in Absolute Beginner. `exit` leaves this question.';
+      return ['status', 'share', 'export', 'import', 'reset'].includes(lower) ? `Type \`exit\` first, then \`${lower}\`.` : '';
+    }
     _tryMetaCommand(buf) {
       let trimmed = buf.trim();
       if (this._beg) trimmed = trimmed.replace(/^`(.*)`$/, '$1').trim();   // typed as the page prints it
@@ -29777,6 +29872,7 @@
       if (this.exState && (lower === 'next' || lower === 'back' || lower === 'done')) {
         return trimmed;
       }
+      if (this._elsewhere(lower)) return trimmed;
       if (track === 'sql') {
         if (lower === 'tables') return trimmed;
         if (lower.startsWith('describe ') || lower.startsWith('peek ')) return trimmed;
@@ -29792,6 +29888,7 @@
       if (!buf.trim()) {
         this.term.write('\r\n');
         this.writeWrapped(this.C.dim + '  Type your answer first, then Run.' + this.C.reset);
+        this.inputBuffer = '';   // spaces nobody would see on the new prompt
         this.writePrompt();
         return;
       }
@@ -29831,6 +29928,7 @@
       if (!buf.trim() && !this._beg) {
         this.term.write('\r\n');
         this.writeWrapped(this.C.dim + '  Type your answer first, then Submit.' + this.C.reset);
+        this.inputBuffer = '';   // spaces nobody would see on the new prompt
         this.writePrompt();
         return;
       }
@@ -30336,14 +30434,15 @@
         this.writeln('');
         if (r.locked) {
           this.writeWrapped(`  ${C.bold}${trackUpper(r.track)}${C.reset} ${H('·')} ${C.amber}locked${C.reset}`);
-          this.writeWrapped(`  ${C.dim}${r.lockText}.${C.reset}`, { hang: 2 });
+          this.writeWrapped(`  ${C.dim}${r.lockText}.${lockRead(r.track)}${C.reset}`, { hang: 2 });
           return;
         }
         const name = `  ${C.bold}${trackUpper(r.track)}${C.reset} ${H('·')} ${r.cleared}/${r.total} ${H('·')} `;
-        const begLine = () => { if (r.beg) this.writeWrapped(`  ${H('BEG')} ${begTail(this.state, r.track).replace('BEG ', '').toLowerCase()}`); };
+        const begLine = () => { if (r.beg && r.beg.state !== 'skipped') this.writeWrapped(`  ${H('Absolute Beginner')} ${begTail(this.state, r.track).replace('BEG ', '').toLowerCase()}`); };
         if (!r.started) { this.writeWrapped(name + `${C.dim}not started${C.reset}`); if (r.beg && r.beg.state === 'tested') begLine(); return; }
-        this.writeWrapped(name + (begNow(this.state, r.track) ? 'Absolute Beginner' : TIER_LABELS[r.tier]));
-        begLine();
+        const now = begNow(this.state, r.track);
+        this.writeWrapped(name + (now ? 'Absolute Beginner ' + now : TIER_LABELS[r.tier]));
+        if (!now) begLine();
         const tiers = r.tiers.filter((t) => t.done > 0 || t.touched > 0);
         if (tiers.length) {
           this.writeln(H('  tier   clear  1st  hint  tries'));
@@ -30391,7 +30490,7 @@
       const P = this._practice;
       if (!P) return '';
       return P.kind === 'sprint'
-        ? 'A sprint is running. Finish it, `skip` items, or press Esc to abandon it first.'
+        ? 'A sprint is running. Finish it, `skip` items, or ' + (isTouch() ? 'type `exit`' : 'press Esc') + ' to abandon it first.'
         : 'The daily drill is on screen. Clear it, or `exit`, first.';
     }
     /** The grader for a track (TRACK_META[track].engine). Throws on an
@@ -30799,7 +30898,7 @@
       const engine = this._engineFor(track);
       if (!engine.ready && (!engine.failed || engine !== this.js)) {
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
-        if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB) Ctrl+C cancels.' + this.C.reset);
+        if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + (isTouch() ? '' : ' Ctrl+C cancels.') + this.C.reset);
         const pending = engine.init();
         this.updateEngineStatus();
         await pending;
@@ -30818,7 +30917,7 @@
       const T = trackUpper(track);
       this.writeln('');
       this.writeWrapped(`  ${this.C.amber}>> SCRATCH · ${T}${this.C.reset}  ${this.C.dim}Free runs. Nothing is graded, and progress, stats and the ledger are never touched.${this.C.reset}`);
-      this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Ctrl+Enter' + this.C.reset + this.C.dim + ' or ▶ RUN runs the buffer. Enter adds a line or runs a one-line command. `exit` leaves.' +
+      this.writeWrapped(this.C.dim + '  ' + this.C.amber + (isTouch() ? '▶ RUN' + this.C.reset + this.C.dim : 'Ctrl+Enter' + this.C.reset + this.C.dim + ' or ▶ RUN') + ' runs the buffer. Enter adds a line or runs a one-line command. `exit` leaves.' +
         (track === 'sql' ? ' Each run starts from the seed database.' : '') + this.C.reset);
       this.writeln('');
       this.updateHeader(); this.ui.renderAll(this); this.updateActionBar();
@@ -30885,8 +30984,8 @@
     }
     cmdScratchHelp() {
       const rows = [
-        ['Ctrl+Enter, ▶ RUN', 'Run the buffer (results only, never graded)'],
-        ['Ctrl+Shift+Enter',  'Also runs: scratch has nothing to grade'],
+        [isTouch() ? '▶ RUN' : 'Ctrl+Enter, ▶ RUN', 'Run the buffer (results only, never graded)'],
+        ...(isTouch() ? [] : [['Ctrl+Shift+Enter',  'Also runs: scratch has nothing to grade']]),
         ['Enter',             'New line, or run a one-line command'],
         ['scratch <track>',   'Switch to sql, python or javascript'],
         ['exit',              'Leave scratch'],
@@ -31047,6 +31146,8 @@
         if (kind === 'all') st.logActivity('unlock', 'ALL TRACKS MASTERED');
       }
       if (showUnlock) st.logActivity('unlock', trackUpper(unlock) + ' UNLOCKED');
+      // The lesson of a new tier is not printed over the record: the learner is told to ask for it.
+      const held = PROMO_SUPPRESS_CONCEPTS && kind === 'promote' && !this._practice && !this.shownConcepts.has(`${track}:${to}`);
       if (PROMO_SUPPRESS_CONCEPTS && kind === 'promote') this.shownConcepts.add(`${track}:${to}`);
 
       const cells = promoCells(st, track, from);
@@ -31099,6 +31200,12 @@
       this.ui.renderAll(this);
       this.updateActionBar();
       this._srText = built.sr + (srExtra || '');
+      if (held) {
+        const say = 'New here? Type `concepts` first: it teaches what these ten questions need.';
+        this.writeWrapped(`  ${this.C.amber}${say}${this.C.reset}`);
+        this.writeln('');
+        this._srText += ' ' + say.replace(/`/g, '');
+      }
       if (kind === 'promote') this.serveNextQuestion();
       else this.serveNextQuestion({ closed: true });
       try {
@@ -31143,7 +31250,7 @@
         // "in progress 0/10"; say that the track is locked, and why.
         const lock = trackLockText(st, track), beg = begNow(st, track);
         if (beg && !lock) { this.writeWrapped(this.C.dim + `  ${trackLabel(track)} is in Absolute Beginner, ${beg}. Introductory comes after it.` + this.C.reset); this.writeln(''); }
-        if (lock) { this.writeWrapped(this.C.dim + `  ${trackLabel(track)} is locked. ${lock}.` + this.C.reset); this.writeln(''); }
+        if (lock) { this.writeWrapped(this.C.dim + `  ${trackLabel(track)} is locked. ${lock}.` + lockRead(track) + this.C.reset); this.writeln(''); }
         return;
       }
       this.writeln('');
@@ -31230,9 +31337,10 @@
       let [cmd, ...rest] = input.split(/\s+/);
       const bare = (w) => String(w || '').replace(/^<([^<>]*)>$/, '$1');
       if (!rest.length && resolveTrack(bare(cmd))) { rest = [cmd]; cmd = 'start'; }     // `python` alone
-      if (this._lesson(input)) { this.writePrompt(); return; }
+      if (this._lesson(input)) return;
+      const top = this.markView();
       switch (cmd.toLowerCase()) {
-        case 'help':    this.cmdHelp();            break;
+        case 'help':    this.cmdHelp(); this.writePrompt(); this.viewFrom(top); return;
         case 'status':  this.cmdStatus();          break;
         case 'schema':  this.cmdSchema();          break;
         case 'rank':    this.cmdRank(rest[0]);     break;
@@ -31241,7 +31349,7 @@
           await this.cmdReview(seq); return;
         case 'topics':  this.cmdTopics(rest.join(' ')); break;
         case 'achievements': this.cmdAchievements(); break;
-        case 'stats':   this.cmdStats(rest.join(' ')); break;
+        case 'stats':   this.cmdStats(rest.join(' ')); this.writePrompt(); this.viewFrom(top); return;
         case 'sprint':  await this.cmdSprint(rest.join(' '), seq); return;
         case 'daily':   await this.cmdDaily(rest.join(' '), seq); return;
         case 'scratch': await this.cmdScratch(rest.join(' '), seq); return;
@@ -31275,7 +31383,7 @@
         ...(!BEG_TRACKS.length ? [] : [
           ['start <track> beginner ', 'Absolute Beginner: ten short steps from zero, with pages to read. Add a number to open that step'],
           ['start <track> beginner exam ', `The way past it: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory. The exam is for you: nobody else checks it`]]),
-        ...BookHost.help('The book you read last, where you stopped. `book python` opens another'),
+        ...BookHost.help('where you stopped'),
         ['schema',        'Show SQL training database schema'],
         ['rank [track]',  'Rank insignia and track record'],
         ['rank brief',    'Promotion records as three lines (`rank full` restores)'],
@@ -31284,7 +31392,7 @@
         ['achievements',  'Achievements earned on this device'],
         ['stats',         'Your stats per track and tier: first try, hints, tries, misses, review, time on task, 7 / 30-day accuracy. Local only'],
         ['stats export',  'Download your stats as JSON (`stats export csv`: CSV); nothing is sent anywhere'],
-        ['sprint [track]', 'Five random questions from your unlocked tiers against the clock. Esc abandons, `skip` moves on'],
+        ['sprint [track]', 'Five random questions from your unlocked tiers against the clock. ' + (isTouch() ? '`exit`' : 'Esc') + ' abandons, `skip` moves on'],
         ['sprint board',  'Best sprint times on this device'],
         ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
         ['scratch [track]', 'Free runs, never graded or saved. scratch: ' + TRACKS_DISPLAY.filter((t) => TRACK_META[t].scratch).map(trackLabel).join(', ')
@@ -31306,13 +31414,13 @@
       this.writeln('  ' + this.C.label + '────────' + this.C.reset);
       rows.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(17)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 19 }));
       this.writeln('');
-      this.writeWrapped(this.C.dim + '  Tab = complete.  ↑/↓ = history.  Page Up/Down = scroll.  Ctrl+C = abort.  Ctrl+K = command palette.' + this.C.reset);
+      this.writeWrapped(this.C.dim + (isTouch() ? '  Swipe = scroll.  >_ at the top = every command as a list.' : '  Tab = complete.  ↑/↓ = history.  Page Up/Down = scroll.  Ctrl+C = abort.  Ctrl+K = command palette.  Shift+Tab = leave the terminal, to the buttons.') + this.C.reset);
       this.writeln('');
     }
 
     /** v4.1: open the Settings dialog (Esc closes it and returns here). */
     cmdSettings() {
-      this.writeWrapped(this.C.dim + '  Settings opened. Esc closes it.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Settings opened.' + (isTouch() ? '' : ' Esc closes it.') + this.C.reset);
       this._fx('openSettings');
     }
 
@@ -31324,8 +31432,8 @@
       else {
         const tier  = this.state.getCurrentTier(track);
         const done  = this.state.countCompleteInTier(track, tier);
-        const total = ((QUESTIONS[track] && QUESTIONS[track][tier]) || []).length, beg = begNow(this.state, track);
-        this.writeWrapped(`  ${this.C.label}track: ${this.C.reset}${trackUpper(track)}  ${this.C.label}rank: ${this.C.reset}${beg ? 'Absolute Beginner' : TIER_LABELS[tier]}  ${this.C.label}gate: ${this.C.reset}${beg || `${done}/${GATE_SIZE}`}  ${this.C.label}authored: ${this.C.reset}${total}`);
+        const beg = begNow(this.state, track);
+        this.writeWrapped(`  ${this.C.label}track: ${this.C.reset}${trackUpper(track)}  ${this.C.label}rank: ${this.C.reset}${beg ? 'Absolute Beginner' : TIER_LABELS[tier]}  ${this.C.label}done: ${this.C.reset}${(beg || `${done}/${GATE_SIZE}`).replace('/', '\u00a0of\u00a0')}`);
       }
       this.writeln('');
     }
@@ -31353,8 +31461,8 @@
       // U5: point at the first open ancestor (`start cpp` for HIP while CUDA
       // is locked); nothing to start when the track has no questions yet.
       const go = trackLockStart(this.state, track);
-      this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}.` + (go ? ` Type \`start ${go}\`.` : '') + this.C.reset);
-      announce(`${trackLabel(track)} is locked. ${why}.`);
+      this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}.` + (go ? ` Type \`start ${go}\`.` : '') + lockRead(track) + this.C.reset);
+      announce(`${trackLabel(track)} is locked. ${why}.${lockRead(track).replace(/`/g, '')}`);
       return true;
     }
 
@@ -31417,8 +31525,8 @@
       if (!engine.ready && (!engine.failed || engine !== this.js)) {
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
-        if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
-        if (track === 'sql') this.writeWrapped(this.C.dim + '  Ctrl+C cancels.' + this.C.reset);
+        if (track === 'python' && !isTouch()) this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
+        if (track === 'sql' && !isTouch()) this.writeWrapped(this.C.dim + '  Ctrl+C cancels.' + this.C.reset);
         if (track === 'python' && IS_IOS) this.writeWrapped(this.C.dim + IOS_PYTHON + this.C.reset);
         const again = engine === this.py && engine.failed, pending = engine.init();
         this.updateEngineStatus();
@@ -31502,6 +31610,7 @@
       const key = `${track}:${tier}`;
       if (this.shownConcepts.has(key)) return;
       this.cmdConcepts({ markShown: true });
+      this._srText = [this._srText, 'The lesson is in the Question panel, under Lesson and examples.'].filter(Boolean).join(' ');
     }
 
     /** opts.closed: _promote already printed the track-closed record. */
@@ -31589,17 +31698,18 @@
       if (lower === 'skip' && this._sprintRunning()) { this._sprintSkip(); return; }
       if (lower === 'hint') { this._hintStep(); this.writePrompt(); return; }
       if (lower === 'reveal') { this._revealStep(); this.writePrompt(); return; }
+      if (this._elsewhere(lower)) { BeginnerFlow._tell(this, this._elsewhere(lower)); return; }
       if (lower === 'show') { BeginnerFlow._tell(this, 'There is no `show` for this question. Try `hint`.'); return; }
       if (lower === 'review') { if (seq === undefined) seq = this._abortSeq; await this.cmdReview(seq); return; }
       if (lower === 'topics' || /^topics\s/.test(lower)) { this.cmdTopics(lower.slice(6).trim()); this.writePrompt(); return; }
       if (lower === 'achievements') { this.cmdAchievements(); this.writePrompt(); return; }
       if (lower === 'stats' && this._sprintRunning()) {
         // E2-1: the full table would scroll the sprint question away while the clock runs.
-        this.writeWrapped(this.C.dim + '  `stats` is available after the sprint (Esc abandons it). `stats export` works now.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  `stats` is available after the sprint (' + (isTouch() ? '`exit`' : 'Esc') + ' abandons it). `stats export` works now.' + this.C.reset);
         announce('Stats are available after the sprint.');
         this.writePrompt(); return;
       }
-      if (lower === 'stats' || /^stats\s/.test(lower)) { this.cmdStats(lower.slice(5).trim()); this.writePrompt(); return; }
+      if (lower === 'stats' || /^stats\s/.test(lower)) { const top = this.markView(); this.cmdStats(lower.slice(5).trim()); this.writePrompt(); this.viewFrom(top); return; }
       if (lower === 'schema') { this.cmdSchema(); this.writePrompt(); return; }
       if (lower === 'settings') { this.cmdSettings(); this.writePrompt(); return; }
       if (lower === 'rank' || /^rank\s/.test(lower)) { this.cmdRank(lower.slice(4).trim()); this.writePrompt(); return; }
@@ -31608,7 +31718,7 @@
         this.term.clear(); if (this._beg) BeginnerFlow.redraw(this); else this.writePrompt(); return;
       }
       // v3.8a: learning-layer meta-commands.
-      if (this._lesson(lower)) { this.writePrompt(); return; }
+      if (this._lesson(lower)) return;
 
       // SQL-only inspection commands.
       if (track === 'sql') {
@@ -31684,7 +31794,7 @@
             this.writeln(this.C.dim + '  (code ran; no output)' + this.C.reset);
           }
         }
-        this.writeWrapped(this.C.dim + '  Click ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' (or Ctrl+Shift+Enter) to grade, or edit and Run again.' + this.C.reset);
+        this.writeWrapped(this.C.dim + (isTouch() ? '  Tap ' : '  Click ') + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + (isTouch() ? '' : ' (or Ctrl+Shift+Enter)') + ' to grade, or edit and Run again.' + this.C.reset);
       } catch (e) {
         this.writeln(this.C.red + `  Engine error: ${e.message || e}` + this.C.reset);
       }
@@ -31709,14 +31819,15 @@
       return qt && TIER_ORDER.indexOf(qt) < TIER_ORDER.indexOf(tier) ? qt : tier;
     }
     /** `concepts [tier]`, `examples`, `cheatsheet` and the steps of a walkthrough,
-     *  in a track and at GHOST> (there for the active track). False: another command. */
+     *  in a track and at GHOST> (there for the active track). Ends with the prompt and
+     *  the view on the first line. False: another command. */
     _lesson(line) {
       const [cmd, arg, more] = line.toLowerCase().split(/\s+/);
       if (!['concepts', 'examples', 'cheatsheet'].includes(cmd) && !(this.exState && ['next', 'back', 'done'].includes(cmd))) return false;
-      const track = this.state.getActiveTrack(), say = (text) => { this.writeWrapped(this.C.dim + '  ' + text + this.C.reset); announce(text.replace(/`/g, '')); };
+      const track = this.state.getActiveTrack(), say = (text) => { this.writeWrapped(this.C.dim + '  ' + text + this.C.reset); announce(text.replace(/`/g, '')); }, top = this.markView();
       if (more || (arg && (cmd !== 'concepts' || !TIER_ORDER.includes(arg)))) say('Usage: ' + (cmd === 'concepts' ? 'concepts [' + TIER_ORDER.join('|') + ']' : cmd));
       else if (cmd === 'next' || cmd === 'back') this.cmdExamplesStep(cmd === 'next' ? 1 : -1);
-      else if (cmd === 'done') { this.exState = null; this.writeln(this.C.dim + '  Examples walkthrough closed.' + this.C.reset); }
+      else if (cmd === 'done') { this.exState = null; say('Examples walkthrough closed.'); }
       else if (!track) say('No track yet. `start sql` begins one.');
       else if (this.mode === 'IDLE' && begNow(this.state, track)) say(`${trackLabel(track)} is in its Absolute Beginner tier, which has its own pages. \`start ${track}\` goes on there.`);
       else if (arg && TIER_ORDER.indexOf(arg) > TIER_ORDER.indexOf(this.state.getCurrentTier(track)))
@@ -31724,6 +31835,8 @@
       else if (cmd === 'concepts') this.cmdConcepts(arg ? { tier: arg } : undefined);
       else if (cmd === 'examples') this.cmdExamples();
       else this.cmdCheatsheet();
+      this.writePrompt();
+      this.viewFrom(top);
       return true;
     }
 
@@ -31738,21 +31851,25 @@
       const tierNum = TIER_NUM[tier];
       const bundle = this._bundleFor(track);
       const ansi = bundle && bundle.tiers && bundle.tiers[tierNum];
-      this.writeln('');
-      this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · CONCEPTS` + this.C.reset);
-      this.writeln(this._rule());
-      if (!ansi) {
-        this.writeln(this.C.dim + '  (concepts content not available for this tier)' + this.C.reset);
-      } else {
-        this.term.write('\r\n');
-        // ANSI from build.py uses 16-color codes that hit the xterm theme palette.
-        this.term.write(this._wrap(ansi));
-      }
-      this.writeln('');
+      const auto = !!(opts && opts.markShown);
+      this._longText(`${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · CONCEPTS`, ansi || this.C.dim + '  (concepts content not available for this tier)' + this.C.reset + '\r\n', auto);
+      if (!auto && !other) announce(`The ${TIER_LABELS[tier]} lesson in ${trackLabel(track)}${this._readWhere(tier)}`);
       // Mark as shown so we don't auto-show again this session for this tier.
-      if (opts && opts.markShown) {
-        this.shownConcepts.add(`${track}:${tier}`);
-      }
+      if (auto) this.shownConcepts.add(`${track}:${tier}`);
+    }
+    /** A heading and a text of the bundle (its 16 colours are those of the xterm theme). */
+    _longText(head, ansi, auto) {
+      const text = this._wrap(ansi);
+      this.writeln('');
+      this.writeWrapped('  ' + this.C.bold + head + this.C.reset + (auto ? '' : this.C.dim + this.moreBelow(text, 5) + this.C.reset));
+      this.writeln(this._rule());
+      this.term.write('\r\n' + text);
+      this.writeln('');
+    }
+    /** For a screen reader, which finds the terminal's text only in its own mode. */
+    _readWhere(tier) {
+      return this.mode === 'TRACK' && this.currentQ && !this._beg && tier === this._tierHere(this.state.getActiveTrack()) ? ' is in the Question panel, under Lesson and examples.'
+        : ' is in the terminal.' + (GhostSettings.get('sr') ? '' : ' Turn on Screen-reader mode in Settings to read it there.');
     }
 
     /** `cheatsheet` — open the right-rail cheatsheet panel on desktop, or
@@ -31767,15 +31884,13 @@
         return;
       }
       if (isNarrowView()) {
-        this.writeln('');
-        this.writeln('  ' + this.C.bold + `${trackUpper(track)} CHEATSHEET` + this.C.reset);
-        this.writeln(this._rule());
-        this.term.write('\r\n');
-        this.term.write(this._wrap(cheat.ansi));
-        this.writeln('');
+        // Without its last section, which is for authors: it explains the colours by name.
+        this._longText(`${trackUpper(track)} CHEATSHEET`, cheat.ansi.replace(/\x1b\[1m\x1b\[33mTAG REFERENCE\x1b[^]*$/, ''));
+        announce(`The ${trackLabel(track)} cheatsheet is in the terminal.` + (GhostSettings.get('sr') ? '' : ' Turn on Screen-reader mode in Settings to read it there.'));
       } else {
         this.toggleCheatsheet(true);
-        this.writeWrapped(this.C.dim + `  Cheatsheet open in side panel. ${this.mode === 'TRACK' ? 'Click QUESTION tab or 📖 REF' : 'Click the QUESTION tab'} to close.` + this.C.reset);
+        announce(`The ${trackLabel(track)} cheatsheet is open in the side panel.`);
+        this.writeWrapped(this.C.dim + `  Cheatsheet open in side panel. ${isTouch() ? 'Tap' : 'Click'} ${this.mode === 'TRACK' ? 'QUESTION tab or 📖 REF' : 'the QUESTION tab'} to close.` + this.C.reset);
       }
     }
 
@@ -31861,12 +31976,8 @@
 
     _renderCurrentExample() {
       const { track, tier, items, index } = this.exState;
-      this.writeln('');
-      this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · EXAMPLE ${index + 1} of ${items.length}` + this.C.reset);
-      this.writeln(this._rule());
-      this.term.write('\r\n');
-      this.term.write(this._wrap(items[index]));
-      this.writeln('');
+      this._longText(`${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · EXAMPLE ${index + 1} of ${items.length}`, items[index]);
+      announce(`Example ${index + 1} of ${items.length}${this._readWhere(tier)}`);
       const navHint = [];
       if (index > 0) navHint.push('back = previous');
       if (index < items.length - 1) navHint.push('next = advance');
@@ -31909,7 +32020,7 @@
         const sr = TRACK_META[step].requires;
         const why = trackLockedEmpty(this.state, foundTrack) ? trackLockText(this.state, foundTrack)
           : `${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}` + (step !== foundTrack ? `; ${trackLabel(step)} opens after ${trackLabel(sr.track)} ${TIER_LABELS[sr.tier]} first` : '');
-        this.writeWrapped(this.C.dim + `  Locked: ${why} (${qid}).` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Locked: ${why} (${qid}).` + lockRead(foundTrack) + this.C.reset);
         this.writeln('');
         this.writePrompt();
         return;
@@ -31944,7 +32055,7 @@
     }
 
     cmdInTrackHelp() {
-      const track = this.state.getActiveTrack();
+      const track = this.state.getActiveTrack(), top = this.markView();
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'IN-TRACK HELP' + this.C.reset);
       this.writeln('');
@@ -31953,11 +32064,10 @@
         ['▶ RUN button',          'Execute what you typed (query, or meta-command)'],
         ['✓ SUBMIT button',       'Grade query as answer (meta-commands just execute)'],
         ['💡 HINT button',        'Next hint for the active question (1 of 3 …)'],
-        ['Ctrl+Enter',            'Keyboard shortcut for RUN'],
-        ['Ctrl+Shift+Enter',      'Keyboard shortcut for SUBMIT'],
+        ...(isTouch() ? [] : [['Ctrl+Enter', 'Keyboard shortcut for RUN'], ['Ctrl+Shift+Enter', 'Keyboard shortcut for SUBMIT']]),
         ['Enter',                 'Newline, or runs a one-line command'],
-        ['Shift+Enter',           'Newline (same as Enter)'],
-        ['Tab',                   'Insert 4 spaces for indentation'],
+        ...(isTouch() ? [] : [['Shift+Enter', 'Newline (same as Enter)'], ['Tab', 'Insert 4 spaces for indentation'],
+          ['Shift+Tab', 'Leaves the terminal and goes to the buttons'], ['Page Up, Page Down', 'Scroll the terminal']]),
       ];
       flow.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(20)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 22 }));
 
@@ -31969,7 +32079,7 @@
         ['topics [track]',    'Topic mastery by tag'],
         ['achievements',      'Achievements earned on this device'],
         ['stats',             'Your stats per track and tier (`stats export [csv]` downloads them)'],
-        ['sprint [track]',    'Five random unlocked questions against the clock (Esc abandons)'],
+        ['sprint [track]',    'Five random unlocked questions against the clock (' + (isTouch() ? '`exit`' : 'Esc') + ' abandons)'],
         ['skip',              '(in a sprint) Move to the next sprint item; it counts as not correct'],
         ['sprint board',      'Best sprint times on this device'],
         ['daily [track]',     'Today\'s daily drill for this track'],
@@ -31978,7 +32088,7 @@
         ['concepts [tier]',   'Show the concepts of this tier (auto-shown on tier entry), or of another one that is open'],
         ['cheatsheet',        'Open quick reference (right rail on desktop, inline on mobile)'],
         ['examples',          'Walk through worked examples for the current tier'],
-        ...BookHost.help('Read more on this question'),
+        ...BookHost.help('more on this question'),
         ['schema',            'Show the SQL database schema overview'],
         ['settings',          'Motion, theme, glow, font size, screen-reader mode'],
         ['rank',              'Repeat the last promotion record'],
@@ -31998,6 +32108,7 @@
       meta.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(20)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 22 }));
       this.writeln('');
       this.writePrompt();
+      this.viewFrom(top);
     }
 
     async cmdTables(seq) {
@@ -32300,6 +32411,8 @@
     term.loadAddon(fitAddon);
     term.open(document.getElementById('terminal'));
     fitAddon.fit();
+    // Tab types spaces or completes a word here, so the way out is said.
+    if (term.textarea) term.textarea.setAttribute('aria-label', 'Terminal input. Shift+Tab leaves it and goes to the buttons.');
     // xterm 6 scrolls with VS Code's scrollable element instead of a native
     // overflow viewport (xterm.js #5096). Two gaps in 6.0.0, patched here
     // only when that element is present, so an xterm 5.5 file still served
@@ -32477,13 +32590,15 @@
     wireBtn('btn-reveal', (e) => { app.showReveal(); refocus(e); });
     BeginnerFlow.init(app);
     // v3.8a: REF button toggles cheatsheet panel (or prints inline on mobile).
-    wireBtn('btn-ref', () => {
-      if (app.mode !== 'TRACK' || app._busy) { term.focus(); return; }
-      if (isNarrowView()) {
-        app.cmdCheatsheet();
-        app.writePrompt();
-      } else {
-        app.toggleCheatsheet();
+    wireBtn('btn-ref', (e) => {
+      if (app.mode === 'TRACK' && !app._busy) {
+        if (isNarrowView()) {
+          // Also from a view that was scrolled up: there the text would come unseen.
+          let top;
+          app.runAside(() => { top = app.markView(); app.cmdCheatsheet(); app.writePrompt(); });
+          app.viewFrom(top);
+          if (BeginnerFlow.quiet(e) && document.activeElement !== term.textarea) return;   // no keyboard over the text
+        } else app.toggleCheatsheet();
       }
       term.focus();
     });
