@@ -1983,10 +1983,11 @@ def update_vendor_manifest(repo_root: Path) -> int:
 
 
 def short_hash(text: str) -> str:
-    """md5 of LF-normalized UTF-8 text, 12 hex chars. Normalizing line endings
-    keeps the stamp identical on a Windows (autocrlf) checkout and in CI."""
+    """sha256 of LF-normalized UTF-8 text, 12 hex chars. Normalizing line endings
+    keeps the stamp identical on a Windows (autocrlf) checkout and in CI. sw.js
+    holds a file against its stamp before it stores it."""
     data = text.replace("\r\n", "\n").encode("utf-8")
-    return hashlib.md5(data).hexdigest()[:12]
+    return hashlib.sha256(data).hexdigest()[:12]
 
 
 def check_template_tokens(template_text: str, *, errors: list[str]) -> None:

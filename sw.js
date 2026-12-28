@@ -14,7 +14,13 @@
    vendored file must also change this script (the line below is enough):
    the browser re-installs a worker whose bytes changed, and install
    re-fetches every PRECACHE and PRECACHE_OPTIONAL entry with cache:'reload'.
-   Vendored: @xterm/xterm 6.0.0, @xterm/addon-fit 0.11.0, sql.js 1.17.0. */
+   Vendored: @xterm/xterm 6.0.0, @xterm/addon-fit 0.11.0, sql.js 1.17.0.
+   Their hashes stand in VENDOR (tests/lib/sw_selfcheck.mjs holds them against
+   vendor/MANIFEST.json), so a change that forgets this script is noticed.
+
+   Nothing is stored unseen (`right`): an answer with status 200 can be the
+   notice of a filter, an error in JSON or half a file, and a stored copy is
+   never asked for again. `?v=` is the start of the file's sha256. */
 const CACHE = 'ghost-training-v4.5.0';
 
 const PARAMS = new URL(self.location.href).searchParams;
@@ -44,6 +50,18 @@ const VERSIONED = {
   '/glossary-hip.json':        PARAMS.get('gloss_hip'),
 };
 const ON_DEMAND = /^\/(book|glossary)-/;
+/* sha384 of the vendored files. */
+const VENDOR = {
+  '/vendor/fonts/fonts.css': 'cqjrip2++ohXPO2KaC+eO4ysspsGMysKf1jx6qOlcvlmrscz3M/g98fz576fMmWl',
+  '/vendor/fonts/dm-mono-400.woff2': 'bgsAntM55gGJi6NL7igITP+LX3AWvywL4GDDouTD8pWMk938Qo2W0OHz+OdlWYzm',
+  '/vendor/fonts/dm-mono-500.woff2': 'Wa6M1qCKQzAHOmP4zxRSjIVPnrIYCgs66XQUoYW3tjLI5CXP2Iu2zxOMrMbqsPl1',
+  '/vendor/fonts/dm-sans-latin.woff2': 'peHPb6JvfWdMLW/PEYQq9S2GB30qKCRhW6sS8gOYX0BWM0Asqyz/uKWHjG0grpQm',
+  '/vendor/xterm/xterm.css': 'n2n7twoohnW+d3myBKaUgl7DSiwidw6MkQy9oesGzkPpMjejKRR3XlnD+5yCdtBD',
+  '/vendor/xterm/xterm.js': 'f/1U6Z9wM4D71a5eRXEZnyOTMOvjqxr2XLwh+Go1OvIl3L3tOcvUrzudnhbECwl4',
+  '/vendor/xterm/addon-fit.js': 'txoiwu4RR2GD3qySbaj+BbzibkLbSJRcfqGYMu6z1EqHil4A2dyBiBW5dlacG6OR',
+  '/vendor/sql.js/sql-wasm.js': 'o9sSRwR4Uvda2Zu4YdRBgsSybZmTPOsq8vagmU5DPs+UOjuqhOnaUwUfH0sTimHM',
+  '/vendor/sql.js/sql-wasm.wasm': 'b2P1OTthx4V8B5/OadI7Wk+QdOLiRywJNk5VedSNeaBpiJXpD9iYRLyagv3EKH8i',
+};
 function versioned(file, v) {
   return v ? file + '?v=' + encodeURIComponent(v) : file;
 }
@@ -88,6 +106,26 @@ function versionedKey(url) {
   return Object.prototype.hasOwnProperty.call(VERSIONED, name) ? name : null;
 }
 
+/* Is this the page, and whole? Not a sign-in page, not half of ours. */
+const whole = async (res) => /Content-Security-Policy[\s\S]*<\/html>\s*$/.test(await res.text());
+
+const TYPES = { js: /javascript/i, json: /json/i, css: /css/i, wasm: /wasm/i };
+/* Is `res` the file of this address? By its hash where we know one, else by its type. */
+async function right(res, url) {
+  if (!res || res.type === 'opaque') return !!res;
+  if (!res.ok) return false;
+  if (url.origin === self.location.origin) {
+    if (/\/(index\.html)?$/.test(url.pathname)) return whole(res.clone());
+    const v = versionedKey(url) && url.searchParams.get('v'), lib = Object.keys(VENDOR).find((f) => url.pathname.endsWith(f));
+    if (v || lib) {
+      const sum = new Uint8Array(await crypto.subtle.digest(v ? 'SHA-256' : 'SHA-384', await res.clone().arrayBuffer()));
+      return v ? [...sum].map((b) => b.toString(16).padStart(2, '0')).join('').startsWith(v) : btoa(String.fromCharCode(...sum)) === VENDOR[lib];
+    }
+  }
+  const type = res.headers.get('Content-Type') || '', want = TYPES[url.pathname.split('.').pop()];
+  return want ? want.test(type) : !/^text\/|json/i.test(type);
+}
+
 /* Remove cached copies of a versioned file other than `keepSearch`. */
 async function pruneVersions(cache, key, keepSearch) {
   const requests = await cache.keys();
@@ -102,9 +140,15 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     // cache:'reload' so the precache never copies a stale HTTP-cache entry.
-    const fresh = (u) => new Request(u, { cache: 'reload' });
-    const optional = Promise.all(PRECACHE_OPTIONAL.map((u) => cache.add(fresh(u)).catch(() => {})));
-    await cache.addAll(PRECACHE.map(fresh));
+    const get = async (u) => {
+      const res = await fetch(new Request(u, { cache: 'reload' }));
+      if (!await right(res, new URL(u, self.location.href))) throw new TypeError('not the file: ' + u);
+      return () => cache.put(u, res);
+    };
+    const optional = Promise.all(PRECACHE_OPTIONAL.map((u) => get(u).then((put) => put()).catch(() => {})));
+    // All files of the page or none.
+    const puts = await Promise.all(PRECACHE.map(get));
+    await Promise.all(puts.map((put) => put()));
     await Promise.race([optional, new Promise((done) => setTimeout(done, OPTIONAL_WAIT_MS))]);
     await self.skipWaiting();
   })());
@@ -119,7 +163,10 @@ self.addEventListener('activate', (event) => {
       const from = await caches.open(k);
       for (const req of await from.keys()) {
         if (!ON_DEMAND.test(versionedKey(new URL(req.url))) || await cache.match(req, { ignoreSearch: true })) continue;
-        try { await cache.put(req, await from.match(req)); } catch (_) {}   // a full disk costs this copy, not the update
+        try {
+          const copy = await from.match(req);
+          if (await right(copy, new URL(req.url))) await cache.put(req, copy);
+        } catch (_) {}   // a full disk costs this copy, not the update
       }
     }
     await Promise.all(old.map((k) => caches.delete(k)));
@@ -145,11 +192,10 @@ async function networkFirst(event) {
   const own = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
   const load = fetch(request).then(async (fresh) => {
     if (!fresh.ok) return own || fresh;
-    // Stored only when it is this page and whole: not a sign-in page, not half of ours.
-    const kept = fresh.clone(), whole = fresh.clone().text().then((t) => /Content-Security-Policy[\s\S]*<\/html>\s*$/.test(t));
-    event.waitUntil(whole.then((yes) => yes && cache.put(request, kept)).catch(() => {}));
+    const kept = fresh.clone(), good = whole(fresh.clone());
+    event.waitUntil(good.then((yes) => yes && cache.put(request, kept)).catch(() => {}));
     // With a stored copy at hand, nobody sees the other kind either.
-    return own && !(await whole) ? own : fresh;
+    return own && !(await good) ? own : fresh;
   });
   event.waitUntil(load.catch(() => {}));
   const page = load.catch(async (err) => {
@@ -172,9 +218,7 @@ async function cacheFirst(request) {
   const cached = await cache.match(request);
   if (usable(cached, request)) return cached;
   const fresh = await fetch(request);
-  if (fresh && (fresh.ok || fresh.type === 'opaque')) {
-    try { await cache.put(request, fresh.clone()); } catch (_) {}
-  }
+  try { if (await right(fresh, new URL(request.url))) await cache.put(request, fresh.clone()); } catch (_) {}
   return fresh;
 }
 
@@ -189,14 +233,14 @@ async function versionedFirst(request, url, key) {
   const cached = await cache.match(stored);
   if (cached) return cached;
   try {
-    const fresh = await fetch(request);
-    // A sign-in page of the network that answers in place of the file is not kept.
-    if (fresh && fresh.ok && !/html/i.test(fresh.headers.get('Content-Type') || '')) {
-      try {
+    // Asked of the server: the browser's own cache may hold a wrong answer too.
+    const fresh = await fetch(request, { cache: 'no-cache' });
+    try {
+      if (await right(fresh, url)) {
         await cache.put(stored, fresh.clone());
         if (search) await pruneVersions(cache, key, search);
-      } catch (_) {}
-    }
+      }
+    } catch (_) {}
     return fresh;
   } catch (err) {
     const any = await cache.match(request, { ignoreSearch: true });
