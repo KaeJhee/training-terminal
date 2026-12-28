@@ -392,7 +392,24 @@ section('formats', () => {
 
   // not an answer
   for (const fmt of [two, OPTS, spot, six]) for (const t of ['', '   ', '\t', '\u00a0', null, undefined, {}, [], '\n']) is('blank ' + fmt.fmt, G.grade(fmt, t, cpp), { ...NOT, code: 'blank' });
-  is('two lines', line('int a = 1;', 'int a = 1;\nint b;', 'cpp'), { ...NOT, code: 'lines', detail: 'One line at a time.' });
+  is('two instructions', line('int a = 1;', 'int a = 1;\nint b;', 'cpp'), WRONG);
+  is('two lines in a gap', G.grade(seat, ['in\nt', '='], cpp), { ...NOT, code: 'lines', detail: 'One line at a time.' });
+  // Shift+Enter: one instruction over several lines, where the language allows it.
+  const LINES = { ...NOT, code: 'lines', detail: 'This belongs on one line. It did not count. Up brings it back.' };
+  is('C++ over three lines', line('std::cout << "Hello, garage!";', 'std::cout\n  << "Hello, garage!"\n\n;', 'cpp'), OK);
+  is('SQL over two lines', line('SELECT name FROM mechanics;', 'select name\r\nfrom mechanics;', 'sql'), OK);
+  is('JavaScript over two lines', line('const door_count = 2', 'const door_count =\n  2', 'javascript'), OK);
+  is('Rust over two lines', line('let door_count = 2;', 'let door_count\n= 2;', 'rust'), OK);
+  is('a blank line in front', line('int a = 1;', '\n\nint a = 1;', 'cpp'), OK);
+  is('a break inside a word', line('int bay = 1;', 'int b\nay = 1;', 'cpp'), WRONG);
+  is('a break inside a mark', line('a == b;', 'a =\n= b;', 'cpp'), WRONG);
+  is('a break inside a text', line('std::cout << "Hello, garage!";', 'std::cout << "Hello,\ngarage!";', 'cpp'), LINES);
+  is('a break inside an SQL text', line("SELECT 'a b';", "SELECT 'a\nb';", 'sql'), LINES);
+  is('a break behind a note', line('int a = 1;', 'int a // x\n= 1;', 'cpp'), LINES);
+  is('a break in a # line', line('#include <iostream>', '#include\n<iostream>', 'cpp'), LINES);
+  is('Python inside brackets', line("print('Hello, garage!')", "print(\n    'Hello, garage!'\n)", 'python'), OK);
+  is('Python outside brackets', line('door_count = 2', 'door_count =\n2', 'python'), LINES);
+  is('Python behind the brackets', line('print(a) + 1', 'print(a)\n+ 1', 'python'), LINES);
   is('a last line break is nothing', line('int a = 1;', 'int a = 1;\r\n', 'cpp'), OK);
   is('500 is fine', line('int a = 1;', 'x'.repeat(500), 'cpp'), WRONG);
   is('501 is long', line('int a = 1;', 'x'.repeat(501), 'cpp'), { ...NOT, code: 'long' });

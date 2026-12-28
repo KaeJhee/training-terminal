@@ -1817,6 +1817,7 @@
             <dt>Ctrl+Enter</dt><dd>Run or check your code</dd>
             <dt>Ctrl+Shift+Enter</dt><dd>Submit your answer for grading</dd>
             <dt>Enter</dt><dd>In a track: newline, or run a one-line command (hint, exit)</dd>
+            <dt>Shift+Enter</dt><dd>In a track: always a new line, nothing is checked</dd>
             <dt>Tab</dt><dd>Indent in a track; complete a command at GHOST&gt;</dd>
             <dt>Shift+Tab, Esc then Tab</dt><dd>Move focus out of the terminal</dd>
             <dt>↑ / ↓</dt><dd>Command history</dd>
@@ -12414,6 +12415,13 @@
     _writes(at) { return !!at.item && at.item.fmt === 'write'; },
     /** Is Enter a new line? */
     typing(app) { return this._writes(this.here(app)); },
+    /** Shift+Enter where the answer is a word, a letter or a number: say so, and keep what is typed. */
+    oneLine(app) {
+      const it = this.here(app).item;
+      if (!it || it.steps) return false;
+      app.runAside(() => this._tell(app, 'This answer is one line. Enter checks it.'));
+      return true;
+    },
 
     async enter(app, track, want, seq) {
       const C = app.C, T = trackUpper(track);
@@ -12545,7 +12553,7 @@
     /** Tracks whose typed `predict` prints nothing: a table's answer, or a number of the job. */
     NO_SCREEN: ['sql', 'cuda', 'hip'],
     _how(B, it) {
-      return it.steps ? 'Type the line, then press Enter.' : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
+      return it.steps ? 'Type the line, then press Enter.' + (isTouch() ? '' : ' Shift+Enter starts a new line.') : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
         : it.fmt === 'write' ? 'Enter starts a new line. CHECK' + (isTouch() ? '' : ' or Ctrl+Enter') + ' checks your answer.'
           : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : this.NO_SCREEN.includes(B.track) ? 'Type your answer, with nothing around it, then press Enter.' : 'Type what the screen shows, with nothing around it, then press Enter.';
     },
@@ -12645,6 +12653,7 @@
         // The engine's own words are for people who code (LD3).
         else r = { ok: !!r.ok, graded: true, detail: r.ok ? 'Correct.\n' + it.why : GuidedEngine.coachText(it, input) + (B.misses ? '\nType `show` to see the answer.' : '') };
       }
+      if (r.code === 'lines') B.tried = typed;                     // for Up
       if (!r.graded) { this._more(app, r, typed); return; }
       const cleared = begCleared(st, track), last = r.ok && (!it.steps || B.step >= it.steps.length - 1);
       st.recordAttempt(r.ok, { streak: false });
@@ -12868,7 +12877,7 @@
         this._ready(app, `Page: ${p.page.title}. It is in the terminal.`);
       } else if (word === 'examples') this._tell(app, 'Examples start in Introductory. `hint` helps with this item.');
       else if (word === 'help') {
-        this._keys(app, [['Enter', 'Checks the answer, or goes on from a page. In item 10 it starts a new line'], ...(isTouch() ? [['CHECK', 'Checks the answer, in every item']] : [['Ctrl+Enter', 'Checks the answer, in every item'], ['Shift+Tab', 'Leaves the terminal and goes to the buttons']]),
+        this._keys(app, [['Enter', 'Checks the answer, or goes on from a page. In item 10 it starts a new line'], ...(isTouch() ? [['CHECK', 'Checks the answer, in every item']] : [['Shift+Enter', 'Starts a new line in the code you type'], ['Ctrl+Enter', 'Checks the answer, in every item'], ['Shift+Tab', 'Leaves the terminal and goes to the buttons']]),
           ['hint', 'A nudge, three for each item'], ['show', 'The answer, after two tries'], ...(B.track === 'sql' ? [['schema', 'The tables of the garage, with their columns']] : []), ['next, back', 'Move between the pages and items you have done'], ...(isTouch() ? [] : [['Page Up', 'Scrolls back in the terminal. Page Down goes on']]),
           ['concepts', 'The last page again'], ['exam', 'Test out: 12 questions, 10 right opens Introductory'], ...BookHost.help('where you stopped'), ['exit', 'Leave. Your progress is kept']]);
       } else return false;
@@ -17958,8 +17967,8 @@
       const ownTier = review || pr;
       const tier = ownTier ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
-      const flowHint = isTouch() ? `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. RUN ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. SUBMIT grades it.${pr && pr.kind === 'sprint' ? ' <code>skip</code> moves on.' : ''}</div>`
-        : `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
+      const flowHint = isTouch() ? `<div class="q-hint"><code>Enter</code> starts a new line, or runs a one-line command such as exit or hint. RUN ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. SUBMIT grades it.${pr && pr.kind === 'sprint' ? ' <code>skip</code> moves on.' : ''}</div>`
+        : `<div class="q-hint"><code>Enter</code> starts a new line, or runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
         ? `${esc(trackUpper(track))} · review · ${esc(question.id)}`
         : pr && pr.kind === 'sprint'
@@ -28555,7 +28564,8 @@
         // A text in backticks with nothing special in it is the text in quote marks.
         if (item.fmt === 'fill_gap' && c.lang === 'javascript') typed.forEach((t, k) => { typed[k] = t.replace(/^(\s*)`([^`'"\\$]*)`(\s*;?\s*)$/, "$1'$2'$3"); });
         if (typed.some((t) => t.length > this.MAX_INPUT)) return this._no('long', 'That is longer than one line. Type only the answer.');
-        if (typed.some((t) => /[\n\r\u2028\u2029]/.test(t))) return this._no('lines', 'One line at a time.');
+        if (item.fmt === 'type_along') typed[0] = this._joined(typed[0], c.lang);
+        if (typed.some((t) => /[\n\r\u2028\u2029]/.test(t))) return this._no('lines', item.fmt === 'type_along' ? 'This belongs on one line. It did not count. Up brings it back.' : 'One line at a time.');
         if (item.fmt !== 'fill_gap' && !this._trim(this._fold(typed[0]))) return this._no('blank', 'Type your answer, then Enter.');
         const how = { type_along: '_typeAlong', fill_gap: '_fillGap', predict: '_predict', choose: '_choose', spot_mistake: '_spot' }[item.fmt];
         return this._finish(item, c, this[how](item, item.fmt === 'fill_gap' ? typed : typed[0], c));
@@ -28592,6 +28602,19 @@
     static _text(v) {
       const s = typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '';
       return s.length > 2 * this.MAX_INPUT ? s : s.replace(/[\r\n]+$/, '');
+    }
+    /** Code over several lines as one, where the language allows the break: not inside a text,
+     *  behind a comment or in a # line, and in Python only inside brackets. Else as typed. */
+    static _joined(s, lang) {
+      const rows = s.split(/\r\n?|\n/).filter((l) => l.trim()), L = this.LANGS[lang];
+      let depth = 0;
+      for (const row of rows.slice(0, -1)) {
+        const { toks, flags } = this._lex(this._fold(row), lang);
+        if (flags.has('open quote') || flags.has('comment') || flags.has('triple quotes') || (L.hash && /^[ \t]*#/.test(row))) return s;
+        toks.forEach((t) => { depth += /^[([{]$/.test(t) ? 1 : /^[)\]}]$/.test(t) ? -1 : 0; });
+        if (lang === 'python' && depth < 1) return s;
+      }
+      return rows.length ? rows.join(' ') : s;
     }
     static _trim(s) { return s.replace(/^[ \t]+/, '').replace(/([^ \t])[ \t]+$/, '$1'); }
     static _indent(s) { return /^[ \t]*/.exec(s)[0].replace(/\t/g, '    ').length; }
@@ -29779,15 +29802,18 @@
     /** Enter behavior.
      *  - TRACK mode, single-line meta-command (exit, hint, …): run it.
      *  - TRACK mode otherwise: insert a newline. Code runs with Ctrl+Enter.
-     *  - IDLE / other modes: Enter submits the line. */
-    _onEnter(pasted) {
+     *  - IDLE / other modes: Enter submits the line.
+     *  `brk` (Shift+Enter): a new line and nothing else. */
+    _onEnter(pasted, brk) {
       if (this._busy) return;
-      if (this._beg && !BeginnerFlow.typing(this)) { this.doSubmit(); return; }
+      const checks = this._beg && !BeginnerFlow.typing(this);
+      if (checks && brk && BeginnerFlow.oneLine(this)) return;
+      if (checks && (!BeginnerFlow.here(this).item || (!brk && !this.inputBuffer.includes('\n')))) { this.doSubmit(); return; }
       if (this.mode === 'TRACK') {
-        let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
+        let meta = brk ? null : this._tryMetaCommand(this.inputBuffer), draft = '';
         // Also alone on the last line, or right behind the answer that a wrong grade left here.
         const b = this.inputBuffer, k = this._kept || '', at = Math.max(b.startsWith(k) ? k.length : 0, b.lastIndexOf('\n') + 1);
-        const w = at && !meta && !pasted && this.cursorPos === b.length && /^(hint|show|reveal|back|help|concepts|exit|(book|glossary)( .*)?)$/i.exec(b.slice(at));
+        const w = at && !meta && !brk && !pasted && this.cursorPos === b.length && /^(hint|show|reveal|back|help|concepts|exit|(book|glossary)( .*)?)$/i.exec(b.slice(at));
         if (w && (this.currentQ || w[1].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[1]); draft = b.slice(0, at).trim() && b.slice(0, at); }
         if (meta) {
           const q = this.currentQ;
@@ -29804,6 +29830,7 @@
           });
           return;
         }
+        if (checks && !brk) { this.doSubmit(); return; }
         // Insert \n at cursor position. If cursor is at end, fast path; else redraw.
         if (this.cursorPos === this.inputBuffer.length) {
           this.inputBuffer += '\n';
@@ -32067,7 +32094,7 @@
         ['💡 HINT button',        'Next hint for the active question (1 of 3 …)'],
         ...(isTouch() ? [] : [['Ctrl+Enter', 'Keyboard shortcut for RUN'], ['Ctrl+Shift+Enter', 'Keyboard shortcut for SUBMIT']]),
         ['Enter',                 'Newline, or runs a one-line command'],
-        ...(isTouch() ? [] : [['Shift+Enter', 'Newline (same as Enter)'], ['Tab', 'Insert 4 spaces for indentation'],
+        ...(isTouch() ? [] : [['Shift+Enter', 'Newline, and nothing else'], ['Tab', 'Insert 4 spaces for indentation'],
           ['Shift+Tab', 'Leaves the terminal and goes to the buttons'], ['Page Up, Page Down', 'Scroll the terminal']]),
       ];
       flow.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(20)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 22 }));
@@ -32502,7 +32529,7 @@
 
     // v3.7: keyboard shortcuts in the terminal.
     //   Enter:                 newline in TRACK mode (submits line in IDLE)
-    //   Shift+Enter:           newline (same as Enter)
+    //   Shift+Enter:           newline, never an answer or a command
     //   Ctrl/Cmd+Enter:        Run — executes query OR meta-command (exit, schema, etc.)
     //   Ctrl/Cmd+Shift+Enter:  Submit — grades query OR executes meta-command
     //
@@ -32562,8 +32589,8 @@
       } else if (e.ctrlKey || e.metaKey) {
         app.doRun();
       } else {
-        // Plain Enter or Shift+Enter → newline at cursor (handles mid-buffer insertion correctly).
-        app._onEnter();
+        // Shift+Enter (or Alt+Enter) is a new line and nothing else; plain Enter may also run a word or check.
+        app._onEnter(false, e.shiftKey || e.altKey);
       }
       return false;
     });

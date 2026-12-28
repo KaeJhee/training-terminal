@@ -8952,6 +8952,21 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await settled(p);
     eq('an Enter of the input method', [await misses(4), await p.evaluate(() => window.__ghost.app.inputBuffer)], [0, 'int door']);
     await p.keyboard.press('Enter'); await settled(p); eq('a real one', await misses(4), 1);
+    // Shift+Enter and Alt+Enter are a new line and never an answer; where the answer is one word they say so.
+    const buf = () => p.evaluate(() => window.__ghost.app.inputBuffer);
+    for (const k of ['Shift+Enter', 'Alt+Enter']) {
+      await open(4); await p.keyboard.type('int door_count'); await p.keyboard.press(k); await settled(p); await p.keyboard.type('= 2;');
+      eq(k + ' in a line of code', [await buf(), await misses(4), await at()], ['int door_count\n= 2;', 0, ['item 4', 'terminal']]);
+      await p.keyboard.press('Enter'); await settled(p); eq(k + ', then Enter', [(await at())[0] !== 'item 4', await misses(4)], [true, 0]);
+      await open(8); await p.keyboard.type('6'); await p.keyboard.press(k); await settled(p);
+      eq(k + ' at an output', [await buf(), await misses(8), (await at())[0]], ['6', 0, 'item 8']);
+    }
+    await open(4); await p.keyboard.type('int door_count'); await p.keyboard.press('Shift+Enter'); await p.keyboard.type('hint'); await p.keyboard.press('Enter'); await settled(p);
+    eq('hint below a started line', [await buf(), await misses(4)], ['int door_count\n', 0]);
+    await p.keyboard.type('= 3;'); await p.keyboard.press('Enter'); await settled(p); await p.keyboard.press('ArrowUp');
+    eq('wrong, then Up', [await buf(), await misses(4)], ['int door_count\n= 3;', 1]);
+    await open(10); await p.keyboard.type('hint'); await p.keyboard.press('Shift+Enter'); await settled(p);
+    eq('item 10: a new line behind a word that Enter would run', await buf(), 'hint\n');
     report('v5.0 E68: mouse and keyboard at 1280 px: typing goes on after a click; a double click, a held Enter or an input method is not a second answer', fails);
   }
 

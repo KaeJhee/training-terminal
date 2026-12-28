@@ -252,7 +252,7 @@ It never throws. Input is capped at 500 characters (`code:'long'`). `graded:fals
 
 **Token rule** (`type_along`, `fill_gap`): two lines are equal when their token sequences are equal. Spaces between tokens never matter; spaces that split or join a token always do.
 
-1. Strip trailing blanks. A line break inside the input is not graded: "One line at a time".
+1. Strip trailing blanks. A line break inside the input is not graded: "One line at a time". In `type_along` a break that the language allows counts as a space (`_joined`): not inside a text, behind a comment or in a # line, and in Python only inside brackets; any other break is not graded and Up brings the text back.
 2. Python: the number of leading spaces must match (a tab counts 4). Other languages: leading blanks are ignored.
 3. A C++, CUDA or HIP line starting with `#`: compare the directive word, then the rest of the line exactly.
 4. Word: `[A-Za-z_$][A-Za-z0-9_$]*`. A word touching a quote, on either side, is one token with it (`f"..."`, `"..."s`), except in SQL, where only `x'41'` is. Rust's `'a` and `r#name`, JavaScript's `#name` and SQL's `@name` are one token.
@@ -299,6 +299,7 @@ The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `outp
 | Input | Result |
 |---|---|
 | Enter on text | checks the answer (`write`: adds a line; the prompt says so, LEARNING.md L-50) |
+| Shift+Enter, Alt+Enter | a new line, never an answer: in `type_along` and `write`. Where the answer is a word, a letter or a number: "This answer is one line. Enter checks it.", and the text stays |
 | Enter on an empty line | on a read page: next. On an item: "Type your answer, then Enter", not graded |
 | Ctrl+Enter, Ctrl+Shift+Enter, CHECK | checks the answer, `write` included |
 | `back` in gap 2 or 3 | previous gap |

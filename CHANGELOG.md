@@ -16,7 +16,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `d025be50a1a832ca748dbe7198f11048` (1,921,651 bytes)
+- **`index.html`** md5: `df13be56070d3ba0aeab87a0a691bd4f` (1,923,627 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `e0439d56add893f064bbc21731e61b92` (374,916 bytes)
 - **`book-reader.js`** md5: `edcd0155bcbfb4e36ce19a80f4566eb4` (99,460 bytes)
@@ -45,6 +45,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Fixed after the release, same version
 
+- **2026-12-28, new lines in Absolute Beginner:** in items 1 to 9 every form of Enter sent the answer, Shift+Enter too, and it counted as a try. Shift+Enter now starts a new line in every question where you type code, and code split over lines is accepted where the language allows it. The question card says which key does what, in the core questions as well.
 - **2026-12-28, the demos in the books:** a part that left the picture faded out, came back for a quarter of a second and then vanished, most visibly with Back. It now fades and stays away (`book-reader.js`; R103 in `tests/reader.mjs`).
 
 ### Seven books and glossaries
