@@ -216,7 +216,7 @@ HIP_CHECK(
     hipStreamSynchronize(drums));
 ```
 
-A name that ends in [[async-call|Async]] means: put it in the queue, and come back at once. The stream stands last in such a call. In the launch, it stands in the fifth place. What waits in one stream runs in order. So the kernel finds the zeros. Work in two streams may run at the same time, so one copies while the other one counts.
+A name that ends in [[async-call|Async]] means: put it in the queue, and come back at once. The stream stands last in such a call. In the launch, it stands in the fifth place. What waits in one stream runs in order. So the kernel finds the zeros. Work in two streams may run at the same time, so one can copy while the other counts.
 
 [[stream-sync|hipStreamSynchronize]] holds the host until this one stream is empty. Other streams do not matter to it.
 

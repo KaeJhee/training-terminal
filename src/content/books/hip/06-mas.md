@@ -792,7 +792,7 @@ It takes three steps for one block:
 
 What ends in [[system-scope|_system]] counts for the host too. Plain `__threadfence()` is only for the threads of this GPU.
 
-The office has a duty as well: it must look at the flag afresh each time. In a plain loop on `*h_ready`, the compiler may read the number once and keep it. So the office reads it with an atomic load, a read that no compiler may skip.
+The office has a duty as well: it must look at the flag afresh each time. In a plain loop on `*h_ready`, the compiler may read the number once and keep it. So the office reads it with an atomic load. That one looks again each time.
 
 ```widget scene id=scoreboard-then-whistle
 title: Nobody whistles too early
