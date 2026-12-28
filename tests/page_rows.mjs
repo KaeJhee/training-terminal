@@ -330,10 +330,190 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
             const t = window.__ghost.app.term, box = document.querySelector('.terminal-container').getBoundingClientRect(), rows = document.querySelector('.xterm-screen').getBoundingClientRect();
             return [Math.round(box.bottom - rows.bottom), t.buffer.active.viewportY === t.buffer.active.baseY];
           });
-          if (gap[0] < 0 || !gap[1]) fails.push(`${w}x${h} ${words}: the last row ends ${-gap[0]} px below its box, at the end: ${gap[1]}`);
+          // A long lesson is shown from its first line (row `firstline`), so its end is further down.
+          if (gap[0] < 0 || gap[1] !== (words !== 'concepts')) fails.push(`${w}x${h} ${words}: the last row ends ${-gap[0]} px below its box, at the end: ${gap[1]}`);
         }
         await p.context().close();
       }
+    }],
+
+    firstline: ['a long text begins at its first line, in the tracks, at GHOST> and in the beginner tier, at 375 and 1280 px, and its heading says that there is more; the prompt is below it', {}, async (fails) => {
+      for (const phone of [true, false]) {
+        const p = await open(phone ? { viewport: { width: 375, height: 667 }, ...PHONE } : {}, { passed: true }), at = (words) => `${phone ? 375 : 1280} px, ${words}`;
+        const more = 'scroll down for the rest' + (phone ? '' : ' (Page Down)');
+        const top = async (words, head, tag = true) => {
+          await p.evaluate(() => window.__ghost.app.term.scrollLines(-3));   // also from a view that was scrolled up
+          await say(p, words);
+          const v = await view(p);
+          if (!v.text.replace(/^[^A-Za-z]+/, '').startsWith(head) || (tag && !v.text.includes(more))) fails.push(`${at(words)}: ${v.text.slice(0, 200)}`);
+          if (!v.back) fails.push(at(words) + ': the view is at the end');
+          await p.evaluate(() => window.__ghost.app.term.scrollToBottom());
+          if (!/> $|>$/.test((await view(p)).text.trimEnd())) fails.push(at(words) + ': no prompt at the end');
+        };
+        await top('help', 'COMMANDS', false);
+        await say(p, 'start cpp');
+        await top('concepts', 'C++ · INTRODUCTORY · CONCEPTS');
+        await top('help', 'IN-TRACK HELP', false);
+        if (phone) { await top('cheatsheet', 'C++ CHEATSHEET'); if (/TAG REFERENCE/.test(await text(p))) fails.push('the cheatsheet prints its part for authors'); }
+        await p.evaluate(() => { const { app } = window.__ghost; app.exState = null; window.CONTENT_BUNDLE.cpp.examples[1][0] += '  one more line\r\n'.repeat(40); window.CONTENT_BUNDLE.cpp.examples[1][1] += '  one more line\r\n'.repeat(40); });
+        await top('examples', 'C++ · INTRODUCTORY · EXAMPLE 1 of');
+        await top('next', 'C++ · INTRODUCTORY · EXAMPLE 2 of');
+        await top('back', 'C++ · INTRODUCTORY · EXAMPLE 1 of');
+        await say(p, 'exit');
+        await top('concepts', 'C++ · INTRODUCTORY · CONCEPTS');
+        await p.context().close();
+      }
+      const p = await open({ viewport: { width: 375, height: 667 }, ...PHONE });
+      await say(p, 'start sql');
+      await say(p, 'cheatsheet');
+      const v = await view(p);
+      if (!v.text.includes('SQL CHEATSHEET')) fails.push('beginner tier: ' + v.text.slice(0, 200));
+      await p.context().close();
+    }],
+
+    keepline: ['REF, RUN and SUBMIT on a phone keep what is typed: the line is on the new prompt with the cursor at its end; blanks are gone', { only: 'chromium' }, async (fails) => {
+      for (const passed of [true, false]) {
+        const p = await open({ viewport: { width: 375, height: 667 }, ...PHONE }, { passed }), who = passed ? 'core question' : 'beginner item';
+        await say(p, 'start sql');
+        if (!passed) for (let i = 0; i < 9 && !/^item/.test((await here(p)).at); i++) await solve(p);
+        await p.evaluate(() => { window.__ghost.app.term.focus(); window.__ghost.app.onData('SELECT na'); });
+        await p.tap('#btn-ref'); await idle(p);
+        const v = await view(p);
+        if (!v.text.includes('SQL CHEATSHEET')) fails.push(who + ': the first line is not in view: ' + v.text.slice(0, 200));
+        const line = () => p.evaluate(() => { const { app } = window.__ghost, b = app.term.buffer.active; return [app.inputBuffer, app.cursorPos, b.getLine(b.baseY + b.cursorY).translateToString(true).trimEnd(), b.cursorX]; });
+        let got = await line();
+        if (got[0] !== 'SELECT na' || got[1] !== 9 || !got[2].endsWith('> SELECT na') || got[3] !== got[2].length) fails.push(`${who}: ${JSON.stringify(got)}`);
+        if (passed) for (const b of ['#btn-run', '#btn-submit']) {
+          await p.evaluate(() => { window.__ghost.app._replaceBuffer(''); window.__ghost.app.onData('  '); });
+          await p.tap(b); await idle(p);
+          got = await line();
+          if (got[0] !== '' || got[3] !== 5) fails.push(`${b} with blanks: ${JSON.stringify(got)}`);
+        }
+        await p.context().close();
+      }
+    }],
+
+    lastline: ['a phone has no Up key: LAST LINE brings a wrong answer back, and no text names a key', { only: 'chromium' }, async (fails) => {
+      const p = await open({ viewport: { width: 375, height: 667 }, ...PHONE });
+      await say(p, 'start python');
+      const typed = () => p.evaluate(() => { const { app } = window.__ghost, x = app._beg.path[app._beg.pos], it = x && x.item; return !!it && !!it.steps; });
+      for (let i = 0; i < 30 && !await typed(); i++) await solve(p);
+      if (await p.isVisible('#btn-last')) fails.push('the button is there before a wrong answer');
+      await p.evaluate(() => window.__ghost.app.term.clear());
+      await say(p, 'prnt(1)');
+      has(fails, 'what it says', await text(p), 'Tap LAST LINE to get your line back.');
+      if (!await p.isVisible('#btn-last')) fails.push('no LAST LINE button');
+      else {
+        const box = await p.locator('#btn-last').boundingBox();
+        if (box.height < 40) fails.push('the button is ' + box.height + ' px high');
+        await p.tap('#btn-last'); await idle(p);
+        eq(fails, 'the line, the focus', [await buffer(p), await p.evaluate(() => document.activeElement === window.__ghost.app.term.textarea)], ['prnt(1)', true]);
+        await p.evaluate(() => window.__ghost.app._replaceBuffer(''));
+        await solve(p);
+        if (await p.isVisible('#btn-last')) fails.push('the button stays after a right answer');
+      }
+      const KEY = /Ctrl\+|\bEsc\b|Page (Up|Down)|\bUp brings|Shift\+|\bTab\b|\bClick\b/;
+      const nokey = async (what, words) => { const out = words ? await reply(p, words) : await text(p), m = KEY.exec(out); if (m) fails.push(`${what}: ${out.slice(Math.max(0, m.index - 60), m.index + 60)}`); };
+      await nokey('help in the tier', 'help');
+      await say(p, 'exit');
+      await nokey('help', 'help');
+      await p.context().close();
+      const q = await open({ viewport: { width: 375, height: 667 }, ...PHONE }, { passed: true });
+      for (const words of ['start sql', 'help', 'sprint', 'review', 'exit', 'scratch sql', 'help', 'exit', 'start javascript', 'cheatsheet']) { const out = await reply(q, words), m = KEY.exec(out); if (m) fails.push(`${words}: ${out.slice(Math.max(0, m.index - 60), m.index + 60)}`); }
+      await q.context().close();
+    }],
+
+    elsewhere: ['at a core question the words of other places print one line and are no answer; the same word inside code stays code', {}, async (fails) => {
+      const p = await open({}, { passed: true });
+      await say(p, 'start python');
+      const was = await p.evaluate(() => window.__ghost.app.state.state.stats.attempts);
+      for (const [w, want] of [['back', '`back` belongs to Absolute Beginner. `exit` leaves this question.'], ['next', '`next` belongs to Absolute Beginner.'], ['exam', '`exam` belongs to Absolute Beginner.'], ['skip', '`skip` works in a sprint'], ['status', 'Type `exit` first, then `status`.'],
+        ['share', 'Type `exit` first, then `share`.'], ['start sql', 'Type `exit` first, then `start sql`.'], ['start js beginner 2', 'Type `exit` first, then `start js beginner 2`.'], ['start', 'Type `exit` first, then `start python`.']]) {
+        has(fails, w, await reply(p, w), want);
+        eq(fails, w + ', the input line', await buffer(p), '');
+        await p.evaluate(() => window.__ghost.app._replaceBuffer(''));
+        has(fails, w + ' with RUN', await reply(p, w, 'Control+Enter'), want);
+        await p.evaluate(() => window.__ghost.app._replaceBuffer(''));
+      }
+      eq(fails, 'nothing was graded', await p.evaluate(() => window.__ghost.app.state.state.stats.attempts), was);
+      for (const w of ['back = 1', 'start = 2', 'next(x)', 'start x']) { await reply(p, w); eq(fails, w, await buffer(p), w + '\n'); await p.evaluate(() => window.__ghost.app._replaceBuffer('')); }
+      await reply(p, 'examples');
+      has(fails, 'next with examples open', await reply(p, 'next'), 'EXAMPLE 2 of');
+      await say(p, 'exit'); await say(p, 'scratch javascript');
+      has(fails, 'scratch', await reply(p, 'start sql'), 'Type `exit` first, then `start sql`.');
+      await p.context().close();
+    }],
+
+    newtier: ['a new tier points to its lesson right above the first question, aloud too, and only once; the card on a phone names `rank`', {}, async (fails) => {
+      for (const phone of [true, false]) {
+        const p = await open(phone ? { viewport: { width: 375, height: 667 }, ...PHONE } : {}, { passed: true });
+        await p.evaluate(() => { const { app, QUESTIONS } = window.__ghost; QUESTIONS.sql.introductory.slice(0, 9).forEach((q) => { app.state.state.completed.sql[q.id] = true; }); app.shownConcepts.add('sql:introductory'); window.__said = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__said.push(n.textContent)))).observe(document.getElementById('sr-live'), { childList: true }); });
+        await say(p, 'start sql');
+        const out = await reply(p, await p.evaluate(() => window.__ghost.app.currentQ.expected_query), 'Control+Shift+Enter');
+        const LINE = 'New here? Type `concepts` first: it teaches what these ten questions need.';
+        if (!/New here\? Type `concepts` first: it teaches what these ten questions need\. *\[SQL \/ AMATEUR \/ 1\/10\]/.test(out)) fails.push('above the question: ' + out.slice(-500));
+        await p.waitForTimeout(200);
+        if (!(await p.evaluate(() => window.__said)).some((s) => s.includes(LINE.replace(/`/g, '')))) fails.push('it is not said aloud');
+        if (phone) has(fails, 'the card', out, '`rank` shows this again');
+        const next = await reply(p, await p.evaluate(() => window.__ghost.app.currentQ.expected_query), 'Control+Shift+Enter');
+        if (/New here\?/.test(next)) fails.push('said again at question 2');
+        await p.context().close();
+      }
+    }],
+
+    ledes: ['the promotion card of every track and tier, at every width: what the tier teaches ends as a sentence or with an ellipsis', {}, async (fails) => {
+      const p = await open();
+      fails.push(...await p.evaluate(() => {
+        const g = window.__ghost, bad = [], T = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
+        for (const track of Object.keys(window.CONTENT_BUNDLE)) for (let i = 1; i < 5; i++) for (const cols of [41, 48, 60, 72, 80, 100, 140]) for (const unlock of [null, 'cuda']) {
+          const cells = Array(10).fill('first'), sm = { recorded: true, first: 9, retry: 1, hint: 0, none: 0, worst: { qid: 'x', submits: 4 } };
+          const { lines } = g.PromoText.build({ kind: 'promote', track, from: T[i - 1], to: T[i], skipped: [], cells, summary: sm, gates: 3, digest: g.tierDigest(track, T[i]), nextDone: 0, unlock }, cols, (s) => [...s].length, {});
+          const plain = lines.map((l) => l.replace(/\x1b\[[\d;]*m/g, '').trimEnd()), at = plain.findIndex((l) => /^  next/.test(l));
+          if (at < 0) continue;
+          const two = plain[at + 1].startsWith(cols < 72 ? '  ' : '           ') && !/^  (topics|`|Last|unlock)|·/.test(plain[at + 1]), end = plain[at + (two ? 1 : 0)];
+          if (!/[.!?…]$/.test(end)) bad.push(`${track} ${T[i]} at ${cols}: ${end}`);
+        }
+        return bad;
+      }));
+      await p.context().close();
+    }],
+
+    lockedbook: ['a locked track says that its book can be read, where it says that it is locked; the start screen of an old learner names the books', {}, async (fails) => {
+      const p = await open(), LINE = 'You can read its book now: `book cuda`.';
+      for (const w of ['start cuda', 'rank cuda', 'stats', 'sprint cuda']) has(fails, w, await reply(p, w), LINE);
+      await reply(p, 'clear'); await p.evaluate(() => window.__ghost.app.cmdGoto('cuda_intro_01')); await idle(p);
+      has(fails, 'a cell of the map', await text(p), LINE);
+      await p.context().close();
+      const state = (completed) => ({ 'ghostTerminal.state': JSON.stringify({ version: 4, activeTrack: 'cuda', completed: { ...ALL, ...completed }, activity: [], stats: {} }) });
+      const q = await open({}, { keys: state({ sql: { sql_intro_01: true } }) }), out = await text(q);
+      has(fails, 'the start screen, news', out, 'stay open. New too: a book for every track. Type `book`.');
+      has(fails, 'the start screen, locked session', out, LINE);
+      const st = await reply(q, 'stats');
+      if (/BEG\b/.test(st) || !/SQL · 1\/50 · Introductory tier/.test(st)) fails.push('stats: ' + st.slice(0, 700));
+      await say(q, 'start sql'); await say(q, 'exit');
+      const s2 = await reply(q, 'status');
+      has(fails, 'status', s2, 'done: 1 of 10'); if (/gate|authored/.test(s2)) fails.push('status: ' + s2);
+      const help = await reply(q, 'help');
+      has(fails, 'help', help, 'book [track] A book for each language: `book '); if (/The Python and /.test(help)) fails.push('help lists seven names');
+      await q.context().close();
+    }],
+
+    lessontext: ['the lesson and the examples of a tier are text of the page in the Question panel, whole; `concepts`, `examples` and `cheatsheet` say where they are; the way out of the terminal is written down', { only: 'chromium' }, async (fails) => {
+      const p = await open({}, { passed: true });
+      await p.evaluate(() => { window.__said = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__said.push(n.textContent)))).observe(document.getElementById('sr-live'), { childList: true }); });
+      const said = async () => { await p.waitForTimeout(150); return p.evaluate(() => window.__said.splice(0).join(' ')); };
+      await say(p, 'start cpp');
+      has(fails, 'start', await said(), 'The lesson is in the Question panel, under Lesson and examples.');
+      await p.click('summary:text-is("Lesson and examples: Introductory")');
+      await p.waitForSelector('.q-lesson pre');
+      const cdp = await p.context().newCDPSession(p), { nodes } = await cdp.send('Accessibility.getFullAXTree'), tree = nodes.filter((n) => !n.ignored).map((n) => (n.name && n.name.value) || '').join(' ').replace(/\s+/g, ' ');
+      const ends = await p.evaluate(() => { const b = window.CONTENT_BUNDLE.cpp, plain = (s) => s.replace(/\x1b\[[\d;]*m/g, '').replace(/\s+/g, ' ').trim(); const l = plain(b.tiers[1]), e = b.examples[1].map(plain); return [l.slice(40, 120).replace(/^\S+ /, ''), l.slice(-60), e[0].slice(-40), e[e.length - 1].slice(-40)]; });
+      ends.forEach((x) => { if (!tree.includes(x.trim())) fails.push('not in the accessibility tree: ' + x); });
+      for (const [w, want] of [['concepts', 'The Introductory lesson in C++ is in the Question panel'], ['examples', 'Example 1 of 6 is in the Question panel'], ['next', 'Example 2 of 6'], ['cheatsheet', 'The C++ cheatsheet is open in the side panel.']]) { await say(p, w); has(fails, w, await said(), want); }
+      has(fails, 'the name of the input', await p.getAttribute('.xterm-helper-textarea', 'aria-label'), 'Shift+Tab leaves it');
+      has(fails, 'help in a track', await reply(p, 'help'), 'Shift+Tab Leaves the terminal and goes to the buttons');
+      await say(p, 'exit'); has(fails, 'help', await reply(p, 'help'), 'Shift+Tab = leave the terminal, to the buttons.');
+      await p.context().close();
     }],
 
     iphone: ['iPhone and iPad: the 90 seconds are named where Python loads, in the lesson and at item 10; nowhere else', {}, async (fails) => {

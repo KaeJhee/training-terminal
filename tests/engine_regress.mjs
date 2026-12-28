@@ -766,10 +766,11 @@ if (!process.env.SKIP_PYTHON) {
       }
     }
     const saved = app.state.getActiveTrack(), savedEx = app.exState;
-    const savedP = app._practice, savedMode = app.mode;
+    const savedP = app._practice, savedMode = app.mode, savedQ = app.currentQ;
     let n = 0;
     try {
       app.exState = null;
+      app.currentQ = QUESTIONS.sql.introductory[0];   // v5.0: at a question the words of other places (`back`, `start sql`) count too
       // v4.2: also with a sprint running (`skip` is a meta-command then).
       for (const sprint of [false, true]) {
         app._practice = sprint ? { kind: 'sprint', track: 'sql', items: [], results: [], finished: false } : null;
@@ -782,7 +783,10 @@ if (!process.env.SKIP_PYTHON) {
           }
         }
       }
-    } finally { app.state.setActiveTrack(saved); app.exState = savedEx; app._practice = savedP; app.mode = savedMode; }
+      app._practice = null;
+      ['back', 'NEXT', 'exam', 'skip', 'status', 'share', 'export', 'import', 'reset', 'start', 'start sql', 'start c++', 'start js beginner', 'start js beginner 3', 'start js beginner exam new'].forEach((s) => { if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' would be graded at a question'); });
+      ['back = 1', 'back()', 'start foo', 'start(sql)', 'start sql now', 'share sql', 'import x', 'status()', 'next x', 'reset;'].forEach((s) => { if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a command at a question'); });
+    } finally { app.state.setActiveTrack(saved); app.exState = savedEx; app._practice = savedP; app.mode = savedMode; app.currentQ = savedQ; }
     if (n < 600) fails.push('only ' + n + ' answer keys checked');
     // v5.0: nor once a book is out (`book`, `glossary`; tests/reader.mjs has the rest).
     const host = window.__ghost.BookHost, on = host.on;
@@ -6639,7 +6643,7 @@ if (!process.env.SKIP_PYTHON) {
       if (!/\n\s*HIP\s+\S.* INTRO 0\/10/.test(rk)) out.push('rank at 375px has no short HIP row: ' + rk.slice(0, 300));
       await t.typeLine(app, 'start sql');
       const sp = await noWrap('status', async () => { app.cmdStatus(); });
-      if (!/track: SQL/.test(sp) || !/authored: 10/.test(sp.replace(/\s+/g, ' '))) out.push('status: ' + sp.slice(0, 200));
+      if (!/track: SQL/.test(sp) || !/done: \d+ of 10/.test(sp.replace(/\s+/g, ' ')) || /gate|authored/.test(sp)) out.push('status: ' + sp.slice(0, 200));
       await run('concepts', () => t.typeLine(app, 'concepts'));
       await run('cheatsheet', () => t.typeLine(app, 'cheatsheet'));
       await run('examples', () => t.typeLine(app, 'examples'));
@@ -8363,7 +8367,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const type = (s) => () => f.type(s + '\r');
     f.fresh(); BegLog.exam('sql', 10, [], []); QUESTIONS.sql.introductory.slice(0, 7).forEach((q) => app.state.markComplete('sql', q.id));
     const right = () => { app._replaceBuffer(app.currentQ.expected_query); return app.doSubmit(); };
-    await step('start', type('start sql'), 'SQL, Introductory, question 8 of 10. ');
+    await step('start', type('start sql'), 'The lesson is in the Question panel, under Lesson and examples. SQL, Introductory, question 8 of 10. ');
     await step('right', right, 'Correct.');
     await step('daily', type('daily sql'), 'SQL, daily drill. ');
     await step('daily right', right, 'Correct. ');
@@ -8866,7 +8870,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await f.send('`hint`\r'); f.eq(fails, 'and a second line', [app.inputBuffer, w(10)], ['start = 2\n`hint`\n', 0]);
     // Outside the tier nothing changes: both are lines of an answer.
     f.fresh(); f.upTo(10); await f.start('cpp');
-    f.eq(fails, 'core', [app._tryMetaCommand('`hint`'), app._tryMetaCommand('start cpp'), app._tryMetaCommand('hint')], [null, null, 'hint']);
+    f.eq(fails, 'core', [app._tryMetaCommand('`hint`'), app._tryMetaCommand('start cpp now'), app._tryMetaCommand('hint')], [null, null, 'hint']);
     return fails;
   }));
 
@@ -9522,18 +9526,18 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       f.eq(fails, 'the header', ['hdr-rank', 'hdr-progress'].map((i) => document.getElementById(i).textContent), ['BEGINNER', '6/10']);
       f.has(fails, 'the lock text', g.trackLockText(app.state, 'cuda'), '(you are on C++ Absolute Beginner, 6/10)');
       await f.send('\x03');
-      f.has(fails, 'status', await f.send('status\r'), 'rank: Absolute Beginner', 'gate: 6/10');
+      f.has(fails, 'status', await f.send('status\r'), 'rank: Absolute Beginner', 'done: 6 of 10');
       const rank = await f.send('rank\r'); f.has(fails, 'rank', rank, 'INTRODUCTORY rank 1 of 5', 'C++ is in Absolute Beginner, 6/10. Introductory comes after it.');
       f.has(fails, 'rank of a locked track', await f.send('rank cuda\r'), 'you are on C++ Absolute Beginner, 6/10');
       // One line per track, long and short (the short form at 375 px is in the phone row).
       const plain = (cols) => PromoText.trackLine('cpp', 'introductory', 0, false, (s) => s.length, cols, '6/10').replace(/\x1b\[[\d;]*m/g, '').replace(/\s+/g, ' ');
       f.has(fails, 'trackLine at 80', plain(80), 'Absolute Beginner 6/10'); f.has(fails, 'trackLine at 38', plain(38), 'BEG 6/10');
-      f.has(fails, 'stats', await f.send('stats\r'), 'C++ · 0/50 · Absolute Beginner BEG 6/10', 'SQL · 0/50 · Absolute Beginner BEG 2/10');
+      f.has(fails, 'stats', await f.send('stats\r'), 'C++ · 0/50 · Absolute Beginner 6/10', 'SQL · 0/50 · Absolute Beginner 2/10');
       const sum = Stats.summary(app.state), row = (t) => sum.tracks.find((r) => r.track === t);
       f.eq(fails, 'summary', [row('cpp').beg, row('python').beg, row('cuda').beg], [{ state: 'progress', done: 6, of: 10 }, { state: 'new', done: 0, of: 10 }, undefined]);
       f.has(fails, 'JSON export', JSON.stringify(Stats.exportObject(sum)), '"beg":{"state":"progress","done":6,"of":10}');
       if (/beg/i.test(Stats.exportCsv(sum))) fails.push('the CSV names the tier');
-      g.BegLog.exam('javascript', 12, [], []); f.has(fails, 'stats of a track only tested out', await f.send('stats\r'), 'JAVASCRIPT · 0/50 · not started BEG tested out');
+      g.BegLog.exam('javascript', 12, [], []); f.has(fails, 'stats of a track only tested out', await f.send('stats\r'), 'JAVASCRIPT · 0/50 · not started Absolute Beginner tested out');
       // E51: closing a track names the tier of the others.
       f.eq(fails, 'cleared', (f.upTo(10), f.draw(), app._exitCurrentContext && g.begState(app.state, 'cpp')), 'done');
       await f.start('cpp'); f.draw();
