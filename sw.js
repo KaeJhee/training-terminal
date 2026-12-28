@@ -239,6 +239,9 @@ async function versionedFirst(request, url, key) {
       if (await right(fresh, url)) {
         await cache.put(stored, fresh.clone());
         if (search) await pruneVersions(cache, key, search);
+      } else if (fresh.ok) {
+        // The page says what is wrong. The memory of the tab must not keep it: a reload would find it there.
+        return new Response(fresh.body, { headers: { 'Content-Type': fresh.headers.get('Content-Type') || '', 'Cache-Control': 'no-store' } });
       }
     } catch (_) {}
     return fresh;

@@ -101,8 +101,8 @@ async function visit(stored, net, at = 'http://x/', { late, mode = 'navigate' } 
   let go;
   const held = new Promise((r) => { go = r; });
   vm.runInNewContext(src, { self, URL, Response, TypeError, crypto: counted, btoa, caches: { open: async () => cache }, fetch: async (r, o) => { asked = o && o.cache; if (late) await held; return net(); }, setTimeout: (fn, ms) => { timers.push([fn, ms]); }, encodeURIComponent });
-  let first, then;
-  const body = async (p) => { try { return await (await p).text(); } catch (e) { return 'error: ' + e.name; } };
+  let first, then, memory;
+  const body = async (p) => { try { const r = await p; memory = r.headers && r.headers.get('Cache-Control'); return await r.text(); } catch (e) { return 'error: ' + e.name; } };
   on.fetch({ request: { url: at, method: 'GET', mode }, waitUntil: (p) => waits.push(p), respondWith: (p) => { body(p).then((t) => { if (first === undefined) first = t; then = t; }); } });
   await settle();
   const before = first;
@@ -111,7 +111,7 @@ async function visit(stored, net, at = 'http://x/', { late, mode = 'navigate' } 
   go();
   await settle();
   await Promise.race([Promise.all(waits), settle()]);
-  return { before, then, asked, kept: Object.fromEntries(kept), ms: Math.max(0, ...timers.map((t) => t[1])) };
+  return { before, then, asked, memory, kept: Object.fromEntries(kept), ms: Math.max(0, ...timers.map((t) => t[1])) };
 }
 const page = (n) => `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="x"><p>${n}</p></html>\n`;
 const OLD = page('old'), NEW = page('new'), have = { 'http://x/': OLD, 'http://x/index.html': OLD };
@@ -143,6 +143,7 @@ for (const [at, lib] of [[file('books/book-cpp.json', 'book_cpp')], [file('begin
   for (const how of ['text', 'json', ...(cdn ? [] : ['cut', 'right type'])]) {   // nobody knows the hash of a file of the CDN here; the page checks the main ones
     const bad = await visit({}, () => WRONG[how](r), at, { mode: 'cors' });
     check(!Object.keys(bad.kept).length && !/^error/.test(bad.before), `sw: ${name}, answer "${how}": passed on, not stored`, bad);
+    if (/\?v=/.test(at)) check(bad.memory === 'no-store' && good.memory !== 'no-store', `sw: ${name}, answer "${how}": the tab does not keep it for the next reload either`, bad);
   }
 }
 const book = file('books/book-cpp.json', 'book_cpp'), again = await visit({ [file('books/book-cpp.json') + '?v=old']: 'old' }, () => send(TEXT.book_cpp, TYPE.json), book + '&r=2', { mode: 'cors' });
