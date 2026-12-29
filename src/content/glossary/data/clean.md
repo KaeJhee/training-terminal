@@ -13,7 +13,7 @@ id: glob
 term: GLOB
 section: clean.numbers
 lang: sql
-def: Compares a text with a pattern, letter for letter. A star is a gap of any size, and `[0-9]` is one digit. With `[^0-9]` it is one sign that is no digit.
+def: A word of SQLite that compares a text with a pattern. Small and capital letters are different for it. A star is a gap of any size, and `[0-9]` is one digit. With `[^0-9]` it is one sign that is no digit.
 example:
   SELECT 'P07' GLOB 'P[0-9][0-9]',
     'P7' GLOB 'P[0-9][0-9]';
@@ -63,7 +63,7 @@ term: Unicode normalisation
 also: NFKC
 section: clean.lookalikes
 lang: python
-def: Turns special forms of a sign into the plain one, for example an extra wide digit into a normal one. It does not turn a letter into a digit that only looks like it.
+def: Brings equal signs into one form. The form NFKC also turns special signs into plain ones, for example an extra wide digit into a normal one. That can change a meaning: a small raised 2 becomes a normal 2. A letter O stays a letter.
 example:
   import unicodedata
   wide = '\uff17'
@@ -98,7 +98,7 @@ id: impossible-day
 term: impossible day
 section: clean.dates
 lang: sql
-def: A date that is in no calendar, such as 31 April. Python stops with an error. SQLite rolls on into the next month, so compare what it read with what was written.
+def: A date that is in no calendar, such as 31 April. Python stops with an error. SQLite rolls a day 29, 30 or 31 on into the next month and gives NULL for a day 32, so compare what it read with what was written.
 example:
   SELECT date('2026-04-31'),
     date('2026-04-31') IS '2026-04-31';
@@ -119,7 +119,7 @@ term: offset
 also: UTC offset
 section: clean.moments
 lang: sql
-def: How many hours a clock is ahead of UTC or behind it. It is no time zone: the zone of a place has another offset in summer than in winter, if the clocks change there.
+def: How far a clock is ahead of UTC or behind it, in hours and sometimes minutes too. It is no time zone: the zone of a place has another offset in summer than in winter, if the clocks change there.
 example:
   SELECT datetime('2026-01-15T06:30Z',
     '+1 hour');

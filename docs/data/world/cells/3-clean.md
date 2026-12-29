@@ -1,5 +1,5 @@
 # clean.numbers
-Snowflake, for the expert (F2): CAST stops with an error; TRY_CAST gives NULL; TRY_TO_NUMBER(x, 10, 2), and without the 2 the value is rounded (98.77 gives 99). Read in the documentation, not run: functions/try_cast, functions/try_to_decimal. FACTS.md 7.
+Snowflake, for the expert (F2): CAST stops with an error; TRY_CAST gives NULL; TRY_TO_NUMBER(REPLACE(x, ',', ''), 10, 2): ten digits in all, two of them behind the point; without the 2 the value is rounded (98.77 gives 99). Without a format the comma has to go first: the page says that a text with a dollar sign and commas gives NULL, because it holds more than digits and a point. Read in the documentation, not run: functions/try_cast, functions/try_to_decimal. FACTS.md 7.
 ```sql body id=cast-traps
 SELECT
   CAST('1,240.00' AS INTEGER)
@@ -31,44 +31,64 @@ H310  | 2      | 2
 H311  | 1      | 1
 ```
 ```cell sql id=fee-to-cents
-task: Turn each fee of raw_desk into cents, for the lines 4 to 10. A fee that is no amount becomes NULL. Show ref and cents.
+task: A late line comes in first. Turn the fees of the lines 4, 6, 10 and 15 of raw_desk into cents. A fee that is no amount becomes NULL. Show ref and cents, the highest first.
 code:
+  INSERT INTO raw_desk VALUES
+    (15, 'H117', '0012',
+     '30/03/2026', '31/03/2026',
+     '1', 'ca. 45.00');
   SELECT ref,
     CAST(fee AS INTEGER) * 100
       AS cents
   FROM raw_desk
-  WHERE line BETWEEN 4 AND 10;
+  WHERE line IN (4, 6, 10, 15)
+  ORDER BY cents DESC, ref;
 key:
+  INSERT INTO raw_desk VALUES
+    (15, 'H117', '0012',
+     '30/03/2026', '31/03/2026',
+     '1', 'ca. 45.00');
   WITH plain AS (
     SELECT line, ref,
       replace(fee, ',', '') AS fee
     FROM raw_desk)
   SELECT ref,
-    CASE WHEN fee GLOB '*[0-9].[0-9][0-9]'
-      AND replace(fee, '.', '')
+    CASE WHEN fee
+        GLOB '*[0-9].[0-9][0-9]'
+      AND substr(fee, 1,
+        length(fee) - 3)
         NOT GLOB '*[^0-9]*'
       THEN CAST(replace(fee, '.', '')
         AS INTEGER)
     END AS cents
   FROM plain
-  WHERE line BETWEEN 4 AND 10;
-accept: SELECT ref, CASE WHEN fee GLOB '[0-9]*' THEN CAST(ROUND(CAST(replace(fee, ',', '') AS REAL) * 100) AS INTEGER) END AS cents FROM raw_desk WHERE line BETWEEN 4 AND 10;
-reject: SELECT ref, CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) AS cents FROM raw_desk WHERE line BETWEEN 4 AND 10;
+  WHERE line IN (4, 6, 10, 15)
+  ORDER BY cents DESC, ref;
+accept: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee GLOB '[0-9]*' THEN CAST(ROUND(CAST(replace(fee, ',', '') AS REAL) * 100) AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+accept: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee <> '' AND replace(replace(fee, ',', ''), '.', '') NOT GLOB '*[^0-9]*' THEN CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
 reply: H108 is free of charge now. n/a means that nobody knows, and 0 means that it cost nothing.
-reject: SELECT ref, CASE WHEN fee GLOB '[0-9]*' THEN CAST(replace(fee, ',', '') AS INTEGER) * 100 END AS cents FROM raw_desk WHERE line BETWEEN 4 AND 10;
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee GLOB '[0-9]*' THEN CAST(replace(fee, ',', '') AS INTEGER) * 100 END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
 reply: CAST stops at the point, so 82.50 has lost its 50 cents.
-reject: SELECT ref, CASE WHEN fee <> 'n/a' THEN CAST(replace(fee, '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line BETWEEN 4 AND 10;
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee <> 'n/a' THEN CAST(replace(fee, '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
 reply: H103 costs one cent now. CAST stops at the comma of 1,240.00, so take the comma out first.
-reject: SELECT ref, CASE WHEN fee GLOB '*[0-9].[0-9][0-9]' AND replace(fee, '.', '') NOT GLOB '*[^0-9]*' THEN CAST(replace(fee, '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line BETWEEN 4 AND 10;
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee GLOB '*[0-9].[0-9][0-9]' AND replace(fee, '.', '') NOT GLOB '*[^0-9]*' THEN CAST(replace(fee, '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
 reply: H103 has a fee, and your test turns it away: the comma is no digit. Take it out before you test.
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee <> '' AND fee NOT GLOB '*[^0-9]*' THEN CAST(fee AS INTEGER) * 100 END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+reply: Every fee is NULL now, because the point is no digit either. Test what stands in front of it.
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN replace(replace(fee, ',', ''), '.', '') NOT GLOB '*[^0-9]*' THEN CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) * 100 END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+reply: Leave the times 100 out. Without its point, 82.50 is 8250 already. With it, CAST loses the 50 cents.
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN replace(replace(fee, ',', ''), '.', '') NOT GLOB '*[^0-9]*' THEN replace(replace(fee, ',', ''), '.', '') END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+reply: Your cents are still a text, so 124000 stands below 8250. CAST makes a number of them.
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee GLOB '*[0-9].[0-9][0-9]' THEN CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+reply: H117 is free of charge now. Your test lets ca. 45.00 pass, so look at the front as well.
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee <> 'n/a' THEN CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+reply: H117 is free of charge now. Your test lets ca. 45.00 pass, so look at the front as well.
 expect:
   H103 | 124000
-  H104 | 4500
   H105 | 8250
-  H105 | 8250
-  h106  | 2500
-  H107 | 4800
   H108 | NULL
+  H117 | NULL
 ```
 ```sql body id=p-minus-five
 SELECT
@@ -156,6 +176,14 @@ reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '100
 reply: The long one is right now. But the empty text has become 0000, a band that nobody knows.
 reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CAST(id AS INTEGER) AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
 reply: A number cannot hold zeros in front. Work with the text.
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN length(id) = 2 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reply: 0007 was a good id, and now it is NULL. An id that has its four digits must pass your test, too.
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reply: 0007 was a good id, and now it is NULL. An id that has its four digits must pass your test, too.
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id <> '' AND length(id) <= 4 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id <> id;
+reply: The lines 11 and 12 are gone, because <> with a NULL never says yes. Write IS NOT again.
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reply: ELSE id keeps what the rule cannot mend. 10044 and the empty one must become NULL.
 expect:
   8 | 44 | 0044
   11 | 10044 | NULL
@@ -180,8 +208,8 @@ output:
 ```python body id=four-strangers
 import unicodedata
 ref = 'H102'
-for odd in ('H102 ',
-            'H102\u00a0',
+for odd in ('H102\u00a0',
+            'H10\uff12',
             'H102\u200b',
             'H1O2'):
     nice = unicodedata.normalize(
@@ -189,8 +217,8 @@ for odd in ('H102 ',
     print(ascii(odd), nice == ref)
 ```
 ```output
-'H102 ' True
 'H102\xa0' True
+'H10\uff12' True
 'H102\u200b' False
 'H1O2' False
 ```
@@ -203,9 +231,12 @@ code:
       ref = text.strip()
       return ref
 
-  for text in ['H102', 'h106 ', 'H1O3', '',
-               'H1031', 'Horn', 'H102\u00a0']:
-      print(ascii(text), clean_ref(text))
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
 key:
   import re
 
@@ -216,49 +247,104 @@ key:
           return ref
       return None
 
-  for text in ['H102', 'h106 ', 'H1O3', '',
-               'H1031', 'Horn', 'H102\u00a0']:
-      print(ascii(text), clean_ref(text))
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
 reject:
   import re
+
   def clean_ref(text):
       ref = text.strip().upper()
       ref = ref[:1] + ref[1:].replace('O', '0')
       if re.match('H[0-9]{3}', ref):
           return ref
       return None
-  for text in ['H102', 'h106 ', 'H1O3', '', 'H1031', 'Horn', 'H102\u00a0']:
-      print(ascii(text), clean_ref(text))
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
 reply: match looks at the start only, so H1031 slips through. fullmatch wants the whole text to fit.
 reject:
   import re
+
   def clean_ref(text):
       ref = text.strip().upper()
       if re.fullmatch('H[0-9]{3}', ref):
           return ref
       return None
-  for text in ['H102', 'h106 ', 'H1O3', '', 'H1031', 'Horn', 'H102\u00a0']:
-      print(ascii(text), clean_ref(text))
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
 reply: H1O3 is lost. Among the digits, an O can only be a 0.
 reject:
   import re
+
   def clean_ref(text):
       ref = text.strip().upper().replace('O', '0')
       return ref[:4]
-  for text in ['H102', 'h106 ', 'H1O3', '', 'H1031', 'Horn', 'H102\u00a0']:
-      print(ascii(text), clean_ref(text))
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
 reply: Cutting H1031 to four signs makes it H103, and that is another hire. That is a guess.
+reject:
+  import re
+
+  def clean_ref(text):
+      ref = text.strip().upper()
+      ref = ref[:1] + ref[1:].replace('O', '0')
+      if re.fullmatch('H[0-9]{3}', ref):
+          return ref
+      return 'None'
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
+reply: In quotes, None is a text of four letters. Without them it is the real nothing.
+reject:
+  import re
+
+  def clean_ref(text):
+      ref = text.strip().upper()
+      ref = ref[0] + ref[1:].replace('O', '0')
+      if re.fullmatch('H[0-9]{3}', ref):
+          return ref
+      return None
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
+reply: The empty text has no first sign, so ref[0] stops there. ref[:1] takes one sign if there is one.
 expect:
-  'H102' H102
-  'h106 ' H106
-  'H1O3' H103
+  'H102' 'H102'
+  'h106 ' 'H106'
+  'H1O3' 'H103'
   '' None
   'H1031' None
   'Horn' None
-  'H102\xa0' H102
+  'H102\xa0' 'H102'
 ```
 # clean.dates
-Snowflake, for the expert (F2): TRY_TO_DATE(x, 'DD/MM/YYYY') gives NULL for a text that it cannot read; without the format, slashes are read month first. Read in the documentation, not run: functions/try_to_date. FACTS.md 7.
+Snowflake, for the expert (F2): TRY_TO_DATE(x, 'DD/MM/YYYY') gives NULL for a text that it cannot read; without the format the session parameter DATE_INPUT_FORMAT decides, and its default AUTO reads slashes month first. Open: whether 31/02/2026 gives NULL, so the text does not claim it. Read in the documentation, not run: functions/try_to_date, date-time-input-output. FACTS.md 7.
 ```python body id=two-readings
 from datetime import datetime
 text = '03/04/2026'
@@ -273,26 +359,30 @@ for form in ('%d/%m/%Y',
 2026-03-04
 ```
 ```cell python id=desk-days
-task: The Desk writes the day first. Read the column out of desk.csv. Print the ref and the text of each day that does not exist, and then the number of good ones.
+task: The Desk writes the day first. Read the column `out` in desk.csv. Print the ref and the text of each day that does not exist, and then the number of good ones.
 code:
   import csv
   from datetime import datetime
   good = 0
-  with open('desk.csv', encoding='utf-8',
+  with open('desk.csv',
+            encoding='utf-8',
             newline='') as f:
       for r in csv.DictReader(f):
-          day = datetime.strptime(r['out'], '%d/%m/%Y')
+          day = datetime.strptime(
+              r['out'], '%d/%m/%Y')
           good += 1
   print(good, 'good')
 key:
   import csv
   from datetime import datetime
   good = 0
-  with open('desk.csv', encoding='utf-8',
+  with open('desk.csv',
+            encoding='utf-8',
             newline='') as f:
       for r in csv.DictReader(f):
           try:
-              day = datetime.strptime(r['out'], '%d/%m/%Y')
+              day = datetime.strptime(
+                  r['out'], '%d/%m/%Y')
               good += 1
           except ValueError:
               print(r['ref'], r['out'])
@@ -301,10 +391,13 @@ reject:
   import csv
   from datetime import datetime
   good = 0
-  with open('desk.csv', encoding='utf-8', newline='') as f:
+  with open('desk.csv',
+            encoding='utf-8',
+            newline='') as f:
       for r in csv.DictReader(f):
           try:
-              day = datetime.strptime(r['out'], '%m/%d/%Y')
+              day = datetime.strptime(
+                  r['out'], '%m/%d/%Y')
               good += 1
           except ValueError:
               print(r['ref'], r['out'])
@@ -314,15 +407,34 @@ reject:
   import csv
   from datetime import datetime
   good = 0
-  with open('desk.csv', encoding='utf-8', newline='') as f:
+  with open('desk.csv',
+            encoding='utf-8',
+            newline='') as f:
       for r in csv.DictReader(f):
           try:
-              day = datetime.strptime(r['out'], '%d/%m/%Y')
+              day = datetime.strptime(
+                  r['out'], '%d/%m/%Y')
           except ValueError:
               print(r['ref'], r['out'])
           good += 1
   print(good, 'good')
 reply: The bad day is counted as good too. Move the counting into the try.
+reject:
+  import csv
+  from datetime import datetime
+  good = 0
+  with open('desk.csv',
+            encoding='utf-8',
+            newline='') as f:
+      try:
+          for r in csv.DictReader(f):
+              day = datetime.strptime(
+                  r['out'], '%d/%m/%Y')
+              good += 1
+      except ValueError:
+          print(r['ref'], r['out'])
+  print(good, 'good')
+reply: The loop ends at the bad day, so the hires behind it are never read. Put the try inside the loop.
 expect:
   H109 31/02/2026
   12 good
@@ -350,20 +462,21 @@ WITH iso AS (
   FROM raw_desk)
 SELECT ref, day,
   date(day) AS read_as,
-  date(day) IS day AS is_real
+  date(day) IS day AS same
 FROM iso
 WHERE ref IN ('H109', 'H110');
 ```
 ```output
-ref  | day        | read_as    | is_real
------+------------+------------+--------
+ref  | day        | read_as    | same
+-----+------------+------------+-----
 H109 | 2026-02-31 | 2026-03-03 | 0
 H110 | 2026-03-24 | 2026-03-24 | 1
 ```
 # clean.moments
-Snowflake, for the expert (F2): CONVERT_TIMEZONE('UTC', zone, t)::DATE gives the day of a zone, summer time included. Read in the documentation, not run: functions/convert_timezone. FACTS.md 7.
+Snowflake, for the expert (F2): CONVERT_TIMEZONE('UTC', zone, t)::DATE gives the day of a zone, summer time included. The form with three arguments wants a timestamp without a zone (TIMESTAMP_NTZ); one that carries a zone goes with two, CONVERT_TIMEZONE(zone, t). Read in the documentation, not run: functions/convert_timezone. FACTS.md 7.
 ```sql body id=late-van
-SELECT scan, left_at,
+SELECT substr(left_at, 12)
+    AS left_at,
   date(left_at) AS utc_day,
   date(left_at, '+1 hour')
     AS our_day
@@ -371,28 +484,43 @@ FROM raw_store
 WHERE scan = '504';
 ```
 ```output
-scan | left_at           | utc_day    | our_day
------+-------------------+------------+-----------
-504  | 2026-03-05T23:20Z | 2026-03-05 | 2026-03-06
+left_at | utc_day    | our_day
+--------+------------+-----------
+23:20Z  | 2026-03-05 | 2026-03-06
 ```
 ```cell sql id=may-nights
-task: In May our clock is two hours ahead of UTC. Show the scans in raw_store_may whose own day is not the UTC day: scan, UTC day, our day.
+task: In May our clock is two hours ahead of UTC. A late scan comes in first. Show the scans in raw_store_may whose own day is not the UTC day: scan, UTC day, our day.
 code:
-  SELECT scan, date(left_at),
+  INSERT INTO raw_store_may VALUES
+    (14, '613', '',
+     '2026-05-29T22:30Z', '1');
+  SELECT scan,
+    date(left_at) AS utc_day,
     date(left_at, '+1 hour')
+      AS our_day
   FROM raw_store_may;
 key:
-  SELECT scan, date(left_at),
+  INSERT INTO raw_store_may VALUES
+    (14, '613', '',
+     '2026-05-29T22:30Z', '1');
+  SELECT scan,
+    date(left_at) AS utc_day,
     date(left_at, '+2 hours')
+      AS our_day
   FROM raw_store_may
   WHERE date(left_at)
     <> date(left_at, '+2 hours');
-reject: SELECT scan, date(left_at), date(left_at, '+1 hour') FROM raw_store_may WHERE date(left_at) <> date(left_at, '+1 hour');
-reply: Nothing at all? One hour is the offset of March. In summer it is two.
-reject: SELECT scan, date(left_at), date(left_at, '-2 hours') FROM raw_store_may WHERE date(left_at) <> date(left_at, '-2 hours');
+reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1'); SELECT scan, date(left_at), date(left_at, '+1 hour') FROM raw_store_may WHERE date(left_at) <> date(left_at, '+1 hour');
+reply: Nothing at all? One hour is for winter. In May it is two.
+reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1'); SELECT scan, date(left_at), date(left_at, '-2 hours') FROM raw_store_may WHERE date(left_at) <> date(left_at, '-2 hours');
 reply: Our clock is ahead of UTC, so the hours are added.
+reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1'); SELECT scan, date(left_at), date(left_at, '+2h') FROM raw_store_may WHERE date(left_at) <> date(left_at, '+2h');
+reply: SQLite does not know that shift, and gives NULL. Write the word out, as in +1 hour.
+reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1'); SELECT scan, date(left_at), date(left_at, '+2 hours') FROM raw_store_may WHERE scan = '602';
+reply: That names the scan by hand, and the late one is missing. Compare the two days.
 expect:
   602 | 2026-05-04 | 2026-05-05
+  613 | 2026-05-29 | 2026-05-30
 ```
 ```sql body id=p-last-day
 SELECT '2026-03-31T10:05Z'
@@ -456,29 +584,54 @@ ref  | first_line | n
 H105 | 6          | 2
 ```
 ```cell sql id=true-copies
-task: The first lines write a new card for the school. Which card stands in raw_cards twice, the same in every column but the line? Show its id and how often.
+task: Three new cards come in first. Which cards stand in raw_cards twice now, the same in every column but the line? Show the id and how often.
 code:
-  INSERT INTO raw_cards VALUES
-    (11, '0007', 'Dapplewick School',
-     '555-0101', '2026-03-01');
+  INSERT INTO raw_cards
+    (line, id, name, phone, changed)
+  VALUES
+    (11, '0007',
+     'Dapplewick School',
+     '555-0101', '2026-03-01'),
+    (12, '0058',
+     'Pike, Perch and Sons',
+     '555-0115', '2025-12-08'),
+    (13, '0031',
+     'Little Thunder Brass',
+     'n/a', '2026-01-30');
   SELECT id, COUNT(*)
   FROM raw_cards
   GROUP BY id;
 key:
-  INSERT INTO raw_cards VALUES
-    (11, '0007', 'Dapplewick School',
-     '555-0101', '2026-03-01');
+  INSERT INTO raw_cards
+    (line, id, name, phone, changed)
+  VALUES
+    (11, '0007',
+     'Dapplewick School',
+     '555-0101', '2026-03-01'),
+    (12, '0058',
+     'Pike, Perch and Sons',
+     '555-0115', '2025-12-08'),
+    (13, '0031',
+     'Little Thunder Brass',
+     'n/a', '2026-01-30');
   SELECT id, COUNT(*)
   FROM raw_cards
   GROUP BY id, name, phone, changed
   HAVING COUNT(*) > 1;
-reject: INSERT INTO raw_cards VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'); SELECT id, COUNT(*) FROM raw_cards GROUP BY id HAVING COUNT(*) > 1;
+reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards GROUP BY id HAVING COUNT(*) > 1;
 reply: 0012 has two cards with different phones. Those are two versions, not copies.
-reject: INSERT INTO raw_cards VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'); SELECT id, COUNT(*) FROM raw_cards GROUP BY id, name, phone HAVING COUNT(*) > 1;
+reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards GROUP BY id, name, phone HAVING COUNT(*) > 1;
 reply: The two cards of the school are from different days, so they are no copies. Compare the column changed as well.
-reject: INSERT INTO raw_cards VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'); SELECT id, COUNT(*) FROM raw_cards GROUP BY line, id, name, phone, changed HAVING COUNT(*) > 1;
+reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards GROUP BY line, id, name, phone, changed HAVING COUNT(*) > 1;
 reply: Every line has a number of its own, so with line no two rows are equal.
+reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards GROUP BY id, changed HAVING COUNT(*) > 1;
+reply: The two cards of 0058 have different phones, so they are no copies. Compare the column phone as well.
+reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards WHERE id = '0103';
+reply: That asks for one band by its number. Make piles of all cards, and let the query find the copies.
+reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT * FROM raw_cards;
+reply: Those are all the cards. Put equal ones into one pile first, with GROUP BY.
 expect:
+  0031 | 2
   0103 | 2
 ```
 ```sql body id=p-two-trips
@@ -513,8 +666,12 @@ line | id   | phone    | changed    | n
 9    | 0103 | -        | 2026-02-25 | 2
 ```
 ```cell sql id=one-card-each
-task: Keep the newest card of each band, with its repaired id. If two are equally new, keep the later line. Show id and line, sorted by id.
+task: A late card comes in first. Keep the newest card of each band, with its repaired id. If two are equally new, keep the later line. Show id and line, sorted by id.
 code:
+  INSERT INTO raw_cards VALUES
+    (11, '58',
+     'Pike, Perch and Sons',
+     '555-0115', '2026-03-03');
   WITH numbered AS (
     SELECT line, id,
       ROW_NUMBER() OVER (
@@ -526,6 +683,10 @@ code:
   WHERE n = 1
   ORDER BY id;
 key:
+  INSERT INTO raw_cards VALUES
+    (11, '58',
+     'Pike, Perch and Sons',
+     '555-0115', '2026-03-03');
   WITH fixed AS (
     SELECT line, changed,
       CASE WHEN id GLOB '[0-9][0-9]'
@@ -543,18 +704,22 @@ key:
   FROM numbered
   WHERE n = 1
   ORDER BY id;
-reject: WITH numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM raw_cards) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
+reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM raw_cards) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
 reply: 44 and 0044 are one band. Repair the id first, then number the cards.
-reject: WITH fixed AS (SELECT line, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed, line DESC) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
+reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH fixed AS (SELECT line, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed, line DESC) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
 reply: That keeps the oldest. Turn the days round with DESC.
-reject: WITH fixed AS (SELECT line, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
+reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH fixed AS (SELECT line, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
 reply: Nearly. The two cards of 0103 are equally new, and the task wants the later line.
+reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH numbered AS (SELECT line, substr('0000' || id, -4) AS id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM raw_cards) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
+reply: 0044 is there twice: you counted by the old id. Repair it one step earlier, then count.
+reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH fixed AS (SELECT line, changed, CASE WHEN id = '44' THEN '0044' ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
+reply: That mends 44 alone, by hand, and the late card says 58. Write the rule: two digits get two zeros.
 expect:
   0007 | 2
   0012 | 4
   0031 | 5
   0044 | 6
-  0058 | 7
+  0058 | 11
   0103 | 10
 ```
 # clean.layers
@@ -582,8 +747,11 @@ line | ref  | band | out
 12   | H110 | 0999 | 2026-03-24
 ```
 ```cell sql id=raw-to-clean
-task: desk_staged holds the 13 lines of March, repaired. One of them has a day that does not exist, and it waits already. Let H110 wait too, with the reason no such band: its band has no row in cards. The answer must be 10 clean hires, then the two that wait.
+task: desk_staged holds the 13 lines of March, repaired, and a late line comes in first. A day that does not exist has its reason already. Give the reason no such band to each line whose band has no row in cards. A card has its number in the column id. The answer must be 10 clean hires, and then every other line with its reason.
 code:
+  INSERT INTO desk_staged VALUES
+    (15, 'H118', '0090',
+     '2026-03-31', NULL, 1, 1500);
   CREATE TABLE judged AS
   SELECT *, CASE
       WHEN date(out) IS NOT out
@@ -591,18 +759,26 @@ code:
     END AS reason
   FROM desk_staged;
   CREATE TABLE clean_desk AS
-  SELECT DISTINCT ref, band, out,
-    back, pieces, cents
+  SELECT MIN(line) AS line, ref,
+    band, out, back, pieces, cents
   FROM judged
-  WHERE reason IS NULL;
-  CREATE TABLE waiting AS
-  SELECT line, ref, reason
+  WHERE reason IS NULL
+  GROUP BY ref, band, out, back,
+    pieces, cents;
+  CREATE TABLE put_aside AS
+  SELECT line, ref,
+    COALESCE(reason, 'exact copy')
+      AS reason
   FROM judged
-  WHERE reason IS NOT NULL;
+  WHERE line NOT IN (
+    SELECT line FROM clean_desk);
   SELECT COUNT(*) FROM clean_desk;
   SELECT line, ref, reason
-  FROM waiting;
+  FROM put_aside;
 key:
+  INSERT INTO desk_staged VALUES
+    (15, 'H118', '0090',
+     '2026-03-31', NULL, 1, 1500);
   CREATE TABLE judged AS
   SELECT *, CASE
       WHEN date(out) IS NOT out
@@ -614,26 +790,41 @@ key:
     END AS reason
   FROM desk_staged;
   CREATE TABLE clean_desk AS
-  SELECT DISTINCT ref, band, out,
-    back, pieces, cents
+  SELECT MIN(line) AS line, ref,
+    band, out, back, pieces, cents
   FROM judged
-  WHERE reason IS NULL;
-  CREATE TABLE waiting AS
-  SELECT line, ref, reason
+  WHERE reason IS NULL
+  GROUP BY ref, band, out, back,
+    pieces, cents;
+  CREATE TABLE put_aside AS
+  SELECT line, ref,
+    COALESCE(reason, 'exact copy')
+      AS reason
   FROM judged
-  WHERE reason IS NOT NULL;
+  WHERE line NOT IN (
+    SELECT line FROM clean_desk);
   SELECT COUNT(*) FROM clean_desk;
   SELECT line, ref, reason
-  FROM waiting;
-accept: CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN band NOT IN (SELECT id FROM cards) THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT DISTINCT ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL; CREATE TABLE waiting AS SELECT line, ref, reason FROM judged WHERE reason IS NOT NULL; SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM waiting;
-reject: CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT DISTINCT ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL AND ref <> 'H110'; CREATE TABLE waiting AS SELECT line, ref, reason FROM judged WHERE reason IS NOT NULL; SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM waiting;
-reply: Ten are clean, and H110 is nowhere. A hire that you leave out needs a reason in the other table.
-reject: CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL; CREATE TABLE waiting AS SELECT line, ref, reason FROM judged WHERE reason IS NOT NULL; SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM waiting;
-reply: Both wait. But 11 are clean, because H105 stands there twice. Keep the DISTINCT.
+  FROM put_aside;
+accept: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN band NOT IN (SELECT id FROM cards) THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL AND ref <> 'H110' GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reply: H110 has no reason, so the report calls it a copy. Say in the CASE what is wrong with it.
+reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN NOT EXISTS ( SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL ; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reply: The bands are right. But 11 are clean, because H105 stands there twice. Keep the GROUP BY.
+reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN NOT EXISTS (SELECT 1 FROM cards WHERE band = band) THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reply: cards has no column band, so SQLite compares the line with itself. The number of a card is its id.
+reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN band NOT IN (SELECT band FROM cards) THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reply: cards has no column band, so SQLite compares the line with itself. The number of a card is its id.
+reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN ref = 'H110' THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reply: That names one line by hand, and the late one slips through. Ask the table cards.
+reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN band = '0999' THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reply: That names one line by hand, and the late one slips through. Ask the table cards.
 expect:
   10
+  7 | H105 | exact copy
   11 | H109 | no such day
   12 | H110 | no such band
+  15 | H118 | no such band
 ```
 # clean.workshop
 ```sql body id=nephews-lines
@@ -653,17 +844,22 @@ line | no | piano | start     | price
 10   | 14 | P02   | 3/30/2026 | free
 ```
 ```cell sql id=ws3-tidy
-task: Repair the texts of raw_ludlam. A piano is a P and two digits, always. If it has one digit, a zero is lost. Any other form stays as it is: nobody may guess. Customers lose the spaces around them. A late line comes in first. Show no, piano and customer of the lines where something changed.
+task: Repair the texts of raw_ludlam. Two late lines come in first. A piano with one digit has lost a zero. Any other form stays as it is: nobody may guess. Customers lose the spaces around them. Show the lines where something changed: no, piano, customer, and the length of the customer.
 code:
   INSERT INTO raw_ludlam VALUES
     (11, '15', 'P105', 'Edda Voss',
-     '4/2/2026', '38,00');
-  SELECT no, piano, customer
+     '4/2/2026', '38,00'),
+    (12, '16', 'P7', 'Rosa Tamm',
+     '4/3/2026', '45,50');
+  SELECT no, piano, customer,
+    length(customer) AS signs
   FROM raw_ludlam;
 key:
   INSERT INTO raw_ludlam VALUES
     (11, '15', 'P105', 'Edda Voss',
-     '4/2/2026', '38,00');
+     '4/2/2026', '38,00'),
+    (12, '16', 'P7', 'Rosa Tamm',
+     '4/3/2026', '45,50');
   WITH fixed AS (
     SELECT *,
       CASE WHEN piano GLOB 'P[0-9]'
@@ -671,33 +867,45 @@ key:
         ELSE piano END AS p,
       trim(customer) AS c
     FROM raw_ludlam)
-  SELECT no, p, c
+  SELECT no, p, c, length(c)
   FROM fixed
   WHERE p <> piano OR c <> customer;
-reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'); WITH fixed AS (SELECT *, 'P' || substr('00' || substr(piano, 2), -2) AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c FROM fixed WHERE p <> piano OR c <> customer;
+accept: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); SELECT no, CASE WHEN piano GLOB 'P[0-9]' THEN 'P0' || substr(piano, 2) ELSE piano END, trim(customer), length(trim(customer)) FROM raw_ludlam WHERE piano GLOB 'P[0-9]' OR customer <> trim(customer);
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); WITH fixed AS (SELECT *, 'P' || substr('00' || substr(piano, 2), -2) AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c, length(c) FROM fixed WHERE p <> piano OR c <> customer;
 reply: P105 has become P05, and that is another piano. Mend only what has one digit: see 3.2, The lost zeros.
-reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'); SELECT no, piano, trim(customer) FROM raw_ludlam WHERE trim(customer) <> customer;
-reply: The spaces are gone. One piano has lost a zero, too.
-reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'); WITH fixed AS (SELECT *, CASE WHEN piano GLOB 'P[0-9]' THEN 'P0' || substr(piano, 2) ELSE piano END AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c FROM fixed WHERE p <> piano AND c <> customer;
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); SELECT no, piano, trim(customer), length(trim(customer)) FROM raw_ludlam WHERE trim(customer) <> customer;
+reply: The spaces are gone. Some pianos have lost a zero, too.
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); WITH fixed AS (SELECT *, CASE WHEN piano GLOB 'P[0-9]' THEN 'P0' || substr(piano, 2) ELSE piano END AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c, length(c) FROM fixed WHERE p <> piano AND c <> customer;
 reply: No line has both faults. Either one is enough.
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); SELECT no, CASE WHEN piano GLOB 'P[0-9]' THEN 'P0' || substr(piano, 2) ELSE piano END, customer, length(customer) FROM raw_ludlam WHERE piano GLOB 'P[0-9]' OR customer <> trim(customer);
+reply: Edda Voss has 9 signs, and you show 10. Trim the name where you show it, too.
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); WITH fixed AS (SELECT *, CASE WHEN piano = 'P1' THEN 'P0' || substr(piano, 2) ELSE piano END AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c, length(c) FROM fixed WHERE p <> piano OR c <> customer;
+reply: That mends P1 alone, and P7 has lost a zero, too. Write the rule for every piano with one digit.
 expect:
-  10 | P04 | Edda Voss
-  10 | P04 | Edda Voss
-  11 | P01 | Dapplewick Baths
+  10 | P04 | Edda Voss | 9
+  10 | P04 | Edda Voss | 9
+  11 | P01 | Dapplewick Baths | 16
+  16 | P07 | Rosa Tamm | 9
 ```
 ```cell python id=ws3-days
-task: The nephew writes the month first. Print each rental of ludlam.csv as number and ISO day. Where there is no day, print no start. Where the day does not exist, print no such day.
+task: The nephew writes the month first. Print each line of ludlam.csv as number and ISO day. Where there is no day, print no start. Where the day does not exist, print no such day.
 code:
   import csv
   from datetime import datetime
 
   def day_of(text):
-      return datetime.strptime(text, '%d/%m/%Y').date()
+      form = '%d/%m/%Y'
+      day = datetime.strptime(
+          text, form)
+      return day.date()
 
-  with open('ludlam.csv', encoding='utf-8',
+  with open('ludlam.csv',
+            encoding='utf-8',
             newline='') as f:
-      for r in csv.DictReader(f, delimiter=';'):
-          print(r['no'], day_of(r['start']))
+      for r in csv.DictReader(
+              f, delimiter=';'):
+          print(r['no'],
+                day_of(r['start']))
 key:
   import csv
   from datetime import datetime
@@ -705,30 +913,43 @@ key:
   def day_of(text):
       if text == '':
           return 'no start'
+      form = '%m/%d/%Y'
       try:
-          return datetime.strptime(text, '%m/%d/%Y').date()
+          day = datetime.strptime(
+              text, form)
+          return day.date()
       except ValueError:
           return 'no such day'
 
-  with open('ludlam.csv', encoding='utf-8',
+  with open('ludlam.csv',
+            encoding='utf-8',
             newline='') as f:
-      for r in csv.DictReader(f, delimiter=';'):
-          print(r['no'], day_of(r['start']))
+      for r in csv.DictReader(
+              f, delimiter=';'):
+          print(r['no'],
+                day_of(r['start']))
 reject:
   import csv
   from datetime import datetime
+
   def day_of(text):
       try:
           return datetime.strptime(text, '%m/%d/%Y').date()
       except ValueError:
           return 'no such day'
-  with open('ludlam.csv', encoding='utf-8', newline='') as f:
-      for r in csv.DictReader(f, delimiter=';'):
-          print(r['no'], day_of(r['start']))
+
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      for r in csv.DictReader(
+              f, delimiter=';'):
+          print(r['no'],
+                day_of(r['start']))
 reply: Rental 12 has no day at all. That is another problem, and another person can solve it.
 reject:
   import csv
   from datetime import datetime
+
   def day_of(text):
       if text == '':
           return 'no start'
@@ -738,10 +959,35 @@ reject:
           except ValueError:
               pass
       return 'no such day'
-  with open('ludlam.csv', encoding='utf-8', newline='') as f:
-      for r in csv.DictReader(f, delimiter=';'):
-          print(r['no'], day_of(r['start']))
+
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      for r in csv.DictReader(
+              f, delimiter=';'):
+          print(r['no'],
+                day_of(r['start']))
 reply: Trying one form after the other mixes the two: 3/2 became 3 February. Decide once, for the whole file.
+reject:
+  import csv
+  from datetime import datetime
+
+  def day_of(text):
+      if text == '':
+          return 'no start'
+      return datetime.strptime(text, '%m/%d/%Y').date()
+
+  try:
+      with open('ludlam.csv',
+                encoding='utf-8',
+                newline='') as f:
+          for r in csv.DictReader(
+                  f, delimiter=';'):
+              print(r['no'],
+                    day_of(r['start']))
+  except ValueError:
+      print('no such day')
+reply: The loop ends at the bad day, and the lines behind it are never read. The try belongs into day_of.
 expect:
   7 2026-03-02
   8 2026-03-04
@@ -754,18 +1000,22 @@ expect:
   14 2026-03-30
 ```
 ```cell sql id=ws3-last-word
-task: When Mr Ludlam got a line wrong, he wrote it again below. A late line comes in first. Then keep the last line of each number. Show no, start and price in cents: 45,50 is 4550, and free is 0. Any other text is no price, so it becomes NULL. Sort by line.
+task: Number 15 comes in late, with a correction below. Keep the last line of each number. Show no, start and price in cents: 45,50 is 4550, and free is 0. Any other text is no price, so it becomes NULL. Sort by line.
 code:
   INSERT INTO raw_ludlam VALUES
     (11, '15', 'P06', 'Rosa Tamm',
-     '4/2/2026', 'n/a');
+     '4/2/2026', '41,00'),
+    (12, '15', 'P06', 'Rosa Tamm',
+     '4/1/2026', 'n/a');
   SELECT no, start, price
   FROM raw_ludlam
   ORDER BY line;
 key:
   INSERT INTO raw_ludlam VALUES
     (11, '15', 'P06', 'Rosa Tamm',
-     '4/2/2026', 'n/a');
+     '4/2/2026', '41,00'),
+    (12, '15', 'P06', 'Rosa Tamm',
+     '4/1/2026', 'n/a');
   WITH numbered AS (
     SELECT *, ROW_NUMBER() OVER (
       PARTITION BY no
@@ -775,20 +1025,23 @@ key:
     CASE WHEN price = 'free' THEN 0
       WHEN price
         GLOB '*[0-9],[0-9][0-9]'
-        AND replace(price, ',', '')
+        AND substr(price, 1,
+          length(price) - 3)
         NOT GLOB '*[^0-9]*'
         THEN CAST(replace(price, ',', '')
           AS INTEGER) END AS cents
   FROM numbered
   WHERE n = 1
   ORDER BY line;
-accept: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', 'n/a'); SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END FROM raw_ludlam r WHERE line = (SELECT MAX(line) FROM raw_ludlam x WHERE x.no = r.no) ORDER BY line;
-reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY line DESC) AS n FROM raw_ludlam) SELECT no, start, CAST(replace(price, ',', '') AS INTEGER) AS cents FROM numbered WHERE n = 1 ORDER BY line;
-reply: Rental 15 is free of charge now, and nobody said so. n/a means that the price is not known. Test first, then convert: see 3.1.
-reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', 'n/a'); SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END AS cents FROM raw_ludlam ORDER BY line;
-reply: The prices are right. Rental 10 is there twice.
-reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY line DESC) AS n FROM raw_ludlam) SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9]*' THEN CAST(price AS INTEGER) * 100 END AS cents FROM numbered WHERE n = 1 ORDER BY line;
+accept: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END FROM raw_ludlam r WHERE line = (SELECT MAX(line) FROM raw_ludlam x WHERE x.no = r.no) ORDER BY line;
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY line DESC) AS n FROM raw_ludlam) SELECT no, start, CAST(replace(price, ',', '') AS INTEGER) AS cents FROM numbered WHERE n = 1 ORDER BY line;
+reply: Rental 15 is free of charge now, and nobody said so. n/a means that the price is not known. Test first: see 3.1.
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END AS cents FROM raw_ludlam ORDER BY line;
+reply: The prices are right. Rentals 10 and 15 are there twice.
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY line DESC) AS n FROM raw_ludlam) SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9]*' THEN CAST(price AS INTEGER) * 100 END AS cents FROM numbered WHERE n = 1 ORDER BY line;
 reply: CAST stops at the comma, so half a florin is lost here and there.
+reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY start DESC) AS n FROM raw_ludlam) SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END AS cents FROM numbered WHERE n = 1 ORDER BY line;
+reply: You kept the newest day. But the correction of 15 has an earlier one, and here the later line counts.
 expect:
   7 | 3/2/2026 | 4550
   8 | 3/4/2026 | 3800
@@ -798,13 +1051,18 @@ expect:
   12 |  | 4100
   13 | 3/32/2026 | 6000
   14 | 3/30/2026 | 0
-  15 | 4/2/2026 | NULL
+  15 | 4/1/2026 | NULL
 ```
 ```cell sql id=ws3-journal
-task: Show for each card in raw_cards what became of it: line and decision. The decisions are keep, older version and exact copy. An exact copy has the same id, name, phone and day as a later line. Sort by line.
+task: A late card comes in first. Show for each card in raw_cards its line and a decision: keep, older version or exact copy. An exact copy has the same id, name, phone and day as a later line. Sort by line.
 code:
+  INSERT INTO raw_cards VALUES
+    (11, '0031',
+     'Little Thunder Brass',
+     'n/a', '2026-01-30');
   WITH fixed AS (
-    SELECT line, name, phone, changed,
+    SELECT line, name, phone,
+      changed,
       CASE WHEN id GLOB '[0-9][0-9]'
         THEN '00' || id
         ELSE id END AS id
@@ -820,8 +1078,13 @@ code:
   FROM numbered
   ORDER BY line;
 key:
+  INSERT INTO raw_cards VALUES
+    (11, '0031',
+     'Little Thunder Brass',
+     'n/a', '2026-01-30');
   WITH fixed AS (
-    SELECT line, name, phone, changed,
+    SELECT line, name, phone,
+      changed,
       CASE WHEN id GLOB '[0-9][0-9]'
         THEN '00' || id
         ELSE id END AS id
@@ -833,8 +1096,8 @@ key:
         ORDER BY changed DESC,
           line DESC) AS n,
       ROW_NUMBER() OVER (
-        PARTITION BY id, name, phone,
-          changed
+        PARTITION BY id, name,
+          phone, changed
         ORDER BY line DESC) AS copy
     FROM fixed)
   SELECT line,
@@ -844,16 +1107,26 @@ key:
       AS decision
   FROM numbered
   ORDER BY line;
-reject: WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' ELSE 'exact copy' END AS decision FROM numbered ORDER BY line;
+accept: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' WHEN EXISTS (SELECT 1 FROM fixed f WHERE f.id = numbered.id AND f.name = numbered.name AND f.phone = numbered.phone AND f.changed = numbered.changed AND f.line > numbered.line) THEN 'exact copy' ELSE 'older version' END AS decision FROM numbered ORDER BY line;
+reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' ELSE 'exact copy' END AS decision FROM numbered ORDER BY line;
 reply: Not every card that goes is a copy. 0012 had an older phone.
+reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' ELSE 'older version' END AS decision FROM numbered ORDER BY line;
+reply: Two of these agree with a later line in all four columns. Such a card is an exact copy.
+reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n, ROW_NUMBER() OVER (PARTITION BY id, name, phone, changed ORDER BY line DESC) AS copy FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' WHEN n > 1 THEN 'older version' ELSE 'exact copy' END AS decision FROM numbered ORDER BY line;
+reply: A copy has an n above 1 as well, and CASE takes the first test that fits. Ask for the copy first.
+reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' WHEN EXISTS (SELECT 1 FROM fixed f WHERE f.id = numbered.id AND f.name = numbered.name AND f.phone = numbered.phone AND f.changed = numbered.changed) THEN 'exact copy' ELSE 'older version' END AS decision FROM numbered ORDER BY line;
+reply: Every card agrees with itself. A copy agrees with a later line, so compare the lines as well.
+reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' WHEN line = 9 THEN 'exact copy' ELSE 'older version' END AS decision FROM numbered ORDER BY line;
+reply: That names the line by hand, and the late card has made a second copy. Let the query find both.
 expect:
   2 | keep
   3 | older version
   4 | keep
-  5 | keep
+  5 | exact copy
   6 | keep
   7 | keep
   8 | older version
   9 | exact copy
   10 | keep
+  11 | keep
 ```
