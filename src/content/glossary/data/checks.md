@@ -4,27 +4,27 @@ section: checks.query
 lang: sql
 def: A query that looks for the rows that break one rule. No rows means that nothing breaks this rule. It does not mean that the data is right.
 example:
-  SELECT ref, back, out
+  SELECT ref, cents
   FROM monday
-  WHERE back < out;
+  WHERE cents < 1000;
 see: check-report, is-not-true
 
 id: is-not-true
 term: IS NOT TRUE
 section: checks.unknown
 lang: sql
-def: A test that asks for a clear yes. It finds the rows where the rule gives a no, and the rows where a missing value gives no answer.
+def: A test that asks for a clear yes. It finds the rows with a no, and those where a missing value gives no answer. SQLite and PostgreSQL know it, but not every database does. There, use a CASE with ELSE.
 example:
-  SELECT ref, pieces
-  FROM monday
-  WHERE (pieces >= 1) IS NOT TRUE;
+  SELECT ref, cents
+  FROM desk
+  WHERE (cents >= 2500) IS NOT TRUE;
 see: data-check, not-empty-check
 
 id: not-empty-check
 term: not-empty check
 section: checks.unknown
 lang: sql
-def: The check that asks whether anything arrived at all. All other checks are content with an empty table, since no row is there to break a rule.
+def: The check that asks whether anything arrived at all. A check that looks for bad rows is content with an empty table, since no row is there to break a rule.
 example:
   SELECT COUNT(*) = 0 AS is_empty
   FROM monday;
@@ -45,7 +45,7 @@ id: gate
 term: gate
 section: checks.stop
 lang: python
-def: A place where a load either passes all its checks or stops with an error. Nothing behind the gate ever sees the bad load.
+def: A place where a load either passes all its checks or stops with an error. Nothing behind the gate sees the bad load.
 example:
   bad = ['H122']
   if bad:
@@ -70,7 +70,7 @@ id: control-total
 term: control total
 section: checks.totals
 lang: sql
-def: A count or a sum that comes from the source and is kept beside the data, only to compare it. If the two differ, something was lost or changed on the way.
+def: A count or a sum that comes from the source and is kept beside the data, only to compare it. If the two differ, one of them is wrong: something was lost or changed on the way, or the total itself is not right.
 example:
   SELECT SUM(cents) FROM monday;
   SELECT SUM(cents) FROM slip;
@@ -91,7 +91,7 @@ id: freshness
 term: freshness
 section: checks.totals
 lang: sql
-def: How old the newest thing in the data is. That is not the time of the last load, for an old file can be loaded this morning.
+def: How old the newest thing in the data is. That is not the time of the last load, for an old file can be loaded this morning. A day in the future makes old data look fresh, so check for that first.
 example:
   SELECT MAX(day) AS newest
   FROM store;
