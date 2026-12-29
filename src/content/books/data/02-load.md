@@ -12,22 +12,20 @@ Look at a file before you do anything with it:
 with open('desk.csv',
           encoding='utf-8') as f:
     lines = f.read().splitlines()
-for line in lines[:4]:
-    print(line)
+print(lines[0])
+print(lines[1][:21])
+print(lines[1][21:])
 ```
 
 ```output
 ref,band,out,back,pieces,fee
-H101,0007,02/03/2026,06/03/2026,4,64.00
-H102,0012,03/03/2026,05/03/2026,2,30.00
-H103,0031,04/03/2026,09/03/2026,8,"1,240.00"
+H101,0007,02/03/2026,
+06/03/2026,4,64.00
 ```
-
-On a phone, push wide lines sideways.
 
 `open` opens the file, and `f` is your name for it. `with` closes it again when the indented lines are done. `encoding` says how the letters are stored: more in <<sec:data:load.encoding>>.
 
-`read()` gives you the whole file as one long text. `splitlines()` cuts it into a list of lines. `lines[:4]` is <<sec:python:ama.strings|a piece of the list>>, the first four. Line 1 is the header, the names of the columns. The column `ref` holds the number of a hire, such as H101.
+`read()` gives you the whole file as one long text. `splitlines()` cuts it into a list of lines. `lines[0]` is the header, the names of the columns. `lines[1]` is the first hire. It is wide, so it comes in <<sec:python:ama.strings|two pieces>>, cut after 21 signs. The column `ref` holds the number of a hire, such as H101.
 
 ### Three layers
 
@@ -221,13 +219,18 @@ The card index of the bands is a file too, `cards.csv`. One of the bands is call
 ```python body id=comma-inside
 import csv
 r = '0058,"Pike, Perch and Sons"'
-print(r.split(','))
-print(next(csv.reader([r])))
+for piece in r.split(','):
+    print('split:', piece)
+for value in next(csv.reader([r])):
+    print('csv:', value)
 ```
 
 ```output
-['0058', '"Pike', ' Perch and Sons"']
-['0058', 'Pike, Perch and Sons']
+split: 0058
+split: "Pike
+split:  Perch and Sons"
+csv: 0058
+csv: Pike, Perch and Sons
 ```
 
 `split` <<sec:python:ama.strings|cuts at every comma>>, so two values became three pieces. `csv.reader` knows the quote marks. It lies in a module, a box of extra tools, and `import csv` <<sec:python:exp.counter|opens the box>>. It takes an open file or a list of lines, and hands out one record at a time, each a list of texts. `next` fetches the next one.
@@ -1996,7 +1999,7 @@ A skip is silent. So count the rows before and after, as here:
 ```widget cell id=pressed-twice
 lang: python
 title: March, May, and March again
-task: March, then May, and then Fermata steps on the March button again. Give the table a key, and skip what is there already. The last lines print how many new rows each press brings: the third one must bring 0.
+task: March, then May, and then Fermata steps on the March button again. Give the table a key, and skip what is there already. The last lines print how many new rows each press brings, and how many rows there are: the third press must bring 0.
 code:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2030,6 +2033,7 @@ code:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 key:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2065,6 +2069,7 @@ key:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2099,6 +2104,7 @@ accept:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2134,6 +2140,7 @@ accept:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2168,6 +2175,43 @@ accept:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
+accept:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT,
+     PRIMARY KEY (file, line))''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)
+              ON CONFLICT DO NOTHING''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(f'{name} {count() - before}')
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2200,6 +2244,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2235,6 +2280,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2269,6 +2315,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2303,6 +2350,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2336,6 +2384,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2371,6 +2420,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2405,6 +2455,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2439,6 +2490,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2473,6 +2525,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2507,6 +2560,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2542,6 +2596,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2577,6 +2632,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2612,6 +2668,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2647,6 +2704,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2682,6 +2740,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2717,6 +2776,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2751,17 +2811,89 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reject:
   for name, n in [('store.csv', 12),
                   ('store_may.csv', 12),
                   ('store.csv', 0)]:
       print(name, n)
+  print(24, 'rows')
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT)''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, 0 if before == 24 else 12)
+  print(count(), 'rows')
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT,
+     PRIMARY KEY (file, line))''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)
+              ON CONFLICT DO NOTHING''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 needs: The numbers are right. Now let the program count them: put the last lines back as they were.
-  count() - before
+  = count()
 expect:
   store.csv 12
   store_may.csv 12
   store.csv 0
+  24 rows
 coach: ^(?![\s\S]*['"]store\.csv['"][\s\S]*['"]store\.csv['"]) => The third press belongs to the task, so leave March in the list twice. The load must put up with it.
 coach: [Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt] => The last lines only count the rows, so leave them as they are. The table needs the change.
 coach: \(\s*name\s*\)\s*\) => One value alone still needs its comma to be a tuple: (name,).
@@ -2777,6 +2909,7 @@ coach: line\s+[Ii][Nn][Tt][Ee][Gg][Ee][Rr]\s+([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][
 coach: file\s+[Tt][Ee][Xx][Tt]\s+([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee])|([Kk][Ee][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee])\s*\(\s*file\s*\) => Now a file may have one row only. The line belongs to the key, too.
 coach: ^(?![\s\S]*([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee]))[\s\S]*([Cc][Oo][Nn][Ff][Ll][Ii][Cc][Tt]|[Ii][Gg][Nn][Oo][Rr][Ee]) => That skips a row whose key is there already. This table has no key yet.
 coach: ^(?![\s\S]*([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee])) => Nothing in the table says yet that a row may come only once. It needs a key.
+coach: ^(?![\s\S]*rows['\"]) => The program ends with the number of rows. Put its last line back.
 miss: The three presses must bring 12, 12 and 0 new rows. Look at the key, and at what happens when it is taken.
 hint: Two places change: the end of the table, and the end of the INSERT.
 ```
@@ -2858,24 +2991,20 @@ Old Mr Ludlam has rented out pianos for forty years. Now he retires, and the Wim
 with open('ludlam.csv',
           encoding='utf-8') as f:
     lines = f.read().splitlines()
-for line in lines[:4]:
-    print(line)
+print(lines[0])
+print(lines[2])
 ```
 
 ```output
 no;piano;customer;start;price
-7;P01;Dapplewick School;3/2/2026;45,50
 8;P02;Rosa Tamm;3/4/2026;38,00
-9;P03;"Bell; Book and Co";3/14/2026;52,00
 ```
 
-On a phone, push wide lines sideways.
-
-This file is new, but its faults are not. There are three jobs on this page. Try each one first, before you follow a link.
+You see the header and rental 8. The file is new, but its faults are not. There are three jobs on this page. Try each one first, before you follow a link.
 
 ### Another sign between the values
 
-The nephew writes prices with a comma, `45,50`. So he put semicolons between the values. That is common where people write numbers this way. Tell the reader about it: `csv.reader(f, delimiter='|')` would cut at upright bars, and `DictReader` takes the same word. The rest works as in <<sec:data:load.records>>. Mr Ludlam's own numbers stand in the column `no`. A place in a Python list is something else.
+The nephew writes prices with a comma, `38,00`. So he put semicolons between the values. That is common where people write numbers this way. Tell the reader about it: `csv.reader(f, delimiter='|')` would cut at upright bars, and `DictReader` takes the same word. The rest works as in <<sec:data:load.records>>. Mr Ludlam's own numbers stand in the column `no`. A place in a Python list is something else.
 
 ```widget cell id=ws2-semicolons
 lang: python

@@ -214,17 +214,17 @@ Look at the column `blind`. It pads whatever comes. But `10044` has lost its fir
 
 So test first, as in <<sec:data:clean.numbers>>. Is there something? Is it all digits? Has it no more than four signs? Then pad.
 
-In the task, <<sec:sql:exp.union|UNION ALL>> hangs two typed rows below the cards. The last line says `IS NOT`. That is a `<>` that can also compare with NULL.
+In the task, <<sec:sql:exp.union|UNION ALL>> hangs three typed rows below the cards. The last line says `IS NOT`. That is a `<>` that can also compare with NULL.
 
 ```widget cell id=pad-the-cards
 lang: sql
-title: Two cards typed in a hurry
-task: Winnie's card numbers have four digits, always. Two cards were typed in today, on the lines 11 and 12. Repair the ids by the rule. An id that the rule cannot mend becomes NULL. Show line, old id and new id, only where the two differ.
+title: Three cards typed in a hurry
+task: Winnie's card numbers have four digits, always. Three cards were typed in today, on the lines 11 to 13. Repair the ids by the rule. An id that the rule cannot mend becomes NULL. Show line, old id and new id, only where the two differ.
 code:
   WITH typed AS (
     SELECT line, id FROM raw_cards
     UNION ALL
-    VALUES (11, '10044'), (12, '')),
+    VALUES (11, '10044'), (12, ''), (13, '58')),
   fixed AS (
     SELECT line, id,
       substr('0000' || id, -4)
@@ -237,7 +237,7 @@ key:
   WITH typed AS (
     SELECT line, id FROM raw_cards
     UNION ALL
-    VALUES (11, '10044'), (12, '')),
+    VALUES (11, '10044'), (12, ''), (13, '58')),
   fixed AS (
     SELECT line, id,
       CASE WHEN id <> ''
@@ -249,21 +249,24 @@ key:
   SELECT line, id, new_id
   FROM fixed
   WHERE new_id IS NOT id;
-accept: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9][0-9][0-9]' THEN id WHEN id GLOB '[0-9][0-9]' THEN '00' || id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
-reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id <> '' THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
-reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN length(id) <= 4 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
-reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CAST(id AS INTEGER) AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
-reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN length(id) = 2 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
-reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
-reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id <> '' AND length(id) <= 4 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id <> id;
-reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
-reject: SELECT 8, '44', '0044' UNION ALL SELECT 11, '10044', NULL UNION ALL SELECT 12, '', NULL;
+accept: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9][0-9][0-9]' THEN id WHEN id GLOB '[0-9][0-9]' THEN '00' || id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN id <> '' THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN length(id) <= 4 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CAST(id AS INTEGER) AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN length(id) = 2 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN id <> '' AND length(id) <= 4 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id <> id;
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: SELECT 8, '44', '0044' UNION ALL SELECT 11, '10044', NULL UNION ALL SELECT 12, '', NULL UNION ALL SELECT 13, '58', '0058';
+reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, ''), (13, '58')), fixed AS (SELECT line, id, CASE WHEN id = '44' THEN '0044' WHEN line < 11 THEN id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
 needs: The ids are right. Now let the query mend them, starting from raw_cards.
   FROM raw_cards
 expect:
   8 | 44 | 0044
   11 | 10044 | NULL
   12 |  | NULL
+  13 | 58 | 0058
+coach: (=|[Ww][Hh][Ee][Nn])\s*'44'|\bline\s*[=<>] => That mends one card by name. But 58 is too short as well: pad every id that the rule can mend.
 coach: \bid\s*(<>|!=)\s*new_id|new_id\s*(<>|!=)\s*id => The lines 11 and 12 are gone, because <> with a NULL never says yes. Write IS NOT again.
 coach: [Cc][Aa][Ss][Tt]\s*\(\s*id => A number cannot hold zeros in front. Work with the text.
 coach: [Ee][Ll][Ss][Ee]\s+id\b => ELSE id keeps what the rule cannot mend. 10044 and the empty one must become NULL.
@@ -395,7 +398,7 @@ code:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
@@ -411,10 +414,25 @@ key:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
+accept:
+  import re
+
+  def clean_ref(text):
+      ref = text.strip().upper()
+      ref = ref[:1] + ref[1:].replace('O', '0')
+      if re.fullmatch('H[0-9]{3}', ref):
+          return ref
+      return None
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0', 'H11O']
+  for text in texts:
+      print(f'{ascii(text)} {ascii(clean_ref(text))}')
 reject:
   import re
 
@@ -427,7 +445,7 @@ reject:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
@@ -442,7 +460,7 @@ reject:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
@@ -455,7 +473,7 @@ reject:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
@@ -471,7 +489,7 @@ reject:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
@@ -487,15 +505,16 @@ reject:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
 reject:
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
-  answers = ["'H102'", "'H106'", "'H103'", None, None, None, "'H102'"]
+           'H102\u00a0', 'H11O']
+  answers = ["'H102'", "'H106'", "'H103'", None, None, None, "'H102'",
+               "'H110'"]
   for text, answer in zip(texts, answers):
       print(ascii(text),
             answer)
@@ -511,12 +530,40 @@ reject:
 
   texts = ['H102', 'h106 ', 'H1O3',
            '', 'H1031', 'Horn',
-           'H102\u00a0']
+           'H102\u00a0', 'H11O']
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
+reject:
+  import re
+
+  def clean_ref(text):
+      ref = text.strip().upper()
+      ref = ref.replace('H1O3', 'H103')
+      if re.fullmatch('H[0-9]{3}', ref):
+          return ref
+      return None
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0', 'H11O']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
+reject:
+  def clean_ref(text):
+      return text
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0', 'H11O']
+  answers = ["'H102'", "'H106'", "'H103'", None, None, None, "'H102'", "'H110'"]
+  for text, answer in zip(texts, answers):
+      print(ascii(text), answer)
 needs: The output is right. Now let clean_ref make it: put the loop at the end back as it was.
-  ascii(clean_ref(
+  def clean_ref(
+needs: The output is right. Now let clean_ref make it: put the loop at the end back as it was.
+  in texts
 expect:
   'H102' 'H102'
   'h106 ' 'H106'
@@ -525,6 +572,8 @@ expect:
   'H1031' None
   'Horn' None
   'H102\xa0' 'H102'
+  'H11O' 'H110'
+coach: ['"]H1O3['"]\s*(,|:)\s*['"]H103|=\s*['"]H1O3 => That mends one ref by name. But H11O has an O among its digits, too: make every one of them a 0.
 coach: [Rr][Ee][Tt][Uu][Rr][Nn]\s+['"]None['"] => In quotes, None is a text of four letters. Without them it is the real nothing.
 coach: ^(?![\s\S]*\bif\s+(not|len|text|ref\s*(:|==|!=)))[\s\S]*\b(ref|text)\[0\] => The empty text has no first sign, so ref[0] stops there. ref[:1] takes one sign if there is one.
 coach: re\.match\s*\(\s*r?['"][^'"$]*['"] => match looks at the start only, so H1031 slips through. fullmatch wants the whole text to fit.
