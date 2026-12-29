@@ -1,6 +1,9 @@
 # clean.numbers
+Snowflake, for the expert (F2): CAST stops with an error; TRY_CAST gives NULL; TRY_TO_NUMBER(x, 10, 2), and without the 2 the value is rounded (98.77 gives 99). Read in the documentation, not run: functions/try_cast, functions/try_to_decimal. FACTS.md 7.
 ```sql body id=cast-traps
-SELECT CAST('1,240.00' AS INTEGER) AS a,
+SELECT
+  CAST('1,240.00' AS INTEGER)
+    AS a,
   CAST('' AS INTEGER) AS b,
   CAST('n/a' AS INTEGER) AS c;
 ```
@@ -68,7 +71,8 @@ expect:
   H108 | NULL
 ```
 ```sql body id=p-minus-five
-SELECT '-5' NOT GLOB '*[^0-9]*' AS a,
+SELECT
+  '-5' NOT GLOB '*[^0-9]*' AS a,
   '' NOT GLOB '*[^0-9]*' AS b,
   '12' NOT GLOB '*[^0-9]*' AS c;
 ```
@@ -78,11 +82,14 @@ a | b | c
 0 | 1 | 1
 ```
 # clean.ids
+Snowflake, for the expert (F2): LPAD(id, 4, '0') pads, and cuts a longer text down to 4 signs. Read in the documentation, not run: functions/lpad. FACTS.md 7.
 ```sql body id=four-digits
-WITH seen(id) AS (VALUES ('0031'),
-  ('12'), ('10044'), ('n/a'), (''))
+WITH seen(id) AS (VALUES
+  ('0031'), ('12'), ('10044'),
+  ('n/a'), (''))
 SELECT id,
-  substr('0000' || id, -4) AS blind,
+  substr('0000' || id, -4)
+    AS blind,
   CASE WHEN id <> ''
     AND id NOT GLOB '*[^0-9]*'
     AND length(id) <= 4
@@ -100,8 +107,11 @@ n/a   | 0n/a  | NULL
       | 0000  | NULL
 ```
 ```sql body id=gone-for-good
-SELECT printf('%.5E', 555010100001) AS a,
-  printf('%.5E', 555010199999) AS b;
+SELECT
+  printf('%.5E', 555010100001)
+    AS a,
+  printf('%.5E', 555010199999)
+    AS b;
 ```
 ```output
 a           | b
@@ -169,10 +179,14 @@ output:
 # clean.lookalikes
 ```python body id=four-strangers
 import unicodedata
-good = 'H102'
-for odd in ('H102 ', 'H102\u00a0', 'H102\u200b', 'H1O2'):
-    nice = unicodedata.normalize('NFKC', odd).strip()
-    print(ascii(odd), nice == good)
+ref = 'H102'
+for odd in ('H102 ',
+            'H102\u00a0',
+            'H102\u200b',
+            'H1O2'):
+    nice = unicodedata.normalize(
+        'NFKC', odd).strip()
+    print(ascii(odd), nice == ref)
 ```
 ```output
 'H102 ' True
@@ -244,10 +258,15 @@ expect:
   'H102\xa0' H102
 ```
 # clean.dates
+Snowflake, for the expert (F2): TRY_TO_DATE(x, 'DD/MM/YYYY') gives NULL for a text that it cannot read; without the format, slashes are read month first. Read in the documentation, not run: functions/try_to_date. FACTS.md 7.
 ```python body id=two-readings
 from datetime import datetime
-for form in ('%d/%m/%Y', '%m/%d/%Y'):
-    print(datetime.strptime('03/04/2026', form).date())
+text = '03/04/2026'
+for form in ('%d/%m/%Y',
+             '%m/%d/%Y'):
+    day = datetime.strptime(
+        text, form)
+    print(day.date())
 ```
 ```output
 2026-04-03
@@ -324,11 +343,13 @@ H107
 ```
 ```sql body id=sqlite-rolls
 WITH iso AS (
-  SELECT ref, substr(out, 7) || '-' ||
+  SELECT ref,
+    substr(out, 7) || '-' ||
     substr(out, 4, 2) || '-' ||
     substr(out, 1, 2) AS day
   FROM raw_desk)
-SELECT ref, day, date(day) AS read_as,
+SELECT ref, day,
+  date(day) AS read_as,
   date(day) IS day AS is_real
 FROM iso
 WHERE ref IN ('H109', 'H110');
@@ -340,10 +361,12 @@ H109 | 2026-02-31 | 2026-03-03 | 0
 H110 | 2026-03-24 | 2026-03-24 | 1
 ```
 # clean.moments
+Snowflake, for the expert (F2): CONVERT_TIMEZONE('UTC', zone, t)::DATE gives the day of a zone, summer time included. Read in the documentation, not run: functions/convert_timezone. FACTS.md 7.
 ```sql body id=late-van
 SELECT scan, left_at,
   date(left_at) AS utc_day,
-  date(left_at, '+1 hour') AS our_day
+  date(left_at, '+1 hour')
+    AS our_day
 FROM raw_store
 WHERE scan = '504';
 ```
@@ -374,7 +397,8 @@ expect:
 ```sql body id=p-last-day
 SELECT '2026-03-31T10:05Z'
   BETWEEN '2026-03-01'
-  AND '2026-03-31' AS is_in_march;
+  AND '2026-03-31'
+    AS is_in_march;
 ```
 ```output
 is_in_march
@@ -382,11 +406,14 @@ is_in_march
 0
 ```
 # clean.blanks
+Snowflake, for the expert (F2): COPY INTO turns an empty CSV field into NULL, unless EMPTY_FIELD_AS_NULL says otherwise. Read in the documentation, not run: sql/copy-into-table. FACTS.md 7.
 ```sql body id=what-is-nothing
 WITH fees(n) AS (
-  VALUES (10), (NULL), (NULL), (20))
+  VALUES (10), (NULL),
+    (NULL), (20))
 SELECT AVG(n) AS known,
-  AVG(COALESCE(n, 0)) AS with_zeros
+  AVG(COALESCE(n, 0))
+    AS with_zeros
 FROM fees;
 ```
 ```output
@@ -415,7 +442,8 @@ expect:
 ```
 # clean.doubles
 ```sql body id=same-twice
-SELECT ref, MIN(line) AS first_line,
+SELECT ref,
+  MIN(line) AS first_line,
   COUNT(*) AS n
 FROM raw_desk
 GROUP BY ref, band, out, back,
@@ -465,11 +493,13 @@ trips | refs
 2     | 1
 ```
 # clean.versions
+Snowflake, for the expert (F2): QUALIFY ROW_NUMBER() OVER (...) = 1 tests the number in the same query. Read in the documentation, not run: constructs/qualify. FACTS.md 7.
 ```sql body id=newest-first
 SELECT line, id, phone, changed,
   ROW_NUMBER() OVER (
     PARTITION BY id
-    ORDER BY changed DESC, line DESC
+    ORDER BY changed DESC,
+      line DESC
   ) AS n
 FROM raw_cards
 WHERE id IN ('0012', '0103');
@@ -607,7 +637,8 @@ expect:
 ```
 # clean.workshop
 ```sql body id=nephews-lines
-SELECT line, no, piano, start, price
+SELECT line, no, piano,
+  start, price
 FROM raw_ludlam
 WHERE line >= 5;
 ```
