@@ -167,7 +167,7 @@ Pyodide 314.0.8, Python 3.14.2. Imported and run in the page: `csv`, `io`, `date
 | Palette | `BOOKS_ON.forEach` (T:13482) gives the row "Open the Data book". `BOOKS_ON` is in folder order; put courses behind the tracks and leave the rest, so that `BOOKS_ON[0]`, the default book, stays `cpp` |
 | Help | one more row in `BookHost.help`. Do not change the present sentence: `SHIPPED` in `tests/reader.mjs` matches it |
 | Glossary list | `host.glossaries` (T:13417) and `elsewhere` add the open courses |
-| Home screen | the empty question card (T:17956) gets one link under the start row: `<a href="#book/data">`, only when the course is on. `BookHost.init` already handles clicks on `a[href^="#book/"]`. Leave `renderStartRow` alone: it compares its buttons with `TRACKS_DISPLAY` |
+| Home screen | (since then a list of all open courses: docs/evals/ENGINEERING.md, job 4) the empty question card (T:17956) gets one link under the start row: `<a href="#book/data">`, only when the course is on. `BookHost.init` already handles clicks on `a[href^="#book/"]`. Leave `renderStartRow` alone: it compares its buttons with `TRACKS_DISPLAY` |
 | Always open | nothing locks a book. The exam and a sprint refuse all books, this one too |
 | `ASSET_V` | `book_data`, `gloss_data` in the template default (T:2110); `check_template_tokens` fails if one side forgets. The `sw.js` registration query follows by itself |
 | `sw.js` | two lines in `VERSIONED`. `ON_DEMAND` matches the names. `CACHE` keeps its name: the script's bytes and its query change, so the new worker installs |

@@ -16,7 +16,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `7daf9a892122cd7ba53bdf978e160ad2` (1,928,027 bytes)
+- **`index.html`** md5: `0a4601ea8f89fee51c38f2573e43c39a` (1,928,679 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `d478f5113048aaf2b5c3e7dc521ad365` (379,517 bytes)
 - **`book-reader.js`** md5: `a640c948804ff3ee613ac21555567321` (95,876 bytes)
@@ -46,6 +46,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **Ways in:** the link on the first screen, `book data`, the palette and `help`. Always open, nothing in it is graded. It is a book and no eighth track: the 350 questions, `STATE_VERSION` 4 and the share codes are unchanged, and the files of the seven books are the same, byte for byte.
 - **One new storage key, `ghost.course.v1`:** place, pages read, checkpoints and bookmarks. `reset` clears it, an import keeps it. The record of the seven books stays as it was.
 - **`exit()` in a Python cell** ends that run only. Before, the next run could fail.
+- **2026-12-29, room for more courses:** the first screen has a list of the courses, each with one line about it, the greeting names them all in one sentence, and `help` says which languages each has.
 - **To take the course back:** `"final": false` in `src/content/books/data/book.json`, then `python3 build.py`. Every way in disappears, the seven books stay, and a learner's record waits unread.
 - **Not tested:** a real phone, Safari, a screen reader; no person who is new to SQL has tried it.
 

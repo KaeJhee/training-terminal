@@ -1735,7 +1735,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   // From the home screen, by the link; Enter works as a click does.
   let p = await visit({ at, store: { 'ghost.book.v1': seven } });
   const code = await app(p, (a) => a.state.exportCode()), link = p.locator('#active-question a[href="#book/data"]');
-  check(await link.count() === 1 && flat(await p.textContent('#active-question')).includes('Or read a course: Databases and Data Cleaning, in SQL and Python. It is always open.') && await p.locator('#active-question .start-btn').count() === 7, 'the home screen has a link to the course, beside the seven tracks', await p.textContent('#active-question'));
+  check(await link.count() === 1 && flat(await p.innerText('#active-question')).includes(`Or take a course. It is always open. ${COURSES.data.title} ${COURSES.data.about}`) && await p.locator('#active-question .start-btn').count() === 7, 'the home screen has a link to the course, beside the seven tracks', await p.textContent('#active-question'));
   check(!at.asked.some((x) => /book-reader|\/books\//.test(x)), 'and loads nothing of it');
   await link.hover(); await p.waitForTimeout(400);
   check(at.asked.filter((x) => /\/books\//.test(x)).sort().join() === '/books/book-data.json,/books/glossary-data.json', 'R47: a pointer over the link warms up the course, not the last book', at.asked.filter((x) => /\/books\//.test(x)));
@@ -1894,7 +1894,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   // Not finished yet: its files are there, and nothing shows.
   const draft = await bookSite({ all: true, on: ['cpp', 'sql'] }); draft.files.set('/books/book-data.json', JSON.stringify(data));
   draft.files.set('/books/glossary-data.json', at.files.get('/books/glossary-data.json')); draft.files.set('/index.html', withMarks(draft.html, { ASSET_V: { ...JSON.parse(/\/\*@ASSET_V\*\/(.*?)\/\*@END_ASSET_V\*\//.exec(draft.html)[1]), book_data: 'x', gloss_data: 'x' } }));
-  p = await visit({ at: draft }); check(!/course/i.test(await p.textContent('#active-question')), 'a draft: no link'); check(!/course/.test(await screen(p)), 'a draft: the greeting does not name it'); text = await closed('book data'); check(/Type `book`/.test(text), 'a draft: `book data` opens nothing', text);
+  p = await visit({ at: draft }); check(!/course/i.test(await p.textContent('#active-question')), 'a draft: no link'); check(!/course/i.test(await screen(p)), 'a draft: the greeting does not name it'); text = await closed('book data'); check(/Type `book`/.test(text), 'a draft: `book data` opens nothing', text);
   check(!/book data/.test(await closed('help')) && !(await palette(p, 'data')).some((x) => /Data book/.test(x)), 'a draft: no row in `help` or in the palette'); await p.keyboard.press('Escape');
   text = await closed('glossary data ticket'); check(text && !/names one thing/.test(text) && !/glossary data/.test(text.replace(/^.*?GHOST> glossary data ticket/, '')), 'a draft: nor its words', text);
   for (const h of ['#book/data', '#book/data/tables.tickets', '#glossary/data', '#glossary/data/ticket']) { await p.goto(draft.url + h); await p.waitForTimeout(150); check(!await isOpen(p), 'a draft: ' + h); }
@@ -1902,6 +1902,33 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   // In the list of an open course it is the last.
   p = await visit({ at, hash: '#glossary/data' }); await p.waitForSelector('.rd-toc select'); check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).join() === 'SQL,Python,JavaScript,Rust,C++,CUDA,HIP,Data' && await p.$eval('.rd-toc select', (s) => s.value) === 'data', 'the glossaries of an open course', await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
   await p.click('.rd-head [aria-label="Back to page"]'); check(await title(p, H1), 'and the way from there to the course', await shown(p)); await p.context().close();
+  // The home screen with the courses that are there now, with all of them open, and with five: the last three do not exist.
+  const more = { x1: 'Search in Documents', x2: 'Agents and Their Tools', x3: 'A Course with a Name That Needs Two Lines' }, now = JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]);
+  const five = { ...COURSES, ...Object.fromEntries(Object.entries(more).map(([t, title]) => [t, { label: title, title, langs: ['python'], about: 'Say in one short line what a learner can do after it' }])) };
+  for (const [ids, all] of [[Object.keys(COURSES).filter((t) => now.includes(t)), COURSES], [Object.keys(COURSES), COURSES], [Object.keys(five), five]]) {
+    const home = await bookSite({ shipped: true }), n = ids.length, had = home.files.get('/index.html');
+    home.files.set('/index.html', withMarks(had, { BOOKS_ON: [...now.filter((t) => !COURSES[t]), ...ids] }, (x) => x.replace(/const COURSES = \{[^]*?\n(?=  \};)/, (m) => m + Object.entries(all).filter(([t]) => !COURSES[t]).map(([t, c]) => `${t}: ${JSON.stringify(c)},`).join(''))));
+    for (const [width, theme] of [[1280, 'ghost'], [1280, 'paper'], [375, 'ghost'], [320, 'paper']]) {
+      const at = `${n} course(s) at ${width}, ${theme}`, phone = width < 900; p = await visit({ at: home, store: { 'ghost.theme': theme }, viewport: { width, height: phone ? 720 : 800 }, ...(phone ? { hasTouch: true, isMobile: true } : {}) });
+      const said = `${n > 1 ? 'Courses' : 'A course'}, always open: ${ids.map((t) => `\`book ${t}\``).join(', ')}.`;
+      check(flat(await screen(p)).replace(/ /g, '').includes(said.replace(/ /g, '')), `the greeting names ${at}`, await screen(p));
+      if (phone) { await p.click('[data-sheet-open="question"]'); await p.waitForTimeout(300); }
+      const card = p.locator('#active-question .q-card'), list = card.getByRole('list', { name: `Or take a course. ${n > 1 ? 'They are always open, in any order.' : 'It is always open.'}`, exact: true });
+      check(await list.count() === 1 && await list.getByRole('listitem').count() === n && (await list.getByRole('link').allTextContents()).join('|') === ids.map((t) => all[t].title).join('|') && flat(await list.innerText()) === ids.map((t) => `${all[t].title} ${all[t].about}`).join(' '), `the card has a list with a name, a link and a line for each: ${at}`, await card.innerText());
+      const size = await card.evaluate((c) => { const box = c.getBoundingClientRect(), inside = [...c.querySelectorAll('.q-courses a, .q-courses div')].map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, box.right - r.right, r.height]; }); return { high: Math.round(box.height), room: Math.round(document.querySelector('.action-bar').getBoundingClientRect().top - box.bottom), flow: inside.every((r, i) => r[2] >= 0 && (!i || r[0] >= inside[i - 1][1] - 1)), links: [...c.querySelectorAll('.q-courses a')].map((e) => e.getBoundingClientRect().height), wide: [document.documentElement.scrollWidth - innerWidth, c.scrollWidth - c.clientWidth] }; });
+      check(size.flow && size.wide.every((x) => x <= 1) && (!phone || kind === 'firefox' || size.links.every((x) => x >= 40)) && (phone || size.room >= 0), `nothing overlaps, sticks out or is too small to touch: ${at}`, size);
+      const rows = card.locator('.q-courses a, .q-courses div, #q-courses'); check((await rows.evaluateAll((l) => l.map((e) => { const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }; let b = e; while (b && !/rgb\(/.test(getComputedStyle(b).backgroundColor)) b = b.parentElement; const [x, y] = [lum(getComputedStyle(e).color), lum(b ? getComputedStyle(b).backgroundColor : 'rgb(0,0,0)')].sort((s, t) => t - s); return (x + 0.05) / (y + 0.05); }))).every((x) => x >= 4.5), `and all of it can be read: ${at}`);
+      if (!phone && theme === 'ghost') {   // by keyboard: behind the last start button, one stop for each, in order, with a ring that shows
+        await card.locator('.start-btn').last().focus(); const way = [];
+        for (let i = 0; i < n; i++) { await p.keyboard.press('Tab'); way.push(await p.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); return [a.getAttribute('href'), parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== 'none']; })); }
+        check(way.map((x) => x[0]).join() === ids.map((t) => '#book/' + t).join() && way.every((x) => x[1]), `Tab stops at each link: ${at}`, way);
+        const told = await closed('help'); check(ids.every((t) => new RegExp(`book ${t} +${all[t].title}: a course in ${all[t].langs.map((x) => ({ sql: 'SQL', python: 'Python' })[x]).join(' and ')}, always open`).test(told)), `help has a row with its languages for each: ${at}`, told.slice(-900));
+        const found = await palette(p, 'open the'); check(ids.every((t) => found.some((x) => x.startsWith(`Open the ${all[t].label} book`))), `the palette opens each: ${at}`, found); await p.keyboard.press('Escape');
+      }
+      await p.context().close();
+    }
+    await home.close();
+  }
   // Saved answers are text that wraps, with the name of the field in front.
   for (const [width, theme] of [[375, 'paper'], [375, 'ghost'], [1280, 'ghost']]) {
     p = await visit({ at, hash: '#book/data/load.blanks', store: { 'ghost.theme': theme }, viewport: { width, height: 800 } }); await title(p, 'Blanks at both ends');
@@ -1913,7 +1940,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
     await p.context().close();
   }
   // On a phone the link is there, tall enough and inside the window.
-  p = await visit({ at, viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true }); check(/For the course Databases and Data Cleaning, type `book data`\./.test(flat(await screen(p))), 'a phone shows no card at first: the greeting names the course', await screen(p));
+  p = await visit({ at, viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true }); check(/A course, always open: `book data`\./.test(flat(await screen(p))), 'a phone shows no card at first: the greeting names the course', await screen(p));
   await p.click('[data-sheet-open="question"]'); const there = p.locator('a[href="#book/data"]:visible'); await there.waitFor(); await p.waitForTimeout(300); const o = await there.evaluate((a) => { const r = a.getBoundingClientRect(); return [r.left, innerWidth - r.right, innerHeight - r.bottom, document.documentElement.scrollWidth - innerWidth]; });
   check(o[0] > 0 && o[1] > 0 && o[2] > 0 && o[3] <= 0, 'and QUESTION has the link, inside the window', o); await there.click(); check(await shown(p) === H1, 'which opens it there, too'); await p.context().close(); await at.close();
 });
@@ -2271,7 +2298,7 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   for (const t of Object.keys(COURSES).filter((x) => !list.includes(x))) {
     const name = COURSES[t].title, from = real.asked.length; p = await visit({ at: real, hash: `#book/${t}` }); await p.waitForTimeout(200); check(!await isOpen(p), `the draft ${t}: its address opens nothing`);
     await p.evaluate((h) => { location.hash = h; }, `#glossary/${t}`); await p.waitForTimeout(200); check(!await isOpen(p), `the draft ${t}: nor that of its glossary`);
-    check(!(await p.locator('body').innerText()).includes(name) && !(await screen(p)).includes(name), `the draft ${t}: the home screen does not name it`);
+    check(!(await p.locator('body').innerText()).includes(name) && !new RegExp(`${name}|book ${t}`).test(flat(await screen(p))) && /always open: `book/.test(flat(await screen(p))), `the draft ${t}: the home screen does not name it, nor does the greeting`, await screen(p));
     await clearScreen(p); await line(p, 'help'); await line(p, 'book ' + t); text = flat(await screen(p));
     check(!await isOpen(p) && !text.includes(name) && /Type `book`, `book cpp 1\.4`/.test(text) && !text.replace('GHOST> book ' + t, '').includes('book ' + t), `the draft ${t}: help and the command do not know it`, text.slice(-300));
     check(!(await palette(p, 'open the')).some((x) => x.includes(COURSES[t].label + ' book')), `the draft ${t}: nor does the palette`); await p.keyboard.press('Escape');

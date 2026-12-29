@@ -442,7 +442,7 @@ Keys and caps are E's (section 8.1 there): `ghost.book.v1` 65,536 characters, cl
 
 A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there is one, `data`. Reader, history, widgets and rules are those of this file. The differences:
 
-- **Ways in:** the link on the first screen, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
+- **Ways in:** the list of the courses on the first screen (from `COURSES`: a link and one line for each), the greeting, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
 - **Two languages:** each block, widget and question names its own (docs/data/ENGINEERING.md 3.2), and the tag of a cell shows it.
 - **The world of a cell:** the course's tables for SQL, its files for Python, laid out anew before each run (4 there).
 - **Steps:** a cell with named checks, known mistakes and hints that open one at a time (R171-R175, 11 there).

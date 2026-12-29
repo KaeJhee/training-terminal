@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1LgsKa81Rlz6ULwxkl+uL6xYN/Ek3Y6lxQUNkQHogRw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6cAHpeIAW1SfbIVunSU8SxmFUzf8ODYzIFZNOxaK5h4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -542,6 +542,10 @@
     line-height: 1.5;
   }
   .q-empty code { color: hsl(var(--h-amber)); }
+  .q-courses { list-style: none; color: hsl(var(--h-muted)); font-size: 11px; line-height: 1.5; }
+  .q-courses li { margin-top: 8px; }
+  .q-courses a { font-size: 12px; }
+  @media (pointer: coarse) { .q-courses a { display: inline-flex; align-items: flex-end; min-height: 40px; } .q-courses li { margin-top: 0; } }
   /* v5.0: the card of an Absolute Beginner page or item. */
   .gq-code, .gq-parts { list-style: none; }
   ol.gq-code { margin: 10px 0 0; font-size: 12px; counter-reset: gq; }
@@ -13557,7 +13561,7 @@
     },
     help(seen) {
       const t = BOOKS_ON.includes(this.track()) ? this.track() : this.last();
-      return this.on() ? [['book [track]', `A book for each language: \`book ${t}\`, or \`book ${t} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ...COURSES_ON.map((c) => ['book ' + c, `${COURSES[c].title}: a course in SQL and Python, always open`]), ['glossary [word]', 'What a word means, also `glossary ' + t + ' index`. Alone: the whole list']] : [];
+      return this.on() ? [['book [track]', `A book for each language: \`book ${t}\`, or \`book ${t} 1.4\`. Alone: ${seen}. ${isTouch() ? '‹ Terminal' : 'Esc'} comes back here`], ...COURSES_ON.map((c) => ['book ' + c, `${COURSES[c].title}: a course in ${COURSES[c].langs.map(trackLabel).join(' and ')}, always open`]), ['glossary [word]', 'What a word means, also `glossary ' + t + ' index`. Alone: the whole list']] : [];
     },
     palette(add) {
       if (!this.on() || this.waits()) return;
@@ -18045,8 +18049,11 @@
         this.activeQ.innerHTML = `
           <div class="q-card hud-panel">
             <div class="q-empty">Pick a track to start. You can also type <code>start sql</code> at the prompt.</div>
-            <div class="start-row"></div>${COURSES_ON.map((t) => `
-            <div class="q-hint">Or read a course: <a class="cs-qid" href="#book/${t}">${esc(COURSES[t].title)}</a>, in SQL and Python. It is always open.</div>`).join('')}
+            <div class="start-row"></div>${COURSES_ON.length ? `
+            <div class="q-hint" id="q-courses">Or take a course. ${COURSES_ON.length > 1 ? 'They are always open, in any order.' : 'It is always open.'}</div>
+            <ul class="q-courses" role="list" aria-labelledby="q-courses">${COURSES_ON.map((t) => `
+              <li><a class="cs-qid" href="#book/${t}">${esc(COURSES[t].title)}</a><div>${esc(COURSES[t].about)}</div></li>`).join('')}
+            </ul>` : ''}
           </div>`;
         this.renderStartRow(this.activeQ.querySelector('.start-row'));
         return;
@@ -29413,7 +29420,7 @@ function stringifyArg(v) {
         const b = document.querySelector('#start-bar [data-track="python"]');     // its text is shorter on a phone
         this.writeWrapped(`  ${this.C.amber}New to coding? Press ${(b && b.innerText.trim() || 'Start Python').toUpperCase()}, or type \`start python\`. It begins at zero.${this.C.reset}`);
       }
-      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + (bootLocked && BOOKS_ON.length ? ' You can read the books of all of them now: type `book`.' : '') + COURSES_ON.map((c) => ` For the course ${COURSES[c].title}, type \`book ${c}\`.`).join('') + this.C.reset);
+      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + (bootLocked && BOOKS_ON.length ? ' You can read the books of all of them now: type `book`.' : '') + (COURSES_ON.length ? ` ${COURSES_ON.length > 1 ? 'Courses' : 'A course'}, always open: ${COURSES_ON.map((c) => `\`book ${c}\``).join(', ')}.` : '') + this.C.reset);
 
       if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
         // A saved specialization that is locked again (an import or reset).

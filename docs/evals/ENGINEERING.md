@@ -92,6 +92,8 @@ The build reads the records from the course's files and writes them as wrapped p
 
 ### Job 4. The courses on the home screen
 
+**Done.** With one open course the card says "It is always open." and the greeting "A course, always open: `book data`."; with more, the words below. Only courses that are `final` stand there. At 1280 by 800 px the card with five courses, each with a line of two rows and one with a name of two rows, is 563 px high and has 55 px left above the buttons; with two it is 368. `reader.mjs COURSE` makes the pages with all and with five courses itself, and `SHIPPED` shows that a draft is not there.
+
 **Files:** `src/index.template.html`, `tests/reader.mjs`, `docs/COMMANDS.md`.
 
 1. In the empty question card (T:18003), under the seven start buttons: "Or take a course. They are always open, in any order." Then a real `<ul>`: a link for each course and one short line below, both from `COURSES`. For this course: "Say how good an answer is, with numbers". 40 px high under `@media (pointer: coarse)`.

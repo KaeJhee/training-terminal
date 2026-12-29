@@ -64,8 +64,9 @@ function fill(book) {
 const smallGlossary = (t) => ({ schema: 1, track: t, entries: ['input', 'output'].map((w, i) => ({
   id: w, term: w, also: [], keys: [], section: `${PREFIX[t]}_beg_0${i + 2}`, def: `What goes ${i ? 'out' : 'in'}.`, h: `What goes ${i ? 'out' : 'in'}.`, example: w, x: w, see: [i ? 'input' : 'output'], q: [] })) });
 
-/** The page with other lists in its marks ({ BOOKS_ON: ['cpp'] }), and the hash of its script in the CSP. */
-export function withMarks(html, marks) {
+/** The page with other lists in its marks ({ BOOKS_ON: ['cpp'] }), and the hash of its script in the CSP. `edit` changes
+ *  the page before that, such as for courses that do not exist. */
+export function withMarks(html, marks, edit = (x) => x) {
   const csp = () => {
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
     if (scripts.length !== 1) throw new Error('expected one inline script, found ' + scripts.length);
@@ -73,6 +74,7 @@ export function withMarks(html, marks) {
   };
   const was = csp();
   if (!html.includes(was)) throw new Error('the hash of the inline script is not in the CSP');
+  html = edit(html);
   Object.entries(marks).forEach(([name, value]) => {
     const re = new RegExp(`/\\*@${name}\\*/.*?/\\*@END_${name}\\*/`);
     if (!re.test(html)) throw new Error('the page has no ' + name);
