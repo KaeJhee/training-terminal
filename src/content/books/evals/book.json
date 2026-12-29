@@ -20,7 +20,7 @@
       "sections": [
         {"id": "cases.case", "title": "What a test case holds", "words": 270, "for": []},
         {"id": "cases.grid", "title": "Cover the odd ones", "words": 280, "for": []},
-        {"id": "cases.twins", "title": "Change one thing", "words": 280, "for": []},
+        {"id": "cases.twins", "title": "Twin questions", "words": 280, "for": []},
         {"id": "cases.leak", "title": "It has seen the question", "words": 280, "for": []},
         {"id": "cases.locked", "title": "Some stay in the drawer", "words": 290, "for": []},
         {"id": "cases.size", "title": "How many are enough?", "words": 250, "for": []},
@@ -73,11 +73,11 @@
         {"id": "decide.cause", "title": "Find the cause", "words": 280, "for": []},
         {"id": "decide.harm", "title": "Some mistakes weigh more", "words": 260, "for": []},
         {"id": "decide.mark", "title": "Set the mark first", "words": 260, "for": []},
-        {"id": "decide.again", "title": "Never again", "words": 310, "for": []},
+        {"id": "decide.again", "title": "Never again", "words": 370, "for": []},
         {"id": "decide.safe", "title": "What it must never do", "words": 330, "for": []},
         {"id": "decide.watch", "title": "After the release", "words": 280, "for": []},
-        {"id": "decide.moved", "title": "What moved?", "words": 270, "for": []},
-        {"id": "decide.workshop", "title": "May Squire keep the book?", "words": 320, "for": []}
+        {"id": "decide.moved", "title": "What moved?", "words": 330, "for": []},
+        {"id": "decide.workshop", "title": "May Squire keep the book?", "words": 350, "for": []}
       ]
     },
     {
@@ -89,7 +89,7 @@
         {"id": "scribe.rows", "title": "Two castles, not one", "words": 230, "for": []},
         {"id": "scribe.hand", "title": "Check the checker", "words": 260, "for": []},
         {"id": "scribe.count", "title": "Better, or lucky?", "words": 230, "for": []},
-        {"id": "scribe.kinds", "title": "What kind of mistake?", "words": 240, "for": []},
+        {"id": "scribe.kinds", "title": "What kind of mistake?", "words": 250, "for": []},
         {"id": "scribe.verdict", "title": "The verdict", "words": 300, "for": []}
       ]
     }

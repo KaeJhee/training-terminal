@@ -1,14 +1,12 @@
 ## Read, then sort {#decide.read}
 
-Version 3 of Herald still gives 6 bad answers. "Mend the shortest one first," says Edmund. Better: read them all.
+Go back to version 3 of Herald. It still gives 6 bad answers. "Mend the shortest one first," says Edmund. Better: read them all.
 
-Herald, an AI tool at Castle Drizzle, answers visitors from a sheet of 14 facts. Mrs Flagg runs the castle and decides whether it may stay. Edmund is the oldest guide. Yusra from the ticket desk asked four versions of Herald the same 60 questions, and marked each answer pass or fail.
-
-Before it: <<sec:evals:good.sure|1.1>> on files, and <<sec:evals:compare.coin|5.3>> on luck. From the Python book, <<sec:python:int.comprehensions|lists>> and <<sec:python:int.dict-comprehensions|dicts in one line>>, and <<sec:python:exp.counter|Counter>>. From Databases and Data Cleaning, <<sec:data:match.reasons|one reason each>>, <<sec:data:checks.stop|a gate that stops>> and <<sec:data:quality.range|the range of a share>>.
+Before it: <<sec:evals:good.sure|1.1>> on who is who and on files, and <<sec:evals:compare.coin|5.3>> on luck. From the Python book, <<sec:python:int.comprehensions|lists>> and <<sec:python:int.dict-comprehensions|dicts in one line>>, and <<sec:python:exp.counter|Counter>>. From Databases and Data Cleaning, <<sec:data:match.reasons|one reason each>>, <<sec:data:checks.stop|a gate that stops>> and <<sec:data:quality.range|the range of a share>>.
 
 ### Read all six
 
-`person` holds the mark. `textwrap.fill` breaks a long text into lines.
+`person` holds the mark.
 
 ```python body id=what-did-it-say
 import csv, textwrap
@@ -369,7 +367,7 @@ code:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -383,7 +381,7 @@ key:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -399,7 +397,7 @@ accept:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       pairs = [a + b for a, b in zip(before, after)]
@@ -418,7 +416,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -434,7 +432,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -450,7 +448,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -466,7 +464,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -480,7 +478,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -494,7 +492,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -510,7 +508,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -526,7 +524,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   mended = broken = 0
   for name, after in trials.items():
@@ -542,7 +540,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -558,7 +556,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -574,7 +572,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -590,7 +588,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -606,7 +604,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -622,7 +620,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -638,7 +636,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -673,7 +671,7 @@ hint: Two tests, each with `and`: one for what got better, one for what got wors
 
 With `nothing`, one question got better and one worse, all by itself. So a cure must do clearly more. `examples` mends four and breaks none.
 
-Is that luck? A coin cannot tell you here. These six were picked because they had failed. A question that failed by bad luck often passes the next time. So four mended ones come by themselves more easily than a coin says. `examples` is the best guess, and no proof. Next, Yusra asks all 60 questions, with the old prompt and the new one.
+Is that luck? A coin cannot tell you here. These six were picked because they had failed. A question that failed by bad luck often passes the next time. So four mended ones come by themselves more easily than a coin says. `examples` is the best guess, and no proof. Next, Yusra asks all 60 questions with the new prompt. <<sec:evals:decide.again|Page 6.5>> tells what came out.
 
 What it cannot tell: whether it was the only cause.
 
@@ -717,9 +715,9 @@ The first guest asked for a son who must not eat nuts. The cook cannot promise f
 
 How much harm a mistake does is its [[severity]]. The total does not know it. So Mrs Flagg asks two people who do: the cook, and the man at the drawbridge. Two things must never go wrong: the nuts, and the drawbridge that goes up at 18:15.
 
-Such a case gets a rule of its own, written down before the next test: one bad answer is one too many. That is a [[release-gate|release gate]]. You know <<sec:data:checks.stop|gates>> that stop bad rows. This one stops a version. For all other mistakes, ask <<sec:data:quality.cost|what they cost>>.
+Such a case gets a rule of its own, written down before the next test: one bad answer is one too many. That is a [[release-gate|release gate]]. In a data table, <<sec:data:checks.stop|a gate>> stops bad rows. This one stops a version. For all other mistakes, ask <<sec:data:quality.cost|what they cost>>.
 
-The number of the fact stands in `cases.csv`, and the mark in `answers.csv`. The dict `fact` leads from one to the other: `fact['Q43']` is `'11'`. And `*ids` hands over the ids <<sec:python:mas.star-arguments|one by one>>.
+The number of the fact stands in `cases.csv`, and the mark in `answers.csv`. The dict `fact` leads from one to the other: `fact['Q43']` is `'11'`.
 
 ```widget cell id=must-not-happen
 lang: python
@@ -1171,11 +1169,11 @@ choose: Who decides what is dangerous?
 
 "54 of 60! Is that enough?" asks Mrs Flagg. "Enough for what?" asks Yusra. "You have not told me the mark."
 
-A [[pass-mark|pass mark]] is written down before anybody looks at the result. For these 60 it is too late. But nobody has seen a result for the <<sec:evals:cases.locked|40 newer questions in the drawer>>.
+A [[pass-mark|pass mark]] is not a mark that Yusra gives. It is the number that a version must reach, and it is written down before anybody looks at the result. For these 60 it is too late. But nobody has seen a result for the <<sec:evals:cases.locked|40 newer questions in the drawer>>.
 
 What does a mistake cost? And what happens without the tool? On a busy day, about one answer in five at the desk is wrong. So Mrs Flagg writes down 0.8, for the 40.
 
-And 54 of 60 is a guess with a range. This function works out its low end, as in <<sec:data:quality.range|How sure are you?>>. You need not follow the sums. It takes the good answers and all answers.
+And 54 of 60 is a guess with a range. This function works out its low end, as on <<sec:data:quality.range|page 6.6 of Databases and Data Cleaning>>. You need not follow the sums. It takes the good answers and all answers.
 
 ```python body id=fifty-four-of-sixty
 from math import sqrt
@@ -1593,7 +1591,7 @@ choose: The same share, with ten times as many questions. What does the low end 
 
 ## Never again {#decide.again}
 
-Version 4 is version 3 with one more order in its prompt: compare every time in an answer with the time of the drawbridge. Did that help?
+In <<sec:evals:decide.cause|6.2>>, two more examples mended four bad answers, perhaps by luck. So Yusra asked all 60 with them. Two of the four stayed good: the dog and the vegans. But Q08, the dangerous one, was still wrong. So she added an order: compare every time in an answer with the time of the drawbridge. Examples and order together are version 4. Is it better than version 3?
 
 ```python body id=total-and-loss
 import csv
@@ -1929,7 +1927,7 @@ hint: The set needs a test for version 3, as the loop has one for 4. The loop ne
 
 The castle closes at 18:00, and the drawbridge goes up at 18:15. Whoever believes this answer may be locked in.
 
-Perhaps the new order did it. That is a guess: ask Q05 a few more times, with and without it.
+So Q08 is mended, and Q05 is broken. Perhaps the new order did both. That is a guess: ask both a few more times, with and without it.
 
 And the gate of <<sec:evals:decide.harm|6.3>> lets it through, for this question stands on fact 1! So a gate must read the answer.
 
@@ -1953,6 +1951,8 @@ step: Nothing on the list is lost. Now it takes in what version 4b can do beside
   tile "version 4b" "57 good"
   tile list 57 new
 ```
+
+So version 4 was not released. Yusra mended the prompt, and Q05 is right again. A new prompt is a new version: 4b. All 60 ran again. 57 were good, and nothing on the list was lost.
 
 The list runs by itself at each change of the prompt, the model or the sheet. What fails is mended first. Programmers who put their changes together often, with tests each time, call that [[continuous-integration|continuous integration]], or CI.
 
@@ -2012,9 +2012,9 @@ choose: The list has shown 100 of 100 for a year. Is that good?
 
 ## What it must never do {#decide.safe}
 
-Scribe is the castle's third AI tool. It turns questions of the office into SQL, and chapter 7 tests it. What if it deletes the bookings? "Its prompt forbids that," says Edmund. A prompt is a request. Better is a tool that cannot.
+Scribe writes SQL for the office, as in <<sec:evals:rules.result|3.6>>. Chapter 7 tests it. What if it deletes the bookings? "Its prompt forbids that," says Edmund. A prompt is a request. Better is a tool that cannot.
 
-So make the database [[read-only]]. Here is one in memory, as in <<sec:data:load.database|Into a table>>. `PRAGMA` changes a setting of SQLite. <<sec:python:exp.exceptions|try and except>> catch the refusal, and the last two lines shorten its message.
+So make the database [[read-only]]. Here is one in memory, as on <<sec:data:load.database|page 2.6 of Databases and Data Cleaning>>. `PRAGMA` changes a setting of SQLite. <<sec:python:exp.exceptions|try and except>> catch the error, and the last two lines shorten its message.
 
 ```python body id=sql-from-a-stranger
 import sqlite3
@@ -2952,7 +2952,7 @@ hint: `step` is there already. The line stands three of them above the usual sha
 
 Week 6 had 18, and the bell stayed silent. Luck can do that: about one calm week in sixty has as many. That does not prove luck, so read those 18.
 
-In weeks 7 and 8 it rings. A bell says "look", not "stop". And silence proves little. If the share rose from 0.105 to 0.15, the bell would ring in only about one week of ten. Three steps are a custom. And four weeks are few, so the usual share is a guess, too. Work the line out again after more calm weeks. The custom is about 25.
+In weeks 7 and 8 it rings. A bell says "look", not "stop". And silence proves little. If the share rose from 0.105 to 0.15, the bell would ring in only about one week of ten. Three steps are a custom. And four weeks are few, so the usual share is a guess, too. Work the line out again when you have more calm weeks. Many people want about 25 of them.
 
 Read every complaint. But do not count them as the share, for a happy guest rarely writes.
 
@@ -3215,7 +3215,7 @@ In which week is only the mixture new? Look at your rows first.
 - Week 7: each kind is as usual, 0.05 and 0.33. But 60 questions were tricky, not 20. A club of riddle lovers has come. The guests moved, and Herald did not.
 - Week 8: the usual mixture, but both kinds are far worse.
 
-When questions or answers move away from what you tested, that is called [[drift]]. In week 8 it can be the model, the prompt, the sheet, or the person who marks. Some model names always lead to the newest one. So take a name with a fixed version, if the maker has it. Write it beside each result, with the date.
+When questions or answers move away from what you tested, that is called [[drift]]. In week 8 it can be the model, the prompt, the sheet, the person who marks, or guests who ask harder things of the same kind. Some model names always lead to the newest one. So take a name with a fixed version, if the maker has it. Write it beside each result, with the date.
 
 To be sure, ask the old test questions once more. If they come out clearly worse, too, the new guests are not the only reason.
 
@@ -3238,6 +3238,14 @@ option: tool 9
   why: Mind the order: now less spring.
 ```
 
+### What to do with a worse tool
+
+Do not wait until you know the cause. Go back to the last good version, or let a person read each answer first.
+
+Here the maker had changed the model under the same name. Yusra took the fixed version of spring again, and asked the 60 once more: 56 were good. One more or less is wavering.
+
+So Mrs Flagg gets her sentence: yes, Herald may stay, as version 4b with that fixed model. A person reads 100 answers each week, and both gates stay.
+
 What it cannot tell: a fault that neither the old test nor the sample meets.
 
 You can now tell new questions from a changed tool.
@@ -3251,11 +3259,15 @@ choose: The old test comes out as well as ever, but the guests get more bad answ
   lang: sql
   ( ) At the model | It does the old questions as before.
   (x) At the new questions | Yes. They ask something that your test does not hold.
+choose: The old test falls from 57 to 48. What comes first?
+  lang: sql
+  (x) Back to the last good version | Yes. The guests get good answers while you look for the cause.
+  ( ) Find the cause | That can take days, and guests ask today.
 ```
 
 ## May Squire keep the book? {#decide.workshop}
 
-You have all the tools now. Squire, the second AI tool, reads letters from groups and makes records: the day, the people, lunch. In its <<sec:evals:compare.workshop|second try>>, 19 of 24 were good. May it write into the castle's book?
+You have all the tools now. In Squire's <<sec:evals:compare.workshop|second try>>, 19 of 24 records were good. May it write into the castle's book?
 
 ```python body id=what-is-at-stake
 import csv, textwrap
@@ -3281,16 +3293,16 @@ The day after 13 June, 7 people,
 lunch.
 ```
 
-These are the right days, and in the second try Squire had all three wrong. Think of 40 children in front of a closed castle.
+These are the right days, and in the second try Squire had all three wrong. The castle writes the day first, so 7/8 is 7 August. Elsewhere it may mean 8 July, so a person asks back. Think of 40 children in front of a closed castle.
 
 And the function from <<sec:evals:decide.mark|6.4>> gives 19 of 24 a low end of 0.6. Even 24 of 24 would get only 0.86, for the test is small.
 
-Yusra set the marks before the second try. Now she writes them as a function, `gate`. A gate is code, so <<sec:evals:rules.test|test it>>: with a case that must go through, and with one for each way to fail. The low end of 79 of 100 is 0.7002, and that of 78 is 0.689, so the mark lies between them. `bad_day` lists the letters with the wrong day.
+Mrs Flagg set two marks before the second try. "By hand, about three letters in ten get a slip. So a low end of 0.7 will do. But no wrong day! That I cannot mend at the gate." Now Yusra writes this as a function, `gate`. A gate is code, so <<sec:evals:rules.test|test it>>: with a case that must go through, and with one for each way to fail. The low end of 79 of 100 is 0.7002, and that of 78 is 0.689, so the mark lies between them. `bad_day` lists the letters with the wrong day.
 
 ```widget cell id=ws6-gate
 lang: python
 title: Through the gate
-task: Yusra's rule: low end at least 0.7, and no letter with the wrong day. So far `gate` wants a test without a mistake. Mend it, so that it says `go` only if both hold. The first call is Squire, and the others test your gate.
+task: Mrs Flagg's rule: low end at least 0.7, and no letter with the wrong day. So far `gate` wants a test without a mistake. Mend it, so that it says `go` only if both hold. The first call is Squire, and the others test your gate.
 code:
   from math import sqrt
 
@@ -3357,7 +3369,7 @@ accept:
   print(gate(79, 100, []))
   print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
-needs: Those answers do not come from Yusra's rule. Ask for a low end of at least 0.7, and for no wrong day.
+needs: Those answers do not come from Mrs Flagg's rule. Ask for a low end of at least 0.7, and for no wrong day.
   0.7
 reject:
   print('not yet')
@@ -3946,7 +3958,9 @@ Mrs Flagg wants one page. A [[verdict]] has five lines:
 - Result: 19 good. The low end is 0.6, and the mark was 0.7.
 - Worst mistake: the wrong day, three times.
 - Not tested: letters for August with lunch, the gap from <<sec:evals:cases.workshop|2.7>>.
-- Decision: not yet. Until then a person reads each record. The next test has 72 new letters, the number from <<sec:evals:compare.workshop|5.8>>.
+- Decision: not yet. Until then a person reads each record. The next test has 72 new letters. At least 59 must be good, and no day wrong.
+
+Why 59? `low(59, 72)` is 0.715, and with 58 it falls below 0.7. The share of today, 57 of 72, would not do. The 72 of <<sec:evals:compare.workshop|5.8>> was for another question: is the new prompt better than the old one?
 
 You can now write a verdict that says yes or no, and what nobody knows yet.
 

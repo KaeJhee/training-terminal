@@ -2,11 +2,11 @@
 
 "Are you open on New Year's Day?" a guest asks Castle Drizzle. "Yes, on New Year's Day we open at noon," says Herald. But nobody ever told Herald so.
 
-Herald is an AI tool that answers visitors. Mrs Flagg, who runs the castle, asks: may it stay, yes or no? Yusra from the ticket desk will test it. Edmund, the oldest guide, helps.
+Herald is an AI tool that answers visitors. Mrs Flagg, who runs the castle, asks: may it stay, yes or no? Yusra from the ticket desk will test it. Such a test of an AI tool is often called an [[eval]], short for evaluation. Edmund, the oldest guide, helps.
 
 All answers and marks here are invented and saved. No AI runs, nothing is sent, nothing costs money. The numbers say nothing about real products.
 
-Before it: chapters 1 to 4 of the <<sec:python:beg.program|Python book>>, above all <<sec:python:ama.functions|3.5>> and <<sec:python:int.records|4.3>>, then <<sec:python:exp.counter|5.7>>. From Databases and Data Cleaning <<sec:data:load.raw|2.1>>, <<sec:data:load.records|2.2>> and <<sec:data:quality.agree|6.7>>. No Python? Skip the tasks.
+Before it: chapters 1 to 4 of the <<sec:python:beg.program|Python book>>, above all <<sec:python:ama.functions|3.5>> and <<sec:python:int.records|4.3>>, then <<sec:python:exp.exceptions|5.6>> and <<sec:python:exp.counter|5.7>>. From Databases and Data Cleaning <<sec:data:load.raw|2.1>>, <<sec:data:load.records|2.2>> and <<sec:data:quality.agree|6.7>>. No Python? Skip the tasks.
 
 ### What Herald gets
 
@@ -21,7 +21,7 @@ New Year's Day is not on it. So the noon is a [[made-up-answer|made-up answer]],
 
 ### How the answers get in
 
-Version 1 had a short prompt. Version 2 was told to be warm, and version 3 to say when it does not know. Yusra asked each the same 60 questions.
+Version 1 had a short prompt. Version 2 was told to be warm, and version 3 to say when it does not know. Yusra asked each the same 60 questions. A fourth version comes later, in <<sec:evals:decide.again|6.5>>. Its answers are in the file, too, so there are 240.
 
 ```python body id=how-the-rows-get-in
 import csv
@@ -2959,7 +2959,7 @@ hint: An `if` inside the loop, with `!=` between the two marks.
 
 Four of the five ask the same thing: do teachers and coaches count as people? No tester can know that. Mrs Flagg can, because she has to use the record. "I must know how many come through my gate. Everybody counts."
 
-So the rule gets a sentence and an example. `people` counts everybody who comes, with or without lunch: "24 children and 2 teachers" is 26. The fifth letter, L13, wants lunch for 10 of 30 people. That is another question for Mrs Flagg.
+So the rule gets a sentence and an example. `people` counts everybody who comes, with or without lunch: "24 children and 2 teachers" is 26. The fifth letter, L13, wants lunch for 10 of 30 people. Mrs Flagg decides that, too: "Lunch is a yes as soon as one of them wants it. The cook asks how many."
 
 You can now take a new tool, let two people judge it, and mend the rule where they differ.
 

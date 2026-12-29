@@ -1,10 +1,8 @@
 ## What a rule can see {#rules.see}
 
-Castle Drizzle tries out three AI tools. Herald answers guests, from a sheet of 14 facts. Squire turns letters into records, and Scribe turns questions into SQL. Yusra from the ticket desk tests them. Mrs Flagg runs the castle and decides. All their answers are invented and saved here.
+Before it: <<sec:evals:good.sure>> says who is who, and how our files are read. In Python <<sec:python:ama.functions|functions>>, <<sec:python:int.dict-comprehensions|a dict in one line>> and <<sec:python:exp.exceptions|errors that you catch>>. Pages 3.5, 3.6 and 3.9 need <<sec:python:exp.counter|Counter>>; 3.6 and 3.7 a <<sec:sql:beg.where|short query>>, and from Databases and Data Cleaning <<sec:data:load.database|SQLite in Python>> and <<sec:data:match.fanout|rows that double>>.
 
-Before it: <<sec:evals:good.sure>>, if `csv.DictReader` is new to you. In Python <<sec:python:ama.functions|functions>>, <<sec:python:int.dict-comprehensions|a dict in one line>> and <<sec:python:exp.exceptions|errors that you catch>>. Pages 3.5, 3.6 and 3.9 need <<sec:python:exp.counter|Counter>>; 3.6 and 3.7 a <<sec:sql:beg.where|short query>>, and from Databases and Data Cleaning <<sec:data:load.database|SQLite in Python>> and <<sec:data:match.fanout|rows that double>>.
-
-Yusra has read 60 answers, and her tea is cold. Can a program help? Each question has a word that a good answer must hold. Here are two answers of Herald 1, its first version:
+Yusra has read 60 answers, and her tea is cold. Can a program help? Each question has a word that a good answer must hold. Here are two answers of Herald 1:
 
 ```file name=answers.csv ids=Q01,Q03 version=1 fields=must,answer with=cases.csv
 ```
@@ -30,7 +28,7 @@ print(n, 'of 60 hold the word')
 41 of 60 hold the word
 ```
 
-`must` finds the word for each id. A yes counts as 1, so `n` counts the answers that hold their word.
+`must` finds the word for each id. So `n` counts the answers that hold their word.
 
 This is a [[code-check|check in code]]. It costs nothing, and says the same each time. But it sees signs only. For Q01 it says no: `10.00` is not `10:00`.
 
@@ -589,7 +587,7 @@ True
 False
 ```
 
-You know <<sec:data:clean.lookalikes|patterns>> from Databases and Data Cleaning. This one reads:
+The text in quote marks is a <<sec:data:clean.lookalikes|pattern>>. It reads like this:
 
 - `\d+` is a digit, once or more often
 - `[:.]` is a colon or a dot
@@ -1427,13 +1425,13 @@ choose: The pattern of this page reads "The last tour starts at 16:30." Is 30 in
   ( ) Yes, behind the colon | The colon joins the two parts to one piece.
   (x) No, only 16:30 is | Yes. The time stays in one piece.
 choose: The answer says "Take bus seven". What does the check for 7 say?
-  (x) It fails a good answer | Yes. So read what your check refuses.
+  (x) It fails a good answer | Yes. So read what your check fails.
   ( ) It passes it | There is no digit in "seven", so the list is empty.
 ```
 
 ## The right shape {#rules.shape}
 
-You know Squire from <<sec:evals:good.workshop|page 1.7>>. Groups write letters to the castle, and it makes a record of each: the day, the people, and whether they want lunch.
+Back to Squire and its records from <<sec:evals:good.workshop|page 1.7>>. Here is one of them:
 
 ```file name=squire.csv ids=L02 fields=letter,output
 ```
@@ -2603,7 +2601,7 @@ True
 False
 ```
 
-Of the 60 questions, 12 are of the kind `unknown`: the sheet cannot answer them. For the other 48 it can. So you need two numbers, side by side. Watch only the first, and you push the tool towards silence. Watch only the second, and you push it to invent. You know <<sec:data:quality.precision-recall|such a pair>> from Databases and Data Cleaning.
+Of the 60 questions, 12 are of the kind `unknown`: the sheet cannot answer them. For the other 48 it can. So you need two numbers, side by side. Watch only the first, and you push the tool towards silence. Watch only the second, and you push it to invent. Such pairs are common: <<sec:data:quality.precision-recall|page 6.3 of Databases and Data Cleaning>> has another.
 
 In the task, `'12345'` gives the loop one sign after the other.
 
@@ -3147,7 +3145,7 @@ miss: Five lines: the version, the right refusals, the wrong ones.
 hint: Inside the test stands another one: is the kind `unknown`, or `else`?
 ```
 
-Version 3 refuses all 12, and also 2 of the 48. Version 4 refuses the 12 and nothing else.
+Version 3 refuses all 12, and also 2 of the 48. Version 4, which comes in <<sec:evals:decide.again|6.5>>, refuses the 12 and nothing else.
 
 What it cannot tell: a refusal in other words. "Ask Edmund" slips through, so read some answers as well.
 
@@ -3164,7 +3162,7 @@ choose: Which two numbers belong together?
 
 ## Counting shared words {#rules.words}
 
-Edmund, the oldest guide, has an idea. "Compare the answer with the sheet, word by word. The more they share, the better it is!" Try it:
+Edmund has an idea. "Compare the answer with the sheet, word by word. The more they share, the better it is!" Try it:
 
 ```python body id=nearly-all-the-words
 from collections import Counter
@@ -4567,7 +4565,7 @@ miss: Seven lines: only the first, the third and the sixth say True.
 hint: Two `Counter`s are equal if each row stands in both equally often.
 ```
 
-This check can refuse a right query, too: one with its columns the other way round, or with one column more. And a list can stumble over a tie: sorted by day, two bookings of one day may come in either order. So let the question say who comes first in a tie, or accept both orders. And read what the check refuses.
+This check can fail a right query, too: one with its columns the other way round, or with one column more. And a list can stumble over a tie: sorted by day, two bookings of one day may come in either order. So let the question say who comes first in a tie, or accept both orders. And read what the check fails.
 
 What it cannot tell: whether the query is right for other rows. That is the next page.
 
@@ -5325,14 +5323,12 @@ print(n, 'pass, says Yusra')
 41 and 42. Mrs Flagg reaches for her keys: "Then the program may do it alone!" Not so fast. Totals can be close while the answers behind them differ. So compare one by one. Two things can go wrong:
 
 - the check is [[loose-strict|too loose]]: it lets a bad answer through
-- it is too strict: it refuses a good one
-
-In the task, the star in `*loose` prints the ids without brackets.
+- it is too strict: it fails a good one
 
 ```widget cell id=too-loose-too-strict
 lang: python
 title: Where are the two apart?
-task: The first check of 3.1, without any cleaning, passes 41 answers of Herald 1, and Yusra 42. Are they the same answers? Print the ids of the bad ones that the check lets through, then those of the good ones that it refuses.
+task: The first check of 3.1, without any cleaning, passes 41 answers of Herald 1, and Yusra 42. Are they the same answers? Print the ids of the bad ones that the check lets through, then those of the good ones that it fails.
 code:
   import csv
   with open('cases.csv') as f:
@@ -5352,7 +5348,7 @@ code:
           if check:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 key:
   import csv
   with open('cases.csv') as f:
@@ -5374,7 +5370,7 @@ key:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 accept:
   import csv
   with open('cases.csv') as f:
@@ -5396,12 +5392,12 @@ accept:
           elif check < good:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 needs: Those ids were typed by hand. Let the program compare the check with Yusra.
   ['answer']
 reject:
   print('lets through Q07 Q08 Q22 Q30 Q36')
-  print('refuses Q01 Q02 Q06 Q16 Q26 Q49')
+  print('fails Q01 Q02 Q06 Q16 Q26 Q49')
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5421,7 +5417,7 @@ reject:
           if check:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5443,7 +5439,7 @@ reject:
           if good and not check:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5465,7 +5461,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5487,7 +5483,7 @@ reject:
           if not good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5509,7 +5505,7 @@ reject:
           else:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5531,7 +5527,7 @@ reject:
           if not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5553,7 +5549,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5573,7 +5569,7 @@ reject:
           if check and not good:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5595,7 +5591,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5617,7 +5613,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5639,7 +5635,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5661,7 +5657,7 @@ reject:
           if good:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5683,7 +5679,7 @@ reject:
           if good and check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5704,7 +5700,7 @@ reject:
               loose.append(r['id'])
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5726,7 +5722,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5748,7 +5744,7 @@ reject:
           if good and not check:
               strict.append(r)
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5770,7 +5766,7 @@ reject:
           if good and not check:
               strict = r['id']
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5792,7 +5788,7 @@ reject:
           if good and not check:
               print(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5814,7 +5810,7 @@ reject:
           if good or not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5836,7 +5832,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5858,7 +5854,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5882,7 +5878,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5904,7 +5900,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5926,7 +5922,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5948,7 +5944,7 @@ reject:
           if good and not check:
               strict.append(id)
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5969,7 +5965,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5991,7 +5987,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reject:
   import csv
   with open('cases.csv') as f:
@@ -6013,10 +6009,10 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 expect:
   lets through Q07 Q08 Q22 Q30 Q36
-  refuses Q01 Q02 Q06 Q16 Q26 Q49
+  fails Q01 Q02 Q06 Q16 Q26 Q49
 coach: r\[['"]version['"]\]\s*==\s*1\b => Every value of a file is a text, also the version. So it is `'1'`, with quote marks.
 coach: good\s*=\s*[(]?\s*r\[['"]person['"]\]\s*==\s*['"]fail => `good` holds the bad answers now. Leave that line as it was, and say `not good` where you need them.
 coach: r\[['"](?!(id|version|kind|person|fault|mild|strict|answer)['"]) => This file has no such column. Yusra's mark stands in `r['person']`, and the program has it in `good` already. The verdict of the check stands in `check`.
@@ -6032,17 +6028,17 @@ coach: print\(\s*r\[ => The ids belong into the two lists. The last two lines pr
 coach: (check|good)\s+or\s => `or` is content with one of the two. Both must be true, so write `and`.
 coach: loose\.append[^\n]*\n\s*strict\.append => The same ids go into both lists. The second list needs an `if` of its own.
 coach: if\s+(check\s+and\s+not\s+good|not\s+good\s+and\s+check)\s*:\s*\n?\s*strict => The two lists have changed places. To let through means: the check says yes, and Yusra says no.
-coach: if\s+(check\s+and\s+good|good\s+and\s+check)\s*:\s*\n?\s*strict => On those the two agree. The second list wants the good ones that the check refuses.
+coach: if\s+(check\s+and\s+good|good\s+and\s+check)\s*:\s*\n?\s*strict => On those the two agree. The second list wants the good ones that the check fails.
 coach: if\s+(check\s+and\s+good|good\s+and\s+check)\s*: => Those are good, and the check passes them, so the two agree. You want the ones that Yusra fails.
 coach: if\s+check\s*(!=|\^)\s*good\s*:\s*\n?\s*(loose|strict) => That collects all that differ, in both directions. Tell the two kinds apart.
 coach: if\s+check\s*:\s*\n?\s*loose => The first list takes all that the check passes. Only the bad ones belong in it.
-coach: if\s+not\s+good\s*:\s*\n?\s*loose => The first list takes all bad answers, also those that the check refuses. Only the ones that get through belong in it.
-coach: if\s+good\s*:\s*\n?\s*strict => The second list takes all good answers, also those that the check passes. Only the refused ones belong in it.
+coach: if\s+not\s+good\s*:\s*\n?\s*loose => The first list takes all bad answers, also those that the check fails. Only the ones that get through belong in it.
+coach: if\s+good\s*:\s*\n?\s*strict => The second list takes all good answers, also those that the check passes. Only the failed ones belong in it.
 coach: \n {8}else\s*: => An `else` takes all the rest, also the answers where the two agree. The second list needs a test of its own.
-coach: not\s+good\s+and\s+not\s+check|not\s+check\s+and\s+not\s+good => Those are bad, and the check refuses them: that is right. You want the good ones that it refuses.
-coach: if\s+not\s+check\s*: => The second list takes all that the check refuses, also the bad ones. Only the good ones belong in it.
-coach: ^(?![\s\S]*(strict\.append|strict\s*\+=|else\s+strict)) => Nothing is ever put into `strict`. It wants the good answers that the check refuses.
-miss: Two lines of ids: five answers get through, and six are refused.
+coach: not\s+good\s+and\s+not\s+check|not\s+check\s+and\s+not\s+good => Those are bad, and the check fails them: that is right. You want the good ones that it fails.
+coach: if\s+not\s+check\s*: => The second list takes all that the check fails, also the bad ones. Only the good ones belong in it.
+coach: ^(?![\s\S]*(strict\.append|strict\s*\+=|else\s+strict)) => Nothing is ever put into `strict`. It wants the good answers that the check fails.
+miss: Two lines of ids: five answers get through, and six are failed.
 hint: `check and not good` is one of the two mistakes. What is the other one?
 ```
 
@@ -6057,7 +6053,7 @@ Q30 has the word, but it forgets the courtyard, and says nothing about the tower
 - mend the word in `must`: for Q02, allow "half past four" beside 16:30
 - leave the case to a person
 
-After each cure, compare all again, for a cure can open a new hole. You did so with <<sec:data:checks.workshop|a planted row>> in Databases and Data Cleaning, and in <<sec:evals:good.mend>>.
+After each cure, compare all again, for a cure can open a new hole. You did so in <<sec:evals:good.mend>>.
 
 What it cannot tell: more than these 60 answers.
 
@@ -6067,7 +6063,7 @@ You can now find out where a check and a person differ.
 choose: The check and the person both pass 70 percent. Is that enough?
   ( ) Yes, they agree | Their totals agree. The answers behind them may be others.
   (x) No, compare answer by answer | Yes. Mistakes in both directions cancel out in a total.
-choose: The check refuses "half past four" for 16:30. What do you mend?
+choose: The check fails "half past four" for 16:30. What do you mend?
   ( ) Herald: it must write digits | The guest understood it well.
   (x) The word in `must`: allow both ways to say it | Yes. Or give such answers to a person.
 ```

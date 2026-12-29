@@ -1,10 +1,8 @@
 ## What a test case holds {#cases.case}
 
-Before it: <<sec:evals:good.sure>> shows how a program opens our files. The tasks use Python's <<sec:python:ama.strings|text methods>>, <<sec:python:ama.while|while>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.sets|sets>>, and in SQL <<sec:sql:exp.conditional-counting|counting by a test>>. Fair samples are on <<sec:data:quality.sample|page 6.5 of Databases and Data Cleaning>>.
+Before it: <<sec:evals:good.sure>> says who is who, and how a program opens our files. The tasks use Python's <<sec:python:ama.strings|text methods>>, <<sec:python:ama.while|while>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.sets|sets>>, and in SQL <<sec:sql:exp.conditional-counting|counting by a test>>. Fair samples are on <<sec:data:quality.sample|page 6.5 of Databases and Data Cleaning>>.
 
-At Castle Drizzle it rains sideways, and visitors ask a lot. Herald, an AI tool in its fourth version, answers them from a sheet with 14 facts. All its answers in this course are invented and saved.
-
-"Ask it something," says Edmund, the oldest guide, "and see if you like the answer." Yusra from the ticket desk shakes her head. First she writes down what a good answer must hold.
+"Ask Herald something," says Edmund, "and see if you like the answer." Yusra shakes her head. First she writes down what a good answer must hold.
 
 ```python body id=one-case
 import csv
@@ -1017,7 +1015,7 @@ Six of the 18 squares are empty, five of them `unknown`. That is where a tool be
 
 ### A list of wishes
 
-A grid is no fair sample, for Yusra chose how many odd questions go in. For the share of good answers at the desk, draw real questions by lot. Or draw by lot within each kind, and weigh the kinds as on <<sec:data:quality.sample|page 6.5 of Databases and Data Cleaning>>. No weight makes a made-up question real.
+A grid is no fair sample, for Yusra chose how many odd questions go in. For the share of good answers at the desk, draw real questions by lot. Or draw by lot within each kind, and weigh the kinds as on <<sec:data:quality.sample|page 6.5 of Databases and Data Cleaning>>. And leave out the ones that Yusra made up. No guest asked them, so they say nothing about that share.
 
 What it cannot tell: the squares that nobody thought of.
 
@@ -1032,7 +1030,7 @@ choose: In another test set half of the questions are tricky. Among the guests t
   (x) No, the mixture is another one | Yes. If the questions of each kind were drawn fairly, give each kind its weight first.
 ```
 
-## Change one thing {#cases.twins}
+## Twin questions {#cases.twins}
 
 You can test without knowing the right answer. Ask twice, change one thing, and compare. That is a [[twin-test|twin test]].
 
@@ -2682,10 +2680,10 @@ Twenty versions, all equally good, get 50 questions each. `random.random()` draw
 
 So divide the questions first:
 
-- The [[development-set|development set]] lies on the desk. Mend the prompt by its mistakes, as often as you like.
+- The [[development-set|development set]] stays open on the table. Mend the prompt by its mistakes, as often as you like.
 - The [[locked-set|locked set]] goes into the drawer. Open it once, at the end.
 
-Our 60 questions lie on the desk: versions 3 and 4 were made while Yusra looked at them. The drawer holds 40 newer ones, for <<sec:evals:decide.again>>. Most ask about the same facts, so they test new words, not new facts.
+Our 60 questions are the open part: versions 3 and 4 were made while Yusra looked at them. The drawer holds 40 newer ones, for <<sec:evals:decide.again>>. Most ask about the same facts, so they test new words, not new facts.
 
 ### Families stay together
 
@@ -3864,7 +3862,7 @@ choose: One answer in a hundred is bad. You ask 100 questions. Will you see it?
 
 ## Letters for Squire {#cases.workshop}
 
-Squire is the castle's second AI tool. It turns letters from groups into records: the day, the number of people, and lunch or not. In `squire.csv` stand 24 letters. Beside each stands what it really says, and in `yusra` her mark for Squire's record.
+Squire is back, the reader of letters from <<sec:evals:good.workshop|page 1.7>>. In `squire.csv` stand 24 of them. Beside each stands what it really says, and in `yusra` her mark for Squire's record.
 
 ```file name=squire.csv ids=L03 fields=letter,day,people,lunch,yusra
 ```
@@ -4247,7 +4245,7 @@ No letter for August asks for lunch, and nobody had noticed. If Squire stumbles 
 
 The prompt of Squire shows two letters, each with its record. Both come from these 24. That is the leak of <<sec:evals:cases.leak>> again. Here only the capitals are gone, not the commas.
 
-In the task, two texts in quote marks without a comma between them are one text. And `sum(...)` counts the records that passed, for True counts as 1.
+In the task, two texts in quote marks without a comma between them are one text. And `sum(...)` counts the records that passed.
 
 ```widget cell id=ws2-shown
 lang: python

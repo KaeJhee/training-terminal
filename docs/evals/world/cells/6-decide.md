@@ -334,7 +334,7 @@ code:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -348,7 +348,7 @@ key:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -364,7 +364,7 @@ accept:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       pairs = [a + b for a, b in zip(before, after)]
@@ -384,7 +384,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -401,7 +401,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -418,7 +418,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -435,7 +435,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -450,7 +450,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -465,7 +465,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -482,7 +482,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -499,7 +499,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   mended = broken = 0
   for name, after in trials.items():
@@ -516,7 +516,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -533,7 +533,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -550,7 +550,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -567,7 +567,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -584,7 +584,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -601,7 +601,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -618,7 +618,7 @@ reject:
   trials = {
       'softer': 'PPPFFF PPFPFP',
       'spelling': 'FFFFFF PPPPPP',
-      'examples': 'PPPPFF PPPPPP',
+      'examples': 'FPPFPP PPPPPP',
       'nothing': 'PFFFFF PPPPFP'}
   for name, after in trials.items():
       mended = broken = 0
@@ -1529,7 +1529,7 @@ miss: Three lines: how many questions, how many must be good, and their share. T
 hint: Change the condition of the `while` only.
 ```
 
-# decide.again Never again (310)
+# decide.again Never again (370)
 
 ```python body id=total-and-loss
 import csv
@@ -2863,7 +2863,7 @@ miss: One line for each week after the fourth that lies above the line: its numb
 hint: `step` is there already. The line stands three of them above the usual share.
 ```
 
-# decide.moved What moved? (270)
+# decide.moved What moved? (330)
 
 ```sql body id=as-usual
 SELECT kind,
@@ -3129,7 +3129,7 @@ option: tool 9
   why: Mind the order: now less spring.
 ```
 
-# decide.workshop May Squire keep the book? (320)
+# decide.workshop May Squire keep the book? (350)
 
 ```python body id=what-is-at-stake
 import csv, textwrap
@@ -3158,7 +3158,7 @@ lunch.
 ```widget cell id=ws6-gate
 lang: python
 title: Through the gate
-task: Yusra's rule: low end at least 0.7, and no letter with the wrong day. So far `gate` wants a test without a mistake. Mend it, so that it says `go` only if both hold. The first call is Squire, and the others test your gate.
+task: Mrs Flagg's rule: low end at least 0.7, and no letter with the wrong day. So far `gate` wants a test without a mistake. Mend it, so that it says `go` only if both hold. The first call is Squire, and the others test your gate.
 code:
   from math import sqrt
 
@@ -3225,14 +3225,14 @@ accept:
   print(gate(79, 100, []))
   print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
-needs: Those answers do not come from Yusra's rule. Ask for a low end of at least 0.7, and for no wrong day.
+needs: Those answers do not come from Mrs Flagg's rule. Ask for a low end of at least 0.7, and for no wrong day.
   0.7
 reject:
   print('not yet')
   print('go')
   print('not yet')
   print('not yet')
-reply: Those answers do not come from Yusra's rule. Ask for a low end of at least 0.7, and for no wrong day.
+reply: Those answers do not come from Mrs Flagg's rule. Ask for a low end of at least 0.7, and for no wrong day.
 reject:
   from math import sqrt
 
@@ -3600,7 +3600,7 @@ reject:
   print(gate(79, 100, []))
   print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
-reply: Those answers do not come from Yusra's rule. Ask for a low end of at least 0.7, and for no wrong day.
+reply: Those answers do not come from Mrs Flagg's rule. Ask for a low end of at least 0.7, and for no wrong day.
 reject:
   from math import sqrt
 
@@ -3623,7 +3623,7 @@ reject:
   print(gate(79, 100, []))
   print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
-reply: Those answers do not come from Yusra's rule. Ask for a low end of at least 0.7, and for no wrong day.
+reply: Those answers do not come from Mrs Flagg's rule. Ask for a low end of at least 0.7, and for no wrong day.
 expect:
   not yet
   go

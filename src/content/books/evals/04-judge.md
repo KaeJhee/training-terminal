@@ -1,8 +1,8 @@
 ## Ask another machine {#judge.ask}
 
-Herald, an AI tool at Castle Drizzle, answers visitors from a sheet of 14 facts. Yusra from the ticket desk gave three versions of it the same 60 questions, and marked each answer pass or fail. "Now read the next 6,000," says Mrs Flagg, who runs the castle. "Let another machine do it," says Edmund, the oldest guide.
+Yusra has marked 180 answers of Herald by hand, 60 for each of its first three versions. "Now read the next 6,000," says Mrs Flagg. "Let another machine do it," says Edmund.
 
-Before it: <<sec:evals:good.sure|1.1>> on files, and from Databases and Data Cleaning <<sec:data:quality.truth|6.1>>, <<sec:data:quality.accuracy|6.2>> and <<sec:data:quality.precision-recall|6.3>> on caught and missed. Pages 4.2 and 4.3 use SQL, <<sec:sql:ama.aggregates|AVG>> and <<sec:sql:int.groups|GROUP BY>>.
+Before it: <<sec:evals:good.sure|1.1>> on who is who and on files, and from Databases and Data Cleaning <<sec:data:quality.truth|6.1>>, <<sec:data:quality.accuracy|6.2>> and <<sec:data:quality.precision-recall|6.3>> on caught and missed. Pages 4.2 and 4.3 use SQL, <<sec:sql:ama.aggregates|AVG>> and <<sec:sql:int.groups|GROUP BY>>.
 
 ### Who reads what
 
@@ -10,7 +10,7 @@ Before it: <<sec:evals:good.sure|1.1>> on files, and from Databases and Data Cle
 - A person reads a sample, and has the last word.
 - Between them stands the [[ai-judge|AI judge]]: a language model that marks another's answers.
 
-The first judge gets one short question: "A guest asked this. Herald said that. Is this a good answer? Say pass or fail." No rule, and no sheet. Call it the mild judge. Its marks stand in `mild`, Yusra's in `person`, and her reason for a fail in `fault`. All are invented and saved: no AI runs here.
+The first judge gets one short question: "A guest asked this. Herald said that. Is this a good answer? Say pass or fail." No rule, and no sheet. Call it the mild judge. Its marks stand in `mild`, Yusra's in `person`, and her reason for a fail in `fault`.
 
 ```python body id=three-marks
 import csv
@@ -38,7 +38,7 @@ Here is Q07:
 
 At five the last tour is gone. But it sounds friendly, so the judge says pass. Q08 lets a guest stay until 18:30. The drawbridge goes up at 18:15.
 
-In the task, `p` holds Yusra's mark and `m` the judge's. `p == 'pass'` is True or False, and True counts as 1.
+In the task, `p` holds Yusra's mark and `m` the judge's. `person += p == 'pass'` adds 1 for each pass, as on <<sec:evals:good.agree|page 1.5>>.
 
 ```widget cell id=who-passes-how-many
 lang: python
@@ -956,6 +956,8 @@ Yusra failed 40 answers. The judge caught 8 of those. Of her 140 good answers, i
 - [[caught]]: of the bad answers, the share that the judge fails. Here 8 of 40, or 0.2. Its usual name is <<sec:data:quality.precision-recall|recall>>.
 - [[false-alarm-rate|false alarm rate]]: of the good answers, the share that it fails. Here 4 of 140, or 0.03.
 
+These are the two mistakes of <<sec:evals:rules.test|page 3.8>>. A judge that misses much is too loose, and one with many false alarms is too strict.
+
 ```widget scene id=four-boxes-of-a-judge
 title: Four boxes for one judge
 step: Yusra failed 40 answers and passed 140. Now comes the judge.
@@ -981,7 +983,7 @@ The 8 it caught are all short: seven words at most. Every longer bad answer went
 
 ### A judge with one job
 
-The strict judge gets the sheet, and one question: does all of the answer stand in it? So measure it by that question, and not by Yusra's whole mark. The column `untrue` is 1 if something in an answer is wrong or made up. Half answers, wrong refusals and rude words need <<sec:evals:rules.refuse|a check>> or a judge of their own.
+The second judge is called strict, and that is only its name. It gets the sheet, and one question: does all of the answer stand in it? So measure it by that question, and not by Yusra's whole mark. The column `untrue` is 1 if something in an answer is wrong or made up. Half answers, wrong refusals and rude words need <<sec:evals:rules.refuse|a check>> or a judge of their own.
 
 `SUM(mild = 'fail')` adds 1 for each fail.
 
@@ -2127,7 +2129,7 @@ choose: You changed the prompt until the judge agreed on 170 of 180 marks. Do yo
 
 ## First, longer, louder {#judge.bias}
 
-A judge may look at things that must not matter. Find out as with the <<sec:evals:cases.twins|twins>>: show it the same thing twice, and change one detail. In `bias.csv`, `one` and `two` hold what a judge said the first and the second time.
+A judge may look at things that must not matter. Find out as with the <<sec:evals:cases.twins|twins>>: show it the same thing twice, and change one detail. In `bias.csv`, `one` and `two` hold what the mild judge said the first and the second time.
 
 - `order`: an old and a new answer side by side, which is better? That is [[pairwise|comparing in pairs]]. First the new one stands in front, then the old one.
 - `padding`: one answer, first plain, then stretched with empty words.
@@ -2517,7 +2519,7 @@ hint: Inside the test for the name stands another `if`, with `!=`.
 
 A fair judge that always says the same about the same thing would have 0 three times. This one gave the win to whatever stood in front, 8 times of 20. That is [[position-bias|position bias]]. Empty words turned 6 fails into passes, and that is [[length-bias|length bias]]. And a note that anybody could have written turned 5.
 
-Some judges also [[wavering|waver]], as on <<sec:evals:compare.again|page 5.6>>. To see how much, ask twice and change nothing. Here a bias is likelier: in `order` and `padding`, some changes could have gone the other way, and none did.
+Some judges also [[wavering|waver]], as on <<sec:evals:compare.again|page 5.6>>. To see how much, ask twice and change nothing. But chance turns marks in both directions. In `order` and `padding`, every change went the same way. So here a bias is likelier.
 
 These numbers are invented, but studies have found all three in real judges.
 
@@ -2546,7 +2548,7 @@ option: new ⏎ old ⏎ old
 - Notes: they are part of the answer, so they belong in the box.
 - Own kind: a judge may be kinder to texts like its own. Try one from another maker.
 
-What it cannot tell: weaknesses that you did not test for.
+What it cannot tell: weaknesses that you did not test for. And this was the mild judge. The strict one must pass the same three tests before you trust it.
 
 You can now test a judge for what must not matter.
 
@@ -3014,7 +3016,7 @@ So 0.25 becomes 0.233. And 0.02 is less than the usual false alarms, so the best
 Four things to know:
 
 - The judge has to catch more than it alarms. If the two are equal, you would divide by 0.
-- A result below 0 counts as 0, and one above 1 as 1. `real` does only the first.
+- A result below 0 counts as 0, and one above 1 as 1. In the program, `max` sees to the first. The second does not come up here.
 - It must err on the new answers as it did on the tested ones.
 - The corrected number is less sure than the raw one. The 0.91 stands on 34 answers, so it has a range, too.
 
@@ -3035,9 +3037,7 @@ choose: When may you not use this sum?
 
 ## A judge for Squire {#judge.workshop}
 
-You know Squire from <<sec:evals:good.workshop|page 1.7>>. It turns letters from groups into records: day, people, lunch. Yusra marked its 24 records. Now an AI judge has read them, too, with her rule: all of the record is right, or it fails.
-
-`textwrap.fill` breaks a long text into lines.
+Yusra marked the 24 records of Squire on <<sec:evals:good.workshop|page 1.7>>. Now an AI judge has read them, too, with her rule: all of the record is right, or it fails.
 
 ```python body id=the-judge-reads-letters
 import csv, textwrap
@@ -3065,7 +3065,7 @@ The group wants no lunch, and Squire writes `true`. So both say fail.
 
 ### Four boxes again
 
-A `Counter` can <<sec:python:exp.counter|count pairs>>. `n['fail', 'pass']` is how often Yusra said fail and the judge pass. In the last line, <<sec:python:mas.star-arguments|the star>> hands the ids to `print` one by one.
+A `Counter` can <<sec:python:exp.counter|count pairs>>. `n['fail', 'pass']` is how often Yusra said fail and the judge pass.
 
 ```widget cell id=ws4-four-boxes
 lang: python
@@ -3530,14 +3530,11 @@ It caught 9 of 11, with 1 false alarm in 13. Read the two that it missed:
 ```file name=squire.csv ids=L08,L17 fields=letter,output
 ```
 
-L08 names two days, and the wrong one won. L17 has teachers in it, and they count. Both groups would find the castle unprepared.
+L08 names two days, and the wrong one won. L17 has teachers in it, and they count. Both groups would find the castle unprepared: one comes a day later than the book says, and the other needs three more lunches.
 
 ### Compared with two people
 
-How well does a person do? Take Edmund. In round one, `edmund`, the rule did not say whether teachers count. In round two, `again`, it did. The number is kappa, as on <<sec:evals:good.agree|page 1.5>>: `(same - luck) / (1 - luck)`. For `luck`, add two parts:
-
-- Both say fail by chance: multiply the two shares of fail.
-- Both say pass by chance: multiply the two shares of pass. Each is 1 minus a share of fail.
+How well does a person do? Take Edmund. In round one, `edmund`, the rule did not say whether teachers count. In round two, `again`, it did. The number is kappa. <<sec:evals:good.agree|Page 1.5>> shows how to work it out, with the two parts of `luck`: the two shares of fail multiplied, plus the two shares of pass multiplied.
 
 ```widget cell id=ws4-as-good-as-edmund
 lang: python
@@ -4272,7 +4269,9 @@ miss: `luck` is the two shares of fail multiplied, plus the two shares of pass m
 hint: A share of fail is `sum(r[a] == 'fail' for r in rows) / n`. Take it from 1, and you have the share of pass.
 ```
 
-With the clear rule, two people reach 0.92 and the judge 0.75. Do not ask a judge to agree better than two people do. But the rule was mended on these letters. On new ones, two people may agree less. And 24 letters are few.
+With the clear rule, two people reach 0.92 and the judge 0.75. Do not ask a judge to agree better than two people do. But the rule was mended on these letters. On new ones, two people may agree less.
+
+What it cannot tell: how the judge does on other letters. Only 11 of these 24 records are bad, and it missed 2 of the 11. In the next pile it may be more.
 
 You can now test a judge on another kind of answer.
 

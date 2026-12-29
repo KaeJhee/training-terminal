@@ -174,7 +174,7 @@ id: loose-strict
 term: too loose, too strict
 also: false pass, false fail
 section: rules.test
-def: The two ways in which a check can be wrong. A loose check lets a bad answer through. A strict check refuses a good one. The totals can hide both, so compare answer by answer.
+def: The two ways in which a check can be wrong. A loose check lets a bad answer through. A strict check fails a good one. The totals can hide both, so compare answer by answer.
 lang: python
 example:
   # half past four was right

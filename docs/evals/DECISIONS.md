@@ -46,6 +46,7 @@ Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEE
 | 29 | The total in 5.7 turns round: the new version is worse in both kinds and better in the total | then it may be called Simpson's paradox, and nobody forgets it |
 | 30 | A trial in which nothing is changed stands beside the three cures of 6.2 | questions chosen because they failed partly pass on a second try |
 | 31 | Every project step tells the untouched start what is wrong, and `check.py` proves it | whoever presses Check first must not read "cause: not known" |
+| 32 | Three people who had never seen it tried the finished course, and 48 findings were mended. The cast is introduced in 1.1 only. The trial of 6.2 has an end in 6.5, and Mrs Flagg gets her answer about Herald in 6.8. She sets the marks for Squire herself. Each try of 7.2 has a castle of its own. The targets of 6.5, 6.8, 6.9 and 7.7 were raised by 160 words together | a thread that begins must end on a page, not in a hidden step of a picture. A seat belt that one try puts on must not save the next one |
 
 ## 3. Weighed and left out
 
@@ -85,13 +86,13 @@ Three reviewers (a learner, an expert, a builder) read the first draft and ran i
 
 ## 5. Checked, and how
 
-- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 156 known mistakes, 1,333 wrong answers, 4,712 rules, 68 facts. All of it green, with the seven chapters written.
+- `python docs/evals/world/check.py`: 60 examples, 53 tasks, 8 steps with 209 known mistakes, 1,332 wrong answers, 4,766 rules, 68 facts. All of it green, with the seven chapters written.
 - `python docs/evals/world/leak.py`: the cells against the graded questions of SQL and Python, 0 findings. `node tests/answer_leak.mjs --track evals` says the same of the chapters.
 - About 320 programs that a beginner would type, most of them written by a reviewer, were judged again after the change. None of the wrong replies, silent starts and wrong programs that got through, as the reviewers reported them, is left.
 - Each known mistake of a step has a program that makes it, and gets its own cause and no other. Wrong answers that nobody described get none.
 - `node docs/evals/world/page.mjs`: the 2,563 programs that `check.py` runs gave the same in the page's own Python and SQLite, in Edge.
 - **Quote marks.** Each recorded answer was typed once more with the other kind, `"` for `'`: 1,500 answers. Before job 13, 71 of them heard another reply, for a pattern knew one kind only. Now 5 do, and there the quotes are part of the JSON in the data.
 - Each number in COURSE.md 3.1 comes from a fact in the script.
-- The word targets: 55 sections, 15,540. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
+- The word targets: 55 sections, 15,700. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
 
 Not checked: a phone, and a reader (ENGINEERING.md 4).

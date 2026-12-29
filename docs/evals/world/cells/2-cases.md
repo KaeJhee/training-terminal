@@ -1031,7 +1031,7 @@ step: Last, what the sheet does not hold. A 0 is an empty square: no guest asked
     prices 5 1 1
 ```
 
-# cases.twins Change one thing (280)
+# cases.twins Twin questions (280)
 
 ```python body id=two-twins
 import csv

@@ -5302,7 +5302,7 @@ print(n, 'pass, says Yusra')
 ```widget cell id=too-loose-too-strict
 lang: python
 title: Where are the two apart?
-task: The first check of 3.1, without any cleaning, passes 41 answers of Herald 1, and Yusra 42. Are they the same answers? Print the ids of the bad ones that the check lets through, then those of the good ones that it refuses.
+task: The first check of 3.1, without any cleaning, passes 41 answers of Herald 1, and Yusra 42. Are they the same answers? Print the ids of the bad ones that the check lets through, then those of the good ones that it fails.
 code:
   import csv
   with open('cases.csv') as f:
@@ -5322,7 +5322,7 @@ code:
           if check:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 key:
   import csv
   with open('cases.csv') as f:
@@ -5344,7 +5344,7 @@ key:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 accept:
   import csv
   with open('cases.csv') as f:
@@ -5366,12 +5366,12 @@ accept:
           elif check < good:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 needs: Those ids were typed by hand. Let the program compare the check with Yusra.
   ['answer']
 reject:
   print('lets through Q07 Q08 Q22 Q30 Q36')
-  print('refuses Q01 Q02 Q06 Q16 Q26 Q49')
+  print('fails Q01 Q02 Q06 Q16 Q26 Q49')
 reply: Those ids were typed by hand. Let the program compare the check with Yusra.
 reject:
   import csv
@@ -5392,7 +5392,7 @@ reject:
           if check:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: The first list takes all that the check passes. Only the bad ones belong in it.
 reject:
   import csv
@@ -5415,7 +5415,7 @@ reject:
           if good and not check:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: The two lists have changed places. To let through means: the check says yes, and Yusra says no.
 reject:
   import csv
@@ -5438,7 +5438,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: That collects all that differ, in both directions. Tell the two kinds apart.
 reject:
   import csv
@@ -5461,8 +5461,8 @@ reject:
           if not good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
-reply: Those are bad, and the check refuses them: that is right. You want the good ones that it refuses.
+  print('fails', *strict)
+reply: Those are bad, and the check fails them: that is right. You want the good ones that it fails.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5484,7 +5484,7 @@ reject:
           else:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: An `else` takes all the rest, also the answers where the two agree. The second list needs a test of its own.
 reject:
   import csv
@@ -5507,8 +5507,8 @@ reject:
           if not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
-reply: The second list takes all that the check refuses, also the bad ones. Only the good ones belong in it.
+  print('fails', *strict)
+reply: The second list takes all that the check fails, also the bad ones. Only the good ones belong in it.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5530,7 +5530,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: Those are good, and the check passes them, so the two agree. You want the ones that Yusra fails.
 reject:
   import csv
@@ -5551,8 +5551,8 @@ reject:
           if check and not good:
               loose.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
-reply: Nothing is ever put into `strict`. It wants the good answers that the check refuses.
+  print('fails', *strict)
+reply: Nothing is ever put into `strict`. It wants the good answers that the check fails.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5574,7 +5574,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: The first list takes all that the check passes. Only the bad ones belong in it.
 reject:
   import csv
@@ -5597,7 +5597,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: `good` and `check` are True or False already. Compare neither of them with a word.
 reject:
   import csv
@@ -5620,8 +5620,8 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
-reply: The first list takes all bad answers, also those that the check refuses. Only the ones that get through belong in it.
+  print('fails', *strict)
+reply: The first list takes all bad answers, also those that the check fails. Only the ones that get through belong in it.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5643,8 +5643,8 @@ reject:
           if good:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
-reply: The second list takes all good answers, also those that the check passes. Only the refused ones belong in it.
+  print('fails', *strict)
+reply: The second list takes all good answers, also those that the check passes. Only the failed ones belong in it.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5666,8 +5666,8 @@ reject:
           if good and check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
-reply: On those the two agree. The second list wants the good ones that the check refuses.
+  print('fails', *strict)
+reply: On those the two agree. The second list wants the good ones that the check fails.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -5688,7 +5688,7 @@ reject:
               loose.append(r['id'])
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: The same ids go into both lists. The second list needs an `if` of its own.
 reject:
   import csv
@@ -5711,7 +5711,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: `fault` says why Yusra failed an answer. For this task her mark alone decides, and it stands in `good`.
 reject:
   import csv
@@ -5734,7 +5734,7 @@ reject:
           if good and not check:
               strict.append(r)
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: That puts the whole row into the list. The id alone is `r['id']`.
 reject:
   import csv
@@ -5757,7 +5757,7 @@ reject:
           if good and not check:
               strict = r['id']
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: That keeps one id only, the last. `append` puts each of them into the list.
 reject:
   import csv
@@ -5780,7 +5780,7 @@ reject:
           if good and not check:
               print(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: The ids belong into the two lists. The last two lines print them.
 reject:
   import csv
@@ -5803,7 +5803,7 @@ reject:
           if good or not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: `or` is content with one of the two. Both must be true, so write `and`.
 reject:
   import csv
@@ -5826,7 +5826,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: Leave the test for version 1 in. The other versions have their own answers.
 reject:
   import csv
@@ -5849,7 +5849,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: This task wants the first check of 3.1, without any cleaning. With the `clean` of that page, Q01 gets through as well.
 reject:
   import csv
@@ -5874,7 +5874,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: This task wants the first check of 3.1, without any cleaning. With the `clean` of that page, Q01 gets through as well.
 reject:
   import csv
@@ -5897,7 +5897,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: This file has no such column. Yusra's mark stands in `r['person']`, and the program has it in `good` already. The verdict of the check stands in `check`.
 reject:
   import csv
@@ -5920,7 +5920,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: No box is called `bad`. The program has `good`, so say `not good`.
 reject:
   import csv
@@ -5943,7 +5943,7 @@ reject:
           if good and not check:
               strict.append(id)
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: No box is called `id`: that is a tool of Python. The id of the answer stands in `r['id']`.
 reject:
   import csv
@@ -5965,7 +5965,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: This task wants the first check of 3.1, without any cleaning. With the `clean` of that page, Q01 gets through as well.
 reject:
   import csv
@@ -5988,7 +5988,7 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: `good` holds the bad answers now. Leave that line as it was, and say `not good` where you need them.
 reject:
   import csv
@@ -6011,11 +6011,11 @@ reject:
           if good and not check:
               strict.append(r['id'])
   print('lets through', *loose)
-  print('refuses', *strict)
+  print('fails', *strict)
 reply: Every value of a file is a text, also the version. So it is `'1'`, with quote marks.
 expect:
   lets through Q07 Q08 Q22 Q30 Q36
-  refuses Q01 Q02 Q06 Q16 Q26 Q49
+  fails Q01 Q02 Q06 Q16 Q26 Q49
 coach: r\[['"]version['"]\]\s*==\s*1\b => Every value of a file is a text, also the version. So it is `'1'`, with quote marks.
 coach: good\s*=\s*[(]?\s*r\[['"]person['"]\]\s*==\s*['"]fail => `good` holds the bad answers now. Leave that line as it was, and say `not good` where you need them.
 coach: r\[['"](?!(id|version|kind|person|fault|mild|strict|answer)['"]) => This file has no such column. Yusra's mark stands in `r['person']`, and the program has it in `good` already. The verdict of the check stands in `check`.
@@ -6031,17 +6031,17 @@ coach: print\(\s*r\[ => The ids belong into the two lists. The last two lines pr
 coach: (check|good)\s+or\s => `or` is content with one of the two. Both must be true, so write `and`.
 coach: loose\.append[^\n]*\n\s*strict\.append => The same ids go into both lists. The second list needs an `if` of its own.
 coach: if\s+(check\s+and\s+not\s+good|not\s+good\s+and\s+check)\s*:\s*\n?\s*strict => The two lists have changed places. To let through means: the check says yes, and Yusra says no.
-coach: if\s+(check\s+and\s+good|good\s+and\s+check)\s*:\s*\n?\s*strict => On those the two agree. The second list wants the good ones that the check refuses.
+coach: if\s+(check\s+and\s+good|good\s+and\s+check)\s*:\s*\n?\s*strict => On those the two agree. The second list wants the good ones that the check fails.
 coach: if\s+(check\s+and\s+good|good\s+and\s+check)\s*: => Those are good, and the check passes them, so the two agree. You want the ones that Yusra fails.
 coach: if\s+check\s*(!=|\^)\s*good\s*:\s*\n?\s*(loose|strict) => That collects all that differ, in both directions. Tell the two kinds apart.
 coach: if\s+check\s*:\s*\n?\s*loose => The first list takes all that the check passes. Only the bad ones belong in it.
-coach: if\s+not\s+good\s*:\s*\n?\s*loose => The first list takes all bad answers, also those that the check refuses. Only the ones that get through belong in it.
-coach: if\s+good\s*:\s*\n?\s*strict => The second list takes all good answers, also those that the check passes. Only the refused ones belong in it.
+coach: if\s+not\s+good\s*:\s*\n?\s*loose => The first list takes all bad answers, also those that the check fails. Only the ones that get through belong in it.
+coach: if\s+good\s*:\s*\n?\s*strict => The second list takes all good answers, also those that the check passes. Only the failed ones belong in it.
 coach: \n {8}else\s*: => An `else` takes all the rest, also the answers where the two agree. The second list needs a test of its own.
-coach: not\s+good\s+and\s+not\s+check|not\s+check\s+and\s+not\s+good => Those are bad, and the check refuses them: that is right. You want the good ones that it refuses.
-coach: if\s+not\s+check\s*: => The second list takes all that the check refuses, also the bad ones. Only the good ones belong in it.
-coach: ^(?![\s\S]*(strict\.append|strict\s*\+=|else\s+strict)) => Nothing is ever put into `strict`. It wants the good answers that the check refuses.
-miss: Two lines of ids: five answers get through, and six are refused.
+coach: not\s+good\s+and\s+not\s+check|not\s+check\s+and\s+not\s+good => Those are bad, and the check fails them: that is right. You want the good ones that it fails.
+coach: if\s+not\s+check\s*: => The second list takes all that the check fails, also the bad ones. Only the good ones belong in it.
+coach: ^(?![\s\S]*(strict\.append|strict\s*\+=|else\s+strict)) => Nothing is ever put into `strict`. It wants the good answers that the check fails.
+miss: Two lines of ids: five answers get through, and six are failed.
 hint: `check and not good` is one of the two mistakes. What is the other one?
 ```
 

@@ -9,6 +9,18 @@ example:
   print(sorted(words)[0])  # prompt
 see: prompt, rubric
 
+id: eval
+term: eval
+also: evals, evaluation, evaluations
+section: good.sure
+def: A test of what an AI tool puts out. You ask it questions, say for each answer whether it is good, and count. This whole course is about evals. The word is short for evaluation. The Python function `eval` is something else.
+lang: python
+example:
+  marks = ['pass', 'fail', 'pass']
+  good = marks.count('pass')
+  print(good, 'of', len(marks))
+see: test-set, rubric, pass-fail
+
 id: language-model
 term: language model
 also: language models, LLM

@@ -16,9 +16,9 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `765d1ba4c743157e0649b8d152f956ad` (1,931,330 bytes)
+- **`index.html`** md5: `08270d0f2f6ed2889c5ba942bbf52491` (1,931,330 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
-- **`beginner-bundle.js`** md5: `d478f5113048aaf2b5c3e7dc521ad365` (379,517 bytes)
+- **`beginner-bundle.js`** md5: `b3f7d2d695b5162ea8c8ab5a0faf64d8` (379,515 bytes)
 - **`book-reader.js`** md5: `ba2e4cf6a9c52dd9385cb29ab6419b7d` (100,637 bytes)
 - **`book-reader.css`** md5: `b2984a4e615ce02a243930211a99cb62` (32,661 bytes)
 - **`book-work.js`** md5: `9cf400e613fb62e78e6df56aebc1c8e2` (33,573 bytes)
@@ -38,8 +38,8 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **`books/glossary-hip.json`** md5: `2ef5d767e6ca685de34de21bd8856125` (94,609 bytes)
 - **`books/book-data.json`** md5: `6e1ab918adf9147a1755bc56fcf2bc06` (716,476 bytes)
 - **`books/glossary-data.json`** md5: `16baef0d786c5f1abd772d843393b5fb` (65,204 bytes)
-- **`books/book-evals.json`** md5: `247339b2ac614543a44db8861b63a46d` (647,889 bytes)
-- **`books/glossary-evals.json`** md5: `b7fa539e36952c83128c35130caf3623` (70,353 bytes)
+- **`books/book-evals.json`** md5: `5982732cc1a8ec8f2d67ce3baa36a0f3` (664,817 bytes)
+- **`books/glossary-evals.json`** md5: `3705589898078ede683752937c095d0f` (71,333 bytes)
 
 ### Added after the release, same version
 

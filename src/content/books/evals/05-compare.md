@@ -2,15 +2,13 @@
 
 Version 3 of Herald gives twelve more good answers than version 1. "What did you change?" asks Mrs Flagg. "Nearly everything," says Yusra. "That is the trouble."
 
-Herald, an AI tool, answers visitors of Castle Drizzle from a sheet of 14 facts. Yusra tests it for Mrs Flagg, who runs the castle. She asked each version the same 60 questions, and marked each answer pass or fail. All answers, marks and prices are invented.
-
-Before it: <<sec:evals:good.sure>> for our files. In Python <<sec:python:ama.functions|functions>>, <<sec:python:ama.zip|zip>> and <<sec:python:int.comprehensions|lists in one line>>, in SQL <<sec:sql:ama.case|CASE>> and <<sec:sql:int.groups|GROUP BY>>. For chance and ranges, <<sec:data:quality.sample|6.5>> and <<sec:data:quality.range|6.6>> of Databases and Data Cleaning.
+Before it: <<sec:evals:good.sure>> says who is who, and how our files are read. In Python <<sec:python:ama.functions|functions>>, <<sec:python:ama.zip|zip>> and <<sec:python:int.comprehensions|lists in one line>>, in SQL <<sec:sql:ama.case|CASE>> and <<sec:sql:int.groups|GROUP BY>>. For chance and ranges, <<sec:data:quality.sample|6.5>> and <<sec:data:quality.range|6.6>> of Databases and Data Cleaning.
 
 ### The recipe
 
 A version is more than its prompt, the text that says what to do. Prompt, examples, model, settings and sheet are its [[recipe]].
 
-The second prompt shows two good answers.
+Here are two short prompts, only to count their words. `bare` says what to do. `shown` adds two questions with good answers.
 
 ```python body id=few-and-many
 bare = 'Answer from the sheet.'
@@ -29,7 +27,7 @@ for prompt in (bare, shown):
 
 Without an example, a prompt is called [[zero-shot|zero-shot]]. With a few it is [[few-shot|few-shot]]. Examples travel with every question, so 60 questions cost 1080 words, not 240. None of our 60 is about a moat or gloves: that would <<sec:evals:cases.leak|give answers away>>.
 
-So put price and time beside the score: shillings for 100 answers, and seconds for one.
+So put price and time beside the score, here with invented numbers: shillings for 100 answers, and seconds for one.
 
 ```text
 version  good      price  time
@@ -482,9 +480,9 @@ choose: What do you write down beside each score?
 
 ## Question by question {#compare.pairs}
 
-Version 1 gave 42 good answers, version 2 gave 44. "Two more!" says Edmund, the oldest guide. "Which two?" asks Yusra.
+Version 1 gave 42 good answers, version 2 gave 44. "Two more!" says Edmund. "Which two?" asks Yusra.
 
-The table `cases` has a row for each question. The columns `v1`, `v2` and `v3` hold the mark of each version, `pass` or `fail`. In SQLite, a test is worth 1 if it is true and 0 if not. So `SUM` counts the rows where it is true.
+The table `cases` has a row for each question. The columns `v1`, `v2` and `v3` hold the mark of each version, `pass` or `fail`. `SUM` counts the rows where a test is true, as on <<sec:evals:cases.grid|page 2.2>>.
 
 ```sql body id=three-scores
 SELECT SUM(v1 = 'pass') AS v1,
@@ -726,7 +724,7 @@ print(far / 2000)
 0.762
 ```
 
-`random()` gives a number from 0 up to 1, and in half of all cases it is below 0.5. That is our heads. In a sum, True counts as 1 and False as 0, so `+=` counts them. `seed(1)` starts chance at the same place each time, so you get this number, too.
+`random()` gives a number from 0 up to 1, and in half of all cases it is below 0.5. That is our heads. `seed(1)` starts chance at the same place each time, so you get this number, too.
 
 In about 0.76 of the games, fair coins split 7 to 5 or more unevenly. This share says how often luck alone would do at least this. Its usual name is [[p-value|p-value]]. Here it is large: luck does such things all the time.
 
@@ -1264,7 +1262,7 @@ choose: From version 1 to 3, `p` is 0.004. How much better is version 3?
 
 "So version 3 is better," says Mrs Flagg. "How much?" It gained 12 of 60: 0.2. Other questions would give another number. So how large may the true gain be, over all questions of this kind?
 
-Lay the marks of both versions side by side. True counts as 1 and False as 0, so `b - a` is 1 for better, -1 for worse, and 0 for no change.
+Lay the marks of both versions side by side. Then `b - a` is 1 for better, -1 for worse, and 0 for no change.
 
 ```python body id=from-1-to-3
 import csv
@@ -1883,7 +1881,7 @@ for tries in (5, 20, 100):
 100 0.99 0.92
 ```
 
-The second number counts every `p` below 0.05. But about half of these lucky versions look worse, not better. The last number counts only the false winners: with twenty tries, up to 0.4.
+Each line has three numbers. The first is the number of tries. The second is the chance that luck shows up at least once. But about half of these lucky versions look worse, not better. So the third is the chance of a false winner: with twenty tries, up to 0.4.
 
 "Up to", because this counts twenty separate tests. Here all meet the same old version, so it is somewhat less, and still bad enough. This is the trouble with [[many-comparisons|many comparisons]].
 
@@ -2913,7 +2911,7 @@ choose: What does the coin do in an A/B test?
 
 ## Squire, second try {#compare.workshop}
 
-No new idea here: you do to Squire what you did to Herald. Squire is the second AI tool: it reads letters from groups and makes a record of each, with the day, the people and lunch. In <<sec:evals:good.workshop>>, Yusra judged 24 of its records.
+No new idea here: you do to Squire what you did to Herald. First you count by letter and not by total. Then you ask the coin whether it was luck. Then you plan a test that is large enough. In <<sec:evals:good.workshop>>, Yusra judged 24 of its records.
 
 Now Squire has a new prompt, and has read the same 24 letters again. Her old marks stand in the column `yusra`, the new ones in `second`.
 
@@ -2932,8 +2930,6 @@ for who in ('yusra', 'second'):
 yusra 13 of 24
 second 19 of 24
 ```
-
-In the next task, the star in `print(*better)` hands over the ids one by one. So they stand in a line, without brackets.
 
 ```widget cell id=ws5-which-letters
 lang: python
@@ -3224,7 +3220,7 @@ miss: Two lines of ids. In the first stand the eight that got better, in the sec
 hint: A letter that got better: `yusra` is `fail`, and `second` is `pass`.
 ```
 
-Eight better, two worse. Read those two first:
+Eight better, two worse. Read those two first. A group whose letter went well before will notice when it goes wrong now:
 
 ```file name=squire.csv ids=L09,L13 fields=letter
 ```

@@ -63,7 +63,7 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 3. Page: `ASSET_V` gets `book_evals` and `gloss_evals`; `COURSES` (T:12312) gets `evals: { label: 'AI testing', title: 'Testing AI Output', langs, about }`. `sw.js` `VERSIONED` gets `/book-evals.json` and `/glossary-evals.json`; the name of the cache stays.
 4. Tests that know only `data`: `answer_leak.mjs` :130 and :133, `book_set.py` :18 (read the ids from `build.py`), `book_gate.py` :879 (`EXAMPLES.get`) and `other_book` (skip the fixture if it has no sample), `book_site.mjs` :36, `reader.mjs` :291, :2161, :2258, `book_guards.py` :1056, the `TEXT` list of `sw_selfcheck.mjs`, `suite.sh` :84 and :91, `ci.yml` :268.
 5. `reader.mjs WRITTEN:<name>` fails if no book has that name. Today it passes and looks at nothing (tried).
-6. The stub: `book.json` with the 55 sections of COURSE.md (`"final": false`), one entry `index` in the glossary, and `terms.json` with **all 80 ids** of COURSE.md 8. An entry that `terms.json` does not list is an error (B61), so without them no chapter job could build.
+6. The stub: `book.json` with the 55 sections of COURSE.md (`"final": false`), one entry `index` in the glossary, and `terms.json` with **all 81 ids** of COURSE.md 8. An entry that `terms.json` does not list is an error (B61), so without them no chapter job could build.
 7. The data: `files/` and `world.sql` are copied from `docs/evals/world/`. `check.py` compares the two copies on each run (`twice`), so nobody can change one of them alone.
 
 **Proof:** `python build.py`; `python tests/book_gate.py --book evals`; `node tests/answer_leak.mjs --track evals`; `python tests/book_set.py`; `reader.mjs COURSE` and `WRITTEN:evals`; `sw_selfcheck`; a draft does not open in the built page, so look at it with `node tests/lib/book_site.mjs --serve 8000 --content src/content` and the address `#book/evals`: section 1.2 and the glossary entry `index`; the record of a page read goes to `ghost.course.v1`.
@@ -151,7 +151,7 @@ The numbers are targets for the text of the chapter, raised in job 13 to what wa
 
 **Done.** 15,891 words with the welcome (180), so a little over the aim. The trial with `"final": true` built without an error, a warning or a notice for this course, and the gate, `book_set`, `WRITTEN:evals`, `COURSE` and `SHIPPED` were green in it. `SHIPPED` first was red three times: it played a page from before the release, and that page knew the new course. Now it knows only the eight books of its time. Then `final` went back to false. In the same job: the marks of the rule `names` in `raters.csv` (six answers that name a time, a price or a yes had failed); `castle` in 7.2 and 7.4 allows no second file, for `ATTACH` gets past `query_only`; the quote marks in the patterns.
 
-**Proof:** total between 12,500 and 17,000 words, aim 15,700; the build also with `"final": true`, for B2 and B3 are notices in a draft and errors after it; no word explained twice; each word of COURSE.md 8 has its entry; every `<<sec:...>>` leads somewhere; each "What it cannot tell" is there (41 of them).
+**Proof:** total between 12,500 and 17,000 words, aim 15,900; the build also with `"final": true`, for B2 and B3 are notices in a draft and errors after it; no word explained twice; each word of COURSE.md 8 has its entry; every `<<sec:...>>` leads somewhere; each "What it cannot tell" is there (41 of them).
 
 ### Job 14. The project, as a stranger does it
 
