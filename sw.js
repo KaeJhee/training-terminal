@@ -34,6 +34,7 @@ const VERSIONED = {
   // never at install (docs/v5/ENGINEERING.md E82). '' while a file is not there.
   '/book-reader.js':     PARAMS.get('reader'),
   '/book-reader.css':    PARAMS.get('readercss'),
+  '/book-work.js':       PARAMS.get('work'),
   '/book-python.json':        PARAMS.get('book_python'),
   '/book-sql.json':           PARAMS.get('book_sql'),
   '/book-javascript.json':    PARAMS.get('book_javascript'),

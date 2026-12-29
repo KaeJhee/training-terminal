@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XnP+B92KF3XKtdWXvwqvDcVOYCIYONKrcY+aNmOh6Ns=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qjWgqMEi8iek39v6WibKPQPzlvoa5X7lz3bWYkeXQ+0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2111,7 +2111,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"791b6c390050","book_cpp":"32595ee2df62","book_cuda":"b0f2ca5b6c20","book_data":"c27c10245d09","book_evals":"","book_hip":"8935def21268","book_javascript":"aa402c84c90d","book_python":"71f74e5be283","book_rust":"a298db898159","book_sql":"07bd0d443757","bundle":"4255a7623eb8","gloss_cpp":"a35de99baf21","gloss_cuda":"509068fa9c6e","gloss_data":"39c7293ebdd3","gloss_evals":"e1ee031c4dfc","gloss_hip":"c37ecabb1d28","gloss_javascript":"45b3851814ac","gloss_python":"be7ae1dba63d","gloss_rust":"6a598641ebf3","gloss_sql":"7d3a9e4f14b5","pyworker":"302ab8b50071","reader":"dbfe930ab969","readercss":"63c6b3d3eb29","sqlworker":"2ea8a68051c5","themeboot":"e1dd6a944511"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"791b6c390050","book_cpp":"32595ee2df62","book_cuda":"b0f2ca5b6c20","book_data":"c27c10245d09","book_evals":"","book_hip":"8935def21268","book_javascript":"aa402c84c90d","book_python":"71f74e5be283","book_rust":"a298db898159","book_sql":"07bd0d443757","bundle":"4255a7623eb8","gloss_cpp":"a35de99baf21","gloss_cuda":"509068fa9c6e","gloss_data":"39c7293ebdd3","gloss_evals":"e1ee031c4dfc","gloss_hip":"c37ecabb1d28","gloss_javascript":"45b3851814ac","gloss_python":"be7ae1dba63d","gloss_rust":"6a598641ebf3","gloss_sql":"7d3a9e4f14b5","pyworker":"302ab8b50071","reader":"9ac50c39179e","readercss":"61167147e651","sqlworker":"2ea8a68051c5","themeboot":"e1dd6a944511","work":"dbcbc2fe74f0"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -11117,9 +11117,10 @@
       try { return localStorage.getItem(k); }
       catch (_) { return (k in this.mem) ? this.mem[k] : null; }
     },
-    set(k, v) {
+    /** `own`: the caller tells the learner itself when it fails. */
+    set(k, v, own) {
       this.mem[k] = v;
-      try { localStorage.setItem(k, v); this.failed[k] = false; } catch (_) { this.failed[k] = true; this.lost(); }
+      try { localStorage.setItem(k, v); this.failed[k] = false; } catch (_) { this.failed[k] = true; if (!own) this.lost(); }
     },
     /** Once a visit: says that a write failed. */
     lost() {
@@ -12352,6 +12353,11 @@
   /* The reader's records (READER.md section 8). The reader writes them; the
      achievements below and `reset` need them before it exists. */
   const BOOK_KEYS = ['ghost.book.v1', 'ghost.gloss.v1', 'ghost.course.v1'];
+  /* What the learner typed into the cells and which steps passed (book-work.js, READER.md 8.4), and what of it
+     could not be read. Not in BOOK_KEYS: `reset` keeps both, unless it is told `yes all`. */
+  const WORK_KEYS = ['ghost.work.v1', 'ghost.work.aside.v1'];
+  const WORK_APART = 'The code you typed in the books is not in it. The contents page of each book has a button that downloads that.';
+  const workKept = () => WORK_KEYS.some((k) => PromoStore.get(k));
   /* The books that belong to no track (docs/data/ENGINEERING.md 6). Never in TRACKS or
      TRACK_META: `start data` and an import must not meet a track. */
   const COURSES = {
@@ -13145,7 +13151,7 @@
         if (link(e) && !this.layer && e.pointerType !== 'touch' && !(navigator.connection || {}).saveData) this.load(this.read(link(e).hash) || this.more()).catch(() => 0);
       }));
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !GhostSettingsUI.isOpen()) this.leave(); });
-      window.addEventListener('error', (e) => { if (/book-reader\.js/.test(e.filename)) this.crash(); });
+      window.addEventListener('error', (e) => { if (/book-(reader|work)\.js/.test(e.filename)) this.crash(); });
       // E82: offline also after a release.
       const read = [...(PromoStore.get(BOOK_KEYS[0]) ? [this.last()] : []), ...booksRead().map(([t]) => t).filter((t) => COURSES_ON.includes(t))];
       if (read.length) setTimeout(() => new Set(read.flatMap((t) => Object.values(this.urls({ t })))).forEach((u) => fetch(u).catch(() => 0)), 8000);
@@ -13422,7 +13428,7 @@
     },
     urls({ t }) {
       const u = (f, key) => `${f}?v=${encodeURIComponent(ASSET_V[key])}${this.tries ? '&r=' + this.tries : ''}`;
-      return { js: u('book-reader.js', 'reader'), css: u('book-reader.css', 'readercss'), book: u(`books/book-${t}.json`, 'book_' + t), glossary: u(`books/glossary-${t}.json`, 'gloss_' + t) };
+      return { js: u('book-reader.js', 'reader'), css: u('book-reader.css', 'readercss'), work: u('book-work.js', 'work'), book: u(`books/book-${t}.json`, 'book_' + t), glossary: u(`books/glossary-${t}.json`, 'gloss_' + t) };
     },
     /** R46: 8 s for a file. The next try has another address (`r`), or it would wait for the first. */
     once(key, make) {
@@ -13444,7 +13450,7 @@
       }));
       const u = this.urls(v);
       if (v.k === 'book') this.data('glossary', v.t).catch(() => {});
-      return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
+      return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('work', 'script', { src: u.work }).catch(() => 0), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
     },
     /** R85: a program of the reader, after the ones before it. `on` hears `load` and `run`; false calls it off.
      *  `world`: what the book lays out before each run: the tables of SQL, or the program that writes the files of Python.
@@ -13489,10 +13495,21 @@
       return r.sets ? { sets: r.sets.slice(at.pop()) } : { stdout: r.stdout.slice(at.pop()) };
     },
     abort() { const e = this.now; this.now = null; if (e) e.abort(); },
+    /** The learner's own work: one for the page, with two keys and nothing else of the storage. Without its file
+     *  the book opens all the same (offline right after a release), and each cell says that it keeps nothing. */
+    own() {
+      return this.work = this.work || window.GhostWork && window.GhostWork({
+        key: WORK_KEYS[0], announce, download: (name, text) => Stats.download(name, text, 'application/json'),
+        read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return PromoStore.get(WORK_KEYS[n]); } },
+        write: (n, text) => { PromoStore.set(WORK_KEYS[n], text, true); return !PromoStore.failed[WORK_KEYS[n]]; },
+        drop: (n) => PromoStore.del(WORK_KEYS[n]),
+      });
+    },
     /** R166 */
     host() {
       const app = this.app;
       return {
+        work: this.own(),
         run: (...a) => this.run(...a),
         abort: () => this.abort(),
         ready: (t) => app._engineFor(t).ready,
@@ -32318,11 +32335,12 @@ function stringifyArg(v) {
         this.writeWrapped(this.C.dim + '  The review queue, achievements, sprint board, daily-drill history and stats on this device are cleared too.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
       }
+      if (workKept()) this.writeWrapped(this.C.amber + '  The code you typed in the books stays, and so do the project steps you passed. To delete them too, type `yes all`. The contents page of each book has a button that downloads a copy.' + this.C.reset);
       this.mode = 'CONFIRM_RESET'; this.prompt = 'confirm> '; this.writePrompt();
     }
     async handleConfirmReset(input) {
       this.ui.promoDismiss();
-      if (input.toLowerCase() === 'yes') {
+      if (/^yes( +all)?$/i.test(input)) {
         this.state.resetAll();
         // Re-earned gates get full promotions again. Record style is kept.
         PromoSeen.clear(); PromoLog.clear();
@@ -32335,13 +32353,15 @@ function stringifyArg(v) {
         // v5.0 (E43): the beginner tier, its exam and the book records.
         BegLog.clear(); ExamRun.clear();
         BOOK_KEYS.forEach((k) => PromoStore.del(k));
+        const work = workKept();
+        if (/ all$/i.test(input)) { WORK_KEYS.forEach((k) => PromoStore.del(k)); if (BookHost.work) BookHost.work.forget(); }
         this._page = newScope(null, this.state.sessionStart); this._visit = null;
         this._fx('reportHide');
         this._hintPos.clear(); this._missPos.clear(); this._review = null;
         this.ui.promoDismiss(true);
         this._lastPromoInfo = null;
         this.state.logActivity('reset', 'progress wiped');
-        this.writeln(this.C.green + '  Progress wiped.' + this.C.reset);
+        this.writeWrapped(this.C.green + '  Progress wiped.' + (!work ? '' : workKept() ? ' The code you typed in the books is still there.' : ' The code you typed in the books is deleted.') + this.C.reset);
       } else this.writeln(this.C.dim + '  Reset cancelled.' + this.C.reset);
       this.mode = 'IDLE'; this.prompt = 'GHOST> ';
       this.updateHeader(); this.ui.renderAll(this);
@@ -32355,6 +32375,7 @@ function stringifyArg(v) {
       this.writeln('  ' + this.C.bold + 'PROGRESS EXPORT' + this.C.reset);
       this.writeWrapped('  ' + this.C.dim + '  Copy the line below. To restore: `import <paste>`.' + this.C.reset);
       this.writeln('  ' + json);
+      if (workKept()) this.writeWrapped('  ' + this.C.dim + WORK_APART + this.C.reset);
       this.writeln('');
     }
     cmdImport(payload) {
@@ -32451,6 +32472,7 @@ function stringifyArg(v) {
       } catch (_) { copied = false; }
       this.writeWrapped('  ' + (copied ? C.green + 'Copied to the clipboard.' : C.dim + 'Clipboard not available here: copy the line above.') + C.reset);
       this.writeWrapped('  ' + C.dim + '`import <code>` on another browser restores these completions' + (beg ? ', the Absolute Beginner progress' : '') + ' and the active track. Promotion records, the review queue, achievements, sprint times and daily history stay on this device. The code has a checksum against typos; it is not proof of progress.' + C.reset);
+      if (workKept()) this.writeWrapped('  ' + C.dim + WORK_APART + C.reset);
       this.writeln('');
       announce(copied ? 'Share code copied to the clipboard.' : 'Share code printed in the terminal. Copy it from there.');
     }

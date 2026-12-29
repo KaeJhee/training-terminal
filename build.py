@@ -165,7 +165,8 @@ INLINE_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.S)
 # Files referenced as `<name>?v=<hash>` by the page and sw.js. The keys go
 # into ASSET_V and into the service worker's registration query.
 VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.js",
-                     "themeboot": "theme-boot.js", "reader": READER, "readercss": "book-reader.css"}
+                     "themeboot": "theme-boot.js", "reader": READER, "readercss": "book-reader.css",
+                     "work": "book-work.js"}
 # Outputs of build() that the page loads as `<name>?v=<hash>`, by ASSET_V key.
 VERSIONED_BUNDLES = {"bundle": "content-bundle.js", "beginner": "beginner-bundle.js"}
 # The same for books and glossaries: files that exist from their first text on. Until then the hash is "".
@@ -2350,6 +2351,8 @@ INDEX_BASE = (1_787_320, 432_595)
 SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110),
                 # 100 KB (30 gzipped) for the reader of one book; 8 (4) more since it serves seven: SQL tables, seven languages.
                 READER: (108, 34), "book-reader.css": (32, 9),
+                # The learner's own code in the books, and the file for it: beside the reader, whose budget is nearly used.
+                "book-work.js": (26, 9),
                 **{f"books/book-{t}.json": (620, 180) for t in TRACKS},
                 # A course: seven chapters, two languages, a guided project with its checks. What travels (gzipped) keeps the limit.
                 **{f"books/book-{t}.json": (740, 180) for t in COURSES},

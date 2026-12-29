@@ -24,6 +24,7 @@ There is a book for SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Each has s
 
 - In a track, type `book` or press BOOK. It opens at the page for the question in front of you. `book python` opens the Python book from anywhere.
 - **Esc brings you back** to your question. What you had typed is still there.
+- **Your code in the books is kept**, in this browser only. "Download my work" on the contents page of a book saves it as a file, and "Load a file" brings it back, on another computer too.
 - Press things. Pictures move, code can be changed, and some boxes ask what you think happens next.
 - Nothing in a book is graded. All seven are open from the first day, also the chapters for tiers that you have not reached.
 - In the SQL, Python and JavaScript books your code really runs. In the other four the page reads your code and compares it. It cannot run it, and it says so.

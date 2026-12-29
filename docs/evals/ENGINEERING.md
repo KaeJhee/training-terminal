@@ -18,7 +18,7 @@ T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. Line number
 | `book-evals.json` | 740 KB raw, 180 KB gzipped | as the first course: 716 KB for 17,000 words | set in job 2 |
 | SQL world | 16,000 characters | | `docs/evals/world/world.sql` has 11,666 |
 
-Limits of the page that the plan already keeps: 5 s for a Python run (the longest snippet, 2,000 rounds, stays far below 0.5 s on a computer), 34 signs a line on a phone, CSV files without a backslash, no `input()`, no numpy, SQLite 3.39.0 inside Python and 3.54.1 in SQL cells. **What the learner types is not kept**, so each project step holds the result of the one before.
+Limits of the page that the plan already keeps: 5 s for a Python run (the longest snippet, 2,000 rounds, stays far below 0.5 s on a computer), 34 signs a line on a phone, CSV files without a backslash, no `input()`, no numpy, SQLite 3.39.0 inside Python and 3.54.1 in SQL cells. What the learner types is kept in this browser (docs/v5/READER.md 8.4), but **no cell reads another**, so each project step holds the result of the one before.
 
 ## 2. The jobs
 

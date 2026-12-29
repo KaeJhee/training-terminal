@@ -1456,7 +1456,7 @@ def step_cases() -> None:
     # CLAUDE.md: a key of the page has its reset rule and its import rule in the storage table.
     table = [[x.strip() for x in line.strip("|").split("|")] for line in (REPO / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8").replace("\\|", "/").split("\n") if line.startswith("| `ghost")]
     ruled = {k for row in table if len(row) == 4 and all(row) for k in re.findall(r"`([\w.]+)`", row[0])}
-    used = {k for f in ("src/index.template.html", "theme-boot.js", "book-reader.js") for k in re.findall(r"['\"`](ghost\.[\w.]+)['\"`]", (REPO / f).read_text(encoding="utf-8"))}
+    used = {k for f in ("src/index.template.html", "theme-boot.js", "book-reader.js", "book-work.js") for k in re.findall(r"['\"`](ghost\.[\w.]+)['\"`]", (REPO / f).read_text(encoding="utf-8"))}
     check("ghost.course.v1" in used and not used - ruled, "each storage key of the page has a row in the table of ARCHITECTURE.md", str(sorted(used - ruled)))
 
     # The report of a checker on the command line, word for word (docs/data/ENGINEERING.md 11).

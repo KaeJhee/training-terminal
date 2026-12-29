@@ -16,11 +16,12 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `fce0023603ac12615c6d7bf8d7061d4b` (1,928,701 bytes)
+- **`index.html`** md5: `f829f10fa6e3cccf3aa7af5b0959c4a2` (1,930,855 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `d478f5113048aaf2b5c3e7dc521ad365` (379,517 bytes)
-- **`book-reader.js`** md5: `cc0115088654ce478e0ff4bb158bc84c` (96,032 bytes)
-- **`book-reader.css`** md5: `3180225e473397d84c4b7832f5246b74` (31,968 bytes)
+- **`book-reader.js`** md5: `d18f7ceaaeb4251a028951f4d9f73bd0` (97,623 bytes)
+- **`book-reader.css`** md5: `38654d7ac3e0f14e2fc2ed44231135ba` (32,010 bytes)
+- **`book-work.js`** md5: `bec265afe2c31999139475b4e23c1661` (21,879 bytes)
 - **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
 - **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
 - **`books/book-python.json`** md5: `0fcf4e871b62f61496dc508e3aa1879a` (514,517 bytes)
@@ -47,6 +48,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **One new storage key, `ghost.course.v1`:** place, pages read, checkpoints and bookmarks. `reset` clears it, an import keeps it. The record of the seven books stays as it was.
 - **`exit()` in a Python cell** ends that run only. Before, the next run could fail.
 - **2026-12-29, room for more courses:** the first screen has a list of the courses, each with one line about it, the greeting names them all in one sentence, and `help` says which languages each has.
+- **2026-12-29, the code you type into a book is kept.** Every cell of all books and courses, in this browser only, under one new key, `ghost.work.v1`. It is there after a reload, a crash or an update, also when a later release has another start code. Reset can be undone once. A passed project step is recorded with its first date, the code and its output. "Download my work", on the contents page of each book and below each project step, makes one readable file with code, steps, place, pages, checkpoints and bookmarks; "Load a file" checks it, shows what differs and asks before it replaces anything. Full, forbidden or damaged storage and two open tabs lose nothing without a word. `reset` keeps the code and says so; `yes all` deletes it. New file `book-work.js`, loaded with the reader (`docs/v5/READER.md` 8.4).
 - **To take the course back:** `"final": false` in `src/content/books/data/book.json`, then `python3 build.py`. Every way in disappears, the seven books stay, and a learner's record waits unread.
 - **Not tested:** a real phone, Safari, a screen reader; no person who is new to SQL has tried it.
 

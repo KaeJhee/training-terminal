@@ -33,7 +33,7 @@ Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEE
 | 16 | One key is wrong, and the learner has to find it: the step names neither the case nor who is wrong | in published test sets of this kind many keys are wrong. A tester who trusts every key blames the tool |
 | 17 | One query deletes | a tool that writes is the clearest case for a gate, and a reason to run foreign SQL safely, by limits and not by a prompt |
 | 18 | The final verdict is "not yet", though 26 of 30 are right and the gain is no luck | an exercise that ends in "yes" teaches to look for a yes |
-| 19 | Steps 6 to 8 read the results of the earlier steps from a list or a file | nothing that the learner types is kept, and 80 lines of repeated code teach nothing |
+| 19 | Steps 6 to 8 read the results of the earlier steps from a list or a file | each step can be done alone and in any order, and 80 lines of repeated code teach nothing. (When this was decided the page kept no typed code. It does now, but no step reads what was typed in another) |
 | 20 | In 7.8 only two sentences are free text, and the program asks no more than that they exist | no program can judge them, and it should not look as if it did. The checklist and the seven questions do that work |
 | 21 | Hidden rows, questions and marks in almost every check | an answer fitted to what is visible fails. All of it stands in the book file and can be read there: it is for practice, not for a certificate |
 | 22 | A workshop on Squire's letters ends chapters 1 to 6 | the same method on another kind of output shows that it was understood |

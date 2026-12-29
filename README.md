@@ -88,6 +88,12 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 - Track every item on the mission map (three bands; HIP has its own). Ctrl+K opens a command palette.
 - Settings: motion (full, reduced, off), glow, dark or paper theme, terminal
   font size, screen-reader mode.
+- The code you type into a book or a project step is kept in this browser too,
+  with the date a step was passed. "Download my work" on the contents page of
+  a book, and below each project step, saves all of it for that book as one file
+  you can read, and "Load a file" brings it back, on another computer too.
+  Nothing is sent anywhere. `reset` leaves this code alone unless you say
+  `yes all`.
 - Progress stays in this browser (`localStorage`). `share` prints a short
   code for your completions and copies it (76 characters that start with `GT1-`,
   or 94 with `GT2-` once it carries Absolute Beginner progress);
@@ -217,6 +223,7 @@ content-bundle.js           built lessons (committed)
 beginner-bundle.js          built Absolute Beginner tiers and exams (committed)
 book-reader.js, .css, books/   built book reader, seven books, the course and the glossaries (committed; loaded when first opened)
 pyodide-worker.js           Python worker (runs code; the page grades)
+book-work.js                your own code in the books, and the file for it (loaded with the reader)
 sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache
 theme-boot.js               sets the saved theme and motion before first paint

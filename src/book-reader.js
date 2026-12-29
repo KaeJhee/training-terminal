@@ -325,6 +325,12 @@
       return b.t === 'code' ? [codeBlock(b, lang)] : [widget(b, Object.assign({ blocks, lang }, ctx))];
     });
   }
+  /** What the page of the learner's own work asks about a book (READER.md 8.4). */
+  const workOf = (t) => ({
+    book: t, title: book(t).title || name(t), clean, record: () => record(t), save: (fn) => save(t, fn),
+    where: (id) => { const [s, c] = id.split('/'), sec = book(t).by[s], w = sec && (sec.blocks || []).find((x) => x.id === c); return w && { at: `${sec.no} ${sec.title}`, title: w.title || 'Your turn' }; },
+    loaded() { marks(); const list = ui.page.querySelector('.rd-inline'); if (list) list.replaceChildren(contents(t, true)); const got = host.award(); if (got) host.announce(got); },
+  });
   function column(t, s) {
     const key = t + ' ' + s.id;
     let col = pages.get(key);
@@ -338,6 +344,7 @@
       const body = draw(s.blocks || [], { host, track: t, section: s.id, done: () => finished(t, s) });
       if (body[0] && body[0].tagName === 'P') body[0].classList.add('rd-lead');
       col.append(...(body.length ? body : [el('p', 'rd-lead', 'This section is not written yet.')]), el('i', 'rd-end'));
+      if (host.work && (s.blocks || []).some((x) => x.d && x.d.checks)) col.append(host.work.panel(workOf(t)));
       const nav = attrs(el('nav', 'rd-next'), { 'aria-label': 'Previous and next section' });
       const go = (sec, word) => { const a = link('', 'book', t, sec.id); a.append(el('small', '', word), `${sec.no} ${sec.title}`); if (word === 'Next') a.dataset.rNext = ''; return a; };
       nav.append(before ? go(before, 'Previous') : el('span'), after ? go(after, 'Next') : button('hud-btn', 'Back to the terminal', () => { wasRead(t, s); host.onClose('back'); }));
@@ -345,6 +352,7 @@
     }
     pages.set(key, col);
     if (pages.size > KEEP) pages.delete(pages.keys().next().value);
+    if (host.work) host.work.sync(col);
     python(col);
     questions(col);
     away(col);
@@ -365,6 +373,7 @@
     const a = link(`${rec.r.length ? 'Go on with' : 'Start with'} ${first.no} ${first.title}`, 'book', t, first.id);
     a.className = 'hud-btn rd-start';
     col.append(el('p', '', a), el('div', 'rd-toc rd-inline', contents(t, true)));
+    if (host.work) col.append(host.work.panel(workOf(t)));
     questions(col);
     return col;
   }
@@ -960,6 +969,7 @@
       if (typing) { area.select(); document.execCommand('insertText', false, text); }
       if (area.value !== text) area.value = text;
       edited();
+      if (kept) kept.typed();
     };
     /** The code as it will be read: curly quotes made straight. */
     let changed = null;
@@ -1054,6 +1064,7 @@
           seen.replaceChildren(el('p', 'rd-k', 'All that your code gave:'), ...shown.filter(Boolean));
           ladder(list.indexOf(bad.find((x) => x.cause) || bad[0]));
           if (!bad.length) right();
+          if (!bad.length && kept) kept.passed(ran, r.sets ? sets.map((s) => [s.columns, ...s.rows].map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n\n') : text);
           return;
         }
         tell(out, d.expect.length && good ? 'ok' : '', d.expect.length ? (good ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', say && para('', say), ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
@@ -1083,14 +1094,18 @@
         go().then(next).then(ctx.safe((all) => { if (job === mine) done(all[0], code, all); }));
       };
     }
-    const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { area.focus(); put(first); tell(out, ''); seen.replaceChildren(); if (step) ladder(-1); }), true);
+    const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { const code = area.value; area.focus(); put(first); if (kept) kept.reset(code); tell(out, ''); seen.replaceChildren(); if (step) ladder(-1); }), true);
     const label = () => {
       main.textContent = d.form === 'vary' ? 'Show output' : !run ? 'Check' : 'Run';
       if (run && t === 'python' && !hasPython) { main.textContent = 'Run (loads Python once, about 10 MB)'; main.dataset.rLoads = ''; }
     };
-    const edited = () => { turnOff(reset, job || area.value === first); size(); };
+    const undo = control(ctx, 'Bring back my earlier code', () => kept.undo());
+    undo.hidden = true;
+    const edited = () => { turnOff(reset, job || area.value === first); turnOff(undo, job); size(); };
     label();
-    ctx.on(area, 'input', edited);
+    // What is typed stays in this browser (READER.md 8.4). `work` is missing in a page of an older release, or when its file did not load.
+    const kept = ctx.host.work && ctx.host.work.cell({ book: ctx.track, id: ctx.section + '/' + b.id, first, area, undo, put, fill: (text) => { area.value = text; edited(); } });
+    ctx.on(area, 'input', () => { edited(); if (kept) kept.typed(); });
     ctx.on(area, 'keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); if (!job && !e.repeat) act(); } });
     const row = el('div', 'rd-btns', main), hints = d.hints || [], list = attrs(live('rd-hints'), { 'aria-atomic': 'false' });
     if (hints.length) {
@@ -1102,8 +1117,8 @@
       });
       row.append(more);
     }
-    row.append(reset);
-    box.append(area, row, list, out, help, seen);
+    row.append(reset, undo);
+    box.append(area, kept ? kept.note : el('p', 'rd-small', 'What you type here is not kept: a part of this page is missing. Reload the page while you are online.'), row, list, out, help, seen);
   };
 
   /* ---------- scene: diagrams that move (READER.md 5.5) ---------- */
@@ -1409,6 +1424,7 @@
     const id = view.id;
     if (!ui.toc.classList.contains('rd-main')) { const n = attrs(el('nav', 'rd-toc rd-main'), { 'aria-label': 'Contents', id: 'rd-toc' }); ui.toc.replaceWith(n); ui.toc = n; }
     lastBook = { t, id: s ? id : '' };
+    if (host.work) host.work.know(workOf(t));
     if (s) save(t, (e) => { if (e.s !== id) { e.s = id; e.y = 0; } });
     ui.page.replaceChildren(s ? column(t, s) : front(t, view.no));
     [...ui.page.firstChild.children].slice(3).forEach((x) => x.classList.add('is-late'));
@@ -1538,7 +1554,7 @@
   }
   function close() {
     if (!root) return;
-    try { closeCard(); settle(); keepPlace(); if (ui.seen) ui.seen.disconnect(); } finally {
+    try { if (host.work) host.work.flush(); closeCard(); settle(); keepPlace(); if (ui.seen) ui.seen.disconnect(); } finally {
       off.forEach((x) => x());
       Object.values(timers).forEach(clearTimeout);
       off = []; ui = {}; root = null; view = null;

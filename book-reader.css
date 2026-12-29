@@ -81,6 +81,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .rd-col .rd-small { font-size: 15px; line-height: 1.5; color: var(--r-muted); margin-bottom: 10px }
 .rd-plain { white-space: pre-wrap; overflow-wrap: anywhere }
 .rd-end { display: block; height: 1px }
+.rd-keep .rd-btns { margin-bottom: 12px }
 .rd-next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere; gap: 12px; margin-top: 52px }
 .rd-next a { display: block; padding: 14px 16px; border: var(--r-edge); color: inherit; text-decoration: none; font: 500 16px/1.4 var(--sans) }
 .rd-next a:hover { border-color: var(--r-up) }

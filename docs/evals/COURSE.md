@@ -330,7 +330,7 @@ The hints of a step are `ask` (a question), `idea` (a sentence without the missi
 
 ### 5.2 The page to show, and what no program can judge
 
-`scribe-verdict` prints the verdict in lines of at most 34 signs. The page says: "Copy it into a file, and add your name, the date, and the query of A26." Nothing that the learner types is kept by the page, and the text says so. **Do not hide that the data is invented**: whoever shows the verdict says "a course project with invented data".
+`scribe-verdict` prints the verdict in lines of at most 34 signs. The page says: "Copy it into a file, and add your name, the date, and the query of A26." The page keeps what the learner types, in this browser only, with the date a step was passed and its output; "Download my work" at the end of the page gives it as a file (docs/v5/READER.md 8.4). The text says both, and that the verdict still goes into a file of one's own, because that is what others read. **Do not hide that the data is invented**: whoever shows the verdict says "a course project with invented data".
 
 **Checklist**, 7.8: Can Mrs Flagg find the yes or no in the first three lines? Does each number say what it is a share of? Is the worst mistake shown, not only counted? Does it say who wrote the questions? Could somebody run your test again without you?
 

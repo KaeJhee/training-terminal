@@ -168,7 +168,7 @@ Common behaviour of all kinds:
 | R77 | Targets: 44 px high at 1000 px and below, 32 above, never under 24. | measured |
 | R78 | Colour is never the only sign: right and wrong have words, changed parts have a word or a shape. | greyscale review, text check |
 | R79 | **No-script-error fallback.** Each widget is built inside its own `try`. If its kind is unknown, its data is bad, or an event handler throws, it is replaced by its `text` and "This part could not start. Here is what it shows." The rest of the page works. | fixture with a throwing widget between two good ones |
-| R80 | A widget keeps its state while its section is in memory (the last 5 sections); it does not survive a reload. | choose, go to the next section, Back: the choice is still there; reload: it is gone |
+| R80 | A widget keeps its state while its section is in memory (the last 5 sections); it does not survive a reload. The code in a cell does: 8.4. | choose, go to the next section, Back: the choice is still there; reload: it is gone. Not so the code in a cell |
 
 ### 5.2 `cell`: code you can change
 
@@ -193,7 +193,7 @@ Four forms. The build picks one from the keys and rejects mixtures.
 | R85 | **run** goes through one queue in the host, because `JsEngine` has a single cancel slot and Python's abort ends its worker. Calls: `PythonEngine.preview(code, null)`, `JsEngine.preview(code, {})` (null throws), `SqlEngine.preview(query, world)`, where `world` is the book's own tables (B81). Limits are the engines' own: Python 5 s, JavaScript 3 s, SQL 4 s. While running: the button reads Stop, `aria-busy`, after 1 s "Still running", or "Still waiting for the program before it." while another one runs. `expect` is compared with what was printed (ends of lines do not count; SQL rows joined with ` \| `): "Yes", or "Not yet", the `coach` or `miss` line of the cell, and "The task asks for:". A program that stops with an error gets its `coach` line too, below the message, and never the `miss`. If Python could not read the code, a course shows only a `syntax` line there, since a `coach` speaks of the task; the seven books have no such marks and show the `coach` that fits. Without a line of the author the page says: "Python cannot read line 3, so nothing ran. Look there first, then at the line above it.", or "SQL cannot read past that point. Look there first, then just in front of it." Rows count in any order when the key has no `ORDER BY`. What a program printed before an error stays above the message. Timeout: "It ran for 5 seconds without finishing. Is there a loop that never ends?" A Python program that ends itself with `exit()` or `sys.exit(0)` has run well; `sys.exit(3)` is an error. An engine that did not load is no mistake of the program: the page says only that. | endless loop in each language; two cells clicked fast run in order |
 | R86 | Python is not loaded until asked: "Run (loads Python once, about 10 MB)". Progress text during the load, limit `PYODIDE_TIMEOUT_MS`. A failure offers Try again, for SQL too, and leaves the Python track free to load for itself. Once Python is there, all cells read "Run". Reading and all other widgets go on meanwhile. | no Pyodide request on opening a Python fixture |
 | R87 | Output: at most 200 lines and 10,000 characters, then "and 340 more lines". Errors show the message first, then the detail in a `<details>`. SQL shows a real `<table>`, 50 rows and 10,000 characters at most; so does an `output` that is drawn with its head (R107). | a fixture that prints 10,000 lines ends with the count and stays under 100 ms to draw |
-| R88 | Input is a plain `<textarea>` with a label, `spellcheck=false`, `autocapitalize=off`, `autocorrect=off`. Tab leaves it (no trap). Ctrl or Cmd+Enter does the main button. Curly quotes, long dashes and special spaces are straightened with a note, as E's folding rule does, but not inside a text of the program (also a JavaScript template or a Python text over several lines). Reset is off until something changed, and while a program runs. Ctrl+Z works after Reset. | keyboard run; phone run |
+| R88 | Input is a plain `<textarea>` with a label, `spellcheck=false`, `autocapitalize=off`, `autocorrect=off`. Tab leaves it (no trap). Ctrl or Cmd+Enter does the main button. Curly quotes, long dashes and special spaces are straightened with a note, as E's folding rule does, but not inside a text of the program (also a JavaScript template or a Python text over several lines). Reset is off until something changed, and while a program runs. Ctrl+Z works after Reset, and so does "Bring back my earlier code" (R183). | keyboard run; phone run |
 | R89 | Hints open one at a time under the box and are not recorded. | three hints, each opened by one press; `ghost.learn.v1` unchanged |
 | R171 | **step** judges what the program gave, never how it is written. Each check has a name and one of `row` (a line that must be there), `rows` (how many lines) and, behind a `run`, `gives` (all of its lines). `run` is code behind the learner's program, in a run of its own. With `expect` a last check compares everything, once the others pass. The report names the step, counts the checks and says "Passed.", "Failed." or "Not checked yet." for each; a failed one shows "Expected:" and "Your code gave:". A program that stops or never ends: "no check could run". A `run` that stops with an error, or that had no turn, never passes its check. | another right program passes, also one that ends in an open comment or with `exit()`; a wrong table fails at its check; an error behind a `run` is shown as what the code gave, and `rows: 1` does not count it |
 | R172 | A project is the steps of one chapter, 5 to 8 of them. Each says which one it is: "Step 2 of 7". | two steps are a notice, and red in a `final` book |
@@ -406,8 +406,9 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | R162 | `book-reader.css` | root |
 | R163 | `books/book-cpp.json` | built |
 | R164 | `books/glossary-<track>.json` | built, seven files, and one for each course (`glossary-data.json`, `glossary-evals.json`) |
+| R169 | `book-work.js` | root, written by hand: the learner's own code and its file (8.4). Loaded with R161 |
 
-- **R165.** Hashes, caching and size budgets of these files are E81, E82 and E83. The question index of E84 is in `beginner-bundle.js`. *Check:* first load requests none of R161-R164; the second offline visit opens the book, also after a release (E82).
+- **R165.** Hashes, caching and size budgets of these files are E81, E82 and E83. The question index of E84 is in `beginner-bundle.js`. *Check:* first load requests none of R161-R164 and R169; the second offline visit opens the book, also after a release (E82).
 - **R166.** One contract between host and reader. `book-reader.js` sets `window.GhostReader = { api: 1, schema: 1, open, close, isOpen, find }` and receives `host` (`open(el, host, view, {data, back, after})`; a view is `{k: 'book' or 'glossary', t, id, d}`, and maybe `last` (back to where reading stopped), `no` (a section number that is not there) and `term` (the word that a glossary entry led here with); `data` is the parsed JSON of the view, `back` says that the browser went back, and `after` is the ms since the layer appeared, -1 when it was open already; `find(glossary, word)` serves `glossary <term>`); it touches no other global of the app. The host checks `api` before the first `open`. If it is not the number the page knows, because an old tab got a newer file, the reader is not opened and the message of R63 is shown with its Reload button. *Check:* a fixture reader with `api: 2`: the message, no error, the question unchanged.
 
 | `host.` | Does |
@@ -418,7 +419,8 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | `data(kind, track)`, `glossaries`, `section(track, id)` | the JSON of a book or glossary, once; the tracks that have a glossary; `{no, title}` from the index of E84 |
 | `looked(track, id)` | a word was looked up (R120) |
 | `gotoFromBook(qid, sure)`, `questionState(qid)` | R24; the second returns `{state, why, t, q}` with `next`, `open`, `done` or `locked`. The first returns the state, or `ask` when typed text would be cleared and `sure` is not set |
-| `store.read(key)`, `store.update(key, fn)` | `PromoStore`, two keys only, validated |
+| `store.read(key)`, `store.update(key, fn)` | `PromoStore`, the three keys of `BOOK_KEYS` only, validated |
+| `work` | what `book-work.js` offers: `cell`, `panel`, `know`, `sync`, `flush` (8.4). A page of an older release that is still open has none, nor has a page whose file did not load, such as offline right after a release: then a cell works, keeps nothing, and says so |
 | `announce(text)`, `award()` | `#sr-live`; `Achievements` for what the records now prove, returned as text |
 | `label(track)`, `recordOf(track)` | the name of a book or language (`C++`, `Data`); the key of its record. A page of an older release that is still open has no `label`: then the reader shows the id |
 | `motion` | `GhostMotion` |
@@ -453,6 +455,35 @@ A course is a book that belongs to no track (`COURSES` in `build.py` and in the 
 
 *Check:* the parts `COURSE`, `PROJECT` and `SHIPPED` of `tests/reader.mjs`.
 
+### 8.4 The learner's own code
+
+What a learner types into a cell of any book is kept in this browser. `book-work.js` holds all of it: the record, the line below a cell, and the panel "Keep a copy of your work". The reader only says when something was typed, reset or passed.
+
+```json
+{ "v": 1, "b": { "data": { "may.load/may-open": { "c": "import csv ...", "u": "...", "p": { "t": 1767355200000, "l": 1767441600000, "c": "import csv ...", "o": "desk_may.csv True 6" }, "t": 1767441600000 } } } }
+```
+
+The key is `ghost.work.v1`; an entry is `section/cell`. `c` is the code in the cell and is absent while that is the start code. `u` is code that something else took out of the cell. `p` is a passed step: `t` first, `l` last, `c` and `o` the code that passed last and its output, from which a portfolio page can be made. The outer `t` is the time of the last change.
+
+| id | Rule | Acceptance check (part `WORK`) |
+|---|---|---|
+| R180 | **Kept.** Saved at most 500 ms after a key, and at once when the page is hidden or left and when the book closes. The cell says "This is your code. It is kept in this browser only.", also to a screen reader, as the description of the box. An untouched cell stores nothing, and so does one that has its start code again. | reload right after the last key; Esc; another page; a hidden page |
+| R181 | **A later release.** The code stays theirs when the start code changes: only `c` is stored, never "the start code of then". A cell or a section that is gone keeps its entry, and the file has it. | a book with another start code; a book without the cell |
+| R182 | **A passed step** (all checks of R171) is recorded with its first date. If it passes again, the later code and output replace the earlier, and the first date stays: a portfolio wants the best version. The cell says "You passed this step on 2 January 2026." | twice, with a changed first date |
+| R183 | **Reset** puts the code into `u`, and "Bring back my earlier code" brings it back, once, also after a reload. What was typed since then changes places with it. | keyboard, reload, typed in between |
+| R184 | **The file.** The panel stands on the contents page of each book and at the end of each page with a step. "Download my work" makes a JSON file in the page, without a network: code line by line, passed steps, place, pages read, checkpoints, bookmarks, for this book. It is indented and names pages and cells, so a person can read it. | offline; the content of the file |
+| R185 | **Loading.** Checked before anything is stored: at most 12 MB; the mark `ghost-work`, whose number is the version; the book; each entry by shape and length. A file of a later release, of another book or of another kind is refused with the reason. A single bad entry is left out and counted. What is not here is added. Where the code here and in the file differ, the page lists the cells with both dates and both texts, the later one is chosen at first, and nothing changes before "Load with these choices". The code that gives way goes into `u`. Pages, checkpoints and bookmarks are united; the place here stays. All or nothing: a file without room changes nothing. | every kind of bad file; both choices; Cancel; the same file twice |
+| R186 | **Two tabs.** A cell takes what another tab wrote. If both typed at once, the later save stays in the cell and the other goes into `u`. A browser may let a tab save on top of a record that is a moment old (Firefox does): a cell that saved less than 2 s ago and finds an older record saves again. | both at the same moment; a stale record; a tab that missed the `storage` event |
+| R187 | **Limits:** 20,000 characters for a cell, 10,000 for an output, 1,000,000 for the record, all books together (a browser gives a site about 5 million). Code that is too long, storage that is full or forbidden: the cell says so and has the button for the file, it is said aloud once in a visit, and the code lasts as long as the page is open. | 20,000 and 20,001; a record near the limit goes out and in again; storage that throws |
+| R188 | **Damage.** A record that cannot be read, wholly or in part, or is of a later version, is not overwritten: before the next save its text goes to `ghost.work.aside.v1`. The cells and the panel say so, and the panel gives the text as a file. Only the learner deletes it. | five kinds of damage |
+| R189 | **`reset`** in the terminal keeps the code and the passed steps and says so; `yes all` deletes them, too. See below. | both answers; `export` and `share` say that the code is not in them |
+
+**Why `reset` keeps it.** Progress is sacred (PRODUCT.md, principle 4), and `reset` is typed to answer the questions again. Those can be answered again in an evening; a project is hours of the learner's own code, and no answer brings it back. So the word that asks for less does less, and the page says which word does more. The other wish is real, too, on a computer that people share: `yes all` leaves nothing behind.
+
+**Why a file of its own.** `book-reader.js` has about 3 KB left (E83), and most of this is seldom used. It is loaded with the reader and not on demand, because a cell needs its half from the first key on, and the file has to work offline.
+
+**What it does not do:** no copy is sent anywhere, and the page cannot stop a browser from deleting its data. The panel says both.
+
 ## 9. Tests
 
 File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book `tests/fixtures/book/` built by `tests/lib/book_fixture.py` and served by `tests/lib/book_site.mjs`, a small server that also switches the book on in the page (`page.route` does not see the service worker), so tests do not depend on the prose. By hand: `node tests/lib/book_site.mjs --serve 9300`. Widths 375, 768, 1280, 1920; themes ghost and paper.
@@ -481,6 +512,7 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T20 | The fixture books of the other six tracks, at 1280 dark and 375 paper: every widget, contrast, targets, no sideways scrolling; cells, tables, thread numbers, who stops the code, links between books | R62, R81, R84, R85, R106, R107 |
 | PROJECT | The steps of a guided project, on the sample of the course and on its chapter 7: answers, known and unknown mistakes, the report, the hints, keyboard, what is announced, 360 px | R171-R175 |
+| WORK | The learner's own code: kept, reset, passed, the file out and in, two tabs, full and broken storage, limits, `reset`, a phone, offline | R180-R189 |
 | COURSE | A course on its sample: every way in, two languages on one page, its tables and files, its own record, `reset` and import, a draft shows nothing | 8.3 |
 | SHIPPED | The page as built: with no book, with the C++ book, and the course from the first screen to a reload without a connection | 8, 8.3 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |

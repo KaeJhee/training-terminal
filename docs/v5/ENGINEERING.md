@@ -470,7 +470,7 @@ Award with `into`, so the notice rides in the step's one live message. Older tab
 |---|---|---|
 | `beginner-bundle.js` (`window.BEGINNER_BUNDLE = ...`) | `src/content/beginner/`, all tracks with files; pages rendered to ANSI and HTML; the question index of E84 | async `<script>` after `content-bundle.js` |
 | `book-reader.js` | `src/book-reader.js`, without its comment lines (READER.md R2) | on the first `book`, `glossary` page or term card |
-| `book-reader.css` | written by hand in the repository root | on the first `book`, `glossary` page or term card |
+| `book-reader.css`, `book-work.js` | written by hand in the repository root | on the first `book`, `glossary` page or term card |
 | `books/book-<track>.json` | `src/content/books/<track>/` | `fetch` with the reader |
 | `books/glossary-<track>.json` | `src/content/glossary/<track>/*.md` | `fetch` on the first `glossary <term>`, glossary page or term card |
 | `index.html` | template, with `BEG_TRACKS` filled from `index.json` | |
@@ -510,6 +510,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
 | `book-reader.js`, without the comments of its source | 108 KB (100 before the tables and the words of the other six books) | 34 KB |
 | `book-reader.css` | 32 KB | 9 KB |
+| `book-work.js`, with its comments (READER.md 8.4) | 26 KB | 9 KB |
 | `books/book-<track>.json`, each (from the two C++ samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
 | `books/book-data.json`, the course: seven chapters in two languages and a guided project | 740 KB | 180 KB |
 | `books/glossary-<track>.json`, each (C++: 161 entries; 138 of them took 118 KB, so the first 120 KB were too few for the last chapter) | 145 KB | 35 KB |

@@ -16,11 +16,11 @@ A free browser trainer that looks like a terminal and teaches seven languages, f
 1. **Teach before you ask.** No question may need an idea that was not explained at that point or earlier (`tests/concept_check.py`).
 2. **Never tell a learner something false.** A right answer that is refused and a wrong answer that is accepted are both serious; a false accept is worse. Recorded output is real output. The page never claims to run what it only compares.
 3. **A wrong answer is a teaching moment.** Say what is right, what happened, and one next step. Never blame, never print an engine's raw message to a beginner, never give the answer away.
-4. **Progress is sacred.** No release may lose, re-lock or silently change what somebody earned. Old saves and old share codes keep working.
+4. **Progress is sacred.** No release may lose, re-lock or silently change what somebody earned. Old saves and old share codes keep working. The same holds for the code that somebody typed into a book: it is kept, a file takes it along, and `reset` leaves it alone unless it is told to delete it, because a project is hours of work and a question is not (`docs/v5/READER.md` 8.4).
 5. **Reading is always open.** Only graded questions are locked, never books, glossaries or the course.
 6. **A course ends in a guided project.** The learner builds it alone, step by step, with a check for each step. A failed check says where, what came instead and what to do next. An unknown mistake is called unknown, never guessed (`docs/data/GUIDED-PROJECTS.md`).
 7. **Fun is a requirement, never an obstacle.** Things to press, predict and watch, not walls of text. Animation never delays an answer or changes a grade.
-8. **Private by default.** No account, no tracking, no analytics. Statistics stay on the device.
+8. **Private by default.** No account, no tracking, no analytics. Statistics and typed code stay on the device, and the page says so where it keeps them.
 9. **It keeps working** on a phone, by keyboard alone, and offline after the first visit (Python, books, glossaries and the course after their first use).
 
 ## How we ship
