@@ -395,6 +395,7 @@ KEEP = ("```widget cell id=aa\nlang: sql\ntask: Let the tray take each loaf once
         "expect: oat\ncoach: x => No.\nmiss: No.\n```")
 ALSO = '```widget predict id=aa\nlang: sql\nprompt: How many rows?\ncode: SELECT 1 UNION SELECT 2;\nasks: rows\nanswer: 2\nalso: two rows => Yes, two.\nwhy: They differ.\n```'
 CUT = '```widget cell id=aa\nlang: python\ntask: Print 7.\ncode: print(1)\nkey: print(7)\nreject: print(7\nexpect: 7\ncoach: x => No.\nsyntax: 7$ => The bracket never closes.\nmiss: No.\n```'
+CUT_SQL = '```widget cell id=aa\nlang: sql\ntask: Show 7.\ncode: SELECT 1;\nkey: SELECT 7;\nreject: SELECT (7;\nexpect: 7\ncoach: x => No.\nsyntax: \\(\\d => The bracket never closes.\nmiss: No.\n```'
 COURSE = [
     ('a cell that needs the lines it was given', True, KEEP),
     ('a cell whose `needs` no `reject` shows', False, KEEP.replace("reject: SELECT 'oat';", "reject: SELECT 'rye';")),
@@ -405,6 +406,11 @@ COURSE = [
     ('a coach line for code that Python cannot read', True, CUT),
     ('a coach line for that, and no `reject` that Python cannot read', False, CUT.replace('reject: print(7\n', 'reject: print(8)\n')),
     ('a coach line for that, and Python can read what it fits', False, CUT.replace('reject: print(7\n', 'reject: n = 7\n')),
+    ('a coach line for code that SQL cannot read', True, CUT_SQL),
+    ('a coach line for a text that never ends', True, CUT_SQL.replace('SELECT (7;', "SELECT (7, 'x;")),
+    ('a coach line for a statement that is not whole', True, CUT_SQL.replace('SELECT (7;', 'SELECT (7')),
+    ('a coach line for that, and SQL can read what it fits', False, CUT_SQL.replace('SELECT (7;', 'SELECT (7, 8);')),
+    ('a coach line for that, and what it fits stops for another reason', False, CUT_SQL.replace('SELECT (7;', 'SELECT (7) FROM nowhere;')),
     ('two languages', True, BOTH),
     ('two languages, and the SQL gives something else', False, BOTH.replace('SELECT 3 + 4', 'SELECT 3 + 5')),
     ('two languages, and the Python prints something else', False, BOTH.replace('print(3 + 4)', 'print(3 + 5)')),

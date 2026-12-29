@@ -987,9 +987,9 @@
     };
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
-    /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. In a course only a marked one speaks of code that Python cannot read, and of nothing else. */
+    /** What to say about a wrong answer: the first `coach` that fits, or `miss`. In a course a marked one, and no other, is for code that cannot be read. */
     const coached = (code, slip) => ((d.coach || []).find(([re, , marked]) => (ctx.track === t || !marked === !slip) && new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
-    /** What to say about code without a piece that the author `needs` (R175): the pattern finds its words and signs, and what does not count. */
+    /** What to say about code without a piece that it `needs` (R175). The pattern finds its words and signs, and what does not count. */
     const lacking = (code) => {
       const [re, needs] = d.needs || ['', []], all = ' ' + [...code.matchAll(new RegExp(re, 'gu'))].map(([m, skip, quote, text]) => (skip ? '' : (quote ? text : m) + ' ')).join('') + '; ';
       return (needs.find(([x]) => !(t === 'sql' ? all.toLowerCase() : all).includes(x)) || [])[1];
@@ -1025,7 +1025,7 @@
       const trim = (x) => x.replace(/[ \t]+$/gm, '').replace(/\n+$/, ''), value = (r) => (r.sets ? r.sets.map((s) => s.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : String(r.stdout || ''));
       // `ordered: false`: the task asks for no order, so the rows may come in any (B48).
       const tidy = (x) => (d.ordered === false ? trim(x).split('\n').sort().join('\n') : trim(x));
-      /** The message of an error may have several lines: the one that says it, and all. */
+      /** The line of a message that says what is wrong, and all its lines. */
       const message = (error) => { const lines = error.split('\n').map((x) => x.trim()).filter(Boolean); return [(t === 'python' && lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x))) || lines[t === 'python' ? lines.length - 1 : 0] || error, lines]; };
       const done = (r, ran, all = [r]) => {
         python(ui.page || box);
@@ -1037,8 +1037,8 @@
         if (late) { tell(out, 'no', `${stop}It ran for ${late[1]} seconds without finishing.`, el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?')); return; }
         const text = String(r.stdout || ''), before = text ? printed(text) : [];
         if (error) {
-          const [said, lines] = message(error), cause = step && knows(d.known, said), slip = /^ *File "<exec>", line (\d+)\n/.exec(error), also = step ? cause && 'Likely cause: ' + cause : coached(ran, slip);
-          tell(out, 'no', stop + 'It stopped with an error', ...before, el('p', '', coded(said)), also ? para('', also) : slip && el('p', '', `Python cannot read line ${slip[1]}, so nothing ran. Look there first${slip[1] > 1 ? ', then at the line above it' : ''}.`), step && !also && el('p', '', UNKNOWN), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
+          const [said, lines] = message(error), cause = step && knows(d.known, said), slip = /^(?: *File "<exec>", line (\d+)\n|near "|incomplete input|unrecognized token)/.exec(error), also = step ? cause && 'Likely cause: ' + cause : coached(ran, slip);
+          tell(out, 'no', stop + 'It stopped with an error', ...before, el('p', '', coded(said)), also ? para('', also) : slip && el('p', '', slip[1] ? `Python cannot read line ${slip[1]}, so nothing ran. Look there first${slip[1] > 1 ? ', then at the line above it' : ''}.` : 'SQL cannot read past that point. Look there first, then just in front of it.'), step && !also && el('p', '', UNKNOWN), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
           return;
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;

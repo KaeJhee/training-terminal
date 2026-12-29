@@ -75,6 +75,10 @@ class Bench:
         """A `run` cell as the page runs it."""
         return self.go([], code, 'look')
 
+    def unread(self, r):
+        """Could the language not read the code? Then a course shows a `syntax` line and no `coach` (R81)."""
+        return False
+
     def answers(self, code):
         """What a step of a project gives: (its output, '') or ('', the error) (tests/lib/step_checks.py)."""
         r = self.cell(code)
@@ -121,6 +125,9 @@ class Python(Bench):
     def cell(self, code):
         m = self.NOT_THERE.search(code)
         return told(False, error=f'{m[1] or m[2]} does not work in the page', ran=False) if m else self.go([], code, 'look')
+
+    def unread(self, r):
+        return not r['ran'] and r['error'].startswith(('SyntaxError', 'IndentationError', 'TabError'))
 
     def answers(self, code):
         """The error in the words of the page: of a message over several lines, the one that names the error (`message` in book-reader.js)."""
@@ -277,6 +284,10 @@ class Sql(Bench):
 
     def meet(self, dump):
         self.site = self.tables + '\n' + dump['page'].get('world', '')
+
+    def unread(self, r):
+        # The three messages of its reader. All others are about what it could read, such as a name that is not there.
+        return r['error'].startswith(('near "', 'incomplete input', 'unrecognized token'))
 
     @staticmethod
     def shown(v):
@@ -694,9 +705,8 @@ def cell_rules(bench, w):
     elif d['form'] == 'run':
         start, want = '\n'.join(d['code']), '\n'.join(d['expect'])
 
-        # Python that cannot be read: in a course a `coach` line says nothing about it, and `syntax` does.
-        cut = lambda r: r['error'].startswith(('SyntaxError', 'IndentationError', 'TabError')) and not r['ran']
-        coached = lambda r, code: next((say for rx, say, *slip in d.get('coach', []) if (bench.book == bench.track or bool(slip) == cut(r)) and re.search(rx, code)), '')
+        # Code that cannot be read: in a course a `coach` line says nothing about it, and `syntax` does.
+        coached = lambda r, code: next((say for rx, say, *slip in d.get('coach', []) if (bench.book == bench.track or bool(slip) == bench.unread(r)) and re.search(rx, code)), '')
         fits = lambda r: r['ok'] and bench.tidy(r['stdout'], d.get('ordered', True)) == bench.tidy(want, d.get('ordered', True))
 
         def first():
@@ -716,7 +726,7 @@ def cell_rules(bench, w):
 
         def shown(say):
             """Is there a `reject` that gets this reply?"""
-            return any(say == (step_checks.lacking(d, code, bench.track) if fits(r) else cut(r) and coached(r, code)) for code in w.get('reject', []) for r in [bench.cell(code)])
+            return any(say == (step_checks.lacking(d, code, bench.track) if fits(r) else bench.unread(r) and coached(r, code)) for code in w.get('reject', []) for r in [bench.cell(code)])
         yield name, first
         if d['expect']:
             yield name + ' key', lambda: does('the key', w['key'])

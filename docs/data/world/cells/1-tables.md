@@ -28,6 +28,10 @@ reject: SELECT COUNT(*), COUNT(DISTINCT band) FROM sheet;
 reply: Those are the bands. One band may hire twice.
 reject: SELECT COUNT(DISTINCT ref), COUNT(*) FROM sheet;
 reply: The lines first, then the hires.
+reject: SELECT 6, 4;
+reply: Both numbers are right. Now let the query count them in the sheet, so that it is still right tomorrow.
+needs: Both numbers are right. Now let the query count them in the sheet, so that it is still right tomorrow.
+  FROM sheet
 expect:
   6 | 4
 ```
@@ -93,6 +97,8 @@ reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('L
 reply: The list ended at the semicolon. Put a comma there, and the semicolon behind your row.
 reject: SELECT DISTINCT band, phone FROM sheet WHERE phone <> '555-0110';
 reply: That leaves out Little Thunder Brass too. Its phone is NULL, and NULL gives no clear yes.
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120') ('Dapplewick School', '555-0101'); SELECT name, phone FROM bands;
+reply: Between two rows goes a comma.
 expect:
   Little Thunder Brass | NULL
   Damp Squib Quartet | 555-0120
@@ -142,6 +148,21 @@ reject: CREATE TABLE bands (id INT NOT NULL PRIMARY KEY, name TEXT NOT NULL); IN
 reply: As a number, 0007 became 7. A card number is a text.
 reject: CREATE TABLE bands (id TEXT NOT NULL, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
 reply: Nothing says yet that a number may not repeat.
+reject: SELECT '0007', 'Dapplewick School' UNION ALL SELECT '0012', 'Damp Squib Quartet';
+reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE bands (id TEXT, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); DELETE FROM bands WHERE id IS NULL OR name = 'Tin Gate Choir'; SELECT id, name FROM bands;
+reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE bands (id TEXT, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands WHERE id IS NOT NULL AND name <> 'Tin Gate Choir';
+reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  VALUES
+    ('0007', 'Dapplewick School'),
+    ('0007', 'Tin Gate Choir'),
+    (NULL, 'Little Thunder Brass'),
+    ('0012', 'Damp Squib Quartet');
+  SELECT
+needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  FROM bands;
 expect:
   0007 | Dapplewick School
   0012 | Damp Squib Quartet
@@ -221,6 +242,14 @@ reject: CREATE TABLE hires (band TEXT, day TEXT, cents INTEGER); INSERT INTO hir
 reply: The column says cents, and the values are still florins.
 reject: CREATE TABLE hires (band TEXT, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 3010); SELECT band, cents FROM hires;
 reply: The table looks right. Put the SELECT back: band, day, cents and typeof(cents).
+reject: SELECT '0007', '2026-03-02', 6400, 'integer' UNION ALL SELECT '0012', '2026-03-03', 3010, 'integer';
+reply: The values are right. Now let them come out of the table: put the SELECT back as it was.
+reject: CREATE TABLE hires (band TEXT, day TEXT, fee REAL); INSERT INTO hires VALUES ('0007', '2026-03-02', 64.00), ('0012', '2026-03-03', 30.10); SELECT band, day, CAST(ROUND(fee * 100) AS INTEGER) AS cents, 'integer' FROM hires;
+reply: The values are right. Now let them come out of the table: put the SELECT back as it was.
+needs: The values are right. Now let them come out of the table: put the SELECT back as it was.
+  SELECT band, day, cents, typeof(cents)
+needs: The values are right. Now let them come out of the table: put the SELECT back as it was.
+  FROM hires
 expect:
   0007 | 2026-03-02 | 6400 | integer
   0012 | 2026-03-03 | 3010 | integer
@@ -326,6 +355,23 @@ reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NU
 reply: The test behind CHECK stands in brackets.
 reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)) STRICT; INSERT INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
 reply: Keep OR IGNORE. A plain INSERT stops at the first bad row and takes none.
+reject: SELECT 'H101', 4;
+reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires WHERE typeof(pieces) = 'integer' AND pieces > 0;
+reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL); SELECT ref, pieces FROM hires;
+reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof pieces = 'integer' AND pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reply: The kind is there. Now check the names and the brackets: typeof has a pair, and each CHECK has one.
+needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  VALUES
+    ('H101', 4),
+    ('H102', 0),
+    ('H103', NULL),
+    ('H104', 'two');
+  SELECT
+needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  FROM hires;
 expect:
   H101 | 4
 ```
@@ -388,6 +434,16 @@ reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (r
 reply: One bracket closes the column, and one more closes the table.
 reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES bands(ref)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
 reply: The link is there. In its brackets goes the key of bands.
+reject: SELECT 'hires', 3, 'bands', 0;
+reply: That is the right answer. Now let the database find it: say in hires where the column band points.
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES bands(id)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); SELECT 'hires', 3, 'bands', 0;
+reply: That is the right answer. Now let the last line find it: put PRAGMA foreign_key_check back.
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES (bands)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reply: Behind REFERENCES goes the table bands, then its key in brackets.
+needs: That is the right answer. Now let the database find it: say in hires where the column band points.
+  REFERENCES bands
+needs: That is the right answer. Now let the last line find it: put PRAGMA foreign_key_check back.
+  PRAGMA foreign_key_check
 expect:
   hires | 3 | bands | 0
 ```
@@ -453,6 +509,21 @@ reject: CREATE TABLE hire_things (ref TEXT NOT NULL PRIMARY KEY, thing TEXT NOT 
 reply: A table has only one PRIMARY KEY. Here it is one line of its own, for both columns.
 reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL PRIMARY KEY (ref, thing)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: The line with the key needs a comma in front of it.
+reject: SELECT 'H101', 'cello', 2 UNION ALL SELECT 'H101', 'stand', 2 UNION ALL SELECT 'H103', 'stand', 2;
+reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); DELETE FROM hire_things WHERE pieces = 5; SELECT ref, thing, pieces FROM hire_things;
+reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things WHERE pieces < 5;
+reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+needs: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  VALUES
+    ('H101', 'cello', 2),
+    ('H101', 'stand', 2),
+    ('H103', 'stand', 2),
+    ('H101', 'cello', 5);
+  SELECT
+needs: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  FROM hire_things;
 expect:
   H101 | cello | 2
   H101 | stand | 2
@@ -503,6 +574,10 @@ reject: SELECT COUNT(*), MAX(no) FROM raw_ludlam;
 reply: The highest number is not how many there are. COUNT counts.
 reject: SELECT MAX(line), COUNT(DISTINCT no) FROM raw_ludlam;
 reply: The highest number is not how many there are. COUNT counts.
+reject: SELECT 9, 8;
+reply: Both numbers are right. Now let the query count them in raw_ludlam.
+needs: Both numbers are right. Now let the query count them in raw_ludlam.
+  FROM raw_ludlam
 expect:
   9 | 8
 ```
@@ -556,6 +631,33 @@ reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NUL
 reply: The table ends with a semicolon, in front of the INSERT.
 reject: CREATE TABLE own_pianos (id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: P03 is there twice. The id must be the key.
+reject: SELECT 'P01', 'upright', '1998-05-02' UNION ALL SELECT 'P03', 'grand', NULL;
+reply: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE own_pianos (id TEXT, kind TEXT, bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos WHERE id = 'P01' OR kind = 'grand';
+reply: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: The table is not there yet. CREATE TABLE goes above the INSERT.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK kind IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: The test behind CHECK stands in brackets.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: There is a comma missing between two columns.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT; INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: The bracket of the table is not closed yet.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: The list goes into a CHECK, as in the example above.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright' 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: Between two words of the list goes a comma.
+needs: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  VALUES
+    ('P01', 'upright', '1998-05-02'),
+    ('P03', 'grand', NULL),
+    ('P03', 'upright', '2001-10-11'),
+    ('P08', 'banjo', '2003-03-20'),
+    (NULL, 'upright', '2005-07-07'),
+    ('P09', NULL, '2010-01-15');
+  SELECT
+needs: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  FROM own_pianos;
 expect:
   P01 | upright | 1998-05-02
   P03 | grand | NULL
@@ -624,6 +726,24 @@ reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE ren
 reply: One bracket closes the column, and one more closes the table.
 reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters.id); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
 reply: The link is nearly there. Behind the table goes no dot: its column stands in brackets.
+reject: SELECT 8, 'own_pianos' UNION ALL SELECT 9, 'renters';
+reply: Those are the right two. Now let the database find them: both columns need their link.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT 8, 'own_pianos' UNION ALL SELECT 9, 'renters';
+reply: Those are the right two. Now let the last query find them: put it back as it was.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL, REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reply: No comma in front of REFERENCES. It belongs to the column before it.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCE renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reply: Nearly: the word is REFERENCES, with an s at the end.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters id); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reply: Both links are there. Now compare the commas and brackets with 1.6, A signpost to another row.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 2); SELECT rowid, parent FROM pragma_foreign_key_check;
+reply: Both links are there. Now leave the rows and the query at the end as they were.
+needs: Those are the right two. Now let the database find them: both columns need their link.
+  REFERENCES own_pianos
+needs: Those are the right two. Now let the database find them: both columns need their link.
+  REFERENCES renters
+needs: Those are the right two. Now let the last query find them: put it back as it was.
+  FROM pragma_foreign_key_check
 expect:
   8 | own_pianos
   9 | renters
@@ -666,6 +786,24 @@ reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT
 reply: Then a piano could see only one tuner a day.
 reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (piano, tuner, day); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings;
 reply: One bracket closes the key, and one more closes the table.
+reject: SELECT 'P01', 'Signe', '2026-01-10' UNION ALL SELECT 'P02', 'Signe', '2026-01-10' UNION ALL SELECT 'P01', 'Signe', '2026-03-10' UNION ALL SELECT 'P01', 'Orla', '2026-01-10';
+reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT DISTINCT piano, tuner, day FROM tunings;
+reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); DELETE FROM tunings WHERE rowid = 5; SELECT piano, tuner, day FROM tunings;
+reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings WHERE rowid < 5;
+reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+needs: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  VALUES
+    ('P01', 'Signe', '2026-01-10'),
+    ('P02', 'Signe', '2026-01-10'),
+    ('P01', 'Signe', '2026-03-10'),
+    ('P01', 'Orla', '2026-01-10'),
+    ('P01', 'Signe', '2026-01-10');
+  SELECT piano
+needs: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+  FROM tunings;
 expect:
   P01 | Signe | 2026-01-10
   P02 | Signe | 2026-01-10
