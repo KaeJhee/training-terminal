@@ -328,6 +328,30 @@ fill: Fill the gap so the box named buns holds 8.
 | R119 | Opening reads term and meaning once through `#sr-live`, and a click that keeps a hover card reads nothing again; `aria-describedby` is not used, since it would read the text twice. | one message per opening |
 | R120 | The first time a term is opened it goes to `ghost.gloss.v1` (`lexicon`). Hover counts only after 1 s open. | key holds the id once after two openings; a 500 ms hover adds nothing |
 
+### 5.8 Files and saved answers of a course
+
+Only the book of a course has files (`src/content/books/<course>/files/`), and only it knows the fence `file`. The fence is empty: the build fills it, so what a reader sees cannot differ from what a cell opens. It has two forms.
+
+**The lines of a file**, as code: ` ```file name=till.csv rows=1-6 marks `. See [ENGINEERING.md](../data/ENGINEERING.md) 4.4.
+
+**Records of a file**, as text that wraps, for an answer that is longer than a line of code:
+
+````
+```file name=answers.csv ids=Q08,Q11 version=1,3 fields=question,answer with=cases.csv
+```
+````
+
+| Key | Meaning |
+|---|---|
+| `ids` | the records with these values in the column `id`, in this order |
+| `version` | only for a file with a column of that name: these versions of each id, one behind the other. Needed as soon as an id has more than one record |
+| `fields` | what is shown, in this order |
+| `with` | a second file with one record for each id. A field that the first file has not got comes from there, and is shown once for each id, with its first version |
+
+| id | Rule | Acceptance check |
+|---|---|---|
+| R176 | Each field is a paragraph of its own, with its name in small type in front: `Q08, version 1, answer: We open at 10.00.` An empty field says `(empty)`. No code in the reader: the block is `html`, and every text of a file goes through the build's escaping. Its words count for the section (B2, B3); the voice lints leave it alone, for these are not our words. The leak test reads each value. Errors: an id, a version or a field that is not there; two records for one id; a field of `fields` that both files have, so that nobody has to guess which one is shown; a second file that gives nothing; a value twice in a key; more than five records of the first file; a double space, a tab or a line end in a value, which a paragraph would not show; `rows` or `marks` beside these keys. The files have commas between the fields. | one broken copy for each in `tests/book_guards.py`; the part `COURSE` of `tests/reader.mjs` at 375 and 1280 px, without a sideways scroll bar |
+
 ## 6. Glossary page
 
 | id | Rule | Acceptance check |

@@ -1902,6 +1902,16 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   // In the list of an open course it is the last.
   p = await visit({ at, hash: '#glossary/data' }); await p.waitForSelector('.rd-toc select'); check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).join() === 'SQL,Python,JavaScript,Rust,C++,CUDA,HIP,Data' && await p.$eval('.rd-toc select', (s) => s.value) === 'data', 'the glossaries of an open course', await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
   await p.click('.rd-head [aria-label="Back to page"]'); check(await title(p, H1), 'and the way from there to the course', await shown(p)); await p.context().close();
+  // Saved answers are text that wraps, with the name of the field in front.
+  for (const [width, theme] of [[375, 'paper'], [375, 'ghost'], [1280, 'ghost']]) {
+    p = await visit({ at, hash: '#book/data/load.blanks', store: { 'ghost.theme': theme }, viewport: { width, height: 800 } }); await title(p, 'Blanks at both ends');
+    const said = await p.$$eval('.rd-page p:has(> small)', (l) => l.map((e) => { const r = document.createRange(); r.selectNodeContents(e.firstChild); return [e.innerText, r.getBoundingClientRect().height, parseFloat(getComputedStyle(e.firstChild).fontSize), parseFloat(getComputedStyle(e).fontSize)]; }));
+    check(said.length === 6 && said[0][0] === 'Q2, question: How long do you keep a coat?' && /^Q1, version 2, answer: Your ticket .* <b>in words<\/b> & wait/.test(said[4][0]) && said.every((x) => x[2] >= 13 && x[2] < x[3] && x[1] < 30), `R176: saved answers at ${width}, ${theme}`, said);
+    const wide = await p.evaluate(() => { const v = document.querySelector('.rd-page'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth, ...[...v.querySelectorAll('p')].map((e) => e.scrollWidth - e.clientWidth)]; });
+    check(wide.every((x) => x <= 1), `R176: and nothing scrolls sideways at ${width}, ${theme}`, wide);
+    if (kind === 'chromium') { const see = await p.evaluate(contrast); check(!see.bad.length && !see.small.length, `R176: and all of it can be read at ${width}, ${theme}`, see); }
+    await p.context().close();
+  }
   // On a phone the link is there, tall enough and inside the window.
   p = await visit({ at, viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true }); check(/For the course Databases and Data Cleaning, type `book data`\./.test(flat(await screen(p))), 'a phone shows no card at first: the greeting names the course', await screen(p));
   await p.click('[data-sheet-open="question"]'); const there = p.locator('a[href="#book/data"]:visible'); await there.waitFor(); await p.waitForTimeout(300); const o = await there.evaluate((a) => { const r = a.getBoundingClientRect(); return [r.left, innerWidth - r.right, innerHeight - r.bottom, document.documentElement.scrollWidth - innerWidth]; });

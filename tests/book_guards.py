@@ -19,6 +19,7 @@ It works in .tmp/book_guards/, a copy of the repo. A name (`wiring`) runs those 
 """
 from __future__ import annotations
 
+import html
 import importlib.util
 import itertools
 import json
@@ -885,6 +886,8 @@ def other_cases() -> None:
 TABLES, LOAD, PLAN = "books/data/01-tables.md", "books/data/02-load.md", "books/data/book.json"
 MAY = "books/data/07-may.md"
 COATS, WORLD = "books/data/files/coats.csv", "books/data/world.sql"
+ANSWERS, CASES = "books/data/files/answers.csv", "books/data/files/cases.csv"
+SAVED = "```file name=answers.csv ids=Q2,Q1 version=2,1 fields=question,answer with=cases.csv\n```\n"
 SCHEMA = b.page_schema((REPO / "src" / "index.template.html").read_text(encoding="utf-8"))
 # (rule, what is broken, file of the two-language sample, old text, new text, part of the message)
 COURSE_MUTATIONS = [
@@ -941,6 +944,33 @@ COURSE_MUTATIONS = [
     ("R70", "a fence with rows of its own", LOAD, "marks\n```", "marks\n007;Ida\n```", "is empty: the build fills it"),
     ("R70", "`marks` where nothing is hidden", LOAD, "name=coats.csv rows=1-3 marks", "name=plain.csv marks", "nothing to draw"),
     ("R73", "a line of a file that is wider than the page", COATS, "red;", "red;" + "x" * 60, "code line of"),
+    # Saved answers as text.
+    ("B81", "saved answers from a file that is not there", LOAD, "name=answers.csv", "name=replies.csv", "no file files/replies.csv"),
+    ("B81", "saved answers with a second file that is not there", LOAD, "with=cases.csv", "with=asks.csv", "no file files/asks.csv"),
+    ("B81", "saved answers from a file with a field too many", ANSWERS, "lost,Yes.", "lost,Yes,sir.", "line 4 has another number of fields"),
+    ("R176", "saved answers with an id that is not there", LOAD, "ids=Q2,Q1", "ids=Q2,Q9", "answers.csv has no records with id Q9, version 2"),
+    ("R176", "saved answers with an id that the second file has not got", CASES, "Q2,plain", "Q7,plain", "cases.csv has no records with id Q2"),
+    ("R176", "saved answers with a version that is not there", LOAD, "version=2,1", "version=2,5", "no records with id Q2, version 5"),
+    ("R176", "saved answers with a version from a file that has none", LOAD, SAVED, "```file name=cases.csv ids=Q1 version=1 fields=question\n```\n", "cases.csv has no column `version`"),
+    ("R176", "saved answers of four versions without `version=`", LOAD, " version=2,1", "", "answers.csv has 2 records with id Q2: say which with `version=`"),
+    ("R176", "saved answers from a file without the column id", LOAD, "name=answers.csv", "name=plain.csv", "plain.csv has no column `id`, only a, b"),
+    ("R176", "saved answers with a field that neither file has", LOAD, "fields=question,answer", "fields=question,reply", "no field `reply` in answers.csv and cases.csv"),
+    ("R176", "saved answers with a field of a second file that is not named", LOAD, " with=cases.csv", "", "no field `question` in answers.csv"),
+    ("R176", "saved answers with a field that both files have", LOAD, "fields=question,answer", "fields=question,kind,answer", "`kind` stands in answers.csv and in cases.csv"),
+    ("R176", "saved answers with a second file that gives nothing", LOAD, "fields=question,answer", "fields=answer", "no field comes from cases.csv"),
+    ("R176", "saved answers with two rows for one id in the second file", CASES, "Q3,plain", "Q1,plain", "cases.csv has 2 records with id Q1"),
+    ("R176", "saved answers with two rows for one version", ANSWERS, "Q3,1", "Q2,1", "answers.csv has 2 records with id Q2, version 1"),
+    ("R176", "saved answers without the names of the fields", LOAD, " fields=question,answer", "", "`fields=` names one or more values"),
+    ("R176", "saved answers with fields and no ids", LOAD, " ids=Q2,Q1", "", "`ids=` names one or more values"),
+    ("R176", "saved answers with an id twice", LOAD, "ids=Q2,Q1", "ids=Q2,Q2", "each once"),
+    ("R176", "saved answers with a comma too many", LOAD, "version=2,1", "version=2,", "each once"),
+    ("R176", "six saved answers", LOAD, "ids=Q2,Q1", "ids=Q2,Q1,Q3", "6 records, at most 5"),
+    ("R176", "saved answers with a gap that a paragraph does not show", ANSWERS, "for thirty", "for  thirty", "would not show"),
+    ("R176", "saved answers with a tab that a paragraph does not show", CASES, "How long", r"How\tlong", "would not show"),
+    ("R176", "saved answers with a mark that nobody sees", CASES, "How long", r"How \ufefflong", "would not show"),
+    ("R70", "saved answers with rows", LOAD, "ids=Q2,Q1", "ids=Q2,Q1 rows=1-3", "rows= is unknown"),
+    ("R70", "saved answers with marks", LOAD, "with=cases.csv", "with=cases.csv marks", "marks is unknown"),
+    ("R70", "saved answers typed into the fence", LOAD, "with=cases.csv\n", "with=cases.csv\nThirty days.\n", "is empty: the build fills it"),
     ("R70", "a `reject` on the line and below it", LOAD, 'reject: print("ticket")', 'reject: print("ticket")\n  print("ticket")', "one line, or a block"),
     # What an answer needs, lines for code that Python cannot read, and answers in other words.
     ("R175", "a `needs` without its code", TABLES, "shows the table.\n  SELECT ticket, colour FROM coats;\n", "shows the table.\n", "with the code below it"),
@@ -1142,7 +1172,7 @@ def world_cases() -> None:
     page, dump = out["page"], out["dump"]
     blocks = lambda p: {x.get("id", x["t"]): x for c in p["chapters"] for s in c["sections"] for x in s["blocks"]}
     raw = '\ufeffticket;name;note\r\n007;Ida ;"red; with a hood"\r\n012;Zo\u00eb\u00a0Arlo;\tblue \r\n031;Ida;\r\n'
-    check(dump["files"] == {"coats.csv": raw}, "B81: the dump has the files as a cell reads them", ascii(dump["files"]))
+    check(set(dump["files"]) == {"coats.csv", "answers.csv", "cases.csv"} and dump["files"]["coats.csv"] == raw, "B81: the dump has the files as a cell reads them", ascii(dump["files"]))
 
     # What is shown is the file.
     shown, dim = blocks(page)["text"], f'<span class="{b.HTML_CLASS["dim"]}">'
@@ -1158,6 +1188,23 @@ def world_cases() -> None:
     _, _, bare = course_lint({**change(LOAD, "name=coats.csv rows=1-3 marks", "name=plain.csv"), "books/data/files/plain.csv": "a,b\n<b>,2\n"})
     shown = blocks(bare["page"])["text"]
     check((shown["h"], shown["name"]) == ("a,b\n&lt;b&gt;,2", "plain.csv"), "`file`: a whole file has its name alone as the caption, and no HTML of its own", str(shown))
+    # Saved answers as text (R176): the question once, then its versions, each with its own name in front.
+    said = [(x["file"], x.get("name"), x["text"]) for x in dump["texts"] if x.get("name") in ("answers.csv", "cases.csv")]
+    small, long = f'<p><small class="{b.HTML_CLASS["dim"]}">', "Your ticket names one coat, so go to the counter, say its number <b>in words</b> & wait until somebody has looked at every hook in the row behind it."
+    want = [("Q2, question:", "How long do you keep a coat?"), ("Q2, version 2, answer:", "(empty)"), ("Q2, version 1, answer:", "We keep it for thirty days."),
+            ("Q1, question:", 'I lost my "blue" coat. What now?'), ("Q1, version 2, answer:", long), ("Q1, version 1, answer:", "Look for the coat behind the counter, please.")]
+    told = [x["h"] for c in page["chapters"] for s in c["sections"] for x in s["blocks"] if x["t"] == "html" and "<small" in x["h"]]
+    check(told == ["".join(f"{small}{k}</small> {html.escape(v)}</p>" for k, v in want)] and "&lt;b&gt;in words&lt;/b&gt; &amp; wait" in told[0],
+          "R176: saved answers are paragraphs in the order of the fence, the question once, and no HTML of their own", str(told))
+    check([x[2] for x in said] == ["" if v == "(empty)" else v for _, v in want] and [x[1] for x in said] == ["cases.csv", "answers.csv", "answers.csv"] * 2,
+          "R176: the dump has each of them for the leak test, with its file", str(said))
+    words = lambda texts: next(r[2] for r in course_lint(texts)[2]["words"] if r[1] == "load.blanks")
+    count = lambda more: sum(len(f"{k} {v}".split()) for k, v in more)
+    check(words(COURSE) - words(change(LOAD, SAVED, "")) == count(want), "R176: their words count for the section")
+    errors, _, one = course_lint(change(LOAD, SAVED, "```file name=cases.csv ids=Q3,<i> fields=kind,question\n```\n") | {CASES: COURSE[CASES] + "<i>,plain,Who?\n"})
+    told = [x["h"] for c in (one or out)["page"]["chapters"] for s in c["sections"] for x in s["blocks"] if x["t"] == "html" and "<small" in x["h"]]
+    check(not errors and told == [f"{small}Q3, kind:</small> plain</p>{small}Q3, question:</small> Is it warm?</p>{small}&lt;i&gt;, kind:</small> plain</p>{small}&lt;i&gt;, question:</small> Who?</p>"],
+          "R176: a file without versions alone, and an id is no HTML either", str(errors or told))
     for name in ("Caps.csv", "caps.txt"):
         errors, _, _ = course_lint({**COURSE, f"books/data/files/{name}": "a,b\n1,2\n"})
         check(any("[B81]" in e and "with a-z" in e for e in errors), f"B81: a file named {name} is red", "\n".join(errors))
@@ -1205,7 +1252,8 @@ def world_cases() -> None:
     b.drop_tables(b.BookLint("x", True, errors := [], []), "")
     check(any("[B81]" in e for e in errors), "B81: a page whose tables cannot be read is red", str(errors))
     # Without files and without a world: the page's tables are gone all the same, and the folder is empty.
-    bare = {k: v for k, v in change(LOAD, "```file name=coats.csv rows=1-3 marks\n```\n", "").items() if k not in (COATS, WORLD)}
+    bare = {k: v for k, v in change(LOAD, "```file name=coats.csv rows=1-3 marks\n```\n", "").items() if k not in (COATS, WORLD, ANSWERS, CASES)}
+    bare[LOAD] = bare[LOAD].replace(SAVED, "")
     errors, _, out = course_lint(bare)
     check(not errors and out["page"]["world"].count("DROP TABLE") == 4 and "CREATE" not in out["page"]["world"] and "in {}.items()" in out["page"]["setup"],
           "world: a course without files has the setup too", "\n".join(errors))
@@ -1224,7 +1272,7 @@ def world_cases() -> None:
         setup = here.replace(repr(b.PYODIDE_HOME), repr(str(home)))
         cell = ("import os\nprint(sorted(os.listdir()))\nprint(open('coats.csv', 'rb').read())\nprint([x for x in globals() if x[:2] != '__'])\n"
                 "open('mine.txt', 'w').close()\nos.mkdir('mine')\nopen('mine/a', 'w').close()\nopen('coats.csv', 'a').write('more')\n")
-        want = f"['coats.csv']\n{raw.encode('utf-8')!r}\n['os']\n"
+        want = f"{sorted(dump['files'])}\n{raw.encode('utf-8')!r}\n['os']\n"
         for turn in ("first", "second"):
             code, said = python_run(setup, cell, away)
             check(code == 0 and said == want, f"setup: the {turn} Python cell finds the file byte for byte, and nothing else", said)

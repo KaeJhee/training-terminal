@@ -70,6 +70,8 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 
 ### Job 3. Saved answers as text
 
+**Done.** `BookParser.records` in `build.py`, rule R176 in `docs/v5/READER.md` 5.8. Added to the text below: in front of a field stand its id and its version, too, for a cell speaks of them by these; an id with several records needs `version=`; a second file that gives nothing, a value twice in a key and a double space in a shown field are errors; an empty field says `(empty)`. `python tests/book_guards.py course world` runs its guards.
+
 **Files:** `build.py`, `tests/book_guards.py`, `docs/v5/READER.md` 5 (the grammar).
 
 A `file` fence takes 60 signs a line, and an answer of an AI is longer. A new form of the same fence:

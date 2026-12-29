@@ -3325,6 +3325,9 @@ FILE_ESCAPE_RE = re.compile(r"\\(?:r|t|ufeff|u00a0)")
 FILE_MARKS = {"\ufeff": ("\u25ca", "byte-order mark"), " ": ("\u00b7", "space at the end"), "\t": ("\u2192", "tab"),
               "\u00a0": ("\u00b0", "no-break space"), "\r": ("\u21b5", "carriage return")}
 FILE_HIDDEN_RE = re.compile(r"[\ufeff\t\u00a0\r]| (?=[ \u00a0\t\r]*$)")
+# A `file` fence with these keys shows records of the file as text, not its lines (R176).
+RECORD_KEYS = ("ids", "version", "fields", "with")
+RECORDS_MOST = 5
 WORLD_LOAD_RE = re.compile(r"-- load (\S+) as (raw_[a-z0-9_]+)(?: delimiter=(\S))?")
 PYODIDE_HOME = "/home/pyodide"          # where the page's Python starts
 # The page runs the code of these tracks itself: a cell has a Run button (READER.md 5.2).
@@ -4031,8 +4034,13 @@ class BookParser:
             self.texts.append({"section": sec["id"], "file": name, "line": n, "text": "\n".join(code)})
             return {"t": "text", "h": _esc_html("\n".join(code))}
         if what == "file" and self.track in COURSES:
+            if any(code):
+                l("R70", at, "a `file` fence is empty: the build fills it from the file")
+            if set(attrs) & set(RECORD_KEYS):
+                only("name", *RECORD_KEYS)
+                return self.records(sec, name, n, attrs)
             only("name", "rows", extra=("marks",))
-            return self.file(sec, name, n, attrs, "marks" in words, any(code))
+            return self.file(sec, name, n, attrs, "marks" in words)
         if what == "output":
             only()
             last = sec["blocks"][-1] if sec["blocks"] else {}
@@ -4096,13 +4104,78 @@ class BookParser:
             out["async"] = True
         return out
 
-    def file(self, sec: dict, name: str, n: int, attrs: dict[str, str], marks: bool, filled: bool) -> dict | None:
+    def has_file(self, at: str, which: str) -> bool:
+        if which not in self.files:
+            self.l("B81", at, f"no file {BOOK_FILES}/{which} (there are: {', '.join(self.files) or 'none'})")
+        return which in self.files
+
+    def records(self, sec: dict, name: str, n: int, attrs: dict[str, str]) -> dict | None:
+        """Records of a file of the course as paragraphs that wrap, for a text that is longer than a line of code (R176).
+        They are found by the column `id`; `with` names a second file, for the fields that the first has not got."""
+        l, at, which, second, before = self.l, f"{name}:{n}", attrs.get("name", ""), attrs.get("with", ""), len(self.l.errors)
+        ids, versions, fields = (attrs[k].split(",") if k in attrs else [] for k in ("ids", "version", "fields"))
+        for key, xs in (("ids", ids), ("version", versions), ("fields", fields)):
+            if "" in xs or len({*xs}) != len(xs) or not xs and key != "version":
+                l("R176", at, f"`{key}=` names one or more values, a comma between them and each once, not {attrs.get(key, '')!r}")
+        if len(ids) * max(1, len(versions)) > RECORDS_MOST:
+            l("R176", at, f"{len(ids) * max(1, len(versions))} records, at most {RECORDS_MOST}")
+
+        def table(which: str) -> tuple[list[str], list[dict[str, str]]]:
+            if not self.has_file(at, which):
+                return [], []
+            try:
+                head, rows = csv_records(self.files[which], ",")
+            except ValueError as e:
+                l("B81", at, f"{which}: {e}")
+                return [], []
+            if "id" not in head:
+                l("R176", at, f"{which} has no column `id`, only {', '.join(head)}")
+            return head, [dict(zip(head, r)) for _, r in rows]
+
+        def one(rows: list[dict[str, str]], file: str, **want: str) -> dict[str, str]:
+            hits = [r for r in rows if all(r[k] == v for k, v in want.items())]
+            if len(hits) != 1:
+                more = "" if "version" in want or not hits or "version" not in hits[0] else ": say which with `version=`"
+                l("R176", at, f"{file} has {len(hits) or 'no'} records with {', '.join(f'{k} {v}' for k, v in want.items())}{more}")
+            return hits[0] if hits else {}
+
+        head, rows = table(which)
+        more, others = table(second) if "with" in attrs else ([], [])
+        if versions and head and "version" not in head:
+            l("R176", at, f"{which} has no column `version`")
+        for f in fields if head and (more or "with" not in attrs) else ():
+            if f in head and f in more:
+                l("R176", at, f"`{f}` stands in {which} and in {second}: nobody could tell which one is shown")
+            elif f not in head and f not in more:
+                l("R176", at, f"no field `{f}` in {which}{f' and {second}' if second else ''}")
+        if more and not {*fields} & {*more}:
+            l("R176", at, f"no field comes from {second}: leave `with=` out")
+        if len(l.errors) > before:
+            return None
+        out, texts = [], []
+        for i in ids:
+            extra = one(others, second, id=i) if more else {}
+            for k, v in enumerate(versions or [""]):
+                row = one(rows, which, id=i, **({"version": v} if v else {}))
+                for f in fields if row else ():
+                    if f not in row and k:          # a field of the second file belongs to all versions
+                        continue
+                    value, own = row.get(f, extra.get(f, "")), f in row
+                    if not value.isprintable() or value != " ".join(value.split()):
+                        l("R176", at, f"`{f}` of {i} holds a space, a tab or a line end that a paragraph would not show: {value!r}")
+                    label = f"{i}, version {v}, {f}:" if v and own else f"{i}, {f}:"
+                    out.append(f'<p><small class="{HTML_CLASS["dim"]}">{_esc_html(label)}</small> {_esc_html(value or "(empty)")}</p>')
+                    self.info[sec["id"]]["words"] += len(f"{label} {value or '(empty)'}".split())
+                    texts.append({"section": sec["id"], "file": name, "line": n, "text": value, "name": which if own else second})
+        if len(l.errors) > before:
+            return None
+        self.texts += texts
+        return {"t": "html", "h": "".join(out)}
+
+    def file(self, sec: dict, name: str, n: int, attrs: dict[str, str], marks: bool) -> dict | None:
         """Lines of a file of the course, as the cells find it. The `name` of the block is its whole caption."""
         l, at, which = self.l, f"{name}:{n}", attrs.get("name", "")
-        if filled:
-            l("R70", at, "a `file` fence is empty: the build fills it from the file")
-        if which not in self.files:
-            l("B81", at, f"no file {BOOK_FILES}/{which} (there are: {', '.join(self.files) or 'none'})")
+        if not self.has_file(at, which):
             return None
         lines = self.files[which].removesuffix("\n").split("\n")
         m = re.fullmatch(r"([1-9]\d*)-([1-9]\d*)", attrs.get("rows", f"1-{len(lines)}"))
@@ -4993,9 +5066,8 @@ def course_files(l: BookLint, folder: Path) -> dict[str, str]:
     return out
 
 
-def raw_table(table: str, text: str, delimiter: str) -> str:
-    """A file as SQL: `line`, the physical line where a record ends, then its columns, all TEXT. An empty field is ''.
-    ValueError says why the file cannot be a table."""
+def csv_records(text: str, delimiter: str) -> tuple[list[str], list[tuple[int, list[str]]]]:
+    """The names of the columns, and each record with the physical line where it ends. ValueError says why there are none."""
     reader = csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline=""), delimiter=delimiter, strict=True)
     try:
         head, *rows = [(reader.line_num, r) for r in reader] or [(1, [])]
@@ -5007,6 +5079,12 @@ def raw_table(table: str, text: str, delimiter: str) -> str:
     odd = [n for n, r in rows if len(r) != len(head)]
     if odd or not rows:
         raise ValueError(f"line {odd[0]} has another number of fields than the {len(head)} of the header" if odd else "no record")
+    return head, rows
+
+
+def raw_table(table: str, text: str, delimiter: str) -> str:
+    """A file as SQL: `line`, then its columns, all TEXT. An empty field is ''."""
+    head, rows = csv_records(text, delimiter)
     put = lambda v: "'" + v.replace("'", "''") + "'"
     return (f"CREATE TABLE {table} (line INTEGER, {', '.join(c + ' TEXT' for c in head)});\nINSERT INTO {table} VALUES\n"
             + ",\n".join(f"  ({','.join([str(n), *map(put, r)])})" for n, r in rows) + ";")

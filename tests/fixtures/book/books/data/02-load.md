@@ -55,6 +55,11 @@ This is how the file begins:
 ```file name=coats.csv rows=1-3 marks
 ```
 
+A long answer is shown as text:
+
+```file name=answers.csv ids=Q2,Q1 version=2,1 fields=question,answer with=cases.csv
+```
+
 ```widget cell id=hidden-mark
 lang: python
 title: Read the first name

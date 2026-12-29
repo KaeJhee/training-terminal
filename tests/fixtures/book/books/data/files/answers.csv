@@ -1,0 +1,6 @@
+id,version,kind,answer
+Q1,1,lost,"Look for the coat behind the counter, please."
+Q2,1,,We keep it for thirty days.
+Q3,1,lost,Yes.
+Q1,2,lost,"Your ticket names one coat, so go to the counter, say its number <b>in words</b> & wait until somebody has looked at every hook in the row behind it."
+Q2,2,time,
