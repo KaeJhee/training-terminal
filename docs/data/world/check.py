@@ -1,17 +1,19 @@
 """Runs every snippet of cells/*.md and prints OK. `--write` first fills in the outputs. `--words` lists the words in the widgets of each section.
 SQL runs in the page's own SQLite (vendor/sql.js, through tests/page_sqlite.py) on the page's own tables and world.sql, and is compared by the rules
 of tests/book_bench.py. Python runs in this Python, in a folder that holds the course files. A `reject` must not give what the task asks for, nor may
-the start. Every task, prompt and reply goes through the voice lint of build.py (B10, B13), and the ids must be those that COURSE.md names."""
+the start, unless a `needs` refuses it, and then its `reply` is that of the `needs`. Every task, prompt and reply
+goes through the voice lint of build.py (B10, B13), and the ids must be those that COURSE.md names."""
 import importlib.util, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path[:0] = [str(HERE), str(ROOT / 'tests')]
+sys.path[:0] = [str(HERE), str(ROOT / 'tests'), str(ROOT / 'tests' / 'lib')]
 import book_bench
 import build_world
 import page_sqlite
+import step_checks
 
 FENCE = re.compile(r'^```(sql|python) (body|free) id=([\w-]+)(?: error="([^"]*)")?\n(.*?)^```\n(?:```output\n(.*?)^```\n)?'
                    r'|^```(cell|spot) (sql|python) id=([\w-]+)\n(.*?)^```\n', re.M | re.S)
@@ -104,7 +106,9 @@ def one(m):
     run, parts, bad = sql if lang == 'sql' else python, fields(body), []
     get = lambda k: [v for key, v in parts if key == k]
     first = lambda k: (get(k) or [''])[0]
-    texts = get('task') + get('prompt') + get('reply')
+    needs = [x.split('\n', 1) for x in get('needs')]
+    lack = lambda x: step_checks.lacking({'needs': [build.LOOSE_CODE[lang], [[build.loose_code(c, lang), say] for say, c in needs]]}, x, lang) if needs else ''
+    texts = get('task') + get('prompt') + get('reply') + [say for say, _ in needs]
     words = sum(len(t.split()) for t in get('task') + get('prompt')) + max((len(t.split()) for t in get('reply')), default=0)
     bad += voice(bid, texts)
     if kind == 'spot':
@@ -124,8 +128,12 @@ def one(m):
     for kind, same in (('accept', True), ('reject', False), ('code', False)):
         for k, x in enumerate(get(kind), 1):
             text, _, said = run(x)
-            if (not said and tidy(text) == tidy(want)) != same:
-                bad.append(f'{bid}: {kind} {k} gives {text!r} {said}')
+            fits, no = not said and tidy(text) == tidy(want), lack(x)
+            if (fits and not no) != same:
+                bad.append(f'{bid}: {kind} {k} gives {text!r} {said}{no}')
+            elif kind == 'reject' and fits and no != get('reply')[k - 1]:
+                bad.append(f'{bid}: {kind} {k} gets {no!r}')
+    bad += [f'{bid}: no `reject` shows {say!r}' for say, _ in needs if say not in get('reply')] + ([f'{bid}: the key has not got its `needs`'] if lack(first('key')) else [])
     body = re.sub(r'^expect:.*', '', body, flags=re.M | re.S).rstrip('\n')
     return bad, f'```cell {lang} id={bid}\n{body}\nexpect:\n' + ''.join(f'  {x}\n' for x in want.split('\n')) + '```\n', first('code'), words
 

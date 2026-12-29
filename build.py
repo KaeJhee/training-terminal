@@ -3314,7 +3314,7 @@ WIDGET_KEYS = {
              "expect": "c", "closure": "1*", "check": "b*", "known": "b*", "ask": "1", "idea": "1", "see": "1", "example": "1"},
 }
 # In a `run` cell `accept` and `reject` are whole programs, for the gate alone: one line, or a block below the key.
-# `needs` is what to say, with the code below it that must be there. `syntax` is a `coach` for code that Python cannot read.
+# `needs` is what to say, with the code below it that must be there. `syntax` is a `coach` for code that cannot be read.
 RUN_CELL_KEYS = {**WIDGET_KEYS["cell"], "accept": "c*", "reject": "c*", "needs": "b*", "syntax": "1*"}
 # (required, optional) keys of the three forms of a cell, R81 to R85.
 CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "free", "reject", "coach", "miss", "start", "ctx", "given",
@@ -4211,8 +4211,8 @@ class BookParser:
         if len(hints) > 3:
             l("R70", at, "at most 3 hints")
         coach, slips = ([(x, split_arrow(l, at, x)) for x in f.get(key, [])] for key in ("coach", "syntax"))
-        if slips and (lang != "python" or self.track not in COURSES):
-            l("R81", at, "`syntax` is for Python in a course: elsewhere a `coach` answers code that cannot be read too")
+        if slips and self.track not in COURSES:
+            l("R81", at, "`syntax` is for a course: in the other books a `coach` answers code that cannot be read too")
         for c, pair in coach + slips:
             problem = pair and coach_regex_problem(pair[0])
             if problem:
