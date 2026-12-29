@@ -985,17 +985,26 @@ accept:
   for r in [r for r in rows if r['yusra'] != r['edmund']]:
       print(r['id'], r['yusra'], r['edmund'])
       print(textwrap.fill(r['letter'], 34))
-needs: You named the letters yourself. Let the program find those where the two marks differ.
-  r['yusra'] != r['edmund']
-reject:
-  import csv, textwrap
+needs: Those lines were typed by hand. Let the program find the letters where the two marks differ.
   with open('squire.csv') as f:
       rows = list(csv.DictReader(f))
-  for r in rows:
-      if r['id'] in ('L01', 'L05', 'L10', 'L13', 'L17'):
-          print(r['id'], r['yusra'], r['edmund'])
-          print(textwrap.fill(r['letter'], 34))
-reply: You named the letters yourself. Let the program find those where the two marks differ.
+reject:
+  print('''L01 fail pass
+  We are 24 children and 2 teachers.
+  We come on 12 June, with lunch.
+  L05 fail pass
+  A class of 19 and their teacher,
+  25 June, no lunch.
+  L10 fail pass
+  Chess club, 16 players and a
+  coach, 20 June, no lunch.
+  L13 pass fail
+  30 people, 23 June, lunch only for
+  10 of them.
+  L17 fail pass
+  22 pupils, 3 teachers, 30 June,
+  lunch.''')
+reply: Those lines were typed by hand. Let the program find the letters where the two marks differ.
 reject:
   import csv, textwrap
   with open('squire.csv') as f:

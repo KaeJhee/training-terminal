@@ -6,9 +6,10 @@ The plan for the second course beside the books. Facts and sources: [FACTS.md](F
 
 | Command | Does |
 |---|---|
-| `python docs/evals/world/check.py` | runs every example, task, right and wrong answer and project step with the repository's own benches (SQLite of the page and Python), compares each reply, checks widths and word budgets, and proves 58 facts about the data, and follows the links of this file |
+| `python docs/evals/world/check.py` | runs every example, task, right and wrong answer and project step with the repository's own benches (SQLite of the page and Python), compares each reply, checks widths and word budgets, and proves 59 facts about the data (`tests/evals_world.py`), and follows the links of this file |
 | `python docs/evals/world/check.py --write` | the same, and writes the `output` and `expect` blocks anew |
-| `python docs/evals/world/check.py --only judge` | one chapter or section; `--words` lists the words in widgets beside each target; `--replies FILE` writes the wrong answers with their replies |
+| `python docs/evals/world/check.py --only judge` | one chapter or section; `--words` lists the words in widgets beside each target; `--replies FILE` writes the wrong answers with their replies and keeps the right ones; `--programs FILE` writes all programs for `page.mjs` |
+| `node docs/evals/world/page.mjs FILE` | runs these programs in the page's own Python and SQLite, and compares |
 | `python docs/evals/world/leak.py` | the repository's leak test over all snippets, against the graded questions of SQL and Python (about four minutes) |
 
 `p-...` ids are small programs behind a `predict`. `reply:` lines exist only in `world/cells/`: a writer copies a cell **without** them, and `check.py --replies` keeps them for the gate.

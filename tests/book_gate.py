@@ -15,12 +15,13 @@ or more programs, and a rule says what each program must do:
   fill, glossary examples and `// value`   B25, B45
   step of a guided project                 docs/data/ENGINEERING.md 11: its answers pass every check, and each known
                                            mistake gets its own cause, and no other (tests/lib/step_checks.py)
-  the clean tables of the course           made again from its raw files, by the queries that it teaches (world_proof)
+  the data of a course (world_proof)       data: its clean tables are made again from the raw files, by the queries that it teaches;
+                                           evals: what the course says about its files is worked out from them (tests/evals_world.py)
 
   python tests/book_gate.py [--book cpp]                 local g++ (CI job `cpp`)
   python tests/book_gate.py --book rust                  local rustc; cuda: nvcc and g++; hip: amdclang++ and g++
   python tests/book_gate.py --book python                CPython; sql: the page's SQLite on its tables; javascript: Node
-  python tests/book_gate.py --book data                  the course: its SQL and its Python, each on its own bench
+  python tests/book_gate.py --book data                  a course (or evals): its SQL and its Python, each on its own bench
   python tests/book_gate.py --godbolt [--cache DIR]      Compiler Explorer, gcc 13.3 (or the compiler of the track)
   python tests/book_gate.py --dry-run                    no compiler and no network
 
@@ -826,28 +827,40 @@ def broken_world(dump, where, old, new):
     return bad
 
 
-def world_proof(dump, bench, show):
+def world_of(book):
+    """(the rules on the data of a course, the broken copies for them, what the rules do), or None for a book without."""
+    if book == 'data':
+        return world_rules, WORLD_BROKEN, 'make its clean tables again from the raw files'
+    if book == 'evals':
+        import evals_world
+        return evals_world.rules, evals_world.BROKEN, 'work out from its files what it says about them'
+
+
+def world_proof(dump, bench, show, world):
     """The rules on the course as it is, and each of them on a copy with one mistake, where it must be red."""
-    own = world_rules(dump, copy.copy(bench))
+    rules, broken, work = world
+    own = rules(dump, copy.copy(bench))
     problems = [f'the world of the course: {name}: {p}' for (name, _), p in zip(own, run_rules(own, bench.jobs)) if p]
-    unseen = {name for name, _ in own} - {name for name, *_ in WORLD_BROKEN}
-    problems += [f'the world of the course: {name}: WORLD_BROKEN has no mistake for it' for name in sorted(unseen)]
+    unseen = {name for name, _ in own} - {name for name, *_ in broken}
+    problems += [f'the world of the course: {name}: no broken copy shows that this rule can be red' for name in sorted(unseen)]
 
     def red(row):
         name, where, old, new = row
         bad = broken_world(dump, where, old, new)
         if bad is None:
             return row, None
-        return row, dict(world_rules(bad, copy.copy(bench)))[name]() or ''
+        return row, dict(rules(bad, copy.copy(bench)))[name]() or ''
     with ThreadPoolExecutor(max_workers=bench.jobs) as pool:
-        for (name, where, old, new), said in pool.map(red, WORLD_BROKEN):
+        for (name, where, old, new), said in pool.map(red, broken):
             if said is None:
-                problems.append(f'the world of the course: {name}: WORLD_BROKEN changes {old!r}, which {where} has not got')
+                problems.append(f'the world of the course: {name}: its broken copy changes {old!r}, which {where} has not got')
             elif not said:
                 problems.append(f'the world of the course: {name}: does not see {new!r} in place of {old!r} in {where}')
+            elif said.startswith('stops: '):
+                problems.append(f'the world of the course: {name}: {said}, with {new!r} in place of {old!r} in {where}: a rule must see the mistake, not fall over it')
             elif show:
                 print(f'  {name}, {old!r} to {new!r}: {said[:300]}')
-    print(f'the world of the course: {len(own)} rules make its clean tables again from the raw files; each is red on a broken copy, {len(WORLD_BROKEN)} of them')
+    print(f'the world of the course: {len(own)} rules {work}; each is red on a broken copy, {len(broken)} of them')
     return problems
 
 
@@ -901,6 +914,16 @@ def other_selftest(book, benches, record, show):
     return problems
 
 
+def typed_without_cell(dump, typed):
+    """Answers of readers (book_replies.<book>.json) whose cell the book has not got would never run. In a draft they wait for their chapter."""
+    cells = {f"{w['section']}/{w['id']}" for w in dump['widgets'] if w['kind'] == 'cell'}
+    lost = sorted(set(typed) - cells)
+    if lost and not dump['final']:
+        print(f'{len(lost)} of {len(typed)} cells with answers of readers are not written yet')
+        return []
+    return [f'{name}: the answers of readers are for a cell that the book has not got' for name in lost]
+
+
 def other_book(args):
     """The six books beside C++ (BOOK-CPP.md 9) and the courses (docs/data/ENGINEERING.md 8)."""
     import book_bench
@@ -937,8 +960,9 @@ def other_book(args):
                 print(f"{where}: {lang}: {len(part['blocks'])} blocks, {len(part['widgets'])} widgets, {len(part['items'])} questions, {len(own)} rules")
         print(f"{where}: {len(dump['words'])} sections, {len(dump['blocks'])} blocks, {len(dump['widgets'])} widgets, {len(dump['items'])} questions, "
               f"{len(dump['glossary'])} glossary entries; {len(todo)} rules {'not checked (--dry-run)' if skip else 'checked'}; {by_hand} scenes to check by hand")
-        if args.book == 'data' and not content:
-            problems += world_proof(dump, benches['sql'], args.reasons)
+        problems += [] if content else typed_without_cell(dump, book_bench.typed_by_readers(args.book))
+        if not content and (world := world_of(args.book)):
+            problems += world_proof(dump, benches['sql'], args.reasons, world)
         if content and not todo:
             problems.append(f'{where}: nothing to check')
     for p in problems:

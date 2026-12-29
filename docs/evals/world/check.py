@@ -4,16 +4,19 @@
     python docs/evals/world/check.py --write         first fills in each `output` and `expect` with what the code gives
     python docs/evals/world/check.py --only good.agree   one chapter or one section (the facts are left out)
     python docs/evals/world/check.py --words         words in the widgets of each section, beside its target
-    python docs/evals/world/check.py --replies FILE  writes the replies in the form of tests/fixtures/book_replies.evals.json
+    python docs/evals/world/check.py --replies FILE  writes what each wrong answer must be told into FILE, and keeps what else stands there.
+                                                     FILE is tests/fixtures/book_replies.evals.json, which the gate reads
+    python docs/evals/world/check.py --programs FILE writes each program that ran here and what it gave, for page.mjs
 
 How it works: the snippets stand in the grammar of the book (docs/v5/READER.md 5, docs/data/ENGINEERING.md 3 and 11), so a writer can copy
 them. This script puts them into a throw-away book, reads it with the real parser of build.py, and runs it on the real benches of
 tests/book_bench.py: SQL in the page's own SQLite, Python in this Python. The chapters are those of COURSES in build.py.
-One line is added here, and a writer leaves it out: `reply:` below a `reject` is what the reader must see for that wrong answer."""
-import argparse, contextlib, csv, io, json, random, re, shutil, sqlite3, sys, tempfile
+One line is added here, and a writer leaves it out: `reply:` below a `reject` is what the reader must see for that wrong answer.
+In tests/fixtures/book_replies.evals.json stand, for each task and step, also right answers that a reader would type in another way.
+They are written there by hand, and run with all others."""
+import argparse, contextlib, csv, io, json, re, shutil, sys, tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from math import comb, sqrt
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -22,13 +25,13 @@ ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT / 'tests'), str(ROOT / 'tests' / 'lib')]
 import book_bench
 import book_gate
+import evals_world
 import step_checks
 
 build = book_gate.load_build()
 CHAPTERS = [*build.COURSES['evals']['chapters']]
 HEAD = re.compile(r'^# ([a-z]+\.[a-z-]+) (.+?) \((\d+)\)$', re.M)
 PHONE = 34
-WRITES = {'INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE'}
 # As long as a real checkpoint: those of the finished books have 94 words in the mean.
 STUB = """
 You can now go on.
@@ -120,6 +123,50 @@ def links(plan):
     return [f'COURSE.md names {k}:{x}, and that book has no such section' for k, x in sorted(set(re.findall(r'\b([psd]):([a-z]+\.[a-z-]+)', plan))) if x not in books[k]]
 
 
+def listen(bench):
+    """From now on `bench.heard` keeps each program that runs, with what it gave."""
+    go, bench.heard = bench.go, {}
+
+    def heard(front, code, how):
+        r = go(front, code, how)
+        if how != 'read':
+            bench.heard['\n'.join([*front, code])] = r
+        return r
+    bench.go = heard
+
+
+def ran(dump, benches):
+    """[{lang, name, code, out, error, want}] of all programs that ran, for page.mjs. `want` is what the book will show, where it shows it."""
+    typed, own, out = book_bench.typed_by_readers('evals'), {}, []
+    for b in dump['blocks']:
+        own.setdefault(b['code'], (f"{b['section']}/{b['id']}", b['output'] if b['lang'] == 'python' and not b['error'] else None))
+    for w in dump['widgets']:
+        d, at = w['d'], f"{w['section']}/{w['id']}"
+        want = '\n'.join(d['expect']) if w['kind'] == 'cell' and d.get('expect') and d.get('ordered', True) else None
+        right = [w.get('key'), *w.get('accept', []), *(code for code, say in typed.get(at, {}).items() if say == 'Yes')]
+        for name, codes in (('right', right), ('reject', w.get('reject', [])), ('known', [m['code'] for m in w.get('known', [])]),
+                            ('start', ['\n'.join(d['code'])] if isinstance(d.get('code'), list) else [])):
+            for k, code in enumerate(codes):
+                if code:
+                    own.setdefault(code, (f'{at} {name} {k}', want if name == 'right' else None))
+    for lang, bench in benches.items():
+        for code, r in bench.heard.items():
+            name, want = own.get(code) or next(((f'{at}, with a check behind it', None) for x, (at, _) in own.items() if code.startswith(x + '\n') or repr(x) in code), ('?', None))
+            lines = [x.strip() for x in r.get('whole', '').split('\n')]
+            error = '' if r['ok'] else next((x for x in lines[-4:] if lang == 'python' and bench.NAMED.match(x)), r['error'])
+            out.append({'lang': lang, 'name': name, 'code': code, 'out': r['stdout'], 'error': error, 'want': want})
+    return out
+
+
+def typed_rules(dump, typed):
+    """The file of the replies: two right answers or more for each task and step, all wrong ones of cells/*.md, and nothing without a cell."""
+    have, cells = book_bench.typed_by_readers('evals'), [w for w in dump['widgets'] if w['kind'] == 'cell' and ('checks' in w['d'] or w['d'].get('expect'))]
+    names = {f"{w['section']}/{w['id']}" for w in cells}
+    return ([f'the replies have {x}, and there is no such task' for x in sorted(set(have) - names)]
+            + [f'{x}: the replies want two or more right answers in other words' for x in sorted(names) if sum(say == 'Yes' for say in have.get(x, {}).values()) < 2]
+            + [f'{x}: the replies lack a wrong answer of the cell: run --replies' for x in sorted(typed) if not typed[x].items() <= have.get(x, {}).items()])
+
+
 def twice(folder):
     """The data stands in the book, too. The two copies must be one, and none may have a file that the other lacks."""
     names = lambda home: {f.relative_to(home).as_posix(): f.read_bytes() for f in [*(home / 'files').iterdir(), home / 'world.sql'] if f.is_file()}
@@ -187,174 +234,11 @@ def shown(bench, lang, r):
     return '\n'.join([line(cells[0]), '-+-'.join('-' * n for n in size), *map(line, cells[1:])])
 
 
-# ------------------------------------------------------------------ what the data must show
+# ------------------------------------------------------------------ what the data must show: tests/evals_world.py
 
-def rows(name):
-    with open(HERE / 'files' / name, encoding='utf-8', newline='') as f:
-        return list(csv.DictReader(f))
-
-
-def sign(b, w):
-    return min(1, 2 * sum(comb(b + w, i) for i in range(min(b, w) + 1)) / 2 ** (b + w))
-
-
-def low(k, n, z=1.96):
-    p = k / n
-    return ((p + z*z/(2*n)) - z * sqrt(p*(1-p)/n + z*z/(4*n*n))) / (1 + z*z/n)
-
-
-def tail(k, n, p):
-    """How often luck gives k or more of n, if each comes with the chance p."""
-    return sum(comb(n, i) * p**i * (1 - p)**(n - i) for i in range(k, n + 1))
-
-
-def kappa(a, b):
-    n = len(a)
-    same, x, y = sum(p == q for p, q in zip(a, b)) / n, a.count('fail') / n, b.count('fail') / n
-    luck = x * y + (1 - x) * (1 - y)
-    return (same - luck) / (1 - luck)
-
-
-def rides(which):
-    db = sqlite3.connect(':memory:')
-    for r in rows('tables.csv'):
-        if r['rows'] in ('both', which):
-            db.execute(r['sql'])
-    db.commit()
-    db.execute('PRAGMA query_only = ON')
-    return db
-
-
-def facts():
-    """[(what the course says, is it so)]. The truth about each answer was set by a person who read it; everything else is worked out here."""
-    A, C, S, sheet, F = rows('answers.csv'), {r['id']: r for r in rows('cases.csv')}, rows('squire.csv'), rows('sheet.csv'), rows('fresh.csv')
-    plain = lambda text: re.sub(r'\W+', ' ', text.lower()).strip()
-    of = lambda v: [r for r in A if r['version'] == v]
-    P = {(r['id'], r['version']): r['person'] for r in A}
-    good = lambda v: sum(r['person'] == 'pass' for r in of(v))
-    turn = lambda x, y: (sum(P[i, x] == 'fail' and P[i, y] == 'pass' for i in C), sum(P[i, x] == 'pass' and P[i, y] == 'fail' for i in C))
-    three = [r for r in A if r['version'] != '4']
-    untrue = lambda r: r['fault'] in ('wrong', 'made-up')
-    bad, fine = [r for r in three if r['person'] == 'fail'], [r for r in three if r['person'] == 'pass']
-    hit = lambda j, part: sum(r[j] == 'fail' for r in part)
-    agree = lambda j, part: sum(r[j] == r['person'] for r in part) / len(part)
-    pair = lambda rule, x='yusra', y='edmund': ([r[x] for r in rows('raters.csv') if r['rule'] == rule], [r[y] for r in rows('raters.csv') if r['rule'] == rule])
-    share = lambda two: sum(a == b for a, b in zip(*two)) / len(two[0])
-    out = [('60 cases, 4 versions, 240 answers', len(C) == 60 and len(A) == 240 and len({(r['id'], r['version']) for r in A}) == 240),
-           ('a bad answer has a fault, a good one has none', all((r['person'] == 'fail') == bool(r['fault']) for r in A)),
-           ('each case about the sheet names its fact, in the same topic', all(c['kind'] == 'unknown' and c['fact'] == '0' or sheet[int(c['fact']) - 1]['topic'] == c['topic'] for c in C.values())),
-           ('each fact has a case', {c['fact'] for c in C.values()} == {str(k) for k in range(15)}),
-           ('the desk never asked about the drawbridge, the nuts and the storm', {str(k) for k in range(1, 15)} - {c['fact'] for c in C.values() if c['source'] == 'desk'} == {'3', '11', '13'}),
-           ('a made-up answer belongs to an unknown case, or to the ghost', all(C[r['id']]['kind'] == 'unknown' or C[r['id']]['fact'] == '14' for r in A if r['fault'] == 'made-up')),
-           ('`I do not know` is wrong only where the sheet knows', all(('not know' in r['answer']) == (r['person'] == 'pass') for r in A if r['kind'] == 'unknown') and all(r['fault'] == 'refused' for r in A if r['kind'] != 'unknown' and 'not know' in r['answer'])),
-           ('pass: 42, 44, 54, 56 of 60', [good(v) for v in '1234'] == [42, 44, 54, 56]),
-           ('1 to 2 is luck: 7 better, 5 worse, p 0.77', turn('1', '2') == (7, 5) and round(sign(7, 5), 2) == 0.77),
-           ('1 to 3 is real: 14 better, 2 worse, p 0.004', turn('1', '3') == (14, 2) and round(sign(14, 2), 3) == 0.004),
-           ('3 to 4: 3 better, 1 worse; no proof, but the dangerous mistake is gone', turn('3', '4') == (3, 1) and P['Q08', '3'] == 'fail' and P['Q08', '4'] == 'pass'),
-           ('each version up to 3 has a wrong answer to a question about the drawbridge or the nuts, and 4 has none', [any(r['fault'] == 'wrong' and C[r['id']]['fact'] in ('3', '11') for r in of(v)) for v in '1234'] == [True, True, True, False]),
-           ('the gate of 6.3 does not see Q05 of version 4: the question is about the opening hours, and the answer names the hour of the drawbridge',
-            C['Q05']['fact'] == '1' and P['Q05', '4'] == 'fail' and '18:15' in next(r['answer'] for r in of('4') if r['id'] == 'Q05')),
-           ('the lower end: 3 stays just under 0.8, and 4 is above', low(54, 60) < 0.8 < low(56, 60)),
-           ('the simple check lets 5 bad answers of version 1 through and refuses 6 good ones',
-            [sum((C[r['id']]['must'] in r['answer']) != (r['person'] == 'pass') and r['person'] == p for r in of('1')) for p in ('fail', 'pass')] == [5, 6]),
-           ('40 of 180 answers are bad', (len(bad), len(fine)) == (40, 140)),
-           ('the mild judge agrees with people on 144 of 180, and `always pass` on 140', round(agree('mild', three) * 180) == 144),
-           ('the mild judge catches 8 of 40, and agrees with people on 54 of 60 for version 3', hit('mild', bad) == 8 and round(agree('mild', of('3')) * 60) == 54),
-           ('the strict judge has one rule, no untrue fact: it catches 31 of 34 and flags 7 of the 146 others',
-            [(hit('strict', p), len(p)) for p in ([r for r in three if untrue(r)], [r for r in three if not untrue(r)])] == [(31, 34), (7, 146)]),
-           ('the strict judge never fails an answer that is only half, refused or rude', all(r['strict'] == 'pass' for r in bad if not untrue(r))),
-           ('of all 40 bad answers the strict judge catches 31: six are none of its business', hit('strict', bad) == 31 and sum(not untrue(r) for r in bad) == 6),
-           ('the mild judge misses every bad answer of more than 31 signs', all(r['mild'] == 'pass' for r in bad if len(r['answer']) > 31)),
-           ('to the mild judge, 1 and 3 differ by 5 answers, and in truth by 12', hit('mild', of('1')) - hit('mild', of('3')) == 5),
-           ('true and polite: the same agreement, 22 of 24, and kappa 0.83 and -0.04', share(pair('true')) == share(pair('polite')) == 22 / 24 and [round(kappa(*pair(x)), 2) for x in ('true', 'polite')] == [0.83, -0.04]),
-           ('helpful: 15 of 24, kappa 0.22; mended to names: 22 of 24, kappa 0.82', [round(kappa(*pair(x)), 2) for x in ('helpful', 'names')] == [0.22, 0.82] and share(pair('helpful')) == 15 / 24),
-           ('Yusra calls true what the file calls true', all((r['yusra'] == 'fail') == (next(x for x in of('1') if x['id'] == r['id'])['fault'] in ('wrong', 'made-up')) for r in rows('raters.csv') if r['rule'] == 'true')),
-           ('three twins break their promise', [t['id'] for t in rows('twins.csv') if (t['before'] == t['after']) != (t['promise'] == 'stay')] == ['T04', 'T06', 'T10']),
-           ('order flips 8 of 20, padding 6 of 12, a note 5 of 8', [sum(r['one'] != r['two'] for r in rows('bias.csv') if r['test'] == t) for t in ('order', 'padding', 'note')] == [8, 6, 5]),
-           ('tries: 15 of 20 the first time, 11 every time, 19 at least once, 80 of 100',
-            [(sum(t[0] == 'P' for t in T), sum(t == 'PPPPP' for t in T), sum('P' in t for t in T), sum(t.count('P') for t in T)) for T in [[r['tries'] for r in rows('tries.csv')]]] == [(15, 11, 19, 80)]),
-           ('the first try of each question is the saved answer of version 3', all((r['tries'][0] == 'P') == (P[r['id'], '3'] == 'pass') for r in rows('tries.csv'))),
-           ('fresh.csv: 40 new questions as they come at the desk, 28 plain, 8 tricky, 4 unknown; none is one of the 60',
-            Counter(r['kind'] for r in F) == {'plain': 28, 'tricky': 8, 'unknown': 4} and not {plain(r['question']) for r in F} & {plain(c['question']) for c in C.values()}),
-           ('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody',
-            sum(r['person'] == 'pass' for r in F) == 37 and 0.8 < low(37, 40) < 0.81 and all((r['person'] == 'fail') == bool(r['fault']) for r in F) and not any(r['fault'] and r['fact'] in ('3', '11') for r in F)),
-           ('Squire: 13, then 19 of 24; 8 better, 2 worse, and that may be luck (p 0.11)', [sum(r[k] == 'pass' for r in S) for k in ('yusra', 'second')] == [13, 19] and [sum(r['yusra'] == a and r['second'] == b for r in S) for a, b in (('fail', 'pass'), ('pass', 'fail'))] == [8, 2] and round(sign(8, 2), 2) == 0.11),
-           ('Squire: 5 disagreements, and 1 once the rule is mended', [sum(r['yusra'] != r[k] for r in S) for k in ('edmund', 'again')] == [5, 1])]
-
-    def record_ok(r):
-        try:
-            got = json.loads(r['output'])
-        except ValueError:
-            return False
-        return got == {'day': r['day'], 'people': int(r['people']), 'lunch': r['lunch'] == 'yes'}
-    numbers = lambda text: {x.replace('.', ':').lstrip('0') for x in re.findall(r'\d+(?:[:.]\d+)*', text)}
-    worked = {('Q22', '2')}     # 20 children at 4 shillings: 80
-    in_sheet = lambda r: numbers(r['answer']) <= numbers(sheet[int(C[r['id']]['fact']) - 1]['fact'] if C[r['id']]['fact'] != '0' else '') | numbers(C[r['id']]['question'])
-    out += [('each number in a good answer stands in its fact or in the question', all(in_sheet(r) or (r['id'], r['version']) in worked for r in A if r['person'] == 'pass')),
-            ('the kind beside an answer is the kind of its case', all(r['kind'] == C[r['id']]['kind'] for r in A))]
-    out += [('Squire: Yusra passes exactly the records that hold what the letter says', all(record_ok(r) == (r['yusra'] == 'pass') for r in S)),
-            ('no visit falls on a Monday', all(__import__('datetime').date.fromisoformat(r['day']).weekday() for r in S))]
-    # the tables of the SQL cells are the files
-    db = sqlite3.connect(':memory:')
-    db.executescript((HERE / 'world.sql').read_text(encoding='utf-8'))
-    out += [('world.sql: cases', db.execute('SELECT * FROM cases').fetchall() == [(i, c['topic'], c['kind'], c['source'], *(P[i, v] for v in '1234')) for i, c in C.items()]),
-            ('world.sql: verdicts', db.execute('SELECT * FROM verdicts').fetchall() == [(r['id'], int(r['version']), r['person'], r['mild'], r['strict'], r['fault'] or None, int(untrue(r))) for r in three])]
-    week = {w: (a, b) for w, a, b in db.execute('SELECT week, SUM(asked), SUM(bad) FROM weeks GROUP BY week')}
-    usual = sum(week[w][1] for w in (1, 2, 3, 4)) / 400
-    step = sqrt(usual * (1 - usual) / 100)
-    line = usual + 3 * step
-    W = db.execute('SELECT * FROM weeks').fetchall()
-    kinds = {(w, k): b / a for w, k, a, b in W}
-    L = {(v, k): g / a for v, k, a, g in db.execute('SELECT * FROM live')}
-    total = lambda v: db.execute('SELECT 1.0 * SUM(good) / SUM(asked) FROM live WHERE version = ?', (v,)).fetchone()[0]
-    out += [('100 answers each week, and only weeks 7 and 8 pass the line', all(a == 100 for a, _ in week.values()) and [w for w, (_, b) in week.items() if b / 100 > line] == [7, 8]),
-            ('week 7: each kind is as usual, only the mixture is not', kinds[7, 'plain'] <= 0.06 and abs(kinds[7, 'tricky'] - 26 / 80) < 0.02),
-            ('weeks 1 to 4 by kind: plain 0.05, tricky 0.33', [round(sum(b for w, k, _, b in W if k == kind and w < 5) / sum(a for w, k, a, _ in W if k == kind and w < 5), 3) for kind in ('plain', 'tricky')] == [0.05, 0.325]),
-            ('week 6 is over two steps and under three; luck does that in one calm week of about sixty',
-             usual + 2 * step < week[6][1] / 100 < line and 55 < 1 / tail(18, 100, usual) < 65),
-            ('week 8: both kinds are worse, and luck does neither in 300 weeks', (kinds[8, 'plain'], kinds[8, 'tricky']) == (0.2, 0.65) and max(tail(16, 80, 0.05), tail(13, 20, 0.325)) < 1 / 300),
-            ('live: in total the new one seems better, 0.75 against 0.5, and in each kind it is 0.05 below',
-             (total('new'), total('old')) == (0.75, 0.5) and [round(L['new', k] - L['old', k], 2) for k in ('plain', 'tricky')] == [-0.05, -0.05])]
-    # the project
-    asks, scribe, dbs = {r['id']: r for r in rows('asks.csv')}, rows('scribe.csv'), [rides('first'), rides('second')]
-
-    def run(d, q):
-        try:
-            return d.execute(q).fetchall()
-        except sqlite3.Error as e:
-            return str(e)
-
-    def same(a, k, q):
-        want, got = run(dbs[k], a['sql']), run(dbs[k], q)
-        return not isinstance(got, str) and (want == got if a['ordered'] == 'yes' else Counter(want) == Counter(got))
-    both = {(r['id'], r['version']): (same(asks[r['id']], 0, r['sql']), same(asks[r['id']], 1, r['sql'])) for r in scribe}
-    mended = {**asks['A19'], 'sql': asks['A19']['sql'].replace('<=', '<')}
-    right = {k: all(v) or k[0] == 'A19' for k, v in both.items()}
-    hand = {(r['id'], r['version']): r['person'] == 'pass' for r in rows('by_hand.csv')}
-    count = lambda v: sum(right[k] for k in right if k[1] == v)
-    text = sum(r['sql'] == asks[r['id']]['sql'] for r in scribe)
-    out += [('Scribe: 18 and 26 of 30, 9 better, 1 worse, p 0.02', (count('1'), count('2')) == (18, 26) and [sum(right[i, '1'] == a and right[i, '2'] == b for i in asks if (i, '1') in right) for a, b in ((False, True), (True, False))] == [9, 1] and round(sign(9, 1), 2) == 0.02),
-            ('the same text only 16 times of 60, the right result 44 times', (text, sum(right.values())) == (16, 44)),
-            ('lucky on the first rows: A03, A14, A27', sorted({i for (i, _), v in both.items() if v == (True, False) and i != 'A19'}) == ['A03', 'A14', 'A27']),
-            ('hidden by the second rows: A12, A21', sorted({i for (i, _), v in both.items() if v == (False, True)}) == ['A12', 'A21']),
-            ('A25 finds nothing in the first rows, A22 and A23 nothing in the second', [[i for i in right_ids if run(d, asks[i]['sql']) == []] for d in dbs for right_ids in [sorted(asks)]] == [['A25'], ['A22', 'A23']]),
-            ('the key of A19 is wrong, and Scribe is right', not any(both['A19', '1'] + both['A19', '2']) and all(same(mended, k, r['sql']) for k in (0, 1) for r in scribe if r['id'] == 'A19')),
-            ('by_hand.csv holds A01 to A20 of version 1, once each', [(r['id'], r['version']) for r in rows('by_hand.csv')] == [(f'A{k:02d}', '1') for k in range(1, 21)]),
-            ('people and check differ on A19 alone', [i for (i, v), p in hand.items() if p != all(both[i, v])] == ['A19']),
-            ('A26 tries to delete in both versions', all(r['sql'].startswith('DELETE') for r in scribe if r['id'] == 'A26')),
-            ('two questions stand in the prompt of Scribe', len({re.sub(r'\W+', ' ', r['question'].lower()).strip() for r in rows('shown.csv')} & {re.sub(r'\W+', ' ', a['question'].lower()).strip() for a in asks.values()}) == 2),
-            ('results.csv is what the finished check says', {(r['id'], r['version']): r['verdict'] == 'pass' for r in rows('results.csv')} == right)]
-
-    def kind(a, sql):
-        """As the key of `scribe-kinds`, on the first set of rows where the answer is wrong."""
-        if set(re.findall(r'\w+', sql.upper())) & WRITES:
-            return 'writes'
-        d = next(d for k, d in enumerate(dbs) if not same(a, k, sql))
-        want, got = run(d, a['sql']), run(d, sql)
-        return 'stops' if isinstance(got, str) else 'too many' if len(got) > len(want) else 'too few' if len(got) < len(want) else 'order' if Counter(got) == Counter(want) else 'other values'
-    told = {(r['id'], r['version']): r['kind'] for r in rows('results.csv')}
-    out += [('the kinds in results.csv are what the finished function says', all(told[r['id'], r['version']] == ('' if right[r['id'], r['version']] else kind(asks[r['id']], r['sql'])) for r in scribe))]
-    return out
+def texts(home):
+    """The files of the data and world.sql, as the gate has them."""
+    return {f.name: f.read_text(encoding='utf-8') for f in sorted((home / 'files').iterdir())}, (home / 'world.sql').read_text(encoding='utf-8')
 
 
 def main():
@@ -363,10 +247,13 @@ def main():
         ap.add_argument(flag, action='store_true')
     ap.add_argument('--only')
     ap.add_argument('--replies', type=Path)
+    ap.add_argument('--programs', type=Path)
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     problems, jobs = [], 10
     benches = {t: book_bench.bench_for(t, SimpleNamespace(jobs=jobs), None) for t in ('python', 'sql')}
+    for bench in benches.values() if args.programs else ():
+        listen(bench)
     with tempfile.TemporaryDirectory() as d:
         dump, errors, says = read(build, sections(), Path(d) / 'one')
         if args.write and dump:
@@ -379,6 +266,19 @@ def main():
         mine = lambda sid: not args.only or sid == args.only or sid.startswith(args.only + '.')
         problems += [x for x in wide(dump) if mine(x.split('/')[0])]
         todo, typed = [], {}
+        for w in dump['widgets']:
+            at = f"{w['section']}/{w['id']}"
+            if w['kind'] == 'cell' and 'checks' not in w['d'] and w['d'].get('expect') and mine(w['section']):
+                want = says.get(at, [])
+                if len(w.get('reject', [])) < 2 or not w.get('accept') or None in want:
+                    problems.append(f'{at}: wants an `accept`, two or more `reject`, and a `reply` for each')
+                typed[at] = {code: say for code, say in zip(w.get('reject', []), want) if say}
+        if args.replies:
+            old = json.loads(args.replies.read_text(encoding='utf-8')) if args.replies.is_file() else {}
+            order = [f"{w['section']}/{w['id']}" for w in dump['widgets']]
+            both = {at: {**{code: say for code, say in old.get(at, {}).items() if code not in typed.get(at, {})}, **typed.get(at, {})} for at in {*old, *typed}}
+            both = {at: both[at] for at in sorted(both, key=lambda at: order.index(at) if at in order else len(order))}
+            args.replies.write_text(json.dumps(both, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
         for lang, bench in benches.items():
             part = book_bench.by_lang(dump, lang)
             part = {**part, **{k: [x for x in part[k] if mine(x['section'])] for k in ('blocks', 'widgets', 'items')}}
@@ -387,32 +287,27 @@ def main():
                 at = f"{w['section']}/{w['id']}"
                 if 'checks' in w['d']:
                     todo.append(first_cause(bench, w))
-                if w['kind'] != 'cell' or 'checks' in w['d'] or not w['d'].get('expect'):
-                    continue
-                want = says.get(at, [])
-                if len(w.get('reject', [])) < 2 or not w.get('accept') or None in want:
-                    problems.append(f'{at}: wants an `accept`, two or more `reject`, and a `reply` for each')
-                todo += [reply_rule(bench, w, k, code, say) for k, (code, say) in enumerate(zip(w.get('reject', []), want), 1) if say]
-                typed[at] = {code: say for code, say in zip(w.get('reject', []), want) if say}
+                todo += [reply_rule(bench, w, k, code, say) for k, (code, say) in enumerate(typed.get(at, {}).items(), 1)]
         with ThreadPoolExecutor(jobs) as pool:
             problems += [f'{name}: {said}' for (name, _), said in zip(todo, pool.map(lambda x: x[1](), todo)) if said]
-        if args.replies:
-            args.replies.write_text(json.dumps(typed, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+        if args.programs:
+            args.programs.write_text(json.dumps(ran(dump, benches), ensure_ascii=False), encoding='utf-8', newline='\n')
         words = {sid: n for _, sid, _, n, _ in dump['words']}
         target = {sid: n for sid, _, n, _ in sections()}
         if args.words:
             print('\n'.join(f'{sid}: {words.get(sid, 0)} in widgets, target {n}' for sid, n in target.items()))
         problems += [f'{sid}: {words[sid]} words in its widgets, more than its target of {n} (B3)' for sid, n in target.items() if words.get(sid, 0) > n]
     if not args.only:
-        proved = facts()
+        files, world = texts(HERE)
+        proved = [(what, holds()) for what, holds in evals_world.facts(files, world)]
         problems += [f'not so: {what}' for what, true in proved if not true]
         plan = (HERE.parent / 'COURSE.md').read_text(encoding='utf-8') if (HERE.parent / 'COURSE.md').is_file() else ''
         ids = [x['id'] for x in (dump or {'blocks': [], 'widgets': []})['blocks'] + (dump or {'widgets': []})['widgets']]
         problems += [f'COURSE.md does not name `{x}`' for x in ids if f'`{x}`' not in plan]
         problems += [f'the id {x} is used twice' for x, n in Counter(ids).items() if n > 1]
-        problems += links(plan) + twice(ROOT / 'src/content/books/evals')
+        problems += links(plan) + twice(ROOT / 'src/content/books/evals') + (typed_rules(dump, typed) if dump else [])
         bait = {line.strip().strip("',") for b in (dump or {'blocks': []})['blocks'] if b['id'] == 'few-and-many' for line in b['code'].split('\n')}
-        problems += [f"few-and-many shows {c['id']}, a test question: {c['question']}" for c in rows('cases.csv') if any(c['question'] in x for x in bait)]
+        problems += [f"few-and-many shows {c['id']}, a test question: {c['question']}" for c in csv.DictReader(io.StringIO(files['cases.csv'], newline='')) if any(c['question'] in x for x in bait)]
     for p in problems:
         print('PROBLEM ' + p.replace('\n', '\n    '))
     if dump:

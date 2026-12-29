@@ -104,6 +104,12 @@ The build reads the records from the course's files and writes them as wrapped p
 
 ### Job 5. The world in the course, and its own proof
 
+**Done.** The facts are in `tests/evals_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones. There are 59: none of the 58 saw 28:15 for 18:15 in `must`, so one more says that `must` stands in the fact of its case. The gate is also red on a broken copy over which a rule only falls (`stops:`), and on a fact without a copy. What no fact sees: the wording of questions, letters and most answers, `ordered` in `asks.csv`, and `squire.judge`. The cells that use them hold some of it by their output.
+
+`tests/fixtures/book_replies.evals.json` has 192 right answers in other words, two to four for each of the 61 cells, and 235 wrong ones. The right ones are written there by hand. `--replies` keeps them, writes the wrong ones of the cells beside them, and leaves an old wrong answer in the file, so take that out by hand when its cell has changed. `check.py` is red if a cell has fewer than two right ones, or if a wrong one is missing. The gate says how many of these cells have no chapter yet, and once a book is `final` such a cell is red. One cell changed: the `needs` of `ws1-who-counts` wanted `r['yusra'] != r['edmund']` and so refused three right programs that wrote the condition in another way. It now asks for the lines that read the file. So a program that reads the file and names the five letters itself passes.
+
+All programs of the plan ran in the page, by `check.py --programs FILE` and then `page.mjs FILE`: 1,135 of them, without a difference (section 4).
+
 **Files:** `src/content/books/evals/files/`, `world.sql`, `tests/book_gate.py` (or a module beside it).
 
 `facts()` of `docs/evals/world/check.py` becomes the course's `world_proof`: 58 facts, each worked out from the files. It runs with `book_gate.py --book evals`. As for the first course (`WORLD_BROKEN`), **each fact gets a broken copy of its own** and must go red on it: 58 copies, not one for each kind of file. Take real slips: a `kind` turned round in `answers.csv`, 28:15 for 18:15 in `must`, a letter with 4 people and a record with 3, a number of a good answer that stands nowhere in the sheet, one changed number in the table `live`.
@@ -148,7 +154,7 @@ Somebody who has not seen the keys does steps 7.1 to 7.8 in the page (a draft op
 
 ### Job 15. Release
 
-`"final": true`; `CHANGELOG.md` under v5.0.0, without a new number; `README.md` (21, 50, 137 to 139, 176, 186, 218, 229, 233), `docs/PRODUCT.md`, `docs/COMMANDS.md`, `docs/ARCHITECTURE.md` (116, 212), `docs/v5/READER.md` 424, the comment at B:5741. The full suite. Then `docs/evals/world/` may go, as with the first course: first a script finds each snippet of `cells/` in the chapters, and `facts()` lives in the gate.
+`"final": true`; `CHANGELOG.md` under v5.0.0, without a new number; `README.md` (21, 50, 137 to 139, 176, 186, 218, 229, 233), `docs/PRODUCT.md`, `docs/COMMANDS.md`, `docs/ARCHITECTURE.md` (116, 212), `docs/v5/READER.md` 424, the comment at B:5741. The full suite. Then `docs/evals/world/` may go, as with the first course: first a script finds each snippet of `cells/` in the chapters, and the facts live in the gate already (`tests/evals_world.py`).
 
 **Proof:** `tools/suite.sh full`; offline after one visit; the page of version 5.0.0 with an old record in `ghost.course.v1` keeps it.
 
@@ -158,8 +164,16 @@ Somebody who has not seen the keys does steps 7.1 to 7.8 in the page (a draft op
 
 It takes the chapters from `COURSES` in `build.py`.
 
-## 4. Not checked
+## 4. In the page, and not checked
 
-- The snippets ran in CPython 3.14 and in the SQL bench of the repository. A reviewer ran the 178 programs of the first draft in the page's own Python and SQLite in Edge, without a difference. Many of them have changed since; job 5 runs all of them there again.
+Checked in job 5: every example, start, key, right and wrong answer, planted mistake and check of a step ran in the page's own Python and SQLite in Edge, with the files and tables of the course laid out as for a cell. Page: Python 3.14.2 with SQLite 3.39.0, and SQLite 3.54.1 for SQL cells. Here: CPython 3.14.4 and the SQL bench. 1,063 Python and 72 SQL programs gave the same output and the same error in both; 354 of them stand beside an output of the book and gave that. The slowest took 46 ms. Run it again when cells have changed:
+
+```
+python docs/evals/world/check.py --programs FILE
+PLAYWRIGHT_MODULE=... CHANNEL=msedge node docs/evals/world/page.mjs FILE
+```
+
+Not checked:
+
 - A real phone, Safari, and a screen reader.
 - Whether a beginner understands it: job 14, and the owner's own reading.

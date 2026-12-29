@@ -85,11 +85,12 @@ Three reviewers (a learner, an expert, a builder) read the first draft and ran i
 
 ## 5. Checked, and how
 
-- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 76 known mistakes, 251 wrong answers, 871 rules, 58 facts. All of it green.
+- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 76 known mistakes, 251 wrong answers, 1,298 rules, 59 facts. All of it green.
 - `python docs/evals/world/leak.py`: 247 pieces of code against the graded questions of SQL and Python, 0 findings.
 - About 320 programs that a beginner would type, most of them written by a reviewer, were judged again after the change. None of the wrong replies, silent starts and wrong programs that got through, as the reviewers reported them, is left.
 - Each known mistake of a step has a program that makes it, and gets its own cause and no other. Wrong answers that nobody described get none.
+- `node docs/evals/world/page.mjs`: the 1,135 programs that `check.py` runs gave the same in the page's own Python and SQLite, in Edge.
 - Each number in COURSE.md 3.1 comes from a fact in the script.
 - The word targets: 55 sections, 14,150. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
 
-Not checked: the changed snippets in the page's own Python, a phone, and a reader (ENGINEERING.md 4).
+Not checked: a phone, and a reader (ENGINEERING.md 4).

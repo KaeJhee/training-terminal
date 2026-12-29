@@ -19,8 +19,10 @@ It works in .tmp/book_guards/, a copy of the repo. A name (`wiring`) runs those 
 """
 from __future__ import annotations
 
+import contextlib
 import html
 import importlib.util
+import io
 import itertools
 import json
 import os
@@ -1445,6 +1447,29 @@ def course_gate_cases() -> None:
                        ("may.count/count-coats key:", "a step whose key does not pass"), ("may.table/build-pegs known 2:", "a mistake that its step does not recognise")):
         check(code == 1 and any(name in x for x in found), f"course: the gate finds {what}", "\n".join(found) or out[-900:])
     check(len(found) == 11 and any("`screen 12` is no line" in x for x in found), "and it says nothing of the rest", "\n".join(found))
+
+    # The data of a course: a rule that sees no mistake, falls over it, has no broken copy, or one that changes nothing.
+    import book_gate
+    dump = {"files": {"coats.csv": "id\n1\n2\n"}, "page": {"world": ""}, "widgets": [], "blocks": []}
+    bench = type("Bench", (), {"jobs": 2})()
+
+    def data(holds, *copies):
+        rule = lambda dump, bench: [("two coats", lambda: holds(dump["files"]["coats.csv"].split()))]
+        with contextlib.redirect_stdout(io.StringIO()):
+            return book_gate.world_proof(dump, bench, False, (rule, [("two coats", "coats.csv", *x) for x in copies], "count the coats"))
+
+    two = lambda x: None if len(x) == 3 else "it is not so"
+    less = ("2\n", "")
+    check(data(two, less) == [], "world_proof: a rule that is red on its broken copy alone is fine")
+    for holds, copies, said, what in ((two, [], "no broken copy", "a rule without a broken copy"), (lambda x: None, [less], "does not see", "a rule that is always green"),
+                                      (lambda x: "it is not so", [less], "it is not so", "a rule that the course breaks"), (two, [("7\n", "")], "has not got", "a broken copy that changes nothing"),
+                                      (lambda x: None if len(x) == 3 else "stops: IndexError", [less], "fall over", "a rule that only stops on its broken copy")):
+        found = data(holds, *copies)
+        check(len(found) == 1 and said in found[0], f"world_proof: {what} is red", str(found))
+    cell = {"final": True, "widgets": [{"kind": "cell", "section": "a.b", "id": "c"}]}
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        found = [book_gate.typed_without_cell(cell, {"a.b/c": {}}), book_gate.typed_without_cell(cell, {"a.b/d": {}}), book_gate.typed_without_cell({**cell, "final": False}, {"a.b/d": {}})]
+    check(found[0] == found[2] == [] and "a.b/d" in str(found[1]) and "1 of 1 cells" in out.getvalue(), "answers of readers for a cell that is not there are red in a finished book, and wait in a draft", str(found))
 
     # Leaks: in each language, wherever the page of a course shows code or words.
     template = bg.read(bg.TEMPLATE)
