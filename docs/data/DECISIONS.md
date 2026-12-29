@@ -47,6 +47,8 @@ The same kinds of mistake were looked for in the other snippets. Mended wherever
 
 ## 4. Checked, and how
 
+This was the check of the plan. `check.py` and `leak.py` went with `docs/data/world/` in job F3; `tests/book_gate.py --book data` and `tests/answer_leak.mjs --track data` do their work on the finished course.
+
 | What | How | Result |
 |---|---|---|
 | All SQL snippets, right and wrong answers | `check.py`, in the page's SQLite 3.54.1 | OK |
@@ -57,7 +59,7 @@ The same kinds of mistake were looked for in the other snippets. Mended wherever
 | Words and sentence length of tasks, prompts and replies | the voice lint of `build.py` | OK |
 | Five Snowflake points: rounding, `LPAD`, `DATEDIFF`, order of NULL, `COUNT_IF` | read in the documentation, through a summarising tool | read, not run |
 
-Not checked: Firefox, Safari, a phone; every sentence about Snowflake by somebody who works with it; the engine changes, which are not built.
+Not checked: Firefox, Safari, a phone; every sentence about Snowflake by somebody who works with it; the engine changes, which were not built then.
 
 ## Settled after the review, 2026-12-28
 

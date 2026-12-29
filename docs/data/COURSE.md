@@ -1,14 +1,18 @@
 # Databases and Data Cleaning: the course
 
-The plan for the writers. Facts: [FACTS.md](FACTS.md). Engine: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets: as in the other books (`docs/v5/LEARNING.md` 7, `READER.md` 5, `BOOK-CPP.md`).
+The plan that the writers had. The course is built and open since job F3 (2026-12-29); `src/content/books/data/` is what counts now. Facts: [FACTS.md](FACTS.md). Engine: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets: as in the other books (`docs/v5/LEARNING.md` 7, `READER.md` 5, `BOOK-CPP.md`).
 
-**Every snippet and every output stands in `world/cells/*.md`**, not here: 82 examples (`body id=`), 77 tasks (cells, each with its start, key, wrong answers, the reply to each, and what it prints), 3 spots and one long program to read and change. This file names them by id.
+**Every snippet and every output stands in the chapters**, not here: 82 examples (`body id=`), 77 tasks (cells, each with its start, key, wrong answers, the reply to each, and what it prints), 3 spots and one long program to read and change. This file names them by id.
 
-| Command (in `docs/data/world/`) | Does |
+While the text was written, the snippets stood in `docs/data/world/cells/`, with three scripts beside them. That folder is gone: before it was removed, each of its snippets was found in the chapters. The scripts are in the history of the repository, and these do their work now:
+
+| Command | Does |
 |---|---|
-| `python check.py` | runs everything in the page's own SQLite and in Python and compares the outputs; proves that the clean tables come out of the raw files; puts every task and reply through the voice lint; checks that this file names each snippet and shows each file as it is; prints `OK`. `--write` fills in the outputs, `--words` counts the words in the widgets |
-| `python build_world.py` | prints the finished SQL of the world. The sources are `world.sql` and `files/*.csv` in `src/content/books/data/` |
-| `python leak.py` | runs `tests/answer_leak.mjs` over all snippets: 0 findings against the core questions, the beginner items and the exams of SQL and Python |
+| `python tests/book_gate.py --book data` | runs every example, task, right and wrong answer in the page's own SQLite and in Python, and makes the clean tables again from the raw files (`world_proof`) |
+| `python build.py` | makes the world from `world.sql` and `files/*.csv`, and puts every text through the voice lint. `python build.py --dump-book data` prints both |
+| `node tests/answer_leak.mjs --track data` | 0 findings against the core questions, the beginner items and the exams of SQL and Python |
+
+Where a section below names `world/cells/`, `check.py`, `build_world.py` or `leak.py`, it tells how the course was made.
 
 `p-...` ids are small programs behind a `predict`, `s-...` ids are spots. A question without code is no widget: it goes into the checkpoint as a `choose`, at most three to a checkpoint.
 

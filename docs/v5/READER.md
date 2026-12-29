@@ -1,7 +1,7 @@
 # v5.0.0 Foundations: the book reader, glossary and transition
 
 Section owner: READER. Base: `d6ea028`. Requirement ids start with **R**. The look is shown in `docs/v5/mock-reader.html` (section 11).
-Sibling sections: `ENGINEERING.md` (E.., storage, build, GuidedEngine), `BOOK-CPP.md` (B.., content), `LEARNING.md` (L..). [README.md](README.md) has the contracts and the build plan. This file owns the fence and markup syntax, the reader's commands, look and behaviour, and the fields of `ghost.book.v1`.
+Sibling sections: `ENGINEERING.md` (E.., storage, build, GuidedEngine), `BOOK-CPP.md` (B.., content), `LEARNING.md` (L..). [README.md](README.md) has the contracts and the build plan. This file owns the fence and markup syntax, the reader's commands, look and behaviour, and the fields of `ghost.book.v1`. The course Databases and Data Cleaning (`docs/data/`) is one more book in this reader, with the id `data`: what is different there is in 8.3.
 Code is cited by function or constant name in `src/index.template.html` unless another file is named. "Shell" means the terminal page as it is today.
 
 ## 0. Decisions in one page
@@ -337,7 +337,7 @@ fill: Fill the gap so the box named buns holds 8.
 | R127 | Above 1000 px: list left (grouped by letter, symbols first), entry right. At 1000 and below: list, then the entry with "All words". Down from the search box goes to the first result; the list has one Tab stop; Enter opens. | keyboard run at 1280, tap run at 375 |
 | R128 | Entry: `h1` term, meaning, example with colours, "Also called", "Taught in" (section link with number), "Used in" (questions, at most 8, then "and 5 more"; locked ones as text), "See also". | an entry with 13 questions shows 8 and "and 5 more"; a locked question is not a link |
 | R129 | **Links both ways:** card to entry, entry to section, section aside to entries; a section opened from an entry scrolls to the first use of the term and marks it for 2 s. Back returns to the entry with the search text kept, and to a section with the focus on the word or link that was used; "Back to page" puts it on that or on the first control in sight. | round trip |
-| R130 | A track selector on top lists the seven tracks and remembers the last. | change to SQL, close, `glossary`: SQL |
+| R130 | A track selector on top lists the seven tracks, then the open courses, and remembers the last. | change to SQL, close, `glossary`: SQL |
 
 ## 7. Accessibility, WCAG 2.2 AA
 
@@ -378,7 +378,7 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | R161 | `book-reader.js` | repository root, written by hand like `sql-worker.js` |
 | R162 | `book-reader.css` | root |
 | R163 | `books/book-cpp.json` | built |
-| R164 | `books/glossary-<track>.json` | built, seven files |
+| R164 | `books/glossary-<track>.json` | built, seven files, and `glossary-data.json` for the course |
 
 - **R165.** Hashes, caching and size budgets of these files are E81, E82 and E83. The question index of E84 is in `beginner-bundle.js`. *Check:* first load requests none of R161-R164; the second offline visit opens the book, also after a release (E82).
 - **R166.** One contract between host and reader. `book-reader.js` sets `window.GhostReader = { api: 1, schema: 1, open, close, isOpen, find }` and receives `host` (`open(el, host, view, {data, back, after})`; a view is `{k: 'book' or 'glossary', t, id, d}`, and maybe `last` (back to where reading stopped), `no` (a section number that is not there) and `term` (the word that a glossary entry led here with); `data` is the parsed JSON of the view, `back` says that the browser went back, and `after` is the ms since the layer appeared, -1 when it was open already; `find(glossary, word)` serves `glossary <term>`); it touches no other global of the app. The host checks `api` before the first `open`. If it is not the number the page knows, because an old tab got a newer file, the reader is not opened and the message of R63 is shown with its Reload button. *Check:* a fixture reader with `api: 2`: the message, no error, the question unchanged.
@@ -397,7 +397,7 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | `lex(track, code)` | tokens for R82 |
 | `onClose(reason)` | focus and history end here |
 
-- **Before a book is out.** `BOOKS_ON` in the template lists the tracks whose book is written and `final`; `build.py` fills it. While it is empty the host part adds no command, help line, Tab word, palette row, button, card line, address or listener, and loads nothing. *Check:* the part `SHIPPED` of `tests/reader.mjs`, which takes the page as built, once with an empty list and once with the books that are open.
+- **Before a book is out.** `BOOKS_ON` in the template lists the tracks and the courses whose book is written and `final`; `build.py` fills it. While it is empty the host part adds no command, help line, Tab word, palette row, button, card line, address or listener, and loads nothing. *Check:* the part `SHIPPED` of `tests/reader.mjs`, which takes the page as built, once with an empty list and once with the books that are open.
 - **R167. Out of grading.** The reader cannot reach `recordAttempt`, `GameState`, `LearnLog`, `Stats` or `PromoLog`: they are not on `host`. Every host call from the reader is inside `try`; a reader error closes the reader, restores the shell and prints "The book closed because of a problem. Your question is as you left it." *Check:* a fixture reader that throws in `open`, in a click, on a link (it opens nothing again) and in `close`; then an answer is graded as usual.
 - **R168. Speed**, on a mid-range phone (Playwright, 4x CPU, 4G): warm open to readable text 700 ms, cold 2.5 s, section change 100 ms, interaction 100 ms, JSON parse 50 ms. One section is in the DOM at a time. `index.html` parse time grows by no more than 2%.
 
@@ -412,6 +412,18 @@ Keys and caps are E's (section 8.1 there): `ghost.book.v1` 65,536 characters, cl
 `s` last section, `y` place 0 to 1, `r` read, `c` checkpoints done, `m` bookmarks.
 
 - **R170.** Read, check, write in one step. `r` and `c` are unions, so two tabs do not undo each other; `m` is last writer wins. Unknown ids are kept but not shown, so a removed section does no harm; only a full list gives them up. `y` is saved 500 ms after scrolling stops and on close, unless another tab has cleared the record. *Check:* corrupt JSON, wrong `v`, 70,000 characters, storage that throws: the book opens as new and still works.
+
+### 8.3 A course
+
+A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there is one, `data`. Reader, history, widgets and rules are those of this file. The differences:
+
+- **Ways in:** the link on the first screen, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
+- **Two languages:** each block, widget and question names its own (docs/data/ENGINEERING.md 3.2), and the tag of a cell shows it.
+- **The world of a cell:** the course's tables for SQL, its files for Python, laid out anew before each run (4 there).
+- **Steps:** a cell with named checks, known mistakes and hints that open one at a time (R171-R175, 11 there).
+- **Record:** `ghost.course.v1`, with the fields of 8.2. `last` in `ghost.book.v1` stays the last of the seven books. The badges First page, Chapter done and Bookworm count the course as a book.
+
+*Check:* the parts `COURSE`, `PROJECT` and `SHIPPED` of `tests/reader.mjs`.
 
 ## 9. Tests
 
@@ -440,7 +452,9 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T17 | Reset clears, import keeps, two tabs, broken storage | R170 |
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T20 | The fixture books of the other six tracks, at 1280 dark and 375 paper: every widget, contrast, targets, no sideways scrolling; cells, tables, thread numbers, who stops the code, links between books | R62, R81, R84, R85, R106, R107 |
-| PROJECT | The steps of a guided project, on the sample of the course and on its chapter 7 once that is written: answers, known and unknown mistakes, the report, the hints, keyboard, what is announced, 360 px | R171-R175 |
+| PROJECT | The steps of a guided project, on the sample of the course and on its chapter 7: answers, known and unknown mistakes, the report, the hints, keyboard, what is announced, 360 px | R171-R175 |
+| COURSE | A course on its sample: every way in, two languages on one page, its tables and files, its own record, `reset` and import, a draft shows nothing | 8.3 |
+| SHIPPED | The page as built: with no book, with the C++ book, and the course from the first screen to a reload without a connection | 8, 8.3 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |
 | WRITTEN | Each real book as far as it is written (`WRITTEN:python` for one), by the Next link, at 1280 dark and 375 paper: every page, widget, scene and word card; no sideways scrolling, code included; only the records of the book, its words and the badges change | R59, R101 |
 

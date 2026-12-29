@@ -17,7 +17,8 @@ On a phone the same page is one terminal with tabbed sheets:
 A browser trainer for SQL, Python, JavaScript, Rust and C++, plus CUDA and
 HIP specializations. Seven tracks, five tiers, ten questions each (350 total),
 plus a 10-step Absolute Beginner tier per track for people who have never
-written code, and a book with a glossary per track.
+written code, and a book with a glossary per track. Beside the tracks stands
+a course, Databases and Data Cleaning, in SQL and Python.
 What is new in v5.0.0, in plain words:
 [release notes](docs/v5/RELEASE-NOTES.md).
 It looks like a terminal. It is a practice tool, not a brokerage product and
@@ -46,6 +47,12 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
   back to the question with your half-typed answer. Six chapters each, one per
   tier, with pictures that move, small exercises and questions to check
   yourself. Nothing in a book is graded, and all seven are open from the start.
+- Take the course Databases and Data Cleaning: `book data`, or the link on the
+  first screen. Seven chapters: design tables, load messy files, fix them, match
+  two systems, write checks, measure quality, and a project that you do alone,
+  in seven steps. When a check fails, the page says what it expected, what came
+  and, if it knows the mistake, the likely cause. SQL and Python run in the page,
+  all data is invented, and nothing in it is graded or locked.
 - Look up a word: `glossary pointer` prints what it means, `glossary` opens
   the whole list.
 - Pick a track and answer questions in the page. SQL runs in SQLite, Python
@@ -127,8 +134,9 @@ engine restarts. With text selected in the terminal, Ctrl+C copies.
 - **CUDA and HIP never run on a GPU here.** CUDA stops at Ampere-era
   features, and HIP leaves out WMMA. The outputs in their books were worked
   out on an ordinary processor.
-- **Books and glossaries need the network once.** Each is loaded when you
-  first open it and works offline from then on.
+- **Books, glossaries and the course need the network once.** Each is loaded
+  when you first open it and works offline from then on. The Python cells of the
+  course need Python's own download, too (next point).
 - **Python needs jsDelivr** the first time you open that track (about 10 MB).
   If that CDN is blocked, Python falls back to a strict text match and says
   so. SQL, JavaScript, and the terminal shell are files in this repo.
@@ -165,7 +173,7 @@ python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compi
 python3 tests/hip_guards.py          # the HIP bank guards catch their mutations (throwaway copies)
 node tests/hip_guards_browser.mjs http://127.0.0.1:8765/   # the same for engine_regress (needs PLAYWRIGHT_MODULE)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
-python3 tests/book_gate.py --book python   # runs the code of a book and its glossary (any of the seven; Rust, C++, CUDA and HIP need a compiler or --godbolt)
+python3 tests/book_gate.py --book python   # runs the code of a book and its glossary (any of the seven, or data, the course; Rust, C++, CUDA and HIP need a compiler or --godbolt)
 python3 tests/beginner_tiers.py      # the Absolute Beginner tiers (tests/beginner_*.py and .mjs: one per track)
 node tests/redteam.mjs               # C++/CUDA/HIP and beginner red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
@@ -174,8 +182,8 @@ CI runs those, rebuilds and diffs the built files, and in headless Chrome
 grades every answer key in all seven tracks (`tests/answer_keys.mjs`), walks a
 new learner through each track (`tests/first_steps.mjs`) and runs the engine
 regression checks (`tests/engine_regress.mjs`). The answer keys and
-`tests/page_rows.mjs` run in Firefox too. The code of all seven books is run,
-or compiled and run; CUDA and HIP code is compiled by the GPU compiler and then
+`tests/page_rows.mjs` run in Firefox too. The code of all seven books and of the
+course is run, or compiled and run; CUDA and HIP code is compiled by the GPU compiler and then
 run on the CPU. Separate jobs run the Rust compile gate with `rustc`, the C++ gate with g++, the CUDA gate with
 nvcc 12.9 from NVIDIA's apt repository, and the HIP gate with ROCm 10.0's
 `amdclang++` from AMD's.
@@ -207,7 +215,7 @@ screen. Each script prints `errors: none` when the page loaded cleanly.
 index.html                  built shell (committed)
 content-bundle.js           built lessons (committed)
 beginner-bundle.js          built Absolute Beginner tiers and exams (committed)
-book-reader.js, .css, books/   built book reader, seven books and glossaries (committed; loaded when first opened)
+book-reader.js, .css, books/   built book reader, seven books, the course and the glossaries (committed; loaded when first opened)
 pyodide-worker.js           Python worker (runs code; the page grades)
 sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache
@@ -218,11 +226,11 @@ src/js-worker.js            JavaScript worker source (build.py inlines it)
 src/grade-helpers.js        shared grading helpers (build.py copies them in)
 src/content/{sql,python,javascript,rust,cpp,cuda,hip}/
 src/content/beginner/       the ten steps and the exam questions of each track
-src/content/{books,glossary}/
+src/content/{books,glossary}/   one folder per track, and data/ for the course
 vendor/                     xterm, sql.js, fonts
 tests/                      graders, compile gate, leak check, browser runners
 tools/                      og.png and README screenshot scripts (dev-only)
-docs/                       how it was built, performance notes, the C++/CUDA and HIP specs
+docs/                       how it was built, performance notes, the C++/CUDA and HIP specs, the course (docs/data/)
 .github/workflows/ci.yml
 CHANGELOG.md                version history
 PROMPTS.md                  agent work plan (historical)

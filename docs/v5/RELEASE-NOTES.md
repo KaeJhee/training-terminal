@@ -30,6 +30,14 @@ There is a book for SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Each has s
 
 **A word you do not know?** Tap a word with a dotted line, or type `glossary` and the word, for example `glossary variable`. For a word of another language, put the name of the language in front: `glossary cuda kernel`.
 
+## New since the release: a course on data
+
+**Databases and Data Cleaning** came one day later. Two lists that should say the same never do. You find out why, in seven chapters: build tables that refuse bad rows, load a file that somebody else made, mend dates and numbers, compare two systems, write checks, and measure how good the result is.
+
+- Type `book data`, or use the link on the first screen. It is always open, and nothing in it is graded.
+- It uses SQL and Python, and both really run. New to SQL? The first page tells you what to read before.
+- The last chapter is a project that you do alone, in seven steps. If a step is not right yet, the page shows what it expected and what came. If it knows your mistake, it names the likely cause. If not, it says so. Hints open one at a time.
+
 ## Better: the questions you know
 
 All 350 questions were read again, with their hints and lessons. Where a question used a word that nobody had explained, the text is new. The first questions of every track also answer more kindly now: they say what is right, and what to change.
@@ -49,7 +57,7 @@ Do you think your right answer was refused? That can happen, most of all in an u
 ## Good to know
 
 - **Progress codes.** `share` gives a longer code once you have done some of the first steps. It starts with `GT2-`. An older version of this page cannot read it. Old codes that start with `GT1-` work here as before.
-- **No internet?** After your first visit the page also works offline. Python needs the internet the first time you use it, about 10 MB. So does each book and each glossary, the first time you open it.
+- **No internet?** After your first visit the page also works offline. Python needs the internet the first time you use it, about 10 MB. So does each book and each glossary, and the course, the first time you open it.
 - **Two windows open?** Reload the older one when it offers that.
 - **Private, as before.** No account and no tracking. Your progress stays in your browser.
 

@@ -1732,7 +1732,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
 
   // From the home screen, by the link; Enter works as a click does.
   let p = await visit({ at, store: { 'ghost.book.v1': seven } });
-  const code = await app(p, (a, g) => g.ShareCode.encode(a.state)), link = p.locator('#active-question a[href="#book/data"]');
+  const code = await app(p, (a) => a.state.exportCode()), link = p.locator('#active-question a[href="#book/data"]');
   check(await link.count() === 1 && flat(await p.textContent('#active-question')).includes('Or read a course: Databases and Data Cleaning, in SQL and Python. It is always open.') && await p.locator('#active-question .start-btn').count() === 7, 'the home screen has a link to the course, beside the seven tracks', await p.textContent('#active-question'));
   check(!at.asked.some((x) => /book-reader|\/books\//.test(x)), 'and loads nothing of it');
   await link.hover(); await p.waitForTimeout(400);
@@ -1846,7 +1846,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   check(await p.textContent('.rd-sum') === '1 of 4 pages read', 'a reload keeps the record', await p.textContent('.rd-sum'));
   check(/finished/.test(await p.textContent('.rd-toc a[href="#book/data/tables.tickets"]')) && /Bookmarks/.test(await p.textContent('.rd-toc')), 'the finished section and the bookmark', await p.textContent('.rd-toc'));
   await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data'); check(await shown(p) === 'Blanks at both ends', '`book data` goes back to the page'); await p.keyboard.press('Escape'); await gone(p);
-  check(await app(p, (a, g) => g.ShareCode.encode(a.state)) === code && await app(p, (a, g) => a.state.state.version === g.STATE_VERSION && g.STATE_VERSION === 4), 'the share code and the saved progress know nothing of it');
+  check(await app(p, (a) => a.state.exportCode()) === code && await app(p, (a, g) => a.state.state.version === g.STATE_VERSION && g.STATE_VERSION === 4), 'the share code and the saved progress know nothing of it');
   // Back to a question, with what was typed.
   await line(p, 'start sql'); const q = await app(p, (a) => a.currentQ.id); await p.keyboard.type('SELECT na'); const typed = await app(p, (a) => a.inputBuffer);
   await p.keyboard.type('\nbook data 1.1'); if (!await isOpen(p)) await p.keyboard.press('Enter'); check(await title(p, 'One ticket, one coat'), '`book data 1.1` on a line below an answer opens it', await app(p, (a) => a.inputBuffer));
@@ -2253,7 +2253,18 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   check(await p.waitForSelector('.rd-words a').then(() => true, () => false), 'open: offline, a reload comes back to the glossary');
   await p.keyboard.press('Escape'); await gone(p); await line(p, 'book cpp 6.8');
   check(await shown(p).then((x) => x.length > 3) && await p.locator('.rd-page .rd-w').count() > 0, 'open: the second visit works offline');
-  await p.context().close(); await real.close();
+  await p.context().close();
+  // The course, with its real files: by the link of the home screen, there again after a reload, and without a connection after this one visit.
+  if (list.includes('data')) {
+    const course = JSON.parse(fs.readFileSync(new URL('../books/book-data.json', import.meta.url), 'utf8')), all = course.chapters.flatMap((c) => c.sections), last = all[all.length - 1];
+    p = await visit({ at: real, serviceWorkers: 'allow' }); const code = await app(p, (a) => a.state.exportCode()); await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.click('#active-question a[href="#book/data"]'); check(await shown(p) === course.title && (await p.textContent('.rd-sum')) === `0 of ${all.length} pages read`, 'the course: the home screen opens it', await p.textContent('.rd-sum'));
+    await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data 1.1'); await p.click('.rd-next a[data-r-next]'); await title(p, all[1].title); await p.waitForTimeout(700);
+    await p.context().setOffline(true); await p.reload(); await ready(p); check(await title(p, all[1].title) && (await p.textContent('.rd-sum')) === `1 of ${all.length} pages read`, 'the course: the page and the record are there after a reload without a connection', await p.textContent('.rd-sum'));
+    check((await record(p, 'ghost.course.v1')).b.data.r.join() === all[0].id && await record(p) === null && await app(p, (a) => a.state.exportCode()) === code, 'the course: the record of the seven books and the share code know nothing of it');
+    await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data ' + last.id); check(await title(p, last.title), 'the course: its last page, too, without a connection', await shown(p)); await p.context().close();
+  }
+  await real.close();
 });
 
 check(!errors.length, 'no page errors', errors);

@@ -1,6 +1,6 @@
 {
   "title": "Databases and Data Cleaning",
-  "final": false,
+  "final": true,
   "common_words": ["record", "limit", "positive", "version", "weight", "gate", "pattern", "seed", "csv"],
   "chapters": [
     {

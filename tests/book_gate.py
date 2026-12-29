@@ -15,6 +15,7 @@ or more programs, and a rule says what each program must do:
   fill, glossary examples and `// value`   B25, B45
   step of a guided project                 docs/data/ENGINEERING.md 11: its answers pass every check, and each known
                                            mistake gets its own cause, and no other (tests/lib/step_checks.py)
+  the clean tables of the course           made again from its raw files, by the queries that it teaches (world_proof)
 
   python tests/book_gate.py [--book cpp]                 local g++ (CI job `cpp`)
   python tests/book_gate.py --book rust                  local rustc; cuda: nvcc and g++; hip: amdclang++ and g++
@@ -38,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import csv
 import importlib.util
 import json
 import os
@@ -695,6 +697,160 @@ def selftest(backend, cache, jobs, record):
     return problems
 
 
+# ------------------------------------------------------------------ the course: its clean tables come out of its raw files
+
+def in_one_folder(files, *codes):
+    """Runs programs one after the other in a folder with the files of the course: (what the last one prints, the last line of its error)."""
+    with tempfile.TemporaryDirectory() as d:
+        for name, text in files.items():
+            (Path(d) / name).write_bytes(text.encode('utf-8'))
+        for code in codes:
+            r = subprocess.run([sys.executable, '-X', 'utf8', '-s', '-c', code], cwd=d, capture_output=True, text=True, encoding='utf-8',
+                               timeout=RUN_SECONDS, stdin=subprocess.DEVNULL)
+    return r.stdout.strip('\n'), (r.stderr.strip().split('\n') or [''])[-1]
+
+
+MARCH = ("13 lines: 10 clean, 2 put aside, 1 copy\n(11, 'H109', 'no such day', 'H109;0007;31/02/2026;30/03/2026;1;20.00')\n"
+         "(12, 'H110', 'no such band', 'H110;0999;24/03/2026;27/03/2026;1;20.00')\nfee not known: H108\n12 trips\nno ref: scan 509")
+COUNT = "import sqlite3\ndb = sqlite3.connect('may.db')\nfor t in ('hires', 'put_aside', 'trips'): print(*db.execute(f'SELECT COUNT(*) FROM {t}').fetchone())"
+
+
+def world_rules(dump, bench):
+    """[(name, a function that gives the problem or None)]. The chapters start from clean tables, which stand in world.sql as they are.
+    These rules make them again from the raw files with the queries that the course teaches, so that no chapter shows another one's result wrong.
+    The programs of the final project must also be right for March, which has other faults, and must keep the May that was saved."""
+    bench.meet(dump)
+    code = {b['id']: b['code'] for b in dump['blocks']}
+    cells = {w['id']: w for w in dump['widgets'] if w['kind'] == 'cell'}
+    judge, whole = cells['may-judge']['key'], '\n'.join(cells['may-in-one-go']['d']['code'])
+    out = []
+
+    def rows(query):
+        r = bench.go([], query, 'look')
+        return r['error'] or (r['sets'][-1][1] if r['sets'] else [])
+
+    def same(name, made, order='1', table=None):
+        def rule():
+            got, want = rows(made), rows(table or f'SELECT * FROM {name} ORDER BY {order}')
+            if got and got == want:
+                return None
+            if not isinstance(got, list) or not isinstance(want, list) or not got:
+                return f'stops, or gives nothing: {got!r}, {want!r}'
+            return f'the raw files give {[r for r in got if r not in want]}, the table of world.sql holds {[r for r in want if r not in got]}'
+        out.append((name, rule))
+
+    iso = lambda c: f"CASE WHEN {c} <> '' THEN substr({c},7)||'-'||substr({c},4,2)||'-'||substr({c},1,2) END"
+    four = lambda c: f"CASE WHEN {c} GLOB '[0-9][0-9]' THEN '00'||{c} ELSE {c} END"
+    cents = "CASE WHEN replace(fee,',','') GLOB '*[0-9].[0-9][0-9]' THEN CAST(replace(replace(fee,',',''),'.','') AS INTEGER) END"
+    ref = "nullif(substr(upper(trim(ref)),1,1)||replace(substr(upper(trim(ref)),2),'O','0'),'')"
+    for month, staged, pieces, hours in (('', 'desk_staged', 'CAST(pieces AS INTEGER)', '+1 hour'), ('_may', 'may_staged', 'pieces', '+2 hours')):
+        same(staged, f"SELECT line, {ref}, {four('band')}, {iso('out')}, {iso('back')}, {pieces}, {cents} FROM raw_desk{month} ORDER BY line", 'line')
+        same('desk' + month, f"""SELECT DISTINCT ref, band, out, back, CAST(pieces AS INTEGER), cents FROM {staged} WHERE date(out) IS out
+             AND pieces NOT GLOB '*[^0-9]*' AND band IN (SELECT id FROM cards) AND (back >= out) IS NOT FALSE ORDER BY 1""")
+        same('store' + month, f"SELECT CAST(scan AS INTEGER), {ref}, date(left_at,'{hours}'), CAST(pieces AS INTEGER) FROM raw_store{month} ORDER BY 1")
+        same('aside' + month, f"SELECT DISTINCT ref, cents FROM {staged} WHERE ref NOT IN (SELECT ref FROM desk{month}) ORDER BY 1",
+             table=f'SELECT ref, cents FROM aside{month} ORDER BY 1')
+    same('cards', f"""SELECT id, trim(name), CASE WHEN phone NOT IN ('','n/a','-') THEN phone END FROM (SELECT line, name, phone, {four('id')} AS id,
+         ROW_NUMBER() OVER (PARTITION BY {four('id')} ORDER BY changed DESC, line DESC) AS n FROM raw_cards) WHERE n = 1 ORDER BY 1""")
+    same('explained', code.get('one-reason-each', ''))
+
+    def movers():
+        got = [tuple(r) for r in csv.reader(dump['files']['movers.csv'].split('\n')) if r][1:]
+        want = [tuple(bench.shown(v).replace('NULL', '') for v in r) for r in rows('SELECT job, no, day, piano FROM movers')]
+        return None if got and got == want else f'the file has {got}, the table of world.sql holds {want}'
+
+    def march():
+        got = rows(judge.replace('raw_desk_may', 'raw_desk'))
+        return None if got == [('H105', 'exact copy')] else f'for March it says {got}'
+
+    def march_whole():
+        got = in_one_folder(dump['files'], whole.replace('desk_may', 'desk').replace('store_may', 'store').replace('HOURS = 2', 'HOURS = 1'))
+        return None if got == (MARCH, '') else f'for March it prints {got}'
+
+    def keeps(old, new, stops):
+        """The program keeps May in a file. Run again, it gives the same; a run that stops leaves the May that was saved."""
+        first = whole.replace("':memory:')", "'may.db')")
+        again = first.replace(old, new)
+        if first == whole or old and again == first:
+            return f'the program has no {old or ":memory:"!r} to change'
+        said, held = in_one_folder(dump['files'], first, again)[1], in_one_folder(dump['files'], first, again, COUNT)[0]
+        right = said.startswith(stops) if stops else not said
+        return None if right and held == '9\n2\n12' else f'it says {said!r}, and then may.db holds {held.split()}, not 9, 2 and 12'
+    out += [('movers', movers), ('may-judge for March', march), ('may-in-one-go for March', march_whole)]
+    for what, *change in (('runs twice', '', '', ''), ('stops at a header', "'fee'])", "'price'])", 'ValueError: desk_may.csv'),
+                          ('stops at a moment', '%dT%H', '%d %H', 'ValueError: time data'),
+                          ('stops at the count', '= clean + aside', '= aside', 'ValueError: a booking is lost')):
+        out.append(('may-in-one-go ' + what, lambda change=change: keeps(*change)))
+    return out
+
+
+# (the rule, where one thing is changed, the old text, the new one): the rule must see it. One line at least for each rule.
+WORLD_BROKEN = [
+    ('desk_staged', 'world', "(8,'H106','0044','2026-03-12'", "(8,'H106','0044','2026-03-13'"),
+    ('desk_staged', 'world', "'8','1,240.00'", "'8','1,250.00'"),
+    ('desk', 'world', "('H106','0044','2026-03-12','2026-03-15',1,2500)", "('H106','0044','2026-03-12','2026-03-15',2,2500)"),
+    ('desk', 'world', "('H107','0103','2026-03-17',NULL,2,4800)", "('H107','0103','2026-03-17','NULL',2,4800)"),
+    ('store', 'world', "(508,'H107','2026-03-19',2)", "(508,'H107','2026-03-18',2)"),
+    ('aside', 'world', "('H109','no such day',2000)", "('H109','no such day',2100)"),
+    ('may_staged', 'world', "(10,'H308','0031','2026-05-20','2026-05-22','two',3000)", "(10,'H308','0031','2026-05-20','2026-05-22','2',3000)"),
+    ('desk_may', 'world', "('H309','0058','2026-05-22','2026-05-25',1,2000)", "('H309','0012','2026-05-22','2026-05-25',1,2000)"),
+    ('store_may', 'world', "(608,NULL,'2026-05-18',5)", "(608,'H307','2026-05-18',5)"),
+    ('aside_may', 'world', ",('H308','no real pieces',3000)", ''),
+    ('cards', 'world', "('0012','Damp Squib Quartet','555-0120')", "('0012','Damp Squib Quartet','555-0102')"),
+    ('explained', 'world', "('H106',1,1,2500,'pieces differ')", "('H106',1,1,2500,'match')"),
+    ('explained', 'one-reason-each', "'2026-03-30'", "'2026-04-30'"),
+    ('movers', 'movers.csv', 'J5,11', 'J5,12'),
+    ('may-judge for March', 'world', "(7,'H105','0058','10/03/2026','13/03/2026','5'", "(7,'H105','0058','10/03/2026','13/03/2026','6'"),
+    ('may-in-one-go for March', 'desk.csv', '31/02/2026', '28/02/2026'),
+    ('may-in-one-go for March', 'may-in-one-go', 'if r in seen:', 'if False:'),
+    ('may-in-one-go runs twice', 'may-in-one-go', "DROP TABLE '", "SELECT 1 --'"),
+    ('may-in-one-go stops at a header', 'may-in-one-go', 'if header != wanted:', 'if False:'),
+    ('may-in-one-go stops at a moment', 'may-in-one-go', "db.execute('BEGIN')", 'pass'),
+    ('may-in-one-go stops at the count', 'may-in-one-go', "db.execute('BEGIN')", 'pass'),
+]
+
+
+def broken_world(dump, where, old, new):
+    """A copy of the course with one change, in world.sql, in a file or in a piece of code."""
+    bad = copy.deepcopy(dump)
+    w = next((w for w in bad['widgets'] if w['id'] == where), None)
+    b = next((b for b in bad['blocks'] if b['id'] == where), None)
+    place, key = (bad['page'], 'world') if where == 'world' else (bad['files'], where) if where in bad['files'] else (b, 'code') if b else (w, 'key')
+    if w and not w['key']:                      # a program without a task has its code in the page only, line by line
+        place, key = w['d'], 'code'
+    text = '\n'.join(place[key]) if key == 'code' and w else place[key]
+    if old not in text:
+        return None
+    text = text.replace(old, new)
+    place[key] = text.split('\n') if key == 'code' and w else text
+    return bad
+
+
+def world_proof(dump, bench, show):
+    """The rules on the course as it is, and each of them on a copy with one mistake, where it must be red."""
+    own = world_rules(dump, copy.copy(bench))
+    problems = [f'the world of the course: {name}: {p}' for (name, _), p in zip(own, run_rules(own, bench.jobs)) if p]
+    unseen = {name for name, _ in own} - {name for name, *_ in WORLD_BROKEN}
+    problems += [f'the world of the course: {name}: WORLD_BROKEN has no mistake for it' for name in sorted(unseen)]
+
+    def red(row):
+        name, where, old, new = row
+        bad = broken_world(dump, where, old, new)
+        if bad is None:
+            return row, None
+        return row, dict(world_rules(bad, copy.copy(bench)))[name]() or ''
+    with ThreadPoolExecutor(max_workers=bench.jobs) as pool:
+        for (name, where, old, new), said in pool.map(red, WORLD_BROKEN):
+            if said is None:
+                problems.append(f'the world of the course: {name}: WORLD_BROKEN changes {old!r}, which {where} has not got')
+            elif not said:
+                problems.append(f'the world of the course: {name}: does not see {new!r} in place of {old!r} in {where}')
+            elif show:
+                print(f'  {name}, {old!r} to {new!r}: {said[:300]}')
+    print(f'the world of the course: {len(own)} rules make its clean tables again from the raw files; each is red on a broken copy, {len(WORLD_BROKEN)} of them')
+    return problems
+
+
 # ------------------------------------------------------------------ driver
 
 def read_dump(track, content):
@@ -777,6 +933,8 @@ def other_book(args):
                 print(f"{where}: {lang}: {len(part['blocks'])} blocks, {len(part['widgets'])} widgets, {len(part['items'])} questions, {len(own)} rules")
         print(f"{where}: {len(dump['words'])} sections, {len(dump['blocks'])} blocks, {len(dump['widgets'])} widgets, {len(dump['items'])} questions, "
               f"{len(dump['glossary'])} glossary entries; {len(todo)} rules {'not checked (--dry-run)' if skip else 'checked'}; {by_hand} scenes to check by hand")
+        if args.book == 'data' and not content:
+            problems += world_proof(dump, benches['sql'], args.reasons)
         if content and not todo:
             problems.append(f'{where}: nothing to check')
     for p in problems:

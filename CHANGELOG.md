@@ -16,11 +16,11 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `df13be56070d3ba0aeab87a0a691bd4f` (1,923,627 bytes)
+- **`index.html`** md5: `cd3cd15afefeecbe5005d25b603fc679` (1,927,626 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
-- **`beginner-bundle.js`** md5: `e0439d56add893f064bbc21731e61b92` (374,916 bytes)
-- **`book-reader.js`** md5: `edcd0155bcbfb4e36ce19a80f4566eb4` (99,460 bytes)
-- **`book-reader.css`** md5: `28ab6b9f3ae9ca08940fa1dfddad0a43` (31,092 bytes)
+- **`beginner-bundle.js`** md5: `65722f439271f87febc7592eec9731da` (377,313 bytes)
+- **`book-reader.js`** md5: `45b127ee608b13dd91f751cf26087db5` (104,621 bytes)
+- **`book-reader.css`** md5: `3180225e473397d84c4b7832f5246b74` (31,968 bytes)
 - **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
 - **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
 - **`books/book-python.json`** md5: `0fcf4e871b62f61496dc508e3aa1879a` (514,517 bytes)
@@ -35,6 +35,18 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **`books/glossary-cuda.json`** md5: `c8995a30b8571264051e48bc40d34790` (70,963 bytes)
 - **`books/book-hip.json`** md5: `ff3bdd15224f17a10e15e741ee6ade63` (407,936 bytes)
 - **`books/glossary-hip.json`** md5: `2ef5d767e6ca685de34de21bd8856125` (94,609 bytes)
+- **`books/book-data.json`** md5: `b38c960f2f1a234c81ad3ce427b72db9` (716,443 bytes)
+- **`books/glossary-data.json`** md5: `16baef0d786c5f1abd772d843393b5fb` (65,204 bytes)
+
+### Added after the release, same version
+
+- **2026-12-29, a course: Databases and Data Cleaning.** Seven chapters with 58 pages and 84 glossary words, in SQL and Python, both run in the page: design tables, load messy files, fix them, match two systems, write checks, measure quality. All its data is invented. Notes say where Snowflake differs; they were checked against its documentation, and nothing was run there.
+- **Chapter 7 is a guided project of seven steps.** Each step has named checks. A failed one shows what was expected, what came, and the likely cause if the page knows it, never a guess. Hints open one at a time; the answer of the step comes last.
+- **Ways in:** the link on the first screen, `book data`, the palette and `help`. Always open, nothing in it is graded. It is a book and no eighth track: the 350 questions, `STATE_VERSION` 4 and the share codes are unchanged, and the files of the seven books are the same, byte for byte.
+- **One new storage key, `ghost.course.v1`:** place, pages read, checkpoints and bookmarks. `reset` clears it, an import keeps it. The record of the seven books stays as it was.
+- **`exit()` in a Python cell** ends that run only. Before, the next run could fail.
+- **To take the course back:** `"final": false` in `src/content/books/data/book.json`, then `python3 build.py`. Every way in disappears, the seven books stay, and a learner's record waits unread.
+- **Not tested:** a real phone, Safari, a screen reader; no person who is new to SQL has tried it.
 
 ### Absolute Beginner
 
