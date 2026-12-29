@@ -4319,6 +4319,8 @@ class BookParser:
                         l("R174", where, f"`example`: {to} has no `body` or `program` block {wanted!r} with an `output`")
                     elif b["code"].strip() == answer.strip():
                         l("R174", where, "`example` is the answer of the step: take a similar one")
+                    elif (named := re.search(r"`(\w+)`", out.get("idea", ""))) and not re.search(rf"\b{named[1]}\b", b["code"], re.I):
+                        l("R174", where, f"`example`: the idea names `{named[1]}`, and {out['example']} does not show it")
                     else:
                         shown = next(x for x in self.sections[to]["blocks"] if x.get("id") == wanted)
                         own["example"] = ["a similar example", [shown, *([read(to)] if to != sid else [])]]

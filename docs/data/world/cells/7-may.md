@@ -374,7 +374,7 @@ cause: Line 15 goes out and comes back on one day. That is allowed, and it was r
 late: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN EXISTS (SELECT 1 FROM fixed x WHERE x.line < f.line AND x.ref = f.ref AND x.band = f.band AND x.out = f.out AND x.back = f.back AND x.pieces = f.pieces AND x.fee = f.fee) THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed f; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
 cause: Line 21 is a copy of line 20, and it was not found. Both have no day back, and NULL = NULL is not a yes.
 late: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) > 1 THEN 'exact copy' WHEN pieces IN ('', '0', 'two', '2.5') THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
-cause: H328 has 3x in pieces, and that is no whole number. It got no reason.
+cause: H328 has something in pieces that is no whole number, and it got no reason. A test for the faults that you have met misses the next one.
 late: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN line = 1 + LAG(line) OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
 cause: Line 28 is an exact copy of line 2, the hire H301, and it was not found. A copy may stand far below its first line.
 late: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) = 2 THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
@@ -1459,11 +1459,22 @@ def why_not(r):
     if back and back < out:
         return 'back before out'
 
+# --- both files ---
+desk = read(DESK,
+  ['ref', 'band', 'out', 'back',
+   'pieces', 'fee'])
+store = read(STORE,
+  ['scan', 'ref', 'left_at',
+   'pieces'])
+
 # --- three tables with rules ---
-# ':memory:' keeps nothing. To keep
-# May, write 'may.db' here, and
-# db.commit() as the last line.
+# ':memory:' keeps nothing. To
+# keep May, write 'may.db' here.
+# Give June a file of its own.
 db = sqlite3.connect(':memory:')
+# From BEGIN on, nothing is saved
+# before the commit at the end.
+db.execute('BEGIN')
 # A second run starts afresh.
 for t in ['hires', 'put_aside',
           'trips']:
@@ -1491,9 +1502,6 @@ db.execute('''
   pieces INTEGER NOT NULL)''')
 
 # --- the Desk ---
-desk = read(DESK,
-  ['ref', 'band', 'out', 'back',
-   'pieces', 'fee'])
 seen = []
 for line, r in desk:
     if r in seen:
@@ -1521,20 +1529,19 @@ for line, r in desk:
            cents_of(r['fee'])))
 
 # --- the Store ---
-store = read(STORE,
-  ['scan', 'ref', 'left_at',
-   'pieces'])
 for line, r in store:
     left = datetime.strptime(
       r['left_at'],
       '%Y-%m-%dT%H:%MZ')
     left += timedelta(hours=HOURS)
     ref = ref_of(r['ref'])
-    # No ref is one thing, a ref that
-    # nobody can read is another.
-    if r['ref'].strip() and not ref:
-        print('ref not read: scan',
-              r['scan'], r['ref'])
+    # No ref is one thing. A ref
+    # that nobody can read is
+    # another.
+    raw = r['ref'].strip()
+    if raw and not ref:
+        print('odd ref: scan',
+              r['scan'], raw)
     db.execute(
       '''INSERT INTO trips
          VALUES (?, ?, ?, ?)''',
@@ -1557,6 +1564,8 @@ total = clean + aside + copies
 if total != len(desk):
     raise ValueError(
       'a booking is lost')
+# All is there, so save it.
+db.commit()
 
 print(len(desk), 'lines:',
       clean, 'clean,',

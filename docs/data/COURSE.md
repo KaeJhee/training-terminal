@@ -2,7 +2,7 @@
 
 The plan for the writers. Facts: [FACTS.md](FACTS.md). Engine: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets: as in the other books (`docs/v5/LEARNING.md` 7, `READER.md` 5, `BOOK-CPP.md`).
 
-**Every snippet and every output stands in `world/cells/*.md`**, not here: 81 examples (`body id=`), 77 tasks (cells, each with its start, key, wrong answers, the reply to each, and what it prints), 3 spots and one long program to read and change. This file names them by id.
+**Every snippet and every output stands in `world/cells/*.md`**, not here: 82 examples (`body id=`), 77 tasks (cells, each with its start, key, wrong answers, the reply to each, and what it prints), 3 spots and one long program to read and change. This file names them by id.
 
 | Command (in `docs/data/world/`) | Does |
 |---|---|
@@ -309,7 +309,7 @@ New: idempotent, `line_num`, file and line as key, `ON CONFLICT DO NOTHING`, del
 Before it: SQL chapter 3, `s:int.groups`, `s:int.having`, `s:exp.exists`, `s:exp.union`, `s:exp.windows`, `s:exp.ranking`, `s:exp.partitions`, `s:mas.cte`. For 3.3 and part of 3.4 also chapter 2 here.
 
 **3.1 `clean.numbers` Test first, then convert** (290, SQL) Goal: turn text into a number only when it is one.
-New: `CAST`, `GLOB`, repair and guess. Needs: s:ama.case, s:ama.functions, s:mas.cte. Body: `cast-traps` (1, 0, 0 and no error), `only-digits`. Predict: `p-minus-five` (0 1 1: the empty text passes, so test for it too). Anatomy: `NOT GLOB '*[^0-9]*'`. Task `fee-to-cents`: `1,240.00` has a comma for thousands; drop it, then test. Checkpoint: what `CAST('n/a' AS INTEGER)` gives (0, and that is a lie); what a value that fails should become (NULL, with the text kept).
+New: `CAST`, `GLOB`, repair and guess. Needs: s:ama.case, s:ama.functions, s:mas.cte. Body: `cast-traps` (1, 0, 0 and no error), `only-digits`, `comma-out` (what `replace` does; also the example for the letter O in 7.3). Predict: `p-minus-five` (0 1 1: the empty text passes, so test for it too). Anatomy: `NOT GLOB '*[^0-9]*'`. Task `fee-to-cents`: `1,240.00` has a comma for thousands; drop it, then test. Checkpoint: what `CAST('n/a' AS INTEGER)` gives (0, and that is a lie); what a value that fails should become (NULL, with the text kept).
 
 **3.2 `clean.ids` The lost zeros** (280, SQL) Goal: put zeros back when a rule allows it, and only then.
 New: fixed length, `substr` from the end. Needs: 1.4. Body: `four-digits` (blind padding cuts 10044 to 0044 and makes 0000 from nothing; the careful one gives NULL), `gone-for-good` (two IDs, one `5.55010E+11`). Task `pad-the-cards`: 44 becomes 0044, and 58 becomes 0058; 10044 and the empty text become NULL. Spot: `s-lockers` (padding numbers of three *or* four digits). Text: test the length first, then pad. Checkpoint: IDs of 3 to 5 digits, may you pad 712? (no: it may be whole); what makes the repair safe here (card numbers always have four digits).
@@ -436,7 +436,7 @@ Before it: chapters 1 to 6. A chapter of its own behind chapter 6, because each 
 
 **7.7 `may.report` How good is it?** (170, Python) Uses 6.3, 6.6. Body: `may-checked`. Task `may-report`: precision 0.94 (0.8 to 0.98), recall 0.88 (0.73 to 0.95). Checkpoint: why the range is wide (32 and 34 cases are few).
 
-**7.8 `may.whole` Load May in one go** (240, Python) Uses all of chapters 2, 3 and 5. Body: `may-day-of`. Then `may-in-one-go`, a run cell without a task: one program that reads both raw files, checks the headers, repairs, judges, fills three tables, and stops if a booking is lost. The reader runs it, then changes it: spoil the header, send March through it. It loads and judges only; the matching stays in 7.5 and 7.6. The reader writes the report, and compares it with the one in the page, a `text` fence. It has no adjective: the lines of the Desk and the trips of the Store, how many match, what is open and who decides, and precision and recall with their ranges and what each is a share of.
+**7.8 `may.whole` Load May in one go** (240, Python) Uses all of chapters 2, 3 and 5. Body: `may-day-of`. Then `may-in-one-go`, a run cell without a task: one program that reads both raw files, checks the headers, repairs, judges, fills three tables, and stops if a booking is lost. It reads both files first, and loads them in one transaction: with `may.db` in place of `:memory:`, a run that stops leaves the May that was saved (`check.py` proves it). The reader runs it, then changes it: spoil the header, send March through it. It loads and judges only; the matching stays in 7.5 and 7.6. The reader writes the report, and compares it with the one in the page, a `text` fence. It has no adjective: the lines of the Desk and the trips of the Store, how many match, what is open and who decides, and precision and recall with their ranges and what each is a share of.
 
 Checkpoint: H306 and H308 (ask the Desk); H399 (ask Cuthbert); the fault `two` comes every month (a rule at the Desk, not a repair here).
 
@@ -465,10 +465,10 @@ The hints of a step: `ask` is one question, `idea` one or two sentences, and nei
 | its check of the small file | `load.records` | `load.records/comma-inside` |
 | `may-judge` | `checks.aside` | `clean.doubles/same-twice` |
 | its check of H306 and H308, and of the late lines | `clean.numbers` | `clean.numbers/only-digits` |
-| its check of three lines | `clean.dates` | `clean.blanks/what-is-nothing` |
+| its check of three lines | `clean.dates` | `clean.ids/four-digits` (nothing stays nothing, and is not padded) |
 | `may-trips` | `clean.moments` | `clean.moments/late-van` |
-| its check of 603 | `clean.numbers` | `clean.layers/staged-lines` |
-| its check of 608 | `clean.blanks` | `clean.blanks/what-is-nothing` |
+| its check of 603 | `clean.numbers` | `clean.numbers/comma-out` |
+| its check of 608 | `clean.blanks` | `clean.numbers/only-digits` |
 | `may-tables` | `tables.rules` | `tables.rules/sneaks-in` |
 | its check of 32 May | `clean.dates` | `clean.dates/sqlite-rolls` |
 | its check of the band | `tables.links` | `may.tables/may-who-points` |
@@ -476,6 +476,8 @@ The hints of a step: `ask` is one question, `idea` one or two sentences, and nei
 | its check of 611 | `match.missing` | `may.nokey/may-big-hires` |
 | `may-explain` | `match.reasons` | `may.explain/may-first-yes` |
 | `may-report` | `quality.precision-recall` | `quality.range/wilson` |
+
+No cause gives away a value that the brief keeps back: whoever reads "`3x`" adds it to a list of bad words, and passes. So the cause of H328 says only that its value is no whole number.
 
 The gate wants that each `from` makes one mistake and gets one cause. The starting codes of some steps make two or three, so there take the answer with one thing spoiled.
 

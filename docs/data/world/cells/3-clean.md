@@ -30,6 +30,18 @@ H309  | 1      | 1
 H310  | 2      | 2
 H311  | 1      | 1
 ```
+```sql body id=comma-out
+SELECT ref, fee,
+  replace(fee, ',', '') AS plain
+FROM raw_desk_may
+WHERE line IN (4, 5);
+```
+```output
+ref  | fee      | plain
+-----+----------+--------
+H303 | 25.00    | 25.00
+H304 | 1,100.00 | 1100.00
+```
 ```cell sql id=fee-to-cents
 task: A late line comes in first. Turn the fees of the lines 4, 6, 10 and 15 of raw_desk into cents. A fee that is no amount becomes NULL. Show ref and cents, the highest first.
 code:
@@ -152,7 +164,8 @@ code:
   WITH typed AS (
     SELECT line, id FROM raw_cards
     UNION ALL
-    VALUES (11, '10044'), (12, ''), (13, '58')),
+    VALUES (11, '10044'),
+      (12, ''), (13, '58')),
   fixed AS (
     SELECT line, id,
       substr('0000' || id, -4)
@@ -165,7 +178,8 @@ key:
   WITH typed AS (
     SELECT line, id FROM raw_cards
     UNION ALL
-    VALUES (11, '10044'), (12, ''), (13, '58')),
+    VALUES (11, '10044'),
+      (12, ''), (13, '58')),
   fixed AS (
     SELECT line, id,
       CASE WHEN id <> ''

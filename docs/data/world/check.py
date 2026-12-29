@@ -50,12 +50,14 @@ def sql(code, world=WORLD):
     return BENCH.text(sets), sets, said
 
 
-def python(code, files=FILES):
+def python(*codes):
+    """The same for Python. Several programs run one after the other in one folder, and the last one counts."""
     with tempfile.TemporaryDirectory(dir=HERE) as d:
-        for name, data in files.items():
+        for name, data in FILES.items():
             (Path(d) / name).write_bytes(data)
-        (Path(d) / 'cell.py').write_text(code, encoding='utf-8', newline='\n')
-        r = subprocess.run([sys.executable, '-X', 'utf8', 'cell.py'], cwd=d, capture_output=True, encoding='utf-8', timeout=20)
+        for code in codes:
+            (Path(d) / 'cell.py').write_text(code, encoding='utf-8', newline='\n')
+            r = subprocess.run([sys.executable, '-X', 'utf8', 'cell.py'], cwd=d, capture_output=True, encoding='utf-8', timeout=20)
     return re.sub(r'[ \t]+$', '', r.stdout, flags=re.M).rstrip('\n'), [], (r.stderr.strip().split('\n') or [''])[-1]
 
 
@@ -181,11 +183,20 @@ def steps():
             "(12, 'H110', 'no such band', 'H110;0999;24/03/2026;27/03/2026;1;20.00')\nfee not known: H108\n12 trips\nno ref: scan 509")
     if got != want or said:
         bad.append(f'may-in-one-go on March: {got} {said}')
+    # With 'may.db' it keeps May, and a run that stops, early or half way, leaves the May that was saved.
+    keeps = snippet('7-may.md', 'may-in-one-go').replace("':memory:')", "'may.db')")
+    count = "import sqlite3\ndb = sqlite3.connect('may.db')\nfor t in ('hires', 'put_aside', 'trips'): print(*db.execute(f'SELECT COUNT(*) FROM {t}').fetchone())"
+    for what, a, b, stops in (('runs twice', '', '', ''), ('stops at a header', "'fee'])", "'price'])", 'ValueError: desk_may.csv'),
+                              ('stops at a moment', '%dT%H', '%d %H', 'ValueError: time data'), ('stops at the count', '= clean + aside', '= aside', 'ValueError: a booking is lost')):
+        again = keeps.replace(a, b) if a else keeps
+        said, got = python(keeps, again)[2], python(keeps, again, count)[0]
+        if not (said.startswith(stops) if stops else not said) or a and again == keeps or got != '9\n2\n12':
+            bad.append(f'may-in-one-go with may.db {what}: {said!r}, and then it holds {got.split()}, not 9, 2 and 12')
     return bad
 
 
 if __name__ == '__main__':
-    problems, count, wide = steps(), {'body': 0, 'free': 0, 'cell': 0, 'spot': 0}, 0
+    problems, count = steps(), {'body': 0, 'free': 0, 'cell': 0, 'spot': 0}
     if len(WORLD) > 16000:
         problems.append('the world is too long')
     seen = set()
@@ -204,9 +215,8 @@ if __name__ == '__main__':
             problems += bad + ([f'{bid}: used twice'] if bid in seen else [])
             seen.add(bid)
             for line in code.split('\n'):
-                wide += len(line) > 34
-                if len(line) > 60:
-                    problems.append(f'{bid}: {len(line)} characters: {line}')
+                if len(line) > build.BOOK_PHONE_COLS:
+                    problems.append(f'{bid}: a phone shows {build.BOOK_PHONE_COLS} characters, this line has {len(line)}: {line}')
             if block != m[0] and '--write' not in sys.argv:
                 problems.append(f'{bid}: the output in the file is not what it gives')
             new = new.replace(m[0], block, 1)
@@ -223,5 +233,5 @@ if __name__ == '__main__':
     if forgotten or missing:
         problems.append(f"COURSE.md does not name: {', '.join(forgotten) or 'none'}; names, and nothing is there: {', '.join(missing) or 'none'}")
     print('\n'.join(problems) or f"OK {count['body']} examples, {count['cell']} cells with a task, {count['free']} free cell, {count['spot']} spots, "
-          f"{len(WORLD)} characters of world, SQLite {page_sqlite.sqlite_version}, {wide} shown lines over 34")
+          f"{len(WORLD)} characters of world, SQLite {page_sqlite.sqlite_version}, no shown line over {build.BOOK_PHONE_COLS}")
     sys.exit(bool(problems))

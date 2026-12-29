@@ -82,7 +82,23 @@ why: The minus is no digit. An empty text has no wrong sign in it, so it passes.
 
 ### Then the repair
 
-The Desk puts a comma between the thousands, always. So `replace(fee, ',', '')` may take it out. That is a [[repair-or-guess|repair]]: you could read the rule aloud to Winnie. Anything else is a guess.
+The Desk puts a comma between the thousands, always. So `replace` may take it out:
+
+```sql body id=comma-out
+SELECT ref, fee,
+  replace(fee, ',', '') AS plain
+FROM raw_desk_may
+WHERE line IN (4, 5);
+```
+
+```output
+ref  | fee      | plain
+-----+----------+--------
+H303 | 25.00    | 25.00
+H304 | 1,100.00 | 1100.00
+```
+
+That is a [[repair-or-guess|repair]]: you could read the rule aloud to Winnie. Anything else is a guess.
 
 An amount ends in a point and two digits. For `GLOB`, that is `'*[0-9].[0-9][0-9]'`. But the star lets `ca. 45.00` pass, so test the front, too. `substr(fee, 1, length(fee) - 3)` is the fee without its last three signs.
 
@@ -224,7 +240,8 @@ code:
   WITH typed AS (
     SELECT line, id FROM raw_cards
     UNION ALL
-    VALUES (11, '10044'), (12, ''), (13, '58')),
+    VALUES (11, '10044'),
+      (12, ''), (13, '58')),
   fixed AS (
     SELECT line, id,
       substr('0000' || id, -4)
@@ -237,7 +254,8 @@ key:
   WITH typed AS (
     SELECT line, id FROM raw_cards
     UNION ALL
-    VALUES (11, '10044'), (12, ''), (13, '58')),
+    VALUES (11, '10044'),
+      (12, ''), (13, '58')),
   fixed AS (
     SELECT line, id,
       CASE WHEN id <> ''

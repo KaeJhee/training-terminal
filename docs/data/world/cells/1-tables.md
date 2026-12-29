@@ -64,7 +64,8 @@ code:
     name TEXT, phone TEXT);
   INSERT INTO bands VALUES
     ('Little Thunder Brass', NULL),
-    ('Damp Squib Quartet', '555-0120');
+    ('Damp Squib Quartet',
+      '555-0120');
   SELECT name, phone FROM bands;
 key:
   CREATE TABLE bands (
@@ -605,9 +606,11 @@ code:
   -- your table goes here
   INSERT OR IGNORE
   INTO own_pianos VALUES
-    ('P01', 'upright', '1998-05-02'),
+    ('P01', 'upright',
+      '1998-05-02'),
     ('P03', 'grand', NULL),
-    ('P03', 'upright', '2001-10-11'),
+    ('P03', 'upright',
+      '2001-10-11'),
     ('P01', 'grand', '1999-03-01'),
     ('P08', 'banjo', '2003-03-20'),
     (NULL, 'upright', '2005-07-07'),
@@ -622,9 +625,11 @@ key:
     bought TEXT);
   INSERT OR IGNORE
   INTO own_pianos VALUES
-    ('P01', 'upright', '1998-05-02'),
+    ('P01', 'upright',
+      '1998-05-02'),
     ('P03', 'grand', NULL),
-    ('P03', 'upright', '2001-10-11'),
+    ('P03', 'upright',
+      '2001-10-11'),
     ('P01', 'grand', '1999-03-01'),
     ('P08', 'banjo', '2003-03-20'),
     (NULL, 'upright', '2005-07-07'),
@@ -671,9 +676,11 @@ reject: CREATE TABLE own_pianos (id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kin
 reply: P01 and P03 are there twice. The id must be the key.
 needs: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
   VALUES
-    ('P01', 'upright', '1998-05-02'),
+    ('P01', 'upright',
+      '1998-05-02'),
     ('P03', 'grand', NULL),
-    ('P03', 'upright', '2001-10-11'),
+    ('P03', 'upright',
+      '2001-10-11'),
     ('P01', 'grand', '1999-03-01'),
     ('P08', 'banjo', '2003-03-20'),
     (NULL, 'upright', '2005-07-07'),

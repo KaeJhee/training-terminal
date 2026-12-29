@@ -221,7 +221,8 @@ import csv
 r = '0058,"Pike, Perch and Sons"'
 for piece in r.split(','):
     print('split:', piece)
-for value in next(csv.reader([r])):
+values = next(csv.reader([r]))
+for value in values:
     print('csv:', value)
 ```
 

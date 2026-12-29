@@ -492,7 +492,7 @@ check: Three lines are refused, and no more
     from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) > 1 THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
   ask: What stands in back when a hire is still out, or comes home in June?
   see: clean.dates
-  example: clean.blanks/what-is-nothing
+  example: clean.ids/four-digits
 check: The late lines have their reasons too
   run:
     INSERT INTO raw_desk_may VALUES
@@ -579,7 +579,7 @@ check: The late lines have their reasons too
     shows: 18 | H323 | exact copy
     lacks: 21 | *
     from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN EXISTS (SELECT 1 FROM fixed x WHERE x.line < f.line AND x.ref = f.ref AND x.band = f.band AND x.out = f.out AND x.back = f.back AND x.pieces = f.pieces AND x.fee = f.fee) THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed f; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
-  known: H328 has 3x in pieces, and that is no whole number. It got no reason.
+  known: H328 has something in pieces that is no whole number, and it got no reason. A test for the faults that you have met misses the next one.
     shows: 23 | H327 | no real pieces
     lacks: 29 | *
     from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) > 1 THEN 'exact copy' WHEN pieces IN ('', '0', 'two', '2.5') THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
@@ -689,7 +689,7 @@ check: Scan 603 has a ref with a zero
   ask: Which two signs look alike in H3O3?
   idea: That is a repair, for a rule stands behind it. `replace` puts one sign in place of another, everywhere in a text.
   see: clean.numbers
-  example: clean.layers/staged-lines
+  example: clean.numbers/comma-out
 check: Scan 602 left after midnight
   row: 602 | H302 | 2026-05-05 | 2
   known: A scan from late in the evening still has its day in UTC. In May, 22:00 there is midnight here, so from then on it is the next day.
@@ -703,7 +703,7 @@ check: Scan 608 has no ref, so NULL
   ask: Is an empty text the same as nothing?
   idea: A `CASE` without `ELSE` gives NULL to every row that fits no line of it.
   see: clean.blanks
-  example: clean.blanks/what-is-nothing
+  example: clean.numbers/only-digits
 check: The late scans come out right too
   run:
     INSERT INTO raw_store_may VALUES
@@ -890,7 +890,6 @@ check: Nine hires stay
     shows: 99 | H398
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
   ask: What is missing in H305 and H311, and may it be?
-  example: clean.blanks/what-is-nothing
 check: The lines 8 and 10 are refused
   row: 8 | H306
   row: 10 | H308
@@ -2008,7 +2007,7 @@ None
 None
 ```
 
-Read it from the top. Three names need a word. `timedelta(hours=2)` is a length of time that you add to a moment. `fits` is short for `re.fullmatch`. And <<sec:python:ama.zip|zip>> pairs each column name with its value.
+Read it from the top. Three names need a word. `timedelta(hours=2)` is a time that you add to a moment. `fits` is short for `re.fullmatch`. And <<sec:python:ama.zip|zip>> pairs each column name with its value.
 
 ```widget cell id=may-in-one-go
 lang: python
@@ -2106,11 +2105,22 @@ code:
       if back and back < out:
           return 'back before out'
 
+  # --- both files ---
+  desk = read(DESK,
+    ['ref', 'band', 'out', 'back',
+     'pieces', 'fee'])
+  store = read(STORE,
+    ['scan', 'ref', 'left_at',
+     'pieces'])
+
   # --- three tables with rules ---
-  # ':memory:' keeps nothing. To keep
-  # May, write 'may.db' here, and
-  # db.commit() as the last line.
+  # ':memory:' keeps nothing. To
+  # keep May, write 'may.db' here.
+  # Give June a file of its own.
   db = sqlite3.connect(':memory:')
+  # From BEGIN on, nothing is saved
+  # before the commit at the end.
+  db.execute('BEGIN')
   # A second run starts afresh.
   for t in ['hires', 'put_aside',
             'trips']:
@@ -2138,9 +2148,6 @@ code:
     pieces INTEGER NOT NULL)''')
 
   # --- the Desk ---
-  desk = read(DESK,
-    ['ref', 'band', 'out', 'back',
-     'pieces', 'fee'])
   seen = []
   for line, r in desk:
       if r in seen:
@@ -2168,20 +2175,19 @@ code:
              cents_of(r['fee'])))
 
   # --- the Store ---
-  store = read(STORE,
-    ['scan', 'ref', 'left_at',
-     'pieces'])
   for line, r in store:
       left = datetime.strptime(
         r['left_at'],
         '%Y-%m-%dT%H:%MZ')
       left += timedelta(hours=HOURS)
       ref = ref_of(r['ref'])
-      # No ref is one thing, a ref that
-      # nobody can read is another.
-      if r['ref'].strip() and not ref:
-          print('ref not read: scan',
-                r['scan'], r['ref'])
+      # No ref is one thing. A ref
+      # that nobody can read is
+      # another.
+      raw = r['ref'].strip()
+      if raw and not ref:
+          print('odd ref: scan',
+                r['scan'], raw)
       db.execute(
         '''INSERT INTO trips
            VALUES (?, ?, ?, ?)''',
@@ -2204,6 +2210,8 @@ code:
   if total != len(desk):
       raise ValueError(
         'a booking is lost')
+  # All is there, so save it.
+  db.commit()
 
   print(len(desk), 'lines:',
         clean, 'clean,',
@@ -2224,9 +2232,11 @@ code:
       print('no ref: scan', row[0])
 ```
 
-Now change it. Write `price` for `fee` in the part "the Desk", and it stops before it loads anything. Put that back, and send March through: `desk.csv`, `store.csv`, and 1 hour. You should see 10 clean hires.
+All of it is one <<sec:sql:mas.changing|transaction>>: if it stops half way, your saved May is safe.
 
-The matching is not in it. With your steps 5 to 7 you have all that the report needs. Write your own first. Then compare:
+Now write `price` for `fee` in the part "both files", and it stops before it loads anything. Put that back, and send March through: `desk.csv`, `store.csv`, and 1 hour. You get 10 clean hires.
+
+The matching is not in it. With your steps 5 to 7 you can write the report yourself. Then compare:
 
 ```text
 The Desk sent 12 lines: 9 clean
@@ -2279,28 +2289,29 @@ A good answer says:
 No day back
   The rule gives NULL, and that is
   neither yes nor no. A CHECK
-  refuses only a clear no. We want
-  that here: the hire is still out.
+  refuses only a clear no. We
+  want that here: the hire is
+  still out.
 Two hours
   Test a late scan whose day you
   know. With one hour, the number
   of trips is the same, and the
   limit of one day hides the rest.
 Scan 611
-  Leave it open. Ask Cuthbert, with
-  its day and its 3 pieces. Do not
-  widen the limits until something
-  fits.
+  Leave it open. Ask Cuthbert,
+  with its day and its 3 pieces.
+  Do not widen the limits until
+  something fits.
 0.94
   Of how many? 30 of 32, so the
-  range is 0.8 to 0.98. How were the
-  40 drawn, and who said what is
-  true? And what is the recall?
+  range is 0.8 to 0.98. How were
+  the 40 drawn, and who said what
+  is true? And what is the recall?
 ```
 
 ### A coach of your own
 
-Do you use an AI assistant? Copy this text into it first. Then it helps you to think, and leaves the work to you.
+Do you use an AI assistant? Copy this text into it first. Then it helps you think, and leaves the work to you.
 
 ```text
 You are a coach for a learner who
@@ -2350,12 +2361,12 @@ the day first; an empty day back
 compared as a text; the first of
 two equal lines called the copy;
 reasons in another order; 0, 2.5,
-3x or nothing let through as
-pieces; lines that differ called
-copies; the same day refused; a
-copy missed because of NULL,
-because it stands far below, or
-because it is the third.
+nothing or a typing mistake let
+through as pieces; lines that
+differ called copies; the same day
+refused; a copy missed because of
+NULL, because it stands far below,
+or because it is the third.
 Read again: 3.1, 3.4, 3.6, 3.7,
 5.6
 

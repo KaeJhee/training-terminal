@@ -341,7 +341,7 @@ In the book file (`d` of the widget): `form: "run"`, `step: [k, n]`, `task`, `co
 | R172 | a project (the steps of one chapter) of fewer than 5 or more than 8 steps: a notice while the book is not `final` |
 | R173 | a step without a `known`; a `known` without a `shows` or `lacks`; one that the right answer also fits |
 | R175 | a `needs` without code below it, or with code that the `key` or an `accept` has not got |
-| R174 | an `ask` that is no question; a `see` that is no earlier section; an `example` that does not exist, has no output, comes later or is the answer |
+| R174 | an `ask` that is no question; a `see` that is no earlier section; an `example` that does not exist, has no output, comes later or is the answer, or that lacks the word of code that the `idea` beside it names first |
 
 `tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check and gets no other cause, and no `reject` passes or gets a cause. Each `needs` is shown by a `reject` that passes every other check. What stands in place of an output that is none is a `Stopped`, which never passes. `python tests/book_gate.py --book data` runs every step this way, `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
 

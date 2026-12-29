@@ -925,6 +925,7 @@ COURSE_MUTATIONS = [
     ("R174", "a hint that leads to a section that is not planned", MAY, "see: tables.tickets", "see: tables.nothing", "no earlier section"),
     ("R174", "an example from a later section", MAY, "example: may.count/one-line", "example: may.table/one-rule", "up to here"),
     ("R174", "an example that is not there", MAY, "example: may.count/one-line", "example: may.count/two-lines", "has no `body` or `program` block"),
+    ("R174", "an example that does not show what the idea names", MAY, "idea: A file is read line by line.", "idea: `sorted` is no help here. A file is read line by line.", "does not show it"),
     ("R174", "an example that is the answer", MAY,
      "CREATE TABLE hooks (hook INTEGER PRIMARY KEY);\nINSERT INTO hooks VALUES (1), (2);\nINSERT OR IGNORE INTO hooks VALUES (2);\nSELECT COUNT(*) AS hooks FROM hooks;",
      "CREATE TABLE pegs (\n  ticket TEXT PRIMARY KEY, name TEXT);\nINSERT INTO pegs\nSELECT ticket, trim(name)\nFROM raw_coats;", "is the answer of the step"),
