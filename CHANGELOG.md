@@ -57,7 +57,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Fixed after the release, same version
 
-- **2026-12-29, a JavaScript loop that never ends, in Firefox:** on a busy computer the page could say after 5 seconds that the worker did not start. It now always stops the loop after 3 seconds and says that it never ends: the worker runs the learner's code only after the page has answered its "started" (`tests/page_rows.mjs`, row `loop`, twenty at once).
+- **2026-12-29, a JavaScript loop that never ends, in Firefox:** on a busy computer the page could say after 5 seconds that the worker did not start. It now always stops the loop after 3 seconds and says that it never ends: the worker runs the learner's code only after the page has answered its "started" (`tests/page_rows.mjs`, row `loop`).
 - **2026-12-28, new lines in Absolute Beginner:** in items 1 to 9 every form of Enter sent the answer, Shift+Enter too, and it counted as a try. Shift+Enter now starts a new line in every question where you type code, and code split over lines is accepted where the language allows it. The question card says which key does what, in the core questions as well.
 - **2026-12-28, the demos in the books:** a part that left the picture faded out, came back for a quarter of a second and then vanished, most visibly with Back. It now fades and stays away (`book-reader.js`; R103 in `tests/reader.mjs`).
 

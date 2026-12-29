@@ -165,13 +165,20 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
       });
       if (r.ok || !/infinite loop/i.test(r.detail)) fails.push('verdict: ' + JSON.stringify(r));
       if (r.ms > 4800) fails.push('it took ' + Math.round(r.ms) + ' ms');
-      // Twenty at once make the start slow: Firefox then ran the loop before its "started" had left.
-      const all = await p.evaluate(() => {
-        const { app, QUESTIONS } = window.__ghost, Js = app.js.constructor;
-        return Promise.all(Array.from({ length: 20 }, async () => (await new Js().evaluate('while (true) {}', QUESTIONS.javascript.introductory[0])).detail));
-      });
-      const odd = all.filter((d) => !/infinite loop/i.test(d));
-      if (odd.length) fails.push(odd.length + ' of twenty at once: ' + odd[0]);
+      // Learner code waits for the page's answer: else a loop can hold back the worker's "started" (seen in Firefox).
+      const seen = await p.evaluate(() => new Promise((done) => {
+        const url = URL.createObjectURL(new Blob([window.__ghost.app.js.constructor.BOOT_SOURCE], { type: 'application/javascript' }));
+        const w = new Worker(url), ch = new MessageChannel(), got = [];
+        const end = () => { w.terminate(); URL.revokeObjectURL(url); done(got.join(' ')); };
+        setTimeout(end, 20000);
+        ch.port1.onmessage = (e) => {
+          got.push(e.data.kind);
+          if (e.data.kind === 'started') setTimeout(() => { got.push('go'); ch.port1.postMessage('go'); }, 700);
+          if (e.data.kind === 'result') end();
+        };
+        w.postMessage({ kind: 'preview', port: ch.port2, userCode: 'const a = 1;', setup: '', read: { expr: 'a' } }, [ch.port2]);
+      }));
+      eq(fails, 'order of the messages', seen, 'started go result');
       await p.context().close();
     }],
 
