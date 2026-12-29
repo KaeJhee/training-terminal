@@ -694,6 +694,9 @@ def cell_rules(bench, w):
     elif d['form'] == 'run':
         start, want = '\n'.join(d['code']), '\n'.join(d['expect'])
 
+        # Python that cannot be read: in a course a `coach` line says nothing about it, and `syntax` does.
+        cut = lambda r: r['error'].startswith(('SyntaxError', 'IndentationError', 'TabError')) and not r['ran']
+        coached = lambda r, code: next((say for rx, say, *slip in d.get('coach', []) if (bench.book == bench.track or bool(slip) == cut(r)) and re.search(rx, code)), '')
         fits = lambda r: r['ok'] and bench.tidy(r['stdout'], d.get('ordered', True)) == bench.tidy(want, d.get('ordered', True))
 
         def first():
@@ -706,19 +709,29 @@ def cell_rules(bench, w):
 
         def does(what, code):
             r = bench.cell(code)
-            return (f"{what} stops: {r['error']}" if not r['ok'] else None if fits(r) else f"{what} prints {r['stdout']!r}, `expect` says {want!r}")
+            if fits(r):
+                lack = step_checks.lacking(d, code, bench.track)
+                return lack and f'{what} is refused by `needs`: {lack!r}'
+            return f"{what} stops: {r['error']}" if not r['ok'] else f"{what} prints {r['stdout']!r}, `expect` says {want!r}"
+
+        def shown(say):
+            """Is there a `reject` that gets this reply?"""
+            return any(say == (step_checks.lacking(d, code, bench.track) if fits(r) else cut(r) and coached(r, code)) for code in w.get('reject', []) for r in [bench.cell(code)])
         yield name, first
         if d['expect']:
             yield name + ' key', lambda: does('the key', w['key'])
         for k, code in enumerate(w.get('accept', []), 1):
             yield f'{name} accept {k}', lambda k=k, code=code: does(f'accept {k}', code)
         for k, code in enumerate(w.get('reject', []), 1):
-            yield f'{name} reject {k}', lambda k=k, code=code: f'reject {k} does the task: {code!r}' if fits(bench.cell(code)) else None
+            yield f'{name} reject {k}', lambda k=k, code=code: f'reject {k} does the task: {code!r}' if fits(bench.cell(code)) and not step_checks.lacking(d, code, bench.track) else None
+        for key, says in (('needs', [x[1] for x in d.get('needs', ['', []])[1]]), ('syntax', [x[1] for x in d.get('coach', []) if len(x) > 2])):
+            for k, say in enumerate(says, 1):
+                yield f'{name} {key} {k}', lambda key=key, say=say: None if shown(say) else step_checks.NOT_SHOWN % (key, say)
 
         def reply(code, starts):
-            """What the reader sees (KINDS.cell in book-reader.js): Yes, a coach line, the error, or `miss`."""
+            """What the reader sees (KINDS.cell in book-reader.js): Yes, what `needs` says, a coach line, the error, or `miss`."""
             r = bench.cell(code)
-            got = 'Yes' if fits(r) else next((say for rx, say in d.get('coach', []) if re.search(rx, code)), None) or (d.get('miss', '') if r['ok'] else r['error'])
+            got = step_checks.lacking(d, code, bench.track) or 'Yes' if fits(r) else coached(r, code) or (d.get('miss', '') if r['ok'] else r['error'])
             return None if got.startswith(starts) else f'[R81] {code!r} must get {starts!r}, got: {got!r}'
         for k, (code, starts) in enumerate(typed_by_readers(bench.book).get(name, {}).items() if d['expect'] else (), 1):    # not `want`: `fits` reads that
             yield f'{name} typed {k}', lambda code=code, starts=starts: reply(code, starts)
@@ -758,6 +771,20 @@ def anatomy_rule(bench, w, items):
     return None if r['ok'] else f"is no good code: {r['error']}"
 
 
+NUMBERS = 'zero one two three four five six seven eight nine ten eleven twelve'.split()
+
+
+def also_problem(item, shows):
+    """`also` is right in other words, and nobody can run words. But a number in it must be one of the answer, and the bare output is `accept` (R95)."""
+    numbers = lambda text: {str(NUMBERS.index(x)) if x in NUMBERS else x for x in re.findall(r'[-+]?\d+(?:\.\d+)?|[a-z]+', text.lower()) if x in NUMBERS or not x.isalpha()}
+    for x, _ in item.get('also', []):
+        if plain(x) == plain(shows):
+            return f'`also` {x!r} is the output itself: that is `accept`'
+        if numbers(x) - numbers(shows):
+            return f'`also` {x!r} has a number that is not in the answer {shows!r}'
+    return None
+
+
 def item_rules(bench, row):
     """B46, B47 and the fills of R110."""
     it, front = row['item'], [row['given']] if row['given'] else []
@@ -787,7 +814,7 @@ def item_rules(bench, row):
             if wrong:
                 return f'the wrong option {wrong[0]!r} is what it prints'
             odd = [x for x in it.get('accept', []) if (plain(x) != plain(shows) if shows else re.search(r'\d', x))]
-            return f'`accept` {odd[0]!r} is not what it prints: {shows!r}' if odd else None
+            return f'`accept` {odd[0]!r} is not what it prints: {shows!r}' if odd else also_problem(it, shows)
 
         def asked(said):
             """`asks: rows` is how many rows come back, `asks: columns` their names."""
@@ -801,7 +828,7 @@ def item_rules(bench, row):
             if not same(said):
                 return f'its {row["asks"]}: {real!r}, the answer is {said!r}'
             odd = [o['text'] for o in it.get('options', []) if not o.get('ok') and same(o['text'])] + [x for x in it.get('accept', []) if not same(x)]
-            return f'{odd[0]!r} is on the wrong side: the {row["asks"]} are {real!r}' if odd else None
+            return f'{odd[0]!r} is on the wrong side: the {row["asks"]} are {real!r}' if odd else also_problem(it, real)
         yield name, predict
     elif row['kind'] == 'fill':
         def fill():

@@ -886,6 +886,20 @@ COURSE_MUTATIONS = [
     ("R70", "`marks` where nothing is hidden", LOAD, "name=coats.csv rows=1-3 marks", "name=plain.csv marks", "nothing to draw"),
     ("R73", "a line of a file that is wider than the page", COATS, "red;", "red;" + "x" * 60, "code line of"),
     ("R70", "a `reject` on the line and below it", LOAD, 'reject: print("ticket")', 'reject: print("ticket")\n  print("ticket")', "one line, or a block"),
+    # What an answer needs, lines for code that Python cannot read, and answers in other words.
+    ("R175", "a `needs` without its code", TABLES, "shows the table.\n  SELECT ticket, colour FROM coats;\n", "shows the table.\n", "with the code below it"),
+    ("R175", "a `needs` of nothing but a comment", TABLES, "shows the table.\n  SELECT ticket, colour FROM coats;\n", "shows the table.\n  -- the table\n", "with the code below it"),
+    ("R175", "a `needs` that the answer has not got", TABLES, "shows the table.\n  SELECT ticket, colour", "shows the table.\n  SELECT colour, ticket", "has not got this code"),
+    ("R175", "a `needs` that a second right answer has not got", TABLES, "reject: SELECT '031', 'blue';\n",
+     "accept: CREATE TABLE coats (ticket TEXT, colour TEXT); INSERT INTO coats VALUES ('031', 'blue'); SELECT * FROM coats;\nreject: SELECT '031', 'blue';\n", "ask for less"),
+    ("R175", "a step whose `needs` the answer has not got", MAY, "file works too.\n  raw_coats", "file works too.\n  raw_caps", "has not got this code"),
+    ("R81", "a `needs` in a cell without a right answer", TABLES, 'code: print("007" + "012")', 'code: print("007" + "012")\nneeds: Join them.\n  print', "belong to such a cell"),
+    ("R81", "a `syntax` line in SQL", TABLES, "miss: Look at the ticket.", "syntax: ,$ => A comma too many.\nmiss: Look at the ticket.", "is for Python in a course"),
+    ("R81", "a `syntax` pattern that can hang", TABLES, "syntax: \\([^)]*\\)[^)]*\\([^)]*\\)$", "syntax: ^(\\w+)+!", ""),
+    ("R95", "an `also` that `wrong` names too", TABLES, "also: yes =>", "also: false =>", "no other line of the question names"),
+    ("R70", "an `also` without its reply", TABLES, "also: yes => Yes, they are the same. Python writes it as True.", "also: yes", "`typed => text`"),
+    ("R95", "an `also` beside choices", TABLES, "answer: True\nalso: yes => Yes, they are the same. Python writes it as True.\nwrong: False => As numbers they are the same.\nwhy: Both are the number 7.",
+     "option: True (x)\n  why: Both are the number 7.\noption: False\n  why: As numbers they are the same.\nalso: yes => Yes, they are the same.", ""),
     # The steps of a guided project.
     ("R70", "a step without its answer", MAY, "key:\n  CREATE", "start:\n  CREATE", "missing: key"),
     ("R70", "a step without a hint for the idea", MAY, "idea: First make the table with its rule, then fill it with a SELECT.\n", "", "missing: idea"),
@@ -1259,12 +1273,13 @@ def step_cases() -> None:
     pegs, tried = steps["build-pegs"], lambda w, code: step_checks.attempt(w["d"], code, run[w["lang"]], w["lang"])
     states = lambda found: [f["state"] for f in found[0]]
     for end in ("/* pegs is ready", "\n/* pegs is\nready", "-- ready"):
-        check(states(tried(pegs, f"{pegs['key']}\n{end}")) == ["pass"] * 3, f"steps: a right program that ends in {end!r} passes", str(tried(pegs, f"{pegs['key']}\n{end}")))
+        check(states(tried(pegs, f"{pegs['key']}\n{end}")) == ["pass"] * 4, f"steps: a right program that ends in {end!r} passes", str(tried(pegs, f"{pegs['key']}\n{end}")))
     errors, _, out = course_lint({**COURSE, MAY: re.sub(
         r"check: Every coat is there\n.*?\nknown: The table pegs", "check: One coat\n  run: SELECT ticket FROM pegs;\n  rows: 1\n  known: Ticket 031 is missing.\n    lacks: 031\n"
         "    from: CREATE TABLE pegs (ticket TEXT, name TEXT);\ncheck: No name is empty\n  run: SELECT ticket FROM pegs WHERE name = '';\n  rows: 0\nknown: The table pegs", COURSE[MAY], count=1, flags=re.S)})
     check(not errors, "a sample of checks with `run` and `rows` builds", "\n".join(errors))
     odd = next(w for w in out["dump"]["widgets"] if w["id"] == "build-pegs")
+    odd["d"]["checks"].pop()      # that of its `needs`, which looks at no output
     for code in ("", "SELECT 1;", "CREATE TABLE coats (ticket TEXT);"):
         found = tried(odd, code)
         check(states(found) == ["fail", "fail"] and all(f["got"] == ["no such table: pegs"] and not f["cause"] for f in found[0]),

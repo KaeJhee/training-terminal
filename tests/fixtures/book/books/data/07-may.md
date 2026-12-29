@@ -163,6 +163,9 @@ see: tables.tickets
 example: may.table/one-rule
 reject: CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT); INSERT INTO pegs SELECT ticket, trim(name) FROM raw_coats WHERE line < 4;
 reject: CREATE TABLE coats (ticket TEXT PRIMARY KEY, name TEXT);
+reject: CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT); INSERT INTO pegs VALUES ('007', 'Ida'), ('012', 'Mo'), ('031', 'Ida');
+needs: These rows were typed by hand. The task is to take them from raw_coats, so that tomorrow's file works too.
+  raw_coats
 ```
 
 You can now build a table that refuses what it must not hold.

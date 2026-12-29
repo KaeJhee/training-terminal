@@ -30,7 +30,7 @@ function textsOf(d) {
   const out = [];
   const walk = (v, key) => {
     if (typeof v === 'string') { if (!['h', 'given', 'code', 'key', 'start', 'accept', 'out', 'id', 'fmt', 'fix', 'form', 'k', 'sig', 'run', 'rungs'].includes(key)) out.push(v); }
-    else if (Array.isArray(v)) { if (key === 'coach') v.forEach(([, text]) => out.push(text)); else if (key !== 'pieces') v.forEach((x) => walk(x, key)); else v.forEach((p) => out.push(p[1], p[2])); }
+    else if (Array.isArray(v)) { if (key === 'coach' || key === 'also') v.forEach(([, text]) => out.push(text)); else if (key === 'needs' && Array.isArray(v[1])) v[1].forEach(([, text]) => out.push(text)); else if (key !== 'pieces') v.forEach((x) => walk(x, key)); else v.forEach((p) => out.push(p[1], p[2])); }
     else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
   };
   walk(d, '');

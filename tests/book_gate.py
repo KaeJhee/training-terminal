@@ -348,7 +348,8 @@ def item_cases(row):
                 return f'prints {res["stdout"]!r}, the answer is {said!r}'
             # Another accepted answer is another way to type the output, and no other output.
             odd = [x for x in it.get('accept', []) if (plain(x) != plain(got) if got else re.search(r'\d', x))]
-            return f'`accept` {odd[0]!r} is not what it prints: {got!r}' if odd else None
+            from book_bench import also_problem
+            return f'`accept` {odd[0]!r} is not what it prints: {got!r}' if odd else also_problem(it, got)
         yield Case(name, program(code, given), GO, judge)
     elif row['kind'] == 'fill':
         fills = [[]]
@@ -569,6 +570,8 @@ SELFTEST = [
      '  why: That is not it.\noption: error: oven cold (x)\n  why: Yes.\n```'),
     ('predict with an answer in quotes', True, WIDGET + 'code: std::cout << "Rye";\nanswer: Rye\naccept: "rye"\nwhy: As typed.\n```'),
     ('predict that accepts another number', False, WIDGET + 'code: std::cout << 7 / 2;\nanswer: 3\naccept: 3.5\nwhy: Whole.\n```'),
+    ('predict that takes the answer in other words', True, WIDGET + 'code: std::cout << 7 / 2;\nanswer: 3\nalso: three trays => Yes, three.\nwhy: Whole.\n```'),
+    ('predict that takes another number in words', False, WIDGET + 'code: std::cout << 7 / 2;\nanswer: 3\nalso: four trays => Yes, four.\nwhy: Whole.\n```'),
     ('anatomy', True, '```widget anatomy id=aa\ncode: int a = 1;\npiece: int a | the box | A box.\npiece: = 1; | the value | One.\n```'),
     ('anatomy that is no C++', False, '```widget anatomy id=aa\ncode: int int = 12;\npiece: int int | the box | A box.\n'
      'piece: = 12; | the value | One.\n```'),

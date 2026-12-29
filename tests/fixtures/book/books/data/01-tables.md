@@ -107,6 +107,7 @@ lang: python
 prompt: What does this print?
 code: print(int("007") == int("7"))
 answer: True
+also: yes => Yes, they are the same. Python writes it as True.
 wrong: False => As numbers they are the same.
 why: Both are the number 7.
 ```
@@ -129,6 +130,9 @@ key:
   INSERT INTO coats VALUES
     ('031', 'blue');
   SELECT ticket, colour FROM coats;
+reject: SELECT '031', 'blue';
+needs: The coat has to hang in the table. Leave the last line as it is, so that it shows the table.
+  SELECT ticket, colour FROM coats;
 expect: 031 | blue
 coach: \(\s*0?31\s*, => Without quote marks it is a number, and a number has no zero in front.
 miss: Look at the ticket. A text stands between quote marks.
@@ -147,8 +151,10 @@ key:
   print(str(ticket).zfill(3))
 accept: print("007")
 reject: print("07")
+reject: print(str(7).zfill(3)
 expect: 007
 coach: zfill\(2\) => That makes two signs. The paper has three.
+syntax: \([^)]*\)[^)]*\([^)]*\)$ => Two brackets open one after the other, and only one closes.
 miss: Three signs, with zeros in front.
 hint: A text has a tool that fills it with zeros from the left. It is called zfill.
 ```

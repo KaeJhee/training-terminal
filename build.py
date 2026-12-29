@@ -3306,7 +3306,7 @@ WIDGET_KEYS = {
     "anatomy": {"title": "1", "given": "c", "code": "c!", "piece": "1!*", "because": "1"},
     "scene": {"title": "1!", "step": "b!*"},
     "predict": {"title": "1", "prompt": "1!", "given": "c", "code": "c!", "option": "b*", "answer": "1",
-                "accept": "1*", "wrong": "1*", "miss": "1", "why": "1", "asks": "1"},
+                "accept": "1*", "also": "1*", "wrong": "1*", "miss": "1", "why": "1", "asks": "1"},
     "spot": {"title": "1", "prompt": "1!", "given": "c", "code": "c!", "answer": "1!", "why": "1!*n",
              "fixed": "1", "because": "1", "output": "c"},
     "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*", "free": "1",
@@ -3314,19 +3314,26 @@ WIDGET_KEYS = {
              "expect": "c", "closure": "1*", "check": "b*", "known": "b*", "ask": "1", "idea": "1", "see": "1", "example": "1"},
 }
 # In a `run` cell `accept` and `reject` are whole programs, for the gate alone: one line, or a block below the key.
-RUN_CELL_KEYS = {**WIDGET_KEYS["cell"], "accept": "c*", "reject": "c*"}
+# `needs` is what to say, with the code below it that must be there. `syntax` is a `coach` for code that Python cannot read.
+RUN_CELL_KEYS = {**WIDGET_KEYS["cell"], "accept": "c*", "reject": "c*", "needs": "b*", "syntax": "1*"}
 # (required, optional) keys of the three forms of a cell, R81 to R85.
 CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "free", "reject", "coach", "miss", "start", "ctx", "given",
                                          "hint", "output", "says", "closure")),
               "vary": (("code", "output"), ("title",)),
-              "run": (("code",), ("title", "task", "expect", "key", "hint", "accept", "reject", "coach", "miss")),
+              "run": (("code",), ("title", "task", "expect", "key", "hint", "accept", "reject", "coach", "miss", "needs", "syntax")),
               # A `run` cell with `check` is a step of a guided project (docs/data/ENGINEERING.md 11, R171 to R174).
-              "step": (("code", "task", "key", "check", "ask", "idea", "see", "example"), ("title", "expect", "accept", "reject", "known"))}
+              "step": (("code", "task", "key", "check", "ask", "idea", "see", "example"), ("title", "expect", "accept", "reject", "known", "needs"))}
 LADDER = ("ask", "idea", "see", "example")                   # a check may have its own rungs in place of those of its step
 STEP_CHECK_KEYS = {"row": "1*", "rows": "1", "run": "c", "gives": "c", "known": "b*", **{k: "1" for k in LADDER}}
 KNOWN_KEYS = {"shows": "1*", "lacks": "1*", "from": "c!"}
 PROJECT_STEPS = (5, 8)                                       # docs/data/GUIDED-PROJECTS.md
 WHOLE_CHECK = "Nothing is missing, and nothing is left over"  # the last check of a step with `expect`
+NEEDS_CHECK = "Your code does the work, as the task says"      # the last check of a step with `needs`
+# R175: the words and signs of a program. The first group does not count: comments, and the `;` that JavaScript can do
+# without. Then the quote mark of a text, and the text. For Python (ASCII) and, from the book's file, for JavaScript (gu).
+LOOSE_CODE = {lang: rf"""({skip})|(["'`])((?:{escape}(?!\2)[\s\S])*)\2|\w+|\S""" for lang, skip, escape in (
+    ("sql", r"--.*|/\*[\s\S]*?(?:\*/|$)", ""), ("python", "#.*", r"\\[\s\S]|"),
+    ("javascript", r"//.*|/\*[\s\S]*?\*/|;", r"\\[\s\S]|"))}
 # What a check runs stands behind the program of the reader. The line between them tells the two outputs apart.
 # `/**/` ends a comment that the program leaves open, which SQLite allows; elsewhere it is an empty one.
 STEP_MARK = {"sql": "\n/**/;\nSELECT char(30);\n", "python": "\nprint('\\x1e')\n", "javascript": "\n;console.log('\\x1e');\n"}
@@ -3497,6 +3504,14 @@ def take_lang(l: BookLint, at: str, book: str, f: dict[str, list[Field]]) -> str
 def line_pattern(text: str) -> str:
     """A line of an output as a regular expression for the page and for Python; `*` stands for any text (R173)."""
     return "^" + ".*".join(re.sub(r"[\\^$.|?+()\[\]{}/]", r"\\\g<0>", x) for x in text.split("*")) + "$"
+
+
+def loose_code(text: str, lang: str) -> str:
+    """Code as its words and signs, a space around each: layout, comments, quote marks and, in SQL, letter case do not
+    count (R175). `lacking` in book-reader.js does the same with what a reader typed."""
+    found = re.finditer(LOOSE_CODE[lang], text, re.ASCII)
+    out = " " + "".join("" if m[1] else (m[3] if m[2] else m[0]) + " " for m in found)
+    return out.lower() if lang == "sql" else out
 
 
 def fits_mistake(when: list[list], text: str) -> bool:
@@ -4195,29 +4210,34 @@ class BookParser:
         self.says(sid, at, one("task"), one("miss"), one("says"), *hints)
         if len(hints) > 3:
             l("R70", at, "at most 3 hints")
-        coach = [(x, split_arrow(l, at, x)) for x in f.get("coach", [])]
-        for c, pair in coach:
+        coach, slips = ([(x, split_arrow(l, at, x)) for x in f.get(key, [])] for key in ("coach", "syntax"))
+        if slips and (lang != "python" or self.track not in COURSES):
+            l("R81", at, "`syntax` is for Python in a course: elsewhere a `coach` answers code that cannot be read too")
+        for c, pair in coach + slips:
             problem = pair and coach_regex_problem(pair[0])
             if problem:
-                l("R81", f"line {c.line}, {at}", f"`coach` {pair[0]!r} {problem}")
+                l("R81", f"line {c.line}, {at}", f"`{c.key}` {pair[0]!r} {problem}")
             self.says(sid, at, pair[1] if pair else "", reply=True, count=False)
         # A reader sees one of them at a time, and only after that slip: the longest counts (B3).
-        self.info[sid]["widget_words"] += max((len(pair[1].split()) for _, pair in coach if pair), default=0)
+        needs = self.needs(sid, at, f, lang) if runs else []
+        self.info[sid]["widget_words"] += max((len(x.split()) for x in [*(pair[1] for _, pair in coach + slips if pair), *(x for _, x in needs)]), default=0)
         if form == "step":
-            return self.step(sid, at, f, row, lang), "\n".join([one("task"), *block("code")])
+            return self.step(sid, at, f, row, lang, needs), "\n".join([one("task"), *block("code")])
         if form == "run":
             # For the gate alone: programs that do the task, and programs that do not (B48).
             row.update(key="\n".join(block("key")), **{k: ["\n".join(x.lines()) for x in f[k]] for k in ("accept", "reject") if k in f})
-            if ("expect" in f) != ("key" in f) or "expect" in f and "task" not in f or "expect" not in f and set(f) & {"coach", "miss", "accept", "reject"}:
+            if ("expect" in f) != ("key" in f) or "expect" in f and "task" not in f or "expect" not in f and set(f) & {"coach", "syntax", "miss", "accept", "reject", "needs"}:
                 l("R81", at, "a cell with `expect` has a `task`, and a `key`: one program that prints it, for the gate only. "
-                             "`coach`, `miss`, `accept` and `reject` belong to such a cell")
+                             "`coach`, `miss`, `accept`, `reject`, `needs` and `syntax` belong to such a cell")
             if self.track in COURSES and "expect" in f and not (one("miss") and coach):
                 l("R81", at, "in a course a cell with a task needs `miss` and at least one `coach`")
             d = {"form": form, "task": one("task"), "code": block("code"), "expect": block("expect"), "hints": hints}
             if lang == "sql" and "expect" in f:
                 d["ordered"] = sql_ordered(row["key"])
-            if coach:
-                d["coach"] = [list(p) for _, p in coach if p]
+            if coach or slips:
+                d["coach"] = [list(p) for _, p in coach if p] + [[*p, 1] for _, p in slips if p]
+            if needs:
+                d["needs"] = [LOOSE_CODE[lang], needs]
             if "miss" in f:
                 d["miss"] = one("miss")
             return d, "\n".join([one("task"), *block("code")]).strip()
@@ -4253,7 +4273,21 @@ class BookParser:
             l("R81", at, "in the first two chapters a cell needs `miss` and at least one `coach`")
         return d, "\n".join([d["task"], *d["given"], "One way to write it: " + d["key"]])
 
-    def step(self, sid: str, at: str, f: dict, row: dict, lang: str) -> dict:
+    def needs(self, sid: str, at: str, f: dict, lang: str) -> list[list[str]]:
+        """[code that must be there, what to say without it] for each `needs` of a cell that runs (R175)."""
+        out = []
+        for n in f.get("needs", []):
+            here, piece = f"line {n.line}, {at}", loose_code("\n".join(t for _, t in n.body), lang)
+            self.says(sid, here, n.value, reply=True, count=False)
+            if not piece.strip():
+                self.l("R175", here, "`needs` is what to say, with the code below it that must be there")
+            for x in [*f.get("key", []), *f.get("accept", [])]:
+                if piece not in loose_code("\n".join(x.lines()), lang) + "; ":
+                    self.l("R175", here, f"the `{x.key}` in line {x.line} has not got this code, and it is a right answer: ask for less")
+            out.append([piece, n.value])
+        return out
+
+    def step(self, sid: str, at: str, f: dict, row: dict, lang: str, needs: list[list[str]]) -> dict:
         """A step of a guided project (docs/data/ENGINEERING.md 11): named checks of what the program of the reader gave,
         the mistakes that the page knows by what they give, and the hints, which open one at a time."""
         l, one, lines = self.l, lambda key, g=f: g[key][0].value if key in g else "", lambda key, g=f: g[key][0].lines() if key in g else []
@@ -4345,7 +4379,9 @@ class BookParser:
             checks.append({**new, "help": rungs_of({**common, **ladder(where, g)})})
         if expect:
             checks.append({"name": WHOLE_CHECK, "want": expect, "last": 1, "help": rungs_of(common)})
-        if not 2 <= len(names) <= 6 or len({*names, WHOLE_CHECK}) <= len(names):
+        if needs:
+            checks.append({"name": NEEDS_CHECK, "want": [], "last": 1, "needs": 1, "help": rungs_of(common)})
+        if not 2 <= len(names) <= 6 or len({*names, WHOLE_CHECK, NEEDS_CHECK}) <= len(names) + 1:
             l("R171", at, f"a step has 2 to 6 checks, each with a name of its own: {len(names)} here")
         d = {"form": "run", "task": one("task"), "code": lines("code"), "expect": expect, "hints": [], "checks": checks, "rungs": rungs,
              "known": mistakes(at, f, "", None)}
@@ -4353,6 +4389,8 @@ class BookParser:
             l("R173", at, "a step knows at least one mistake: `known`, with what its output `shows` and the program it comes `from`")
         if lang == "sql" and expect:
             d["ordered"] = sql_ordered(answer)
+        if needs:
+            d["needs"] = [LOOSE_CODE[lang], needs]
         return d
 
     def number_steps(self) -> None:
@@ -4423,9 +4461,9 @@ class BookParser:
             choices = (choices or []) + [(text != o.value, _option_lines(text), below["why"][0].value if "why" in below else "")]
         if choices is not None:
             right = [w for ok, _, w in choices if ok]
-            if len(right) != 1 or any(k in f for k in ("answer", "accept", "wrong", "miss", "why")):
+            if len(right) != 1 or any(k in f for k in ("answer", "accept", "also", "wrong", "miss", "why")):
                 l("R95", at, f"{len(right)} choices are marked (x), must be one; and choices have no `answer`, "
-                             "`accept`, `wrong` or `miss`, and a `why` each")
+                             "`accept`, `also`, `wrong` or `miss`, and a `why` each")
                 return None
             why = right[0]
             item.update(fixed=True, options=[{"text": t, "ok": True} if ok else {"text": t, "why": w}
@@ -4433,11 +4471,16 @@ class BookParser:
             self.says(sid, at, *(t for _, t, _ in choices if _is_prose(t)), *(w for ok, _, w in choices if not ok))
             _lint_options(l, at, item, False)
         elif kind == "predict":
-            wrong = [w for w in (split_arrow(l, at, x) for x in f.get("wrong", [])) if w]
+            wrong, also = ([w for w in (split_arrow(l, at, x) for x in f.get(key, [])) if w] for key in ("wrong", "also"))
             item.update(expect=one("answer"), accept=[a.value for a in f.get("accept", [])],
                         wrong=[{"input": a, "say": b} for a, b in wrong], miss=one("miss"))
             self.says(sid, at, one("miss"))
-            self.says(sid, at, *(b for _, b in wrong), reply=True)
+            self.says(sid, at, *(b for _, b in wrong + also), reply=True)
+            if also:
+                item["also"] = [list(a) for a in also]
+                known = [x.lower() for x in (item["expect"], *item["accept"], *(a for a, _ in wrong), *(a for a, _ in also))]
+                if any(known.count(a.lower()) > 1 for a, _ in also):
+                    l("R95", at, "an `also` is an answer that no other line of the question names")
             if not item["expect"]:
                 l("R95", at, "a predict has choices or an `answer`")
         elif kind == "spot":

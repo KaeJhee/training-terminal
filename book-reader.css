@@ -182,7 +182,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-ot { min-width: 0; white-space: pre-wrap }
 .rd-ot.is-prose { font: 16px/1.45 var(--sans); white-space: normal }
 .rd-n { color: var(--r-muted); padding-right: 8px; user-select: none }
-.rd-mk { margin-left: auto; text-align: right; font: 500 14px/1.3 var(--sans) }
+.rd-mk { margin-left: auto; text-align: right; overflow-wrap: normal; font: 500 14px/1.3 var(--sans) }
 .rd-opt.is-right.is-right { border-color: var(--r-up); background: hsl(var(--h-up) / .08) }
 .is-right .rd-mk { color: var(--r-up) }
 .rd-w p.rd-typed { margin: 4px 0 }

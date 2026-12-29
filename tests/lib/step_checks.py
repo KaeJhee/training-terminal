@@ -1,10 +1,12 @@
 """The checks of a project step outside the page (docs/data/ENGINEERING.md 11): the same rules as `judged` in book-reader.js.
 
+    lacking(d, code, lang)                     what to say about code without what the cell `needs` (R175), or ''; for every `run` cell
     judge(d, [output, output of each `run`])   what each check finds; `Stopped(message)` is no output
     report(d, found)                           the same as text, in the format of a checker on the command line
     proofs(widget, run)                        [(name, rule)] for each program of a step; a rule gives its problem or None:
                                                the key and the other right answers pass every check, a planted mistake gets
-                                               its own cause and no other, and a wrong answer nobody described gets none
+                                               its own cause and no other, and a wrong answer nobody described gets none;
+                                               a `reject` for each `needs` passes all other checks
     prove(widget, run)                         the problems of all of them
 
 `d` is the `d` of a widget in `build.py --dump-book`. `run(code)` returns (what it printed, the message of its error or '').
@@ -12,6 +14,7 @@
 import re
 
 PART = re.compile('\x1e\n?')
+NOT_SHOWN = 'no `reject` shows what `%s` is for: add a wrong answer that gets the reply %r'
 
 
 class Stopped(str):
@@ -29,7 +32,14 @@ def cause(known, text):
     return next((say for when, say in known or [] if fits(when)), '')
 
 
-def judge(d, texts, unit='line'):
+def lacking(d, code, lang):
+    """`lacking` in book-reader.js. `needs` is [the pattern of words and signs, [[code that must be there, what to say], ...]]."""
+    pattern, needs = d.get('needs', ['', []])
+    code = ' ' + ''.join('' if m[1] else (m[3] if m[2] else m[0]) + ' ' for m in re.finditer(pattern, code, re.ASCII)) if needs else ''
+    return next((say for piece, say in needs if piece not in (code.lower() if lang == 'sql' else code) + '; '), '')
+
+
+def judge(d, texts, unit='line', lack=''):
     """[{name, state: 'pass', 'fail' or 'skip', want, got, cause}]. Words that are no output stand in brackets."""
     ordered, rest, bad, out = d.get('ordered', True), iter(texts[1:]), False, []
     count = lambda n: f"({n} {unit}{'' if n == 1 else 's'})"
@@ -40,6 +50,9 @@ def judge(d, texts, unit='line'):
         miss = [x for x in want if x not in lines]
         if bad and c.get('last'):
             out.append({'name': c['name'], 'state': 'skip'})
+            continue
+        if 'needs' in c:
+            out.append({'name': c['name'], 'state': 'fail', 'cause': lack, 'want': [], 'got': []} if lack else {'name': c['name'], 'state': 'pass'})
             continue
         dead = isinstance(text, Stopped)
         if not dead and (len(lines) == c['rows'] if 'rows' in c else not miss if 'part' in c else tidy(text, ordered) == tidy('\n'.join(want), ordered)):
@@ -64,7 +77,7 @@ def report(d, found, error='', title=''):
         out.append(f"{f['state'].upper()} {f['name']}")
         if f['state'] == 'fail':
             for key, rows in (('expected', f['want']), ('got', f['got'])):
-                out += [f'  {key}:', *(f'    {x}' for x in rows[:6]), *([f'    (and {len(rows) - 6} more)'] if len(rows) > 6 else [])]
+                out += rows and [f'  {key}:', *(f'    {x}' for x in rows[:6]), *([f'    (and {len(rows) - 6} more)'] if len(rows) > 6 else [])]
             if f['cause'] or not known:
                 out.append(f"  cause: {f['cause'] or 'not known'}")
     passed = sum(f['state'] == 'pass' for f in found)
@@ -86,7 +99,7 @@ def attempt(d, code, run, lang):
             if error or len(PART.split(text)) > own:
                 break
         texts.append(Stopped(error) if error or len(PART.split(text)) <= own else tidy(PART.split(text)[-1]))
-    return judge(d, texts, 'row' if lang == 'sql' else 'line'), ''
+    return judge(d, texts, 'row' if lang == 'sql' else 'line', lacking(d, code, lang)), ''
 
 
 def proofs(w, run):
@@ -113,6 +126,8 @@ def proofs(w, run):
     def nobody(found, error, causes):
         if passes(found, error):
             return 'a `reject` passes every check'
+        if [f['name'] for f in found if f['state'] == 'fail'] == [c['name'] for c in d['checks'] if 'needs' in c]:
+            return None
         return causes and f'a `reject` is for a mistake that nobody described, and the page names a cause for it, {causes[0][1][:50]!r}'
     right = lambda what: lambda found, error, _: None if passes(found, error) else f'{what} does not pass'
     out = [rule('key', w['key'], right('the key')),
@@ -120,7 +135,10 @@ def proofs(w, run):
                 else 'the starting code never ends' if error.startswith(('no end', 'interrupted')) else None)]
     out += [rule(f'accept {k}', code, right('an `accept`')) for k, code in enumerate(w.get('accept', []), 1)]
     out += [rule(f'known {k}', m['code'], planted(m)) for k, m in enumerate(w['known'], 1)]
-    return out + [rule(f'reject {k}', code, nobody) for k, code in enumerate(w.get('reject', []), 1)]
+    out += [rule(f'reject {k}', code, nobody) for k, code in enumerate(w.get('reject', []), 1)]
+    needs, shown = [say for _, say in d.get('needs', ['', []])[1]], lambda say: any(
+        f['state'] == 'fail' and f['cause'] == say and not f['want'] for code in w.get('reject', []) for f in attempt(d, code, run, w['lang'])[0])
+    return out + [(f'{at} needs {k}', lambda say=say: None if shown(say) else NOT_SHOWN % ('needs', say)) for k, say in enumerate(needs, 1)]
 
 
 def prove(w, run):

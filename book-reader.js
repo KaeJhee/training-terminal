@@ -1,16 +1,6 @@
 /* The book reader: contents, section pages, word cards and the glossary page
-   (docs/v5/READER.md). index.html loads this file when a book is first opened
-   (`BookHost`, region R) and hands it `host`, the only way back into the page:
-   nothing here can record an attempt, a hint or practice time (R167).
-
-   window.GhostReader = { api, schema, open, close, isOpen, find }
-     open(el, host, view, how)   draws `view` in `el`; again for every move
-       view  { k: 'book' | 'glossary', t: track, id, d }, and
-             last: back to where reading stopped, no: a section number that is
-             not there, term: the word a glossary entry led here with
-       how   { data: the parsed JSON of the view, back: the browser went back,
-             after: ms since the layer appeared, -1 when it was open already }
-
+   (docs/v5/READER.md; 8.1 has the contract with the page). `host` is the only
+   way back into the page: nothing here can record an attempt (R167).
    innerHTML gets only `h` of the built JSON, which build.py escapes (R62).
    Markup made here carries data-r-* and never data-track or data-qid (R25). */
 (() => {
@@ -25,11 +15,8 @@
   const GPU = ['This page reads your code; it does not run it. Our tests compiled the code with a real GPU compiler. No GPU ran it: an ordinary processor worked out what it prints.', 'It prints:'];
   const PROOF = { cuda: GPU, hip: GPU, other: ['This page reads your code; it does not run it. Outputs were recorded from a real compiler.', 'A real compiler prints:'] };
   const TIER = { beginner: '--h-blue', introductory: '--h-up', amateur: '--h-hit', intermediate: '--h-amber', experienced: '--h-violet', master: '--h-magenta' };
-  /* Widgets by kind: (box, block, ctx) fills `box` and may throw (R79). ctx is
-     { host, track, lang, section, blocks, head, done(), on(), safe() }: `track` is the book, `lang`
-     the language of the block (a course has two, docs/data/ENGINEERING.md 3), `head` the title line,
-     done() marks the checkpoint as finished, and what throws inside on() or safe() leaves the
-     plain text of the widget, as a kind that is not here does. */
+  /* Widgets by kind: (box, block, ctx) fills `box` and may throw (R79). In ctx `track` is the book, `lang` the
+     language of the block and `head` the title line; what throws inside on() or safe() leaves the plain text. */
   const KINDS = {};
 
   let host = null, root = null, view = null, ui = {}, card = null, off = [], timers = {}, glossary = {};
@@ -62,11 +49,10 @@
     try { console.warn('book reader:', err); } catch (_) {}
     if (host) host.onClose('error');
   }
+  const vector = (tag, o) => attrs(document.createElementNS('http://www.w3.org/2000/svg', tag), o);
   function icon(d) {
-    const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
-    attrs(s, { class: 'rd-ic', viewBox: '0 0 16 16', 'aria-hidden': 'true' });
-    p.setAttribute('d', d);
-    s.append(p);
+    const s = vector('svg', { class: 'rd-ic', viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+    s.append(vector('path', { d }));
     return s;
   }
   const ICON = { back: 'M10 3 5 8l5 5', mark: 'M4 2h8v12l-4-3-4 3z', find: 'M11.5 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-1.3 3.2 3.8 3.8', list: 'M2 4h12M2 8h12M2 12h12', page: 'M8 4C6 2.5 4 2.3 2 2.8v9.5c2-.5 4-.3 6 1.2 2-1.5 4-1.7 6-1.2V2.8C12 2.3 10 2.5 8 4v9.5', next: 'm6 3 5 5-5 5' };
@@ -232,8 +218,8 @@
   }
   function contents(t, inPage) {
     const b = book(t), rec = record(t), box = document.createDocumentFragment(), read = b.list.filter((s) => state(rec, s)).length;
-    const H = 'h2', here = view.k === 'book' && b.by[view.id];
-    box.append(el(H, '', 'Contents'), el('p', 'rd-sum', `${read} of ${b.list.length} pages read`));
+    const here = view.k === 'book' && b.by[view.id];
+    box.append(el('h2', '', 'Contents'), el('p', 'rd-sum', `${read} of ${b.list.length} pages read`));
     const saved = b.list.filter((s) => rec.m.includes(s.id));
     const group = (cls, title, count, list, open) => {
       const d = el('details', cls, el('summary', '', attrs(el('span', 'hud-diamond'), { 'aria-hidden': 'true' }), title, el('em', '', count)), el('ol', '', ...list.map((s) => row(t, s, rec))));
@@ -290,10 +276,7 @@
   }
 
   /* ---------- a section ---------- */
-  function code(h, cls) {
-    const p = el('pre', cls || 'rd-code', attrs(el('code', '', html(h)), { translate: 'no' }));
-    return p;
-  }
+  const code = (h, cls = 'rd-code') => el('pre', cls, attrs(el('code', '', html(h)), { translate: 'no' }));
   /** An `output` of SQL that is drawn with a line under its head is a table (R107). */
   function drawn(text) {
     const lines = text.split('\n').filter((x) => x.trim()), cells = (x) => x.split('|').map((c) => c.trim());
@@ -432,7 +415,6 @@
       return (glossary[t] = g);
     });
   }
-  function example(e) { return code(e.x, 'rd-code'); }
   function closeCard() {
     clearTimeout(timers.shut); clearTimeout(timers.look);   // not `open`: that is the next word (R116)
     if (!card) return;
@@ -468,7 +450,7 @@
       if (hover && (!a.matches(':hover') || (card && !card.hover))) return;   // gone by now, or a card that stays (R118)
       const e = g.entries.find((x) => x.id === id), s = e && host.section(t, e.section);
       if (!e) { host.announce('This word is not in the glossary yet.'); return; }
-      const kids = [el('b', 'rd-term', e.term), el('p', '', html(e.h)), example(e), link('Open in the glossary', 'glossary', t, e.id)];
+      const kids = [el('b', 'rd-term', e.term), el('p', '', html(e.h)), code(e.x), link('Open in the glossary', 'glossary', t, e.id)];
       if (s && s.id !== view.id) kids.push(link(`Taught in ${s.no} ${s.title}`, 'book', t, s.id, e.id));
       // A word in a card goes with that card: the new one hangs on the same word of the page.
       const inside = card && card.box.contains(a), at = inside ? card.at : a;
@@ -489,7 +471,7 @@
     if (e.pointerType !== 'mouse') return;
     const a = e.target.closest('[data-r-term]');
     if (card && (card.box.contains(e.target) || a === card.at)) { clearTimeout(timers.shut); return; }
-    if (!a || a.dataset.rTerm === undefined) return;
+    if (!a) return;
     clearTimeout(timers.open);
     timers.open = setTimeout(() => openTerm(a, true), 250);
   }
@@ -607,7 +589,7 @@
       return col;
     }
     const row = (title, ...kids) => dl.append(el('dt', '', title), ...kids.map((k) => el('dd', '', k)));
-    col.append(attrs(el('h1', '', e.term), { tabindex: '-1' }), el('p', 'rd-lead', html(e.h)), example(e), dl);
+    col.append(attrs(el('h1', '', e.term), { tabindex: '-1' }), el('p', 'rd-lead', html(e.h)), code(e.x), dl);
     if (e.also.length) row('Also called', e.also.join(', '));
     const s = host.section(t, e.section), n = /_beg_(\d+)$/.exec(e.section);
     if (s) row('Taught in', link(`${s.no} ${s.title}`, 'book', t, s.id, e.id));
@@ -711,7 +693,7 @@
   };
 
   /* ---------- questions: predict, spot, checkpoint (READER.md 5.4, 5.6) ---------- */
-  const codeLines = (list) => code(list.join('\n'), 'rd-code');
+  const codeLines = (list) => code(list.join('\n'));
   /** One question. `end`: it belongs to a checkpoint, so nothing is given away unasked (R111). */
   function question(ctx, box, item, end) {
     const name = 'rd-q' + ++nth, spot = item.fmt === 'spot_mistake', fill = item.fmt === 'fill_gap', out = live('rd-res'), row = el('div', 'rd-btns');
@@ -758,7 +740,7 @@
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
       : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, coded(String(item.expect))]);
     const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : lang === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
-    const why = () => String(item.why).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
+    const why = (text = item.why) => String(text).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
     const fixed = () => item.fix && el('p', '', 'Put right: ', coded(item.fix));
     const again = () => {
       lock(false); unmark();
@@ -789,16 +771,16 @@
       const at = chosen(), typed = fill ? inputs.map((f) => f.value) : inputs.length ? inputs[0].value : spot ? String(at + 1) : String.fromCharCode(65 + at);
       const r = ctx.host.guided(item, typed, { lang, step: 0, misses: 0 });
       if (!r.graded) { tell(out, '', '', para('', r.detail.replace(/, then Enter\./, '.'))); return; }
-      // R95: only the spaces differ, and nobody wrote a reply for this answer.
-      const bare = (x) => String(x).replace(/\s+/g, '');
-      if (!r.ok && !fill && inputs.length && r.detail.endsWith(item.miss || 'one at a time.') && [item.expect, ...(item.accept || [])].some((x) => bare(x) === bare(typed))) r.detail = 'Nearly: check the spaces.';
+      // R95: only the spaces differ, and nobody wrote a reply for this answer. `also`: right in other words, with its own reply.
+      const bare = (x) => String(x).replace(/\s+/g, ''), also = (item.also || []).find(([x]) => bare(x).toLowerCase() === bare(typed).toLowerCase());
+      if (also) r.ok = r.detail = ' '; else if (!r.ok && !fill && inputs.length && r.detail.endsWith(item.miss || 'one at a time.') && [item.expect, ...(item.accept || [])].some((x) => bare(x) === bare(typed))) r.detail = 'Nearly: check the spaces.';
       unmark();
       if (r.ok) {
         q.dataset.rRight = '1';
         mark(right, 'is-right', end ? 'Yes' : 'Your guess. ' + it);
         // What the engine adds, such as a note on curly quotes, comes last.
         const note = r.detail.split('\n').slice(1).filter((x) => x && x !== item.why).join(' ');
-        const said = [para('', why()), note && para('', note), fixed()], more = end && end();
+        const said = [also && para('', why(also[1])), para('', why()), note && para('', note), fixed()], more = end && end();
         finish();
         tell(out, 'ok', 'Yes', ...said, more && hidden(more));
         return;
@@ -937,12 +919,13 @@
   /** What to say about an output that looks like that of a mistake which the author described. If it is `dead`, something must be shown. */
   const knows = (list, text, dead) => ((list || []).find(([when]) => (!dead || when.some((x) => x[0])) && when.every(([yes, re]) => (text !== '' && new RegExp(re, 'm').test(text)) === !!yes)) || [])[1];
   /** What each check finds in `texts`: the output of the program, then that of each `run`, as [text, dead]: a dead one never passes. Words in brackets are no output. */
-  function judged(d, texts, tidy, unit) {
+  function judged(d, texts, tidy, unit, lack) {
     const head = (x) => x.split(x.includes(' | ') ? ' | ' : ' ')[0], count = (n) => `(${n} ${unit}${n === 1 ? '' : 's'})`;
     let k = 0, bad = false;
     return d.checks.map((c) => {
       const [text, dead] = texts[c.run ? ++k : 0], lines = text ? text.split('\n') : [], n = lines.length, miss = c.want.filter((x) => !lines.includes(x)), more = lines.filter((x) => !c.want.includes(x)), number = c.rows !== undefined;
       if (bad && c.last) return { c };
+      if (c.needs) return lack ? { c, cause: lack, want: [], got: [] } : { c, ok: true };
       if (!dead && (number ? n === c.rows : c.part ? !miss.length : tidy(text) === tidy(c.want.join('\n')))) return { c, ok: true };
       bad = true;
       const near = c.part ? lines.filter((x) => miss.some((m) => head(m) === head(x))) : more, all = !c.part && Math.max(n, c.want.length) < 7;
@@ -951,8 +934,8 @@
     });
   }
   const checked = ({ c, ok, want, got, cause }) => {
-    const part = (title, v) => [el('p', 'rd-k', title), samp(v.slice(0, 6).join('\n') + (v.length > 6 ? `\n(and ${v.length - 6} more)` : ''), ' is-said')];
-    return el('li', '', el('b', '', ok ? 'Passed. ' : want ? 'Failed. ' : 'Not checked yet. '), c.name, ...(want ? [...part('Expected:', want), ...part('Your code gave:', got), cause && para('', 'Likely cause: ' + cause)] : []));
+    const part = (title, v) => !v.length ? [] : [el('p', 'rd-k', title), samp(v.slice(0, 6).join('\n') + (v.length > 6 ? `\n(and ${v.length - 6} more)` : ''), ' is-said')];
+    return el('li', '', el('b', '', ok ? 'Passed. ' : want ? 'Failed. ' : 'Not checked yet. '), c.name, ...(want ? [...part('Expected:', want), ...part('Your code gave:', got), cause && para('', (c.needs ? '' : 'Likely cause: ') + cause)] : []));
   };
   KINDS.cell = (box, b, ctx) => {
     const d = b.d, t = ctx.lang, own = books[ctx.track], lang = NAMES[t], run = d.form === 'run', proof = PROOF[t] || PROOF.other, out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
@@ -1004,8 +987,13 @@
     };
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
-    /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. */
-    const coached = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
+    /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. In a course only a marked one speaks of code that Python cannot read, and of nothing else. */
+    const coached = (code, slip) => ((d.coach || []).find(([re, , marked]) => (ctx.track === t || !marked === !slip) && new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
+    /** What to say about code without a piece that the author `needs` (R175): the pattern finds its words and signs, and what does not count. */
+    const lacking = (code) => {
+      const [re, needs] = d.needs || ['', []], all = ' ' + [...code.matchAll(new RegExp(re, 'gu'))].map(([m, skip, quote, text]) => (skip ? '' : (quote ? text : m) + ' ')).join('') + '; ';
+      return (needs.find(([x]) => !(t === 'sql' ? all.toLowerCase() : all).includes(x)) || [])[1];
+    };
     if (d.form === 'vary') {
       const read = vary(ctx, d);
       act = () => {
@@ -1049,15 +1037,15 @@
         if (late) { tell(out, 'no', `${stop}It ran for ${late[1]} seconds without finishing.`, el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?')); return; }
         const text = String(r.stdout || ''), before = text ? printed(text) : [];
         if (error) {
-          const [said, lines] = message(error), cause = step && knows(d.known, said), also = step ? (cause ? 'Likely cause: ' + cause : UNKNOWN) : coached(ran);
-          tell(out, 'no', stop + 'It stopped with an error', ...before, el('p', '', coded(said)), also && para('', also), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
+          const [said, lines] = message(error), cause = step && knows(d.known, said), slip = /^ *File "<exec>", line (\d+)\n/.exec(error), also = step ? cause && 'Likely cause: ' + cause : coached(ran, slip);
+          tell(out, 'no', stop + 'It stopped with an error', ...before, el('p', '', coded(said)), also ? para('', also) : slip && el('p', '', `Python cannot read line ${slip[1]}, so nothing ran. Look there first${slip[1] > 1 ? ', then at the line above it' : ''}.`), step && !also && el('p', '', UNKNOWN), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
           return;
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;
-        const fits = !d.expect.length || tidy(value(r)) === tidy(d.expect.join('\n'));
+        const lack = lacking(ran), fits = !d.expect.length || tidy(value(r)) === tidy(d.expect.join('\n')), good = fits && !lack, say = fits ? lack : hint(ran);
         if (!shown.length) shown.push(el('p', '', t === 'sql' ? 'It ran, and gave no rows back.' : 'It ran, and printed nothing.'));
         if (step) {
-          const list = judged(d, all.map((x) => (x.error ? [message(String(x.error))[0], 1] : [trim(value(x)), x.none])), tidy, t === 'sql' ? 'row' : 'line'), bad = list.filter((x) => x.want), known = bad.some((x) => x.cause);
+          const list = judged(d, all.map((x) => (x.error ? [message(String(x.error))[0], 1] : [trim(value(x)), x.none])), tidy, t === 'sql' ? 'row' : 'line', lack), bad = list.filter((x) => x.want), known = bad.some((x) => x.cause);
           tell(out, bad.length ? 'no' : 'ok', `${step}: ${list.filter((x) => x.ok).length} of ${list.length} checks passed`, el('ol', 'rd-checks', ...list.map(checked)),
             bad.length && (!known || bad.length > 1) && el('p', '', known ? 'Mend the mistake with a cause first, then run it again. The other checks may change with it.' : UNKNOWN + ' Compare what the step expects with what your code gave.'), changed);
           seen.replaceChildren(el('p', 'rd-k', 'All that your code gave:'), ...shown.filter(Boolean));
@@ -1065,8 +1053,8 @@
           if (!bad.length) right();
           return;
         }
-        tell(out, d.expect.length && fits ? 'ok' : '', d.expect.length ? (fits ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', ...(!fits && hint(ran) ? [para('', hint(ran))] : []), ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
-        if (d.expect.length && fits) right();
+        tell(out, d.expect.length && good ? 'ok' : '', d.expect.length ? (good ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', say && para('', say), ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
+        if (d.expect.length && good) right();
       };
       act = () => {
         if (job) { const was = job; done({ aborted: true }); if (was.on) ctx.host.abort(); return; }
@@ -1238,18 +1226,18 @@
   }
   /** The arrows of one picture, from where its parts are now. `fresh(from, to)`: this arrow draws itself in. */
   function wires(pic, motion, fresh) {
-    const { layer, at } = pic, dots = [...layer.querySelectorAll('[data-r-to]')], NS = 'http://www.w3.org/2000/svg';
+    const { layer, at } = pic, dots = [...layer.querySelectorAll('[data-r-to]')];
     if (pic.svg) pic.svg.remove();
     pic.svg = null;
     if (!dots.length || !layer.offsetWidth) return;
-    const o = layer.getBoundingClientRect(), svg = attrs(document.createElementNS(NS, 'svg'), { class: 'rd-wires', 'aria-hidden': 'true' }), found = [];
+    const o = layer.getBoundingClientRect(), svg = vector('svg', { class: 'rd-wires', 'aria-hidden': 'true' }), found = [];
     dots.forEach((d) => {
       const to = at.get(d.dataset.rTo);
       if (!to) return;
       const s = d.getBoundingClientRect(), own = d.closest('.rd-p').getBoundingClientRect(), t = to.getBoundingClientRect(), x = s.left + s.width / 2 - o.left, y = s.top + s.height / 2 - o.top;
       const beside = t.left > own.right + 16, low = t.top - o.top + Math.min(20, t.height / 2), ty = Math.abs(low - y) < 6 ? y : low, dead = d.classList.contains('is-dead'), k = found.length;
       const mid = beside ? own.right - o.left + (t.left - own.right) / 2 + (k % 3 - 1) * 6 * (dots.length > 1) : Math.max(own.right, t.right) - o.left + 14 + 8 * (k % 3), end = beside ? t.left - o.left - 3 : t.right - o.left + 3;
-      const path = (p) => attrs(document.createElementNS(NS, 'path'), { d: p, class: dead ? 'is-dead' : '' });
+      const path = (d) => vector('path', { d, class: dead ? 'is-dead' : '' });
       found.push([path(`M${x} ${y}H${mid}V${ty}H${end}`), path(beside ? `M${end - 7} ${ty - 5}l7 5l-7 5` : `M${end + 7} ${ty - 5}l-7 5l7 5`), fresh && fresh(d.dataset.rFrom, d.dataset.rTo)]);
     });
     layer.append(svg);
@@ -1468,9 +1456,8 @@
   }
   /** Code that is wider than its box: the arrow keys move it once it has the focus. */
   function reach(box) { box.querySelectorAll('pre').forEach((x) => { if (x.scrollWidth > x.clientWidth) x.tabIndex = 0; }); }
-  /** The first layout of a long page is too much for one task. The blocks after the third
-   *  wait (`is-late`, not displayed): the window is filled at once, the rest follows in
-   *  tasks of a few ms. `all`: now, before something needs to know how tall the page is. */
+  /** The first layout of a long page is too much for one task: the blocks after the third wait (`is-late`),
+   *  and what is below the window follows in tasks of a few ms. `all`: now. */
   function lay(all) {
     const p = ui.page, late = [...p.querySelectorAll('.is-late')], t0 = performance.now();
     if (all) late.splice(0).forEach((x) => x.classList.remove('is-late'));

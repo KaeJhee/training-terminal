@@ -1779,19 +1779,30 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   check(await sql.locator('.rd-tag').textContent() === 'SQL' && await py.locator('.rd-tag').textContent() === 'Python' && await sql.locator('.rd-main-btn').textContent() === 'Run' && /^Run \(loads Python once/.test(await py.locator('.rd-main-btn').textContent()), 'each cell names its language, and only Python has something to load', [await sql.innerText(), await py.innerText()]);
   text = await run(sql); check(/^Not yet Without quote marks it is a number, .* 31 blue The task asks for: 031 \| blue$/.test(text), 'a SQL cell runs, and a mistake has its reply', text);
   text = await run(sql, "CREATE TABLE coats (ticket TEXT, colour TEXT);\nINSERT INTO coats VALUES ('031', 'blue');\nSELECT ticket, colour FROM coats;"); check(/^Yes /.test(text), 'the right rows', text);
+  // R175: rows typed by hand are the right rows without the work. Another spelling, layout and letter case are the work.
+  text = await run(sql, "SELECT '031', 'blue';"); check(/^Not yet The coat has to hang in the table\. Leave the last line as it is, .* 031 blue$/.test(text) && !await sql.locator('.rd-res .is-ok, .rd-res.is-ok').count(), 'the rows typed by hand are refused, with the reply of the author and without "The task asks for"', text);
+  text = await run(sql, "CREATE TABLE coats (ticket TEXT);\n-- SELECT ticket, colour FROM coats;\nSELECT '031', 'blue';"); check(/^Not yet The coat has to hang/.test(text), 'what has to be there does not count in a comment', text);
+  text = await run(sql, "create table COATS(ticket text, colour text);insert into coats values('031','blue');\nselect ticket ,\n  colour /* both */ from Coats"); check(/^Yes /.test(text), 'another layout, small letters and no last semicolon are right', text);
   for (const n of [1, 2]) { text = await run(sql, "SELECT name FROM sqlite_master ORDER BY name;\nSELECT hook, coat FROM hooks;\nCREATE TABLE customers (id INTEGER);"); check(/1 row name hooks 2 rows hook coat 1 red 2 NULL/.test(text), `run ${n}: a SQL cell has the tables of the course and none of the page`, text); }
   text = await run(py); check(/^Not yet Three signs, with zeros in front\. 7 The task asks for: 007$/.test(text), 'a Python cell runs on the same page', text);
   check(await free.locator('.rd-main-btn').textContent() === 'Run', 'and Python is loaded once');
   text = await run(py, 'print(str(7).zfill(2))'); check(/^Not yet That makes two signs\./.test(text), 'its reply', text);
+  // What Python cannot read did not run: a coach line speaks of it only if the author marked it `syntax:`.
+  text = await run(py, 'print(str(7).zfill(2)) +'); check(/^It stopped with an error SyntaxError: .* Python cannot read line 1, so nothing ran\. Look there first\./.test(text) && !/two signs/.test(text), 'a coach line about something else is not shown under a SyntaxError', text);
+  text = await run(py, 'ticket = 7\nprint(str(ticket).zfill(2)) +'); check(/Python cannot read line 2, so nothing ran\. Look there first, then at the line above it\./.test(text), 'the line, in plain words', text);
+  text = await run(py, 'print(str(7).zfill(2)'); check(/Two brackets open one after the other, and only one closes\./.test(text) && !/two signs|cannot read line/.test(text), 'a `syntax` line is shown instead', text);
+  text = await run(py, 'print(str(7).zfill(2)); print(nothing)'); check(/NameError/.test(text) && /That makes two signs/.test(text) && !/cannot read line/.test(text), 'an error while it runs keeps its coach line', text);
   text = await run(py, 'print(str(7).zfill(3))'); check(/^Yes 007$/.test(text), 'the right output', text);
   text = await run(free); check(text === 'It prints 007012', 'a cell to look around', text);
   for (const n of [1, 2]) { text = await run(free, 'import os\nprint(sorted(os.listdir()), "_start" in globals())\nprint(open("coats.csv", "rb").read())\nopen("mine.txt", "w").write("x")\nopen("coats.csv", "w").write("y")'); check(text === "It prints ['coats.csv'] False b'\\xef\\xbb\\xbfticket;name\\r\\n007;Zo\\xc3\\xab \\r\\n'", `run ${n}: a Python cell finds the files as they were, byte for byte`, text); }
   text = await run(free, 'x = 1\ny = z'); check(/^It stopped with an error NameError: name 'z' is not defined/.test(text) && !/_start/.test(text), 'an error of the reader names no program of the page', text);
   text = await run(sql, 'SELEC 1'); check(/^It stopped with an error .*syntax/i.test(text), 'and SQL goes on after Python', text);
   // The questions: the words and the engine of the language.
-  const guess = async (name, answer) => { const w = box(p, name); await w.locator('input').fill(answer); await button(w, 'Check').click(); return res(w); };
+  const guess = async (name, answer) => { const w = box(p, name), again = button(w, 'Try again'); if (await again.count()) await again.click(); await w.locator('input').fill(answer); await button(w, 'Check').click(); return res(w); };
   text = await guess('What comes back?', '3'); check(/^The answer is 2/.test(text), 'a question about SQL', text);
   text = await guess('What does this print?', 'False'); check(/^It prints True As numbers they are the same\./.test(text), 'a question about Python', text);
+  text = await guess('What does this print?', ' YES '); check(/^Yes They are the same\. Python writes it as True\. Both are the number 7\.$/.test(text), '`also`: right in other words, under a heading that is true', text);
+  text = await guess('What does this print?', 'true'); check(!/^Yes They/.test(text), 'and only for those words', text);
 
   // The checkpoint: SQL and Python in one, and what is stored.
   check(await raw(p) === seven && (await record(p, NEW)).b.data.s === 'tables.tickets' && !(await record(p, NEW)).b.data.c.length, 'the place goes to the record of the course, that of the books stays as it was', [await raw(p), await raw(p, NEW)]);
@@ -1824,6 +1835,14 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   check(before && await raw(p, NEW) === before, 'an import keeps the record');
   await line(p, 'reset'); await line(p, 'yes'); await p.waitForTimeout(100); check(await raw(p, NEW) === null && await raw(p) === null, '`reset` clears it, with that of the books', [await raw(p, NEW), await raw(p)]);
   check(!(await p.evaluate(() => window.__csp)).length, 'the policy of the page stops nothing', await p.evaluate(() => window.__csp)); await p.context().close();
+
+  // On a phone the mark beside a long option stays one word.
+  const long = JSON.parse(at.files.get('/books/book-data.json')), opts = long.chapters[0].sections[0].blocks.find((b) => b.t === 'check').d[0].options; opts.forEach((o) => { o.text = 'Nobody counts with it, and it has to keep every sign that is printed on the paper'; });
+  const small = await bookSite({ all: true }); small.files.set('/books/book-data.json', JSON.stringify(long));
+  p = await visit({ at: small, hash: '#book/data/tables.tickets', viewport: { width: 360, height: 740 } }); await title(p, 'One ticket, one coat');
+  const first = p.locator('.rd-ck').first(); await first.locator('input').nth(opts.findIndex((o) => o.ok)).check(); await button(first, 'Check').click();
+  const marks = await first.locator('.rd-mk').evaluateAll((l) => l.filter((e) => e.textContent).map((e) => { const g = document.createRange(); g.selectNodeContents(e); return [e.textContent, new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size]; }));
+  check(marks.length && marks.every(([x, lines]) => lines === 1), 'at 360 px "Yes" beside an option of several lines stands on one line', marks); await p.context().close(); await small.close();
 
   // The sample as build.py makes it, tables and files included: every cell runs as it is given, twice with the same result, and none is right yet.
   const plain = await bookSite({ all: true }); p = await visit({ at: plain, hash: '#book/data' }); await shown(p);
@@ -1890,7 +1909,13 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
         const said = await go(w, m.code), hit = m.check ? (await failedLines(w)).find((x) => x.name === m.check) : { state: 'Failed.', cause: said };
         check(!PASS.test(said) && hit.state === 'Failed.' && hit.cause.includes('Likely cause: ' + m.text) && said.split('Likely cause: ').every((x, k) => !k || x.startsWith(m.text)) && !said.includes(UNKNOWN) && await hints(w).count() === 1, `${name}: the mistake "${m.text.slice(0, 40)}" is recognised at its check, and no other`, said);
       }
-      for (const code of s.reject || []) { const said = await go(w, code); check(!PASS.test(said) && said.includes(UNKNOWN) && !/Likely cause/.test(said) && await hints(w).count() === 1, `${name}: a mistake that nobody described gets no cause`, said); }
+      const forbids = ((s.d.needs || [])[1] || []).map(([, say]) => say), refused = [];
+      for (const code of s.reject || []) {
+        const said = await go(w, code), lack = forbids.find((x) => said.includes(x));
+        if (lack) { refused.push(lack); check(!PASS.test(said) && !/Likely cause|Expected|does not know/.test(said) && (said.match(/Failed\./g) || []).length === 1 && await hints(w).count() === 1, `${name}: the right output without the work is refused, with the reply of the author`, said); continue; }
+        check(!PASS.test(said) && said.includes(UNKNOWN) && !/Likely cause/.test(said) && await hints(w).count() === 1, `${name}: a mistake that nobody described gets no cause`, said);
+      }
+      check(forbids.every((x) => refused.includes(x)), `${name}: each \`needs\` refuses something`, forbids);
       await p.context().close();
     }
   }
@@ -1924,8 +1949,8 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
   said = await go(w, 'create table pegs(name text, ticket text unique);\ninsert into pegs(ticket, name) select ticket, rtrim(name) from raw_coats order by line desc;');
   check(PASS.test(said), 'another way to the same table passes', said);
   said = await go(w, 'CREATE TABLE coats (ticket TEXT);'); list = await failedLines(w);
-  check(list.every((x) => x.state === 'Failed.' && x.got === 'no such table: pegs') && said.includes(UNKNOWN), 'a check that cannot look shows the message as what the code gave', list);
-  said = await go(w, 'CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT) -- no semicolon'); check(/of 3 checks passed/.test(said) && !/syntax/.test(said), 'a last line without a semicolon, or with a comment, does not break the checks', said);
+  check(list.slice(0, 3).every((x) => x.state === 'Failed.' && x.got === 'no such table: pegs') && list[3].state === 'Not checked yet.' && said.includes(UNKNOWN), 'a check that cannot look shows the message as what the code gave', list);
+  said = await go(w, 'CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT) -- no semicolon'); check(/of 4 checks passed/.test(said) && !/syntax/.test(said), 'a last line without a semicolon, or with a comment, does not break the checks', said);
   said = await go(w, 'WITH RECURSIVE a(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM a) SELECT COUNT(*) FROM a;');
   check(/^Step 2 of 2: no check could run\. It ran for \d+ seconds without finishing/.test(said) && await hints(w).count() === 1, 'a program without an end says so, and has hints', said);
 
@@ -2019,7 +2044,7 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
   [p, w] = await open(at, 'may.table', PEGS); await area(w).focus(); await p.keyboard.press('Control+a'); await p.keyboard.insertText('CREATE TABLE pegs (ticket TEXT, name TEXT);\nINSERT INTO pegs SELECT ticket, trim(name) FROM raw_coats;');
   await p.keyboard.press('Control+Enter'); await w.locator('.rd-checks').waitFor(); await over(w); await p.waitForTimeout(200);
   const log = await heard(p), reports = log.filter((x) => /checks passed/.test(x));
-  check(reports.length === 1 && /^Step 2 of 2: 2 of 3 checks passed\s*Passed\. Every coat is there\s*Passed\. No name ends in a blank\s*Failed\. A second coat/.test(reports[0]) && !log.some((x) => /All that your code gave/.test(x)), 'by ear: the report is said once, in words, without the whole output', log);
+  check(reports.length === 1 && /^Step 2 of 2: 2 of 4 checks passed\s*Passed\. Every coat is there\s*Passed\. No name ends in a blank\s*Failed\. A second coat/.test(reports[0]) && !log.some((x) => /All that your code gave/.test(x)), 'by ear: the report is said once, in words, without the whole output', log);
   check(await area(w).evaluate((e) => e === document.activeElement), 'the focus stays in the box');
   const tabTo = async (l) => { for (let k = 0; k < 8; k++) { if (await l.evaluate((e) => e === document.activeElement)) return true; await p.keyboard.press('Tab'); } return false; };
   check(await tabTo(hints(w)), 'Tab leads to the hints'); for (let k = 0; k < 4; k++) await p.keyboard.press('Enter');

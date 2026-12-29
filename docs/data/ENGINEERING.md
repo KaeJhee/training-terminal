@@ -67,6 +67,29 @@ A code block needs nothing new (` ```python body id=read-till `). In a widget `l
 
 **As built (E1).** `keys_in` adds `lang` to the keys of a course only, so in another book it is an unknown key; `take_lang` reads it. A `scene` has no such line, but its output has the field. A cell with `expect` needs `miss` and a `coach` (R81). A checkpoint question without `lang:` counts as SQL, also a `choose` in a chapter about Python: name it there, so that the leak test and the gate read it with the right language.
 
+**As built (E6): what an answer needs, code that cannot be read, answers in other words.** Three keys, for the course and for books to come. The seven books do not use them.
+
+`needs:` in a `run` cell or a step (R175). A cell compares only what comes out, so `SELECT 'H101', 4;` would pass where the task is to change a table. `needs: <what to say>` has, indented below it, the code that must be there:
+
+```
+reject: SELECT 'H101', 4;
+needs: These rows were typed by hand. Leave the INSERT and the SELECT as they are, and let the table refuse.
+  INSERT OR IGNORE INTO hires VALUES
+    ('H101', 4), ('H102', 0);
+  SELECT ref, pieces FROM hires;
+```
+
+- The piece is looked for in one stretch. Line breaks, spaces, comments, the kind of quote marks, a missing last semicolon and, in SQL, letter case do not count. Everything else does, in that order.
+- Ask for what the task leaves alone (a table that is read, rows that go in, the last SELECT), never for one way to solve it. A piece as small as `FROM raw_cards` is often enough. The build refuses a `needs` that the `key` or an `accept` has not got, so write other right answers as `accept`.
+- A piece that ends in `;` allows no `WHERE` behind it. An INSERT and a SELECT in one piece allow no `DELETE` between them.
+- Several `needs` are allowed. The first piece that is missing gives its reply. It is shown only when the output is right; a wrong output gets its `coach` or `miss` as before.
+- Each `needs` wants a `reject` with the right output that gets this reply. The gate is red without it.
+- It is no proof of work: a piece that stands somewhere in the program and does nothing there counts too.
+
+`syntax: regex => text` in a Python cell with `expect` (R81). When Python cannot read the code, nothing ran, and a `coach` about the task would say something that has nothing to do with it. So in the course a `coach` is silent then, and only a `syntax` line that fits is shown; without one the page says which line Python could not read. A `syntax` line is silent whenever Python could read the code. Each one wants a `reject` that Python cannot read and that gets it. SQL has no such key: there a `coach` still answers every error, since its messages do not say whether the query was read.
+
+`also: other words => reply` in a `predict` with `answer:` (R95), also in a checkpoint. `answer: 2` with `also: two rows => Yes, two rows come back.` takes "two rows" as right, says "Yes" and then the reply. Spaces and letter case do not count. Write only what says the same as the answer: the gate refuses another number, in digits or in words up to twelve. The same output in another spelling is `accept`, which has no reply. Do not put a right answer under `wrong:` with a reply that begins with "Yes": the page heads it with "The answer is".
+
 ### 3.3 Reader
 
 - `draw`: `const lang = b.lang || ctx.track`; `codeBlock(b, lang)`; `widget(b, {blocks, lang, ...ctx})`.
@@ -190,6 +213,7 @@ The leak test limits authors too: a course cell may not pass, nearly copy, or us
 
 **As built (E4).**
 
+- **`needs`, `syntax`, `also` (E6):** the gate asks for a `reject` that shows each `needs` and each `syntax` line, and for no other number in an `also`. `lacking` in `tests/lib/step_checks.py` does what the page does. The leak test reads the replies, not the pieces of code.
 - `python tests/book_gate.py --book data` runs the good and bad examples of both languages and of the course (`COURSE` in `tests/book_bench_selftest.py`: two languages, files, steps), then the course and the sample. `by_lang` cuts a book in two, and each part goes through the rules of its language. `--reasons` prints why each bad example is refused. `--dry-run` runs everything too, since nothing has to be compiled. About a minute.
 - A Python program finds the files of the course in its folder and nothing else, new for each run. A program that names `sqlite3` and one of the functions that its SQLite 3.39.0 lacks, such as `string_agg`, is refused (`TOO_NEW` in `tests/book_bench.py`).
 - What readers type into the cells goes to `tests/fixtures/book_replies.data.json`, as for the other books. Steps do not use it.
@@ -281,7 +305,8 @@ reject: ...
 | `known: <likely cause>` | check, many | a mistake that this page knows by its output. `shows` lines must be there, `lacks` lines must not; `*` stands for any text; all of them must hold. If the `run` stopped with an error, the message is compared, and a `known` with `lacks` alone does not count. `from` is a program that makes the mistake. The page never gets it: it is for the tests |
 | `known:` | step, many | the same for a program that stops with an error: `shows` is compared with the message, and there is no `lacks` |
 | `ask`, `idea`, `see`, `example` | step, all four; check, any | the hints. `ask` is a question and ends in `?`; `idea` one or two sentences; `see` an earlier section; `example` is `section/block`, a `body` or `program` block with an `output`, also of the same section. A check has its own in place of those of the step |
-| `accept`, `reject` | step | whole programs for the tests: other right answers, and wrong ones that **nobody described**. A `reject` must fail without a cause |
+| `accept`, `reject` | step | whole programs for the tests: other right answers, and wrong ones that **nobody described**. A `reject` must fail without a cause, or only at the check of a `needs` |
+| `needs: <what to say>` | step, many | code that must be there, indented below (3.2). The build adds a last check, "Your code does the work, as the task says", judged only when the others pass |
 
 `coach`, `miss` and `hint` are refused in a step. They look at the wording, or come before the program ran.
 
@@ -300,9 +325,10 @@ How to write a `known`:
    A Python program that ends itself with `exit()` or `sys.exit(0)` has run well. For its checks it runs inside `exec`, with the exit caught, so that they have their turn. Without the two handlers in `pyodide-worker.js` Pyodide would throw the exit once more, and the page would take it for the end of the next run.
 3. The report: "Step 2 of 7: 3 of 4 checks passed", then each check with "Passed.", "Failed." or "Not checked yet.". A failed one has "Expected:" and "Your code gave:" (six lines at most; words in brackets are no output, such as `(nothing)`) and maybe "Likely cause:". If no cause is known, one line says so. Below stands all that the program gave.
 4. The hints belong to the check that has a cause, or else to the first one that failed. One button opens them one at a time: a question, the idea with its link, a similar example, the answer of this step. They stay open while they are about the same check, and close when it is another one. Reset closes them. Nothing is recorded.
+   The check of a `needs` compares no output. It says "Failed." and the reply of the author, without "Expected:", "Your code gave:" and "Likely cause:".
 5. A screen reader hears the report once, and each hint once. The code of an example or of the answer is not read out; the page says that it stands below the button.
 
-In the book file (`d` of the widget): `form: "run"`, `step: [k, n]`, `task`, `code`, `expect`, `checks: [{name, want, rows?, part?, run?, last?, known?, help}]`, `rungs: [[name, blocks]]` with `help` holding places in it, and `known` of the step. A `known` is `[[[1 or 0, pattern], ...], text]`. The dump (`--dump-book`) has beside it `key`, `accept`, `reject` and `known: [{check, text, code}]`, where `check` is `""` for one of the step.
+In the book file (`d` of the widget): `form: "run"`, `step: [k, n]`, `task`, `code`, `expect`, `checks: [{name, want, rows?, part?, run?, last?, known?, help}]`, `rungs: [[name, blocks]]` with `help` holding places in it, and `known` of the step. With a `needs` the last check has `needs: 1`, and `d.needs` is `[pattern of words and signs, [[piece, reply], ...]]`, as in any `run` cell. A `known` is `[[[1 or 0, pattern], ...], text]`. The dump (`--dump-book`) has beside it `key`, `accept`, `reject` and `known: [{check, text, code}]`, where `check` is `""` for one of the step.
 
 ### 11.3 Checks of the build and the tests
 
@@ -311,9 +337,10 @@ In the book file (`d` of the widget): `form: "run"`, `step: [k, n]`, `task`, `co
 | R171 | a check without exactly one of `row`, `rows`, `gives`; a check that `expect` does not pass; fewer than 2 or more than 6 checks; a name twice; several rows without `ORDER BY` |
 | R172 | a project (the steps of one chapter) of fewer than 5 or more than 8 steps: a notice while the book is not `final` |
 | R173 | a step without a `known`; a `known` without a `shows` or `lacks`; one that the right answer also fits |
+| R175 | a `needs` without code below it, or with code that the `key` or an `accept` has not got |
 | R174 | an `ask` that is no question; a `see` that is no earlier section; an `example` that does not exist, has no output, comes later or is the answer |
 
-`tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check and gets no other cause, and no `reject` passes or gets a cause. What stands in place of an output that is none is a `Stopped`, which never passes. `python tests/book_gate.py --book data` runs every step this way, `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
+`tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check and gets no other cause, and no `reject` passes or gets a cause. Each `needs` is shown by a `reject` that passes every other check. What stands in place of an output that is none is a `Stopped`, which never passes. `python tests/book_gate.py --book data` runs every step this way, `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
 
 ### 11.4 The same report on a command line
 
@@ -336,6 +363,7 @@ NEXT hint 1
 
 - One word in capitals starts each line that is not indented: `STEP`, `STOP`, `PASS`, `FAIL`, `SKIP`, `RESULT`, `NEXT`. The details of a line are indented by two spaces, and lines of an output by four.
 - `STOP <message>` stands in place of the checks when the program does not compile, stops with an error or takes too long. Its `cause:` follows.
+- A check of a `needs` that fails prints its `cause:` without `expected:` and `got:`.
 - `cause: not known` when nobody described the mistake. Never a guess, and never left out when no failed check has a cause. If one of them has one, the others print no `cause:` line.
 - At most six lines each of `expected:` and `got:`, then `(and 12 more)`. Words in brackets are no output.
 - `NEXT hint 1` says that there are hints. The command never prints one by itself: `--hint 1` to `--hint 4` prints one of them, in the same order as in the page, and `--hint 4` is the answer.

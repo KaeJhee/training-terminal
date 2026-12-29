@@ -387,7 +387,24 @@ BOTH = '```sql body id=aa\nSELECT 3 + 4;\n```\n```output\n7\n```\n```python body
 FILE = ('```widget cell id=aa\nlang: python\ntask: Show the file.\ncode: print(1)\nkey:\n  with open("till.csv", "rb") as f:\n      print(f.read())\n'
         "expect: b'\\xef\\xbb\\xbfday;loaves\\r\\nmonday;7 \\r\\n'\ncoach: x => No.\nmiss: No.\n```")
 WROTE = '```python body id=aa\nimport os\nprint(os.listdir())\nopen("mine.txt", "w").close()\n```\n```output\n[\'till.csv\']\n```\n'
+# A cell whose task is to change the table (R175), a question that is right in other words too (R95), and a mark for a coach line (R81).
+KEEP = ("```widget cell id=aa\nlang: sql\ntask: Let the tray take each loaf once.\ncode:\n  CREATE TABLE tray (loaf TEXT);\n  INSERT OR IGNORE INTO tray VALUES ('oat'), ('oat');\n"
+        "  SELECT loaf FROM tray;\nkey:\n  CREATE TABLE tray (loaf TEXT UNIQUE);\n  INSERT OR IGNORE INTO tray VALUES ('oat'), ('oat');\n  SELECT loaf FROM tray;\n"
+        "accept: create table tray(loaf text primary key); insert or ignore into tray values('oat'),('oat'); select loaf from tray\nreject: SELECT 'oat';\n"
+        "needs: The tray has to do it. Leave the last two lines as they are.\n  INSERT OR IGNORE INTO tray VALUES ('oat'), ('oat');\n  SELECT loaf FROM tray;\n"
+        "expect: oat\ncoach: x => No.\nmiss: No.\n```")
+ALSO = '```widget predict id=aa\nlang: sql\nprompt: How many rows?\ncode: SELECT 1 UNION SELECT 2;\nasks: rows\nanswer: 2\nalso: two rows => Yes, two.\nwhy: They differ.\n```'
+CUT = '```widget cell id=aa\nlang: python\ntask: Print 7.\ncode: print(1)\nkey: print(7)\nreject: print(7\nexpect: 7\ncoach: x => No.\nsyntax: 7$ => The bracket never closes.\nmiss: No.\n```'
 COURSE = [
+    ('a cell that needs the lines it was given', True, KEEP),
+    ('a cell whose `needs` no `reject` shows', False, KEEP.replace("reject: SELECT 'oat';", "reject: SELECT 'rye';")),
+    ('a cell without `needs` and with the rows typed by hand', False, re.sub(r'needs: .*\n(?:  .*\n)+', '', KEEP)),
+    ('a question with the answer in other words', True, ALSO),
+    ('a question with another number in other words', False, ALSO.replace('also: two rows', 'also: three rows')),
+    ('a question with another number, in digits', False, ALSO.replace('also: two rows', 'also: 3 rows')),
+    ('a coach line for code that Python cannot read', True, CUT),
+    ('a coach line for that, and no `reject` that Python cannot read', False, CUT.replace('reject: print(7\n', 'reject: print(8)\n')),
+    ('a coach line for that, and Python can read what it fits', False, CUT.replace('reject: print(7\n', 'reject: n = 7\n')),
     ('two languages', True, BOTH),
     ('two languages, and the SQL gives something else', False, BOTH.replace('SELECT 3 + 4', 'SELECT 3 + 5')),
     ('two languages, and the Python prints something else', False, BOTH.replace('print(3 + 4)', 'print(3 + 5)')),
@@ -410,6 +427,8 @@ COURSE = [
     ('a step with the right cause at the wrong check', False, but(dict(PYTHON_STEP, checks=PYTHON_STEP['checks'].replace(
         'The oat was counted with its tray.', 'One rye was counted twice.')), 'print("rye", 8); print("oat", 2)', 'print("rye", 7); print("oat", 3)')),
     ('a step with a `reject` that passes', False, but(SQL_STEP, ", ('bun')", '')),
+    ('a step that needs a piece of code', True, but(PYTHON_STEP, 'reject: print("bun")', 'reject: print("rye 7\\noat 2")\nneeds: Count them.\n  "rye", 7').replace('accept: print("rye 7\\noat 2")\n', '')),
+    ('a step whose `needs` no `reject` shows', False, but(PYTHON_STEP, 'reject: print("bun")', 'reject: print("bun")\nneeds: Count them.\n  "rye", 7').replace('accept: print("rye 7\\noat 2")\n', '')),
     ('a step with a `reject` that gets a cause', False, but(PYTHON_STEP, 'reject: print("bun")', 'reject: print("rye 8")')),
 ]
 
