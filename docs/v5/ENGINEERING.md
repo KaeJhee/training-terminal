@@ -510,6 +510,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 | `book-reader.js` | 108 KB (100 before the tables and the words of the other six books) | 34 KB |
 | `book-reader.css` | 32 KB | 9 KB |
 | `books/book-<track>.json`, each (from the two C++ samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
+| `books/book-data.json`, the course: seven chapters in two languages and a guided project | 740 KB | 180 KB |
 | `books/glossary-<track>.json`, each (C++: 161 entries; 138 of them took 118 KB, so the first 120 KB were too few for the last chapter) | 145 KB | 35 KB |
 | each other `books/glossary-<track>.json` | 30 KB | 9 KB |
 

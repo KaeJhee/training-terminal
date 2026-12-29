@@ -2246,6 +2246,8 @@ SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110),
                 # 100 KB (30 gzipped) for the reader of one book; 8 (4) more since it serves seven: SQL tables, seven languages.
                 "book-reader.js": (108, 34), "book-reader.css": (32, 9),
                 **{f"books/book-{t}.json": (620, 180) for t in BOOKS},
+                # The course: seven chapters, two languages, a guided project with its checks. What travels (gzipped) keeps the limit.
+                "books/book-data.json": (740, 180),
                 **{f"books/glossary-{t}.json": (145, 35) for t in BOOKS}}
 QUESTION_INDEX_BUDGET = (8, 3)      # for each book
 
