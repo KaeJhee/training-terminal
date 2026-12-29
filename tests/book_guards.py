@@ -12,9 +12,10 @@ The two sample sections under tests/fixtures/book are broken in one way at a tim
   others   the same four for the fixture books of Python, SQL, JavaScript, Rust, CUDA and HIP
   course   a book in two languages beside the tracks: its lists, `lang:` and the build (docs/data/ENGINEERING.md 3)
   world    its files and tables, what a cell finds of them, and answers of more than one line (4)
+  wiring   a course that the page or sw.js does not know, and a book-reader.js that is not that of src/
   steps    the steps of a guided project: their lints, and what their checks say of right and wrong programs (11)
 
-It works in .tmp/book_guards/, a copy of the repo. Exit 0 when every case behaves, 1 otherwise.
+It works in .tmp/book_guards/, a copy of the repo. A name (`wiring`) runs those cases alone. Exit 0 when every case behaves, 1 otherwise.
 """
 from __future__ import annotations
 
@@ -456,6 +457,57 @@ def shipped_cases() -> None:
         check(old in texts[rel], f"the shipped {rel} still holds {old!r}")
         rows = faults({**texts, rel: texts[rel].replace(old, new, 1)})
         check(any(says in x for x in rows), f"{says}: {what} is red in the shipped chapter", "\n".join(rows) or "no error")
+
+
+def wiring_cases() -> None:
+    """What nothing else would notice: a course that the page or the service worker does not know, and a
+    book-reader.js that is not the one of src/book-reader.js (docs/evals/ENGINEERING.md, job 1)."""
+    src, tidy = "src/book-reader.js", lambda text, **k: (lambda errors: (b.drop_comment_lines(text, label="x", errors=errors, **k), errors))([])
+    keep = {rel: bg.read(rel) for rel in (bg.TEMPLATE, "sw.js", src, "book-reader.js")}
+
+    def red(what: str, rel, old: str, new: str, says: str) -> None:
+        check(keep[rel].count(old) == 1, f"{rel} still holds {old[:50]!r} once")
+        bg.write(rel, keep[rel].replace(old, new))
+        code, out = bg.build("--check")
+        check(code == 1 and says in out, f"{what} is red", out[-600:])
+        bg.write(rel, keep[rel])
+
+    code, out = bg.build("--check")
+    check(code == 0, "the page, the service worker and the reader as they are pass", out[-600:])
+    for c in b.COURSES:
+        entry = re.search(rf"(?:(?<=\n)    |(?<= )){c}: \{{ label: .*? \}},?\s", keep[bg.TEMPLATE])
+        check(entry is not None, f"the page has the course {c}")
+        red(f"a course that the page does not know ({c})", bg.TEMPLATE, entry[0], "", "template: const COURSES has the courses")
+        for kind, key in (("book", "book"), ("glossary", "gloss")):
+            line = next(x for x in keep["sw.js"].split("\n") if f"'/{kind}-{c}.json'" in x)
+            red(f"{kind}-{c}.json that the service worker does not know", "sw.js", line + "\n", "", f"sw.js: VERSIONED has no `'/{kind}-{c}.json'")
+    red("a course that build.py does not know", bg.TEMPLATE, "  const COURSES = {", "  const COURSES = {\n    beer: { label: 'Beer', title: 'Beer' },", "template: const COURSES has the courses ['beer'")
+    red("a file of the service worker under the key of another", "sw.js", "PARAMS.get('gloss_data')", "PARAMS.get('book_data')", "sw.js: VERSIONED has no `'/glossary-data.json'")
+    first = "  const KEEP = 5;\n"
+    red("a template literal over two lines in the reader", src, first, first + "  const TWO = `one\n  // two`;\n", "src/book-reader.js: [E83] a template literal over more than one line: 'const TWO")
+    red("code behind a comment on its line", src, first, "  /* five */ const KEEP = 5;\n", "[E83] code behind a comment")
+    red("a comment that does not end", src, "\n})();\n", "\n})();\n/* the end\n", "[E83] a comment that does not end: '/* the end'")
+    red("a reader whose source was changed without a build", src, first, "  const KEEP = 6;\n", "book-reader.js: differs from src/book-reader.js")
+    red("a reader that was edited by hand", "book-reader.js", first, "  const KEEP = 6;\n", "book-reader.js: differs from src/book-reader.js")
+    bg.write("book-reader.js", "x")
+    code, out = bg.build()
+    check(code == 0 and bg.read("book-reader.js") == keep["book-reader.js"], "the build writes the reader anew", out[-600:])
+    (bg.TREE / "book-reader.js").unlink()
+    code, out = bg.build("--check")
+    check(code == 1 and "book-reader.js: differs from" in out, "a reader that is missing is red", out[-600:])
+    bg.write("book-reader.js", keep["book-reader.js"])
+
+    code, out = in_tree("node", "--check", "book-reader.js")
+    lines = keep["book-reader.js"].split("\n")
+    check(code == 0 and not [x for x in lines[1:] if x.strip().startswith(("//", "/*", "* "))], "the reader that the page loads is a program without comment lines", out)
+    bare = re.sub(r"^[ \t]*(?:/\*.*?\*/|//[^\n]*)[ \t]*\n", "", keep[src], flags=re.M | re.S).split("\n")
+    check(bare == lines[1:], "and each line of code in it is that of the source, in the same order", str([x for x in zip(bare, lines[1:]) if x[0] != x[1]][:2]))
+    odd = ("a = x.split('`');", "a = { '`': 'backtick', \"`\": 1 };", "a = x.replace(/`/g, '');", "a = [/`(?:\\\\[^]|[^`\\\\])*`/];", "f(!/[`'\"]/.test(x));")
+    check(all(tidy(x) == (x, []) for x in odd), "a backtick in a quoted string or a regular expression opens nothing", str([tidy(x) for x in odd]))
+    bad = ("a = `one\n// two`;", "a = '`' + `one\n/* two */`;", "a = f(\"it's\", `one\n// two\n`);", "a = x / 2 + `one / 3\n// two`;")
+    check(all(tidy(x, blocks=k)[1] for x in bad for k in (True, False)), "a template literal over two lines is refused beside them, too", str([tidy(x) for x in bad]))
+    check(tidy("a;\n  /* one\n   two `\n   // three */\n// four\nb;  // five\n/** six */\nc;", blocks=True) == ("a;\nb;  // five\nc;", [])
+          and tidy("/* one */\na;") == ("/* one */\na;", []), "comments of one line and of many go, and one behind code stays; without `blocks` only those with //")
 
 
 def map_cases() -> None:
@@ -1407,6 +1459,7 @@ console.log(JSON.stringify([p.codes.map((c) => c.code), p.texts.map((t) => t.tex
 
 
 def main() -> int:
+    named = [x for x in sys.argv[1:] if not x.startswith("-")]      # such as `wiring`: only these cases, while one works on them
     bg.make_tree()
     bg.close_books()
     for part in ("books", "glossary"):      # the copy starts without the text of the C++ book: the samples take its place
@@ -1417,17 +1470,10 @@ def main() -> int:
         for f in (*(bg.TREE / bg.CONTENT / "books" / t).glob("*.md"), bg.TREE / "books" / f"book-{t}.json"):
             f.unlink(missing_ok=True)
     try:
-        parser_cases()
-        shipped_cases()
-        map_cases()
-        course_cases()
-        world_cases()
-        step_cases()
-        course_gate_cases()
-        build_cases()
-        gate_cases()
-        leak_cases()
-        other_cases()
+        for cases in (parser_cases, shipped_cases, wiring_cases, map_cases, course_cases, world_cases, step_cases, course_gate_cases,
+                      build_cases, gate_cases, leak_cases, other_cases):
+            if not named or cases.__name__.removesuffix("_cases") in named:
+                cases()
     finally:
         if "--keep" not in sys.argv:
             shutil.rmtree(bg.TREE, ignore_errors=True)

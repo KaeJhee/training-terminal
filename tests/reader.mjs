@@ -2171,7 +2171,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
     await p.evaluate((h) => { location.hash = h; }, `#glossary/${t}/${e.id}`);
     if (!await title(p, e.term)) { check(false, `${t}: the page of ${e.id}`); break; }
     passed++;
-    if (kind === 'firefox') await p.waitForTimeout(80);   // it takes 200 changes of the address in 10 s
+    if (kind === 'firefox') await p.waitForTimeout(130);   // it takes 200 changes of the address in 10 s, and each word is two
   }
   await p.context().close();
   }
@@ -2254,6 +2254,18 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   await p.keyboard.press('Escape'); await gone(p); await line(p, 'book cpp 6.8');
   check(await shown(p).then((x) => x.length > 3) && await p.locator('.rd-page .rd-w').count() > 0, 'open: the second visit works offline');
   await p.context().close();
+  // The page gives the names of the books and languages. A page of an older release, still open, gives none: the reader opens and says the id.
+  const called = { ...names, cpp: 'C++', data: 'Data' };
+  for (const old of [false, true]) for (const t of old ? ['cpp'] : list) {
+    const say = old ? t : called[t], lang = old ? 'cpp' : t === 'data' ? 'SQL' : say;
+    p = await visit({ at: real }); if (old) await app(p, (a, g) => { const h = g.BookHost.host; g.BookHost.host = function () { const { label, ...o } = h.call(this); return o; }; });
+    const book = JSON.parse(fs.readFileSync(new URL(`../books/book-${t}.json`, import.meta.url), 'utf8')), sec = book.chapters.flatMap((c) => c.sections).find((s) => s.blocks.some((b) => b.t === 'w' && b.kind === 'cell' && (b.lang || 'sql') === 'sql'));
+    await line(p, `book ${t} ${sec.id}`); await title(p, sec.title);
+    check((await p.title()).endsWith(`, ${say} book`) && (await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))).includes(lang), `the names: the ${say} book${old ? ' in an older page' : ''}`, [await p.title(), await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))]);
+    await p.evaluate((h) => { location.hash = h; }, '#glossary/' + t); await p.waitForSelector('.rd-toc select');
+    check(await p.title() === say + ' glossary' && await p.textContent('.rd-page h1') === say + ' glossary' && await p.$eval('.rd-toc select', (s) => s.selectedOptions[0].textContent) === say, `the names: the ${say} glossary${old ? ' in an older page' : ''}`, await p.title());
+    await p.context().close();
+  }
   // The course, with its real files: by the link of the home screen, there again after a reload, and without a connection after this one visit.
   if (list.includes('data')) {
     const course = JSON.parse(fs.readFileSync(new URL('../books/book-data.json', import.meta.url), 'utf8')), all = course.chapters.flatMap((c) => c.sections), last = all[all.length - 1];

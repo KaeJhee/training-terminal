@@ -469,7 +469,8 @@ Award with `into`, so the notice rides in the step's one live message. Older tab
 | Output | From | Loaded |
 |---|---|---|
 | `beginner-bundle.js` (`window.BEGINNER_BUNDLE = ...`) | `src/content/beginner/`, all tracks with files; pages rendered to ANSI and HTML; the question index of E84 | async `<script>` after `content-bundle.js` |
-| `book-reader.js`, `book-reader.css` | written by hand in the repository root, like `sql-worker.js` (READER.md R2) | on the first `book`, `glossary` page or term card |
+| `book-reader.js` | `src/book-reader.js`, without its comment lines (READER.md R2) | on the first `book`, `glossary` page or term card |
+| `book-reader.css` | written by hand in the repository root | on the first `book`, `glossary` page or term card |
 | `books/book-<track>.json` | `src/content/books/<track>/` | `fetch` with the reader |
 | `books/glossary-<track>.json` | `src/content/glossary/<track>/*.md` | `fetch` on the first `glossary <term>`, glossary page or term card |
 | `index.html` | template, with `BEG_TRACKS` filled from `index.json` | |
@@ -478,7 +479,7 @@ The bundle is `{"v":1, "tracks":{"cpp":{"groups", "pages", "items", "exam"}}, "b
 
 `connect-src 'self'` and `script-src 'self'` already allow these, so the CSP does not change. File names must be unique by last path segment: `versionedKey` in `sw.js` matches on it, so `book/cpp.json` and `glossary/cpp.json` would collide.
 
-**E81, hashes.** `ASSET_V` gains `beginner`, `reader`, `readercss`, and one entry per book and per glossary (template default, `stamp_output`, the `sw.js` registration query, `VERSIONED` in `sw.js`). `beginner` came in chunk 1; each other key comes with its file, and `check_template_tokens` fails when the template and `build.py` disagree about the keys. The hash of a book or glossary that is not built is empty. `check_template_tokens` learns the `BEG_TRACKS` and `BOOKS_ON` markers. `VERSIONED_WORKERS` gains the hand-written two. CI's rebuild step adds `beginner-bundle.js` and `books/` to its `git diff --exit-code` list.
+**E81, hashes.** `ASSET_V` gains `beginner`, `reader`, `readercss`, and one entry per book and per glossary (template default, `stamp_output`, the `sw.js` registration query, `VERSIONED` in `sw.js`). `beginner` came in chunk 1; each other key comes with its file, and `check_template_tokens` fails when the template and `build.py` disagree about the keys. The hash of a book or glossary that is not built is empty. `check_template_tokens` learns the `BEG_TRACKS` and `BOOKS_ON` markers. `VERSIONED_WORKERS` gains the reader's two. CI's rebuild step adds `beginner-bundle.js`, `book-reader.js` and `books/` to its `git diff --exit-code` list.
 
 **E82, offline.** `beginner-bundle.js` is stored at install too, but in its own list, `PRECACHE_OPTIONAL`: each file there is added by itself, and the install waits for it at most 5 s, so one that fails or hangs costs nothing but itself (`tests/lib/sw_selfcheck.mjs`). `versionedFirst` stores it on a later visit. The page itself (`networkFirst`): the stored copy of the same address answers when the network does not within 4 s or answers with an error; offline any address gets the app; and only a whole page with our CSP tag is stored, so a sign-in page or half a download never replaces it. The reader's two files, books and glossaries are cached by `versionedFirst` when first opened (without the `&r=<n>` of a second try, READER.md R46), because `cache.addAll` fails the whole install on one bad file and there are seven books. A new worker takes the stored copies of these files over from the cache of the last release, and drops one only when its new version is stored: until then the old text answers offline. Nothing is stored unless it is the right file: `?v=` is the start of the SHA-256 of the text, and the worker compares it before it stores (vendored files: the SHA-384 in its list), so a sign-in page, the notice of a filter, an error in JSON or half a file never becomes the stored copy, whatever its type. The page still gets such an answer, with `Cache-Control: no-store`, or the memory of the tab would serve it again after a reload. Opening an uncached book offline says "Connect once to download this book".
 
@@ -507,7 +508,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 |---|---|---|
 | `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (measured after chunk 13: 22 KB / 6.7 KB, history and loading cost more than the 12 / 4 first planned) | 160 KB | 48 KB (80 / 22 at first, 130 / 40 after chunk 2, 160 / 48 after chunk 13, for the audit's prompts and small fixes; that is 11% over v4.5.0. Do not raise it again: trim. After chunk 11 the build leaves the comment lines of `js-worker.js` and `grade-helpers.js` out of the page, and the long note on the progress mirror moved to `docs/PROGRESS-MIRROR.md`) |
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
-| `book-reader.js` | 108 KB (100 before the tables and the words of the other six books) | 34 KB |
+| `book-reader.js`, without the comments of its source | 108 KB (100 before the tables and the words of the other six books) | 34 KB |
 | `book-reader.css` | 32 KB | 9 KB |
 | `books/book-<track>.json`, each (from the two C++ samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
 | `books/book-data.json`, the course: seven chapters in two languages and a guided project | 740 KB | 180 KB |

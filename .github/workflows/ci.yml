@@ -22,13 +22,14 @@ jobs:
         run: python3 build.py --check
 
       # build.py also refreshes the grade helpers copied into
-      # pyodide-worker.js from src/grade-helpers.js.
+      # pyodide-worker.js from src/grade-helpers.js, and writes
+      # book-reader.js from src/book-reader.js.
       - name: Rebuild and confirm committed files match
         run: |
           python3 build.py
-          git diff --exit-code -- index.html content-bundle.js beginner-bundle.js books pyodide-worker.js
+          git diff --exit-code -- index.html content-bundle.js beginner-bundle.js book-reader.js books pyodide-worker.js
           # An output that was never committed is not in `git diff`.
-          test -z "$(git status --porcelain -- index.html content-bundle.js beginner-bundle.js books pyodide-worker.js)"
+          test -z "$(git status --porcelain -- index.html content-bundle.js beginner-bundle.js book-reader.js books pyodide-worker.js)"
 
       - uses: actions/setup-node@v4
         with:

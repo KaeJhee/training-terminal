@@ -375,7 +375,7 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | id | File | Where |
 |---|---|---|
 | R160 | host part, between `READER_BEGIN` and `READER_END` | inline; region R |
-| R161 | `book-reader.js` | repository root, written by hand like `sql-worker.js` |
+| R161 | `book-reader.js` | repository root, written by `build.py` from `src/book-reader.js`, without the lines that hold only a comment |
 | R162 | `book-reader.css` | root |
 | R163 | `books/book-cpp.json` | built |
 | R164 | `books/glossary-<track>.json` | built, seven files, and `glossary-data.json` for the course |
@@ -393,6 +393,7 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | `gotoFromBook(qid, sure)`, `questionState(qid)` | R24; the second returns `{state, why, t, q}` with `next`, `open`, `done` or `locked`. The first returns the state, or `ask` when typed text would be cleared and `sure` is not set |
 | `store.read(key)`, `store.update(key, fn)` | `PromoStore`, two keys only, validated |
 | `announce(text)`, `award()` | `#sr-live`; `Achievements` for what the records now prove, returned as text |
+| `label(track)`, `recordOf(track)` | the name of a book or language (`C++`, `Data`); the key of its record. A page of an older release that is still open has no `label`: then the reader shows the id |
 | `motion` | `GhostMotion` |
 | `lex(track, code)` | tokens for R82 |
 | `onClose(reason)` | focus and history end here |
@@ -463,7 +464,7 @@ Lints run in `build.py --check`, one broken fixture each in `tests/book_guards.p
 
 ## 10. Build order
 
-The chunks and estimates are [README.md](README.md) section 4. Files owned: `book-reader.js`, `book-reader.css`, region R, `tests/reader.mjs`.
+The chunks and estimates are [README.md](README.md) section 4. Files owned: `src/book-reader.js`, `book-reader.css`, region R, `tests/reader.mjs`.
 
 | Chunk | Holds | Done when |
 |---|---|---|

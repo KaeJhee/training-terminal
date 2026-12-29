@@ -1,22 +1,12 @@
-/* The book reader: contents, section pages, word cards and the glossary page
-   (docs/v5/READER.md; 8.1 has the contract with the page). `host` is the only
-   way back into the page: nothing here can record an attempt (R167).
-   innerHTML gets only `h` of the built JSON, which build.py escapes (R62).
-   Markup made here carries data-r-* and never data-track or data-qid (R25). */
+/* Written by build.py from src/book-reader.js, which has the comments. */
 (() => {
   'use strict';
   if (window.GhostReader) return;   // a second try to load this file while the first was only slow (R46)
-  const KEEP = 5, NAMES = {
-    python: 'Python', sql: 'SQL', javascript: 'JavaScript', rust: 'Rust', cpp: 'C++', cuda: 'CUDA', hip: 'HIP', data: 'Data',
-  };
-  /** Languages whose code stops while it runs: the message is not a compiler's. */
+  const KEEP = 5;
   const RUNS = ['python', 'sql', 'javascript'];
-  /** R84: said above the first cell that is only read, and before what a right answer prints. */
   const GPU = ['This page reads your code; it does not run it. Our tests compiled the code with a real GPU compiler. No GPU ran it: an ordinary processor worked out what it prints.', 'It prints:'];
   const PROOF = { cuda: GPU, hip: GPU, other: ['This page reads your code; it does not run it. Outputs were recorded from a real compiler.', 'A real compiler prints:'] };
   const TIER = { beginner: '--h-blue', introductory: '--h-up', amateur: '--h-hit', intermediate: '--h-amber', experienced: '--h-violet', master: '--h-magenta' };
-  /* Widgets by kind: (box, block, ctx) fills `box` and may throw (R79). In ctx `track` is the book, `lang` the
-     language of the block and `head` the title line; what throws inside on() or safe() leaves the plain text. */
   const KINDS = {};
 
   let host = null, root = null, view = null, ui = {}, card = null, off = [], timers = {}, glossary = {};
@@ -24,7 +14,6 @@
   let spots = {};
   let lastBook = null;
 
-  /* ---------- small tools ---------- */
   function el(tag, cls, ...kids) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -39,7 +28,6 @@
     on(b, 'click', fn);
     return b;
   }
-  /** Every handler runs in here: an error closes the reader, never the page. */
   function on(target, type, fn, opts) {
     const run = (e) => { try { fn(e); } catch (err) { trouble(err); } };
     target.addEventListener(type, run, opts);
@@ -71,7 +59,6 @@
   }
   function html(text) { const t = document.createElement('template'); t.innerHTML = text; return t.content; }
 
-  /* ---------- the book ---------- */
   function book(t, data) {
     if (data && data.track !== t) throw new Error(`the book of ${data.track} under the name of ${t}`);
     if (data && !books[t]) {
@@ -87,10 +74,10 @@
     }
     return books[t];
   }
-  const name = (t) => (NAMES[t] || t) + ' book';
+  const titleOf = (t) => (host.label ? host.label(t) : t);
+  const name = (t) => titleOf(t) + ' book';
   const recap = (s) => /\.recap$/.test(s.id);
 
-  /* ---------- what was read (READER.md 8.2); a course has a record of its own ---------- */
   function clean(e) {
     const x = e && typeof e === 'object' ? e : {};
     const ids = (v, n) => (Array.isArray(v) ? v : []).filter((s, i, all) => typeof s === 'string' && /^[a-z0-9.-]{1,60}$/.test(s) && all.indexOf(s) === i).slice(0, n);
@@ -106,13 +93,11 @@
       o.b[t] = clean(e);
     });
   }
-  /** A full list first gives up the ids that this book does not have (R170). */
   function add(t, list, id, most = 200) {
     if (list.includes(id)) return;
     if (list.length >= most) list.splice(0, list.length, ...list.filter((x) => books[t].by[x]));
     list.push(id);
   }
-  /** 'done', 'read' or ''. A recap has no checkpoint: read is done (R54). */
   function state(rec, s) { return rec.c.includes(s.id) || (recap(s) && rec.r.includes(s.id)) ? 'done' : rec.r.includes(s.id) ? 'read' : ''; }
   function wasRead(t, s) {
     if (record(t).r.includes(s.id)) return;
@@ -121,7 +106,6 @@
     const got = host.award();
     if (got) host.announce(got);
   }
-  /** The checkpoint of a section is all right. Returns what that earned. */
   function finished(t, s) {
     save(t, (e) => { add(t, e.r, s.id); add(t, e.c, s.id); });
     marks();
@@ -132,11 +116,9 @@
     if (!view || view.k !== 'book' || !view.id || !ui.page) return;
     const y = ui.page.scrollTop / Math.max(1, ui.page.scrollHeight), id = view.id;
     places[view.d] = { id, y };
-    // Another tab may have cleared the record: then there is no place to keep.
     if (record(view.t).s === id) save(view.t, (e) => { e.y = Math.min(1, Math.round(y * 1e4) / 1e4); });
   }
 
-  /* ---------- the frame ---------- */
   function frame() {
     ui = {};
     ui.back = button('hud-btn rd-back', 'Back to the terminal', () => host.onClose('back'), icon(ICON.back), el('span', 'rd-lbl', 'Terminal'));
@@ -161,11 +143,9 @@
     on(ui.page, 'scroll', scrolled, { passive: true });
     on(root, 'click', clicked);
     on(root, 'keydown', (e) => {
-      // A browser follows Enter only on a link with an address; a question link has none (R24).
       const t = (e.key === ' ' || e.key === 'Enter') && e.target.closest('a[role="button"], a[role="link"]');
       if (t && (e.key === ' ' || !t.hasAttribute('href'))) { e.preventDefault(); t.click(); }
     });
-    // The card goes when the focus goes on, or it would lie over what comes next. One that a pointer rests on stays.
     on(root, 'focusin', (e) => {
       if (card && !card.box.contains(e.target) && !card.at.contains(e.target) && !(card.hover && (card.box.matches(':hover') || card.at.matches(':hover')))) closeCard();
     });
@@ -186,7 +166,6 @@
     e.preventDefault();
     e.stopPropagation();
   }
-  /** Ends the opening at once; its styles go with the class (R42, R43). */
   function settle() {
     clearTimeout(timers.start);
     if (root && ui.page.querySelector('.is-late')) lay(true);
@@ -208,7 +187,6 @@
     timers.start = setTimeout(settle, 660 - late);
   }
 
-  /* ---------- contents ---------- */
   function row(t, s, rec) {
     const st = state(rec, s), a = link('', 'book', t, s.id);
     a.append(el('i', 'rd-st' + (st ? ' is-' + st : '')), el('span', 'rd-no', s.no), el('span', '', s.title, hidden(st === 'done' ? ', finished' : st ? ', read' : '')));
@@ -236,7 +214,6 @@
     });
     return box;
   }
-  /** Draws the contents again and keeps what the reader had folded open. */
   function marks() {
     if (view.k !== 'book') return;
     const spot = (x) => x.closest('details').dataset.rCh + ' ' + (x.getAttribute('href') || '');
@@ -275,9 +252,7 @@
     timers.note = setTimeout(() => { if (ui.note) ui.note.remove(); }, 5000);
   }
 
-  /* ---------- a section ---------- */
   const code = (h, cls = 'rd-code') => el('pre', cls, attrs(el('code', '', html(h)), { translate: 'no' }));
-  /** An `output` of SQL that is drawn with a line under its head is a table (R107). */
   function drawn(text) {
     const lines = text.split('\n').filter((x) => x.trim()), cells = (x) => x.split('|').map((c) => c.trim());
     if (lines.length < 2 || !/^\s*-+(\+-+)*\s*$/.test(lines[1])) return null;
@@ -292,7 +267,6 @@
     if (rows) box.append(el('p', 'rd-k', 'The answer:'), ...rows.filter(Boolean));
     else if (then) box.append(el('p', 'rd-k', t === 'sql' ? 'The answer:' : 'The screen shows:'), samp(b.out));
     if (b.warn) box.append(el('p', 'rd-k', 'The compiler warns:'), samp(b.warn, ' is-said'));
-    // Rust can refuse a program, or stop while it runs.
     const says = then ? 'Then it stops with an error:' : RUNS.includes(t) ? 'It stops with an error:' : t === 'rust' ? 'Rust stops here:' : 'The compiler refuses it:';
     if (b.error) box.append(el('p', 'rd-k is-bad', says), samp(b.error, ' is-said'));
     return box;
@@ -316,7 +290,6 @@
   function draw(blocks, ctx) {
     return blocks.flatMap((b) => {
       if (b.t === 'html') return [...html(b.h).children];
-      // `name`: the file that these lines come from, with what build.py says about them.
       if (b.t === 'text') return [el('div', 'rd-codebox', b.name && el('p', 'rd-k', `The file ${b.name}:`), code(b.h, 'rd-out'))];
       const lang = b.lang || ctx.track;
       return b.t === 'code' ? [codeBlock(b, lang)] : [widget(b, Object.assign({ blocks, lang }, ctx))];
@@ -347,7 +320,6 @@
     away(col);
     return col;
   }
-  /** A link to a book that this page has not is plain text. */
   function away(box) {
     box.querySelectorAll('a[href^="#book/"]').forEach((a) => {
       const [, t, id] = a.getAttribute('href').split('/');
@@ -365,8 +337,6 @@
     questions(col);
     return col;
   }
-  /** Questions named in the text (R24). A locked one is plain text. The page says each reason once:
-      that of a tier in brackets, that of a whole locked track in a line below the paragraph. */
   function questions(box) {
     const told = new Set();
     box.querySelectorAll('.rd-shut').forEach((n) => n.remove());
@@ -408,7 +378,6 @@
     else host.go(lastBook ? { k: 'book', t: lastBook.t, id: lastBook.id, last: true } : { k: 'book', t: host.section(view.t, '1.1') ? view.t : 'cpp', id: '' });
   }
 
-  /* ---------- words: the card (READER.md 5.7) ---------- */
   function entries(t) {
     return glossary[t] ? Promise.resolve(glossary[t]) : host.data('glossary', t).then((g) => {
       if (g.schema !== window.GhostReader.schema) throw new Error('schema');
@@ -423,7 +392,6 @@
     c.box.remove();
     if (c.at.dataset.rTerm) c.at.setAttribute('aria-expanded', 'false');
   }
-  /** Beside `at`, inside the window; at the bottom of a phone the style docks it. */
   function place(c) {
     if (window.matchMedia('(max-width: 600px)').matches) { c.box.style.left = c.box.style.top = ''; return; }
     const a = c.at.getClientRects()[0] || c.at.getBoundingClientRect(), w = c.box.offsetWidth, h = c.box.offsetHeight, W = document.documentElement.clientWidth, H = window.innerHeight - (wide() ? 8 : 60);
@@ -438,7 +406,6 @@
     box.append(button('rd-x', 'Close', () => { closeCard(); at.focus({ preventScroll: true }); }, '\u00d7'));
     at.after(box);
     place(card);
-    // On a small screen the card can cover its own word: the word goes to the top.
     const a = at.getBoundingClientRect(), b = box.getBoundingClientRect();
     if (!hover && b.top < a.bottom && b.bottom > a.top) { ui.page.scrollTop += a.top - ui.page.getBoundingClientRect().top - 8; place(card); }
     return card;
@@ -452,7 +419,6 @@
       if (!e) { host.announce('This word is not in the glossary yet.'); return; }
       const kids = [el('b', 'rd-term', e.term), el('p', '', html(e.h)), code(e.x), link('Open in the glossary', 'glossary', t, e.id)];
       if (s && s.id !== view.id) kids.push(link(`Taught in ${s.no} ${s.title}`, 'book', t, s.id, e.id));
-      // A word in a card goes with that card: the new one hangs on the same word of the page.
       const inside = card && card.box.contains(a), at = inside ? card.at : a;
       popup(at, e.term, kids, hover).seen = () => { const x = host.looked(t, e.id); if (x) host.announce(x); };
       if (at.dataset.rTerm) at.setAttribute('aria-expanded', 'true');
@@ -482,7 +448,6 @@
     if (card && card.hover && !card.box.contains(to) && !card.at.contains(to)) { clearTimeout(timers.shut); timers.shut = setTimeout(closeCard, 200); }
   }
 
-  /* ---------- clicks on anything drawn from data ---------- */
   function clicked(e) {
     const term = e.target.closest('[data-r-term]'), q = e.target.closest('[data-r-qid]'), a = e.target.closest('a[href^="#"]');
     if (card && !card.box.contains(e.target) && term !== card.at) closeCard();
@@ -517,14 +482,11 @@
     yes.focus();
   }
 
-  /* ---------- the glossary page (READER.md 6) ---------- */
   const bare = (s) => String(s).replace(/^std::(?=.)/i, ''), key = (s) => bare(s).toLowerCase().replace(/[\s_-]/g, '');
-  /** The entry that is called `word`, or undefined. */
   function find(g, word) {
     const k = key(word), names = (e) => [e.id, e.term, ...e.also, ...e.keys];
     return g.entries.find((e) => key(e.term) === k) || g.entries.find((e) => names(e).some((w) => key(w) === k));
   }
-  /** Exact, then starting with it, then containing it, then in the meaning (R126). */
   function search(g, word) {
     const plain = (s) => s.toLowerCase().replace(/[\s_-]+/g, ' ').trim(), k = key(word), low = plain(word);
     if (!k) return g.entries;
@@ -555,7 +517,7 @@
   }
   function glossaryPage(t) {
     const pick = attrs(el('select', 'rd-find'), { 'aria-label': 'Glossary of' }), box = attrs(el('input', 'rd-find'), { type: 'text', id: 'rd-find', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' });
-    host.glossaries.forEach((x) => { const o = el('option', '', NAMES[x] || x); o.value = x; o.selected = x === t; pick.append(o); });
+    host.glossaries.forEach((x) => { const o = el('option', '', titleOf(x)); o.value = x; o.selected = x === t; pick.append(o); });
     ui.find = box;
     ui.count = attrs(el('p', 'rd-count'), { role: 'status' });
     ui.words = el('ul', 'rd-words');
@@ -585,7 +547,7 @@
     all.className = 'hud-btn rd-all';
     col.append(all);
     if (!e) {
-      col.append(attrs(el('h1', '', `${NAMES[t]} glossary`), { tabindex: '-1' }), el('p', '', `${g.entries.length} words. Pick one from the list, or search for it.`));
+      col.append(attrs(el('h1', '', `${titleOf(t)} glossary`), { tabindex: '-1' }), el('p', '', `${g.entries.length} words. Pick one from the list, or search for it.`));
       return col;
     }
     const row = (title, ...kids) => dl.append(el('dt', '', title), ...kids.map((k) => el('dd', '', k)));
@@ -603,19 +565,14 @@
     return col;
   }
 
-  /* ---------- widgets: what they share (READER.md 5.1) ---------- */
   const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
-  /** Text of the book, `code` between backticks. */
   const rich = (text) => String(text).split('`').map((x, i) => (i % 2 ? coded(x) : x));
   const para = (cls, text) => el('p', cls, ...rich(text));
   const live = (cls) => attrs(el('div', cls), { role: 'status' });
   const samp = (text, more = '') => el('pre', 'rd-out' + more, attrs(el('samp', '', text), { translate: 'no' }));
   const coded = (text) => attrs(el('code', '', text), { translate: 'no' });
-  /** An option of a question: words, or code (as build.py decides it). */
   const prose = (text) => /\S\s+\S/.test(text) && !/[;=(){}<>[\]"]|::|[&*]$/.test(text.replace(/`[^`]*`/g, 'x'));
-  /** A control that is off keeps the focus, so nobody loses their place (R75). */
   const turnOff = (b, yes) => attrs(b, { 'aria-disabled': String(!!yes) });
-  /** A key that is held down presses once: the next one would be another try. */
   const held = (e) => e.repeat && e.key === 'Enter' && !e.preventDefault();
   const isOff = (b) => b.getAttribute('aria-disabled') === 'true';
   function control(ctx, label, fn, main) {
@@ -625,16 +582,13 @@
     ctx.on(b, 'click', () => { if (!isOff(b)) fn(); });
     return b;
   }
-  /** One result, as one message: a tone (ok, no or none), a headline and what follows. */
   function tell(box, tone, title, ...kids) {
     box.className = 'rd-res' + (tone ? ' is-' + tone : '');
     box.replaceChildren(...(title ? [el('p', 'rd-res-t', ...[].concat(title))] : []), ...kids.filter(Boolean));
     if (box.isConnected) host.motion.reveal(box.children, { y: 4, duration: 180 });
   }
-  /** All of `texts` in one place, hidden: the box is as high as the longest of them. */
   const sizers = (texts, draw) => texts.map((t) => attrs(el('div', 'rd-size', ...draw(t)), { 'aria-hidden': 'true' }));
   const DASHES = { '\u2014': '--', '\u2018': "'", '\u2019': "'", '\u201a': "'", '\u201b': "'", '\u201c': '"', '\u201d': '"', '\u201e': '"', '\u201f': '"' };
-  /** What phone keyboards change, put right outside the texts of the code (R88); and what to say. */
   const TEXT = { python: /"""(?:\\[^]|[^\\])*?"""|'''(?:\\[^]|[^\\])*?'''/, javascript: /`(?:\\[^]|[^`\\])*`/ };
   function straight(code, lang) {
     const own = TEXT[lang];
@@ -647,12 +601,10 @@
     return [s, said];
   }
 
-  /* ---------- anatomy (READER.md 5.3) ---------- */
   const SPOKEN = { '->': 'arrow', '=>': 'arrow', '!=': 'not equal', '<=': 'less than or equal', '>=': 'greater than or equal', '+=': 'plus equals', '-=': 'minus equals', '*=': 'star equals',
     ';': 'semicolon', '=': 'equals sign', '<': 'less-than sign', '>': 'greater-than sign', '(': 'round bracket', ')': 'closing round bracket', '{': 'brace', '}': 'closing brace', '[': 'square bracket', ']': 'closing square bracket',
     ',': 'comma', '.': 'dot', ':': 'colon', '&': 'ampersand', '*': 'star', '+': 'plus sign', '-': 'minus sign', '/': 'slash', '%': 'percent sign', '!': 'exclamation mark', '?': 'question mark', '|': 'bar', '~': 'tilde', '#': 'hash',
     '"': 'quote mark', "'": 'single quote mark', '`': 'backtick', '\\': 'backslash', '@': 'at sign', '$': 'dollar sign', '^': 'caret' };
-  /** Signs as words: many screen readers leave them out (R92). The same sign twice is "two colons". */
   const spoken = (text) => text.replace(/\d+\.\d+|[<>:&|+[\]=-]{2}|[^\w\s]/g, (m) => (/^\d/.test(m) ? m : m[1] && m[0] === m[1] ? ` two ${SPOKEN[m[0]]}s ` : SPOKEN[m] ? ` ${SPOKEN[m]} ` : m.length < 2 ? m : [...m].map((c) => ` ${SPOKEN[c]} `).join(''))).replace(/\s+/g, ' ').trim();
   KINDS.anatomy = (box, b, ctx) => {
     const { code: lines, pieces } = b.d, n = pieces.length, text = lines.join('\n');
@@ -692,15 +644,12 @@
     if (pieces.some((p) => p[3])) box.append(more);
   };
 
-  /* ---------- questions: predict, spot, checkpoint (READER.md 5.4, 5.6) ---------- */
   const codeLines = (list) => code(list.join('\n'));
-  /** One question. `end`: it belongs to a checkpoint, so nothing is given away unasked (R111). */
   function question(ctx, box, item, end) {
     const name = 'rd-q' + ++nth, spot = item.fmt === 'spot_mistake', fill = item.fmt === 'fill_gap', out = live('rd-res'), row = el('div', 'rd-btns');
     const q = fill || !(item.options || spot) ? el('div', 'rd-ask', attrs(para('rd-prompt', item.prompt), { id: name })) : el('fieldset', 'rd-ask', el('legend', 'rd-prompt', ...rich(item.prompt)));
     if (item.prompt.replace(/`/g, '') === ctx.head.querySelector('h3').textContent) q.firstChild.classList.add('rd-sr');   // the title of the widget says it
     const lang = item.lang || ctx.lang, inputs = [], options = [], correct = item.options && item.options.find((o) => o.ok).text;
-    /** Is an option words, or code? In a `predict` the right one is the exact output, or words about an error (B46). */
     const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => !text.includes('\n') && (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
     let tries = 0, over = false;
     if (item.given) q.append(el('p', 'rd-k', 'This is there already:'), codeLines(item.given));
@@ -736,7 +685,6 @@
     const mark = (i, cls, word) => { if (options[i]) { options[i].l.classList.add(cls); options[i].mark.textContent = word; } };
     const unmark = () => options.forEach((o) => { o.l.classList.remove('is-right', 'is-tried'); o.mark.textContent = ''; });
     const gives = lang === 'sql' ? 'The answer is ' : 'It prints ';
-    /** The words for the right answer: what it prints, or which line it is. */
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
       : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, coded(String(item.expect))]);
     const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : lang === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
@@ -771,14 +719,12 @@
       const at = chosen(), typed = fill ? inputs.map((f) => f.value) : inputs.length ? inputs[0].value : spot ? String(at + 1) : String.fromCharCode(65 + at);
       const r = ctx.host.guided(item, typed, { lang, step: 0, misses: 0 });
       if (!r.graded) { tell(out, '', '', para('', r.detail.replace(/, then Enter\./, '.'))); return; }
-      // R95: only the spaces differ, and nobody wrote a reply for this answer. `also`: right in other words, with its own reply.
       const bare = (x) => String(x).replace(/\s+/g, ''), also = (item.also || []).find(([x]) => bare(x).toLowerCase() === bare(typed).toLowerCase());
       if (also) r.ok = r.detail = ' '; else if (!r.ok && !fill && inputs.length && r.detail.endsWith(item.miss || 'one at a time.') && [item.expect, ...(item.accept || [])].some((x) => bare(x) === bare(typed))) r.detail = 'Nearly: check the spaces.';
       unmark();
       if (r.ok) {
         q.dataset.rRight = '1';
         mark(right, 'is-right', end ? 'Yes' : 'Your guess. ' + it);
-        // What the engine adds, such as a note on curly quotes, comes last.
         const note = r.detail.split('\n').slice(1).filter((x) => x && x !== item.why).join(' ');
         const said = [also && para('', why(also[1])), para('', why()), note && para('', note), fixed()], more = end && end();
         finish();
@@ -795,7 +741,6 @@
       }
       mark(right, 'is-right', it);
       mark(at, 'is-tried', 'Your guess');
-      // The engine's own words are for a graded answer.
       const reason = r.detail.replace(/ Look at another one\.$|^Not yet\. (?:Follow the lines from the top, one at a time\.)?/, '');
       tell(out, '', answer(), reason && para('', (spot ? `Line ${at + 1}: ` : '') + reason), (spot || inputs.length) && para('', why()), fixed());
       finish();
@@ -811,7 +756,6 @@
   KINDS.check = (box, b, ctx) => {
     const tag = el('span', 'rd-tag'), foot = attrs(el('p', 'rd-done'), { 'aria-hidden': 'true' }), all = [];
     const count = () => { const n = all.filter((is) => is()).length; tag.textContent = `${n} of ${b.d.length}`; return n; };
-    /** Called at each right answer. After the last one, returns the words for the one message (R112). */
     const end = () => {
       if (count() < b.d.length) return '';
       const got = ctx.done();
@@ -824,9 +768,7 @@
     box.append(foot);
   };
 
-  /* ---------- cells (READER.md 5.2) ---------- */
   const TIMEOUT = /^(?:Execution timed out|query stopped) after (\d+)s/;
-  /** The sum in a slot of `output`: + - * of whole numbers, slots and brackets (R82). No eval: the page forbids it. */
   function sum(text, values) {
     const toks = text.match(/\d+|\w+|[-+*()]/g) || [];
     let i = 0;
@@ -843,17 +785,14 @@
     return plus();
   }
   let hasPython = false;
-  /** Once Python is there, no cell says that it loads it (R86). */
   function python(box) {
     hasPython = hasPython || host.ready('python');
     if (hasPython) box.querySelectorAll('[data-r-loads]').forEach((b) => { b.textContent = 'Run'; delete b.dataset.rLoads; });
   }
   const SLOT = /\{\{(\w+):int (-?\d+)\.\.(-?\d+)=(-?\d+)\}\}/g;
-  /** A whole number of C++. The lexer takes `08` and `5'` as well. */
   const WHOLE = /^(?:0|[1-9](?:'?\d)*|0(?:'?[0-7])+|0x[\da-f](?:'?[\da-f])*|0b[01](?:'?[01])*)$/i;
-  /** What a program with slots prints, or why this page cannot tell (R82). */
   function vary(ctx, d) {
-    const lang = NAMES[ctx.lang], toks = (s) => { const r = ctx.host.lex(ctx.lang, s); return r.err ? r : r.toks.map((t) => ({ t, v: [t.t, t.pre || '', t.t === 'num' ? t.raw : t.v].join(' '), slot: '' })); };
+    const lang = titleOf(ctx.lang), toks = (s) => { const r = ctx.host.lex(ctx.lang, s); return r.err ? r : r.toks.map((t) => ({ t, v: [t.t, t.pre || '', t.t === 'num' ? t.raw : t.v].join(' '), slot: '' })); };
     const first = d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v), want = toks(first), names = Object.keys(d.slots);
     let shift = 0;
     d.code.join('\n').replace(SLOT, (m, n, lo, hi, v, at) => {
@@ -863,7 +802,6 @@
       shift += v.length - m.length;
       return v;
     });
-    // A minus sign in front of a slot belongs to its value.
     const plain = want.filter((t, i) => !(want[i + 1] && want[i + 1].minus));
     const fits = (got, target) => {
       const values = {};
@@ -893,7 +831,6 @@
       return { cannot: `I can\u2019t show that one. This page has no ${lang} compiler. It knows what this program prints for ${range}.` };
     };
   }
-  /** At most 200 lines and 10,000 characters of a program's output (R87). */
   function printed(text) {
     const lines = text.replace(/\n$/, '').split('\n');
     let cut = lines.slice(0, 200).join('\n');
@@ -914,11 +851,8 @@
     const box = attrs(el('div', 'rd-table', t), { translate: 'no', tabindex: '0', role: 'group', 'aria-label': 'The rows' });
     return [el('p', 'rd-small', `${rows} row${rows === 1 ? '' : 's'}`), box, rows > 50 || cut ? el('p', 'rd-small', rows > 50 ? `and ${rows - 50} more rows` : 'and more text') : null];
   }
-  /* A step of a guided project (R171 to R174). */
   const UNKNOWN = 'This page does not know this mistake, so it names no cause.';
-  /** What the author says about an output like this. If it is `dead`, something must be shown. */
   const knows = (list, text, dead) => ((list || []).find(([when]) => (!dead || when.some((x) => x[0])) && when.every(([yes, re]) => (text !== '' && new RegExp(re, 'm').test(text)) === !!yes)) || [])[1];
-  /** What each check finds in `texts`: the output of the program, then that of each `run`, as [text, dead]. */
   function judged(d, texts, tidy, unit, lack) {
     const cells = (x) => x.split(' | ').length, head = (x) => x.split(cells(x) > 1 ? ' | ' : ' ')[0], count = (n, more) => `(${n} ${unit}${n === 1 ? '' : 's'}${more || ''})`;
     let k = 0, bad = false;
@@ -938,10 +872,9 @@
     return el('li', '', el('b', '', ok ? 'Passed. ' : want ? 'Failed. ' : 'Not checked yet. '), c.name, ...(want ? [...part('Expected:', want), ...part('Your code gave:', got), cause && para('', (c.needs ? '' : 'Likely cause: ') + cause)] : []));
   };
   KINDS.cell = (box, b, ctx) => {
-    const d = b.d, t = ctx.lang, own = books[ctx.track], lang = NAMES[t], run = d.form === 'run', proof = PROOF[t] || PROOF.other, out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
+    const d = b.d, t = ctx.lang, own = books[ctx.track], lang = titleOf(t), run = d.form === 'run', proof = PROOF[t] || PROOF.other, out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
     const step = d.checks && `Step ${d.step.join(' of ')}`, stop = step ? step + ': no check could run. ' : '';
     ctx.head.append(el('span', 'rd-tag', (step ? step + ', ' : '') + lang));
-    // R84: the first cell of the book that is not run says so.
     const cells = (s) => (s.blocks || []).filter((x) => x.t === 'w' && x.kind === 'cell' && x.d && x.d.form !== 'run'), home = own && own.list.find((s) => cells(s).length);
     if (home && home.id === ctx.section && cells(home)[0] === b) box.append(el('p', 'rd-small', proof[0]));
     const h3 = ctx.head.querySelector('h3'), task = d.task ? attrs(para('rd-task', d.task), { id: 'rd-t' + ++nth }) : null;
@@ -951,14 +884,12 @@
     const least = Math.max(first.split('\n').length, d.form === 'task' ? d.key.split('\n').length : 1), size = () => { area.rows = Math.max(least, Math.min(16, area.value.split('\n').length)); };
     area.value = first;
     size();
-    /** Other text in the box: typed, if it has the focus, so that Ctrl+Z works. */
     const put = (text) => {
       const typing = document.activeElement === area;
       if (typing) { area.select(); document.execCommand('insertText', false, text); }
       if (area.value !== text) area.value = text;
       edited();
     };
-    /** The code as it will be read: curly quotes made straight. */
     let changed = null;
     const typed = () => {
       const [s, said] = straight(area.value, t);
@@ -966,7 +897,6 @@
       if (changed) put(s);
       return s;
     };
-    /** The hints for the check with a known cause, or else for the first that failed. */
     const help = el('div', 'rd-help'), seen = el('div', 'rd-seen');
     let at = -1;
     const ladder = (i) => {
@@ -987,9 +917,7 @@
     };
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
-    /** What to say about a wrong answer: the first `coach` that fits, or `miss`. In a course a marked one, and no other, is for code that cannot be read. */
     const coached = (code, slip) => ((d.coach || []).find(([re, , marked]) => (ctx.track === t || !marked === !slip) && new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
-    /** What to say about code without a piece that it `needs` (R175). */
     const lacking = (code) => {
       const [re, needs] = d.needs || ['', []], all = ' ' + [...code.matchAll(new RegExp(re, 'gu'))].map(([m, skip, quote, text]) => (skip ? '' : (quote ? text : m) + ' ')).join('') + '; ';
       return (needs.find(([x]) => !(t === 'sql' ? all.toLowerCase() : all).includes(x)) || [])[1];
@@ -1002,7 +930,6 @@
         else tell(out, r.no ? 'no' : '', r.no ? 'Not yet' : '', para('', r.no || r.cannot), changed);
       };
     } else if (d.form === 'task') {
-      // The Rust engine compares with one line at a time, so it is asked once for each.
       const alts = t === 'rust' ? d.accept : [], q = (key) => ({ id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: key }, d.accept.length && !alts.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}, d.free ? { free_names: d.free } : {}, d.closures ? { closure_types: d.closures, binding_types: Object.fromEntries([...key.matchAll(/let (\w+)\s*=\s*(?:move\s*)?\|/g)].map((m) => [m[1], '{closure}'])) } : {}) });
       const graded = (code) => alts.reduce((was, key) => was.then((r) => (r.ok ? r : ctx.host.grade(t, code, q(key)).then((x) => (x.ok ? x : r)))), ctx.host.grade(t, code, q(d.key)));
       act = () => {
@@ -1015,7 +942,6 @@
             return;
           }
           const say = hint(code), detail = String(r.detail || '');
-          // A shape that the engine cannot name is not wrong C++ (R81, B48).
           if (!say && (!detail || /structure mismatch|could not grade|too deeply nested/i.test(detail))) tell(out, '', 'I can\u2019t tell', para('', 'This page checks code by its shape, and I don\u2019t know this one.'), changed);
           else tell(out, 'no', 'Not yet', para('', say || detail[0].toUpperCase() + detail.slice(1)), changed);
         }), ctx.safe((e) => { throw e; }));
@@ -1023,9 +949,7 @@
     } else {
       const idle = () => { job = null; clearTimeout(slow); label(); edited(); area.readOnly = false; box.removeAttribute('aria-busy'); };
       const trim = (x) => x.replace(/[ \t]+$/gm, '').replace(/\n+$/, ''), value = (r) => (r.sets ? r.sets.map((s) => s.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : String(r.stdout || ''));
-      // `ordered: false`: the task asks for no order, so the rows may come in any (B48).
       const tidy = (x) => (d.ordered === false ? trim(x).split('\n').sort().join('\n') : trim(x));
-      /** The line of a message that says what is wrong, and all its lines. */
       const message = (error) => { const lines = error.split('\n').map((x) => x.trim()).filter(Boolean); return [(t === 'python' && lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x))) || lines[t === 'python' ? lines.length - 1 : 0] || error, lines]; };
       const done = (r, ran, all = [r]) => {
         python(ui.page || box);
@@ -1067,7 +991,6 @@
         tell(out, '');
         seen.replaceChildren();
         slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still waiting for the program before it.')); }), 1000);
-        // Each `run` of a check: the program again, and that code behind it.
         const looks = step ? d.checks.filter((c) => c.run) : [], all = [], go = (run) => ctx.host.run(t, code, (what) => {
           if (job !== mine) return false;
           if (mine.on === what) return true;
@@ -1103,14 +1026,11 @@
     box.append(area, row, list, out, help, seen);
   };
 
-  /* ---------- scene: diagrams that move (READER.md 5.5) ---------- */
   const MARK = { new: 'new', read: 'read', write: 'written', gone: 'gone', wait: 'waiting', moved: 'moved out' };
   const EASE = 'cubic-bezier(.2, .8, .2, 1)';
-  /** `data-r-k` names a part, so that the next step finds it again. */
   const named = (e, k) => { e.dataset.rK = k; return e; };
   const value = (v, more) => el('span', 'rd-v' + (String(v).length > 5 ? ' is-long' : '') + (more || ''), v);
   const markOf = (marks) => (marks.length ? el('span', 'rd-mark', marks.map((m) => MARK[m]).join(', ')) : null);
-  /** An arrow starts at this dot. `-> null` ends in a bar. */
   function pointer(to, from, all) {
     if (to === 'null') return el('span', 'rd-ptr is-null', 'null', icon('M0 8h12M13 2v12'));
     const gone = all.some((p) => p.name === to && p.marks.includes('gone')), dot = attrs(el('i', 'rd-dot' + (gone ? ' is-dead' : '')), { 'data-r-to': to, 'data-r-from': from });
@@ -1128,11 +1048,8 @@
   };
   const TESTS = { '=': (a, b) => a === b, '<>': (a, b) => a !== b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
   const IS = { '=': 'is', '<>': 'is not', '!=': 'is not', '<': 'is less than', '>': 'is more than', '<=': 'is at most', '>=': 'is at least' };
-  /** Which rows of a table pass `where column op value` (R106). NULL passes no test. */
   const kept = (p, want) => p.rows.map((r) => { const v = r[p.cols.indexOf(p.where[0])]; return v !== null && TESTS[p.where[1]](v, want); });
-  /** The names of a table's rows: a row that comes back in the next step is the same row, wherever it stands. */
   const rowKeys = (p) => { const n = {}; return p.rows.map((r) => { const k = JSON.stringify(r); n[k] = (n[k] || 0) + 1; return `${p.name}#${n[k]}${k}`; }); };
-  /** Which row of the picture a part stands in, and how it is drawn. */
   const PARTS = {
     box: ['boxes', (p) => [el('span', 'rd-nm', el('b', '', p.name), el('i', '', p.type)), value(p.value), markOf(p.marks) || el('span', 'rd-mark', '\u00a0')]],
     row: ['', (p) => [el('span', 'rd-nm', el('b', '', p.name)), el('div', 'rd-cells', ...p.cells.map(([v, m], i) => named(el('div', 'rd-c' + (m ? ' is-' + m : '') + (v === '_' ? ' is-empty' : ''), value(v === '_' ? '' : v), p.cells.length > 1 || !/ /.test(p.name) ? el('small', '', String(i)) : null, el('div', 'rd-tags'), m ? markOf([m]) : null), `${p.name}[${i}]`)))]],
@@ -1166,7 +1083,6 @@
     screen: ['', (p) => [el('small', '', 'screen'), el('samp', 'rd-v is-long', p.text)]],
   };
   const keyOf = (p) => (p.k === 'screen' || p.k === 'expr' ? ':' + p.k : p.name);
-  /** The picture in one sentence for each part: the name of the stage (R102). */
   function described(step) {
     const parts = step.parts, held = (v) => (v === '?' ? 'an unknown value' : v), dead = (to) => (parts.some((p) => p.name === to && p.marks.includes('gone')) ? ', where nothing is any more' : '');
     const points = (to) => (to === 'null' ? 'points to nothing' : `points to ${to}${dead(to)}`), fields = (p) => p.fields.map(([k, v]) => `, ${k} ${v.startsWith('->') ? points(v.slice(2).trim()) : held(v)}`).join('');
@@ -1187,7 +1103,6 @@
     };
     return parts.map((p) => words[p.k](p) + (p.marks || []).map((m) => ', ' + MARK[m]).join('') + '.').join(' ');
   }
-  /** One step, drawn whole. `plan` is the order of the rows over all steps, so nothing jumps about. */
   function picture(step, plan) {
     const layer = el('div', 'rd-layer'), rows = {}, at = new Map();
     plan.forEach((g) => {
@@ -1224,7 +1139,6 @@
     plan.mem = ['stack', 'heap'].filter((x) => sides.has(x));
     return plan;
   }
-  /** The arrows of one picture, from where its parts are now. `fresh(from, to)`: this arrow draws itself in. */
   function wires(pic, motion, fresh) {
     const { layer, at } = pic, dots = [...layer.querySelectorAll('[data-r-to]')];
     if (pic.svg) pic.svg.remove();
@@ -1250,7 +1164,6 @@
     });
   }
   const TWEEN = 240;
-  /** From picture `a` to picture `b`: what is in both moves, what is new fades in, what left fades out (R103). */
   function morph(a, b) {
     const cornerOf = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }, moved = new Map(), jobs = [], left = [];
     const text = (e) => { const v = e.matches('.rd-p, .rd-c, .rd-f') && e.querySelector(e.matches('.rd-p') ? ':scope > .rd-v, :scope > .rd-f > .rd-v' : ':scope > .rd-v'); return v || null; };
@@ -1260,7 +1173,6 @@
       const [x0, y0] = cornerOf(was), [x1, y1] = cornerOf(e), up = e.parentElement.closest('[data-r-k]'), [px, py] = (up && moved.get(up)) || [0, 0], dx = x0 - x1, dy = y0 - y1;
       moved.set(e, [dx, dy]);
       if (Math.abs(dx - px) > 1 || Math.abs(dy - py) > 1) jobs.push([e, [{ transform: `translate(${dx - px}px, ${dy - py}px)` }, { transform: 'none' }], TWEEN, 0]);
-      // A cell, a road or a lit part changes where it is.
       if (e.matches('.rd-g, .rd-road, .rd-p-expr, .rd-tr') && !e.isEqualNode(was)) jobs.push([e, [{ opacity: 0.35 }, { opacity: 1 }], TWEEN, Math.min(120, 8 * [...e.parentNode.children].indexOf(e) * e.matches('.rd-g'))]);
       const v = text(e), w = text(was);
       if (v && w && v.textContent !== w.textContent) jobs.push([v, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], TWEEN, 40, k]);
@@ -1269,7 +1181,6 @@
       if (e.classList.contains('is-gone') && !was.classList.contains('is-gone')) left.push(was);
     });
     a.at.forEach((e, k) => { if (!b.at.has(k) && !left.some((x) => x.contains(e))) left.push(e); });
-    // A value that was read and turns up elsewhere travels there: to the screen, or into another box.
     const reads = [...b.at.values()].filter((e) => e.classList.contains('is-read') && text(e));
     if (reads.length === 1) {
       const from = text(reads[0]), [x0, y0] = cornerOf(from);
@@ -1281,7 +1192,6 @@
         if (j[0] === v) j[0] = null; else j[1] = [{ opacity: 0 }, { opacity: 1 }];
       });
     }
-    // `both`: it stays out of sight until it is tidied away, some time after its fade.
     left.forEach((e) => { e.classList.add('is-leaving'); jobs.push([e, [{ opacity: 1 }, { opacity: 0 }], 200, 0, '', 'both']); });
     jobs.forEach(([e, frames, duration, delay, , fill = 'backwards']) => { if (e && e.animate) e.animate(frames, { duration, delay, easing: EASE, fill }); });
     return () => left.forEach((e) => e.classList.remove('is-leaving'));
@@ -1293,7 +1203,6 @@
     const walk = src && attrs(el('div', 'rd-walk', ...src.h.split('\n').map((l) => el('span', '', html(l || ' ')))), { translate: 'no' });
     let i = 0, timer = 0, seen = null, unhide = null, tidy = null, tidyAt = 0;
     const pos = el('span', 'rd-pos');
-    /** The number in `where` can be changed: the rows that fail it fade at once (R106). It stands below the picture, which has no controls. */
     const asks = steps.map((s) => s.parts.find((p) => p.where)), some = asks.find(Boolean), test = some && el('div', 'rd-test'), left = some && live('rd-small');
     const filter = (want) => {
       const p = asks[i], stays = kept(p, want), keys = rowKeys(p);
@@ -1316,7 +1225,6 @@
       test.replaceChildren(el('code', '', `WHERE ${col} ${op}`), field, back);
       if (p.rows.length) filter(want);
     };
-    /** Ends what is moving, at its end (R103). */
     const snap = () => {
       clearTimeout(tidyAt);
       if (stage.getAnimations) stage.getAnimations({ subtree: true }).forEach((a) => a.cancel());
@@ -1342,7 +1250,6 @@
       say.replaceChildren(...rich(s.say));
       testRow();
     };
-    /** A row or grid that is wider than the box shows its marked cell (R104). */
     const follow = (from) => pics[i].layer.querySelectorAll('.rd-cells, .rd-gs').forEach((c) => {
       if (c.scrollWidth <= c.clientWidth) return;
       const was = from && from.at.get(c.closest('.rd-p').dataset.rK), before = was && was.querySelector('.rd-cells, .rd-gs');
@@ -1387,21 +1294,18 @@
       stop();
       go(i + d);
     });
-    // The arrows are drawn from where the parts are: once the page has room for them, and again when that changes.
     if (window.ResizeObserver) new ResizeObserver(ctx.safe(() => { if (stage.offsetWidth) { snap(); follow(); wires(pics[i], motion); } })).observe(stage);
     paint();
     if (walk) box.append(walk);
     box.append(stage, ...(some ? [test, left] : []), el('div', 'rd-stackbox', ...sizers(steps, (s) => rich(s.say)), say), bar);
   };
 
-  /* ---------- drawing a view ---------- */
   function turn(label, d) {
     ui.gloss.replaceChildren(icon(d), el('span', 'rd-lbl', label));
     ui.gloss.setAttribute('aria-label', label);
   }
   function showBook(how) {
     const { t } = view, b = book(t, how.data), s = b.by[view.id] || b.list.find((x) => x.no === view.no || x.id === view.no);
-    // `book cpp 1.4` before the page had its index of the book: the address is known only now.
     if (s && !view.id) { view.id = s.id; history.replaceState(history.state, '', address('book', t, s.id)); }
     const id = view.id;
     if (!ui.toc.classList.contains('rd-main')) { const n = attrs(el('nav', 'rd-toc rd-main'), { 'aria-label': 'Contents', id: 'rd-toc' }); ui.toc.replaceWith(n); ui.toc = n; }
@@ -1427,7 +1331,6 @@
       ui.seen = new IntersectionObserver((hits) => { try { if (hits.some((x) => x.isIntersecting) && view === now) { ui.seen.disconnect(); wasRead(t, s); } } catch (err) { trouble(err); } }, { root: ui.page });
       ui.seen.observe(end);
     }
-    // In the drawer it is out of sight: a task of its own, after the page.
     const list = () => {
       ui.toc.replaceChildren(contents(t));
       const cur = ui.toc.querySelector('[aria-current]');
@@ -1443,9 +1346,9 @@
     if (ui.find.value !== (asked[t] || '')) ui.find.value = asked[t] || '';
     wordList(t);
     ui.page.replaceChildren(entry(t, e));
-    ui.name.textContent = NAMES[t] + ' glossary';
+    ui.name.textContent = titleOf(t) + ' glossary';
     ui.sub.textContent = e ? e.term : '';
-    document.title = (e ? e.term + ', ' : '') + NAMES[t] + ' glossary';
+    document.title = (e ? e.term + ', ' : '') + titleOf(t) + ' glossary';
     ui.mark.hidden = true;
     turn('Back to page', ICON.page);
     ui.side.replaceChildren();
@@ -1454,10 +1357,7 @@
     const cur = ui.words.querySelector('[aria-current]');
     if (cur) ui.words.scrollTop = Math.max(0, cur.offsetTop - ui.words.offsetTop - ui.words.clientHeight / 2);
   }
-  /** Code that is wider than its box: the arrow keys move it once it has the focus. */
   function reach(box) { box.querySelectorAll('pre').forEach((x) => { if (x.scrollWidth > x.clientWidth) x.tabIndex = 0; }); }
-  /** The first layout of a long page is too much for one task: the blocks after the third wait (`is-late`),
-   *  and what is below the window follows in tasks of a few ms. `all`: now. */
   function lay(all) {
     const p = ui.page, late = [...p.querySelectorAll('.is-late')], t0 = performance.now();
     if (all) late.splice(0).forEach((x) => x.classList.remove('is-late'));
@@ -1468,7 +1368,6 @@
     else reach(p);
     scrolled();
   }
-  /** The first use of a word in the page, marked for two seconds (R129). */
   function firstUse(id) {
     const a = [...ui.page.querySelectorAll('[data-r-term]')].find((x) => x.dataset.rTerm === id);
     if (!a) return;
@@ -1477,14 +1376,12 @@
     clearTimeout(timers.here);
     timers.here = setTimeout(() => a.classList.remove('is-here'), 2000);
   }
-  /** Where the focus is on a page that goes, for the way back to it. In a card: the word of the card. */
   const spot = (x) => x.getAttribute('href') || x.dataset.rTerm || x.dataset.rQid || x.textContent, STOPS = 'a, button, input, select, textarea, summary, [tabindex]';
   function leaving() {
     const f = document.activeElement, x = card && card.box.contains(f) ? card.at : f;
     const kept = ui.page.contains(x) && x.matches(STOPS) && x.tagName !== 'H1' && { x, key: spot(x), n: [...ui.page.querySelectorAll(STOPS)].filter((o) => spot(o) === spot(x)).indexOf(x) };
     spots[address(view.k, view.t, view.id)] = kept;
   }
-  /** The same control, on a page that was drawn again the one like it; else the first one in sight. */
   function returned(v, y) {
     const s = spots[address(v.k, v.t, v.id)], all = [...ui.page.querySelectorAll(STOPS)];
     if (s) return ui.page.contains(s.x) ? s.x : all.filter((o) => spot(o) === s.key)[s.n];
@@ -1495,9 +1392,7 @@
     const first = root !== at || !ui.head || ui.head.parentNode !== at;
     if (first) spots = {}; else leaving();
     if (!first) { closeCard(); drawer(false); keepPlace(); settle(); }
-    // Nothing takes the focus from a person who moved it while the book loaded (R45).
     const f = document.activeElement, moved = first && f && f !== document.body && !(at.contains(f) && f.closest('.reader-note'));
-    // Choosing another track keeps what was typed in the search box since (R148).
     const typing = v.kept && f === ui.find, stays = v.kept && !typing && f !== document.body && !(ui.toc && ui.toc.contains(f));
     if (typing && ui.find.value !== v.kept.word) { asked[v.t] = ui.find.value; asked[view.t] = v.kept.word; }
     const caret = typing ? ui.find.selectionStart : 0;

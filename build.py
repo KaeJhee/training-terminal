@@ -145,6 +145,8 @@ GRADE_HELPERS_REGION_RE = re.compile(
     r"^([ \t]*)/\*@GRADE_HELPERS\*/[ \t]*\n(?:.*?\n)??[ \t]*/\*@END_GRADE_HELPERS\*/[ \t]*$",
     re.M | re.S)
 PY_WORKER = "pyodide-worker.js"
+# The book reader is written in src/ with its comments; the page loads the file without them (E83).
+READER, READER_SRC = "book-reader.js", Path("src") / "book-reader.js"
 # `const ASSET_V = /*@ASSET_V*/{...}/*@END_ASSET_V*/;` — rewritten with the
 # content hashes of the files the page loads by URL (see stamp_asset_versions).
 ASSET_V_RE = re.compile(r"/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", re.S)
@@ -153,7 +155,7 @@ INLINE_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.S)
 # Files referenced as `<name>?v=<hash>` by the page and sw.js. The keys go
 # into ASSET_V and into the service worker's registration query.
 VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.js",
-                     "themeboot": "theme-boot.js", "reader": "book-reader.js", "readercss": "book-reader.css"}
+                     "themeboot": "theme-boot.js", "reader": READER, "readercss": "book-reader.css"}
 # Outputs of build() that the page loads as `<name>?v=<hash>`, by ASSET_V key.
 VERSIONED_BUNDLES = {"bundle": "content-bundle.js", "beginner": "beginner-bundle.js"}
 # The same for books and glossaries: files that exist from their first text on. Until then the hash is "".
@@ -2020,6 +2022,20 @@ def asset_keys(template_text: str) -> set[str]:
     return set(re.findall(r'"(\w+)":', m.group(0))) if m else set()
 
 
+def check_courses(template_text: str, sw_text: str, *, errors: list[str]) -> None:
+    """What the page and the service worker must know of a course. Without it nothing fails: the page
+    writes the progress of the course into the record of the tracks, and the worker stores no text of it."""
+    m = re.search(r"\n  const COURSES = \{\n?(.*?)\};\n", template_text, re.S)
+    ids = re.findall(r"(?:^|\n|\},)\s*([a-z]+): \{", m.group(1)) if m else []
+    if ids != list(COURSES):
+        errors.append(f"template: const COURSES has the courses {ids}, build.py has {list(COURSES)}")
+    names = {**VERSIONED_BUNDLES, **VERSIONED_WORKERS, **VERSIONED_TEXTS}
+    for key in sorted(asset_keys(template_text) & set(names)):
+        file = "/" + names[key].rpartition("/")[2]
+        if not re.search(rf"\n  '{re.escape(file)}':\s*PARAMS\.get\('{key}'\),", sw_text):
+            errors.append(f"sw.js: VERSIONED has no `'{file}': PARAMS.get('{key}')`, so {names[key]} would not be stored under its version")
+
+
 def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
     """The output-stage tokens must exist exactly where build() expects them."""
     if not ASSET_V_RE.search(template_text):
@@ -2094,15 +2110,35 @@ def indent_block(text: str, prefix: str) -> str:
     return "\n".join(prefix + line if line else line for line in text.rstrip("\n").split("\n"))
 
 
-def drop_comment_lines(text: str, *, label: str, errors: list[str]) -> str:
-    """`text` without the lines that hold only a // comment (E83): the page needs the code, a
-    reader finds the comments in src/. A line inside a template literal is text and must stay.
-    So no literal may span lines here: each line of code has an even number of backticks."""
-    kept = [line for line in text.split("\n") if not line.lstrip().startswith("//")]
-    for line in kept:
-        if line.count("`") % 2 and not line.lstrip().startswith(("*", "/*")):
-            errors.append(f"{label}: [E83] a template literal over more than one line: {line.strip()[:60]!r}")
+# What may hold a backtick that opens no template literal: a regular expression and a quoted string.
+JS_QUOTED_RE = re.compile(
+    r"""(?<=[=(:,!&|?\[\s])/(?![/*\s])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n\[])+/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*\"""")
+
+
+def drop_comment_lines(text: str, *, label: str, errors: list[str], blocks: bool = False) -> str:
+    """`text` without the lines that hold only a // comment (E83), and with `blocks` also without
+    those of a /* comment */: the page needs the code, a reader finds the comments in src/. A line
+    inside a template literal is text and must stay. So no literal may span lines here: each line
+    of code has an even number of backticks outside its quoted strings and regular expressions."""
+    kept, open_ = [], ""
+    for line in text.split("\n"):
+        bare = line.strip()
+        if blocks and (open_ or bare.startswith("/*")):
+            head, end, rest = bare[0 if open_ else 2:].partition("*/")
+            if end and rest.strip():
+                errors.append(f"{label}: [E83] code behind a comment, on its line: {bare[:60]!r}")
+                return text
+            open_ = "" if end else open_ or bare
+            continue
+        if bare.startswith("//"):
+            continue
+        if JS_QUOTED_RE.sub("", line).count("`") % 2 and (blocks or not bare.startswith(("*", "/*"))):
+            errors.append(f"{label}: [E83] a template literal over more than one line: {bare[:60]!r}")
             return text
+        kept.append(line)
+    if open_:
+        errors.append(f"{label}: [E83] a comment that does not end: {open_[:60]!r}")
+        return text
     return "\n".join(kept)
 
 
@@ -2244,7 +2280,7 @@ KB = 1024
 INDEX_BASE = (1_787_320, 432_595)
 SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110),
                 # 100 KB (30 gzipped) for the reader of one book; 8 (4) more since it serves seven: SQL tables, seven languages.
-                "book-reader.js": (108, 34), "book-reader.css": (32, 9),
+                READER: (108, 34), "book-reader.css": (32, 9),
                 **{f"books/book-{t}.json": (620, 180) for t in BOOKS},
                 # The course: seven chapters, two languages, a guided project with its checks. What travels (gzipped) keeps the limit.
                 "books/book-data.json": (740, 180),
@@ -5270,6 +5306,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     warn_question_tags_and_hints(template_text, errors=errors)
     warn_pattern_question_shape(template_text, errors=errors)
     check_template_tokens(template_text, errors=errors)
+    check_courses(template_text, (repo_root / "sw.js").read_text(encoding="utf-8"), errors=errors)
     check_vendor_manifest(repo_root, errors=errors)
     check_gitattributes_binary(repo_root, errors=errors)
     check_nojekyll(repo_root, errors=errors)
@@ -5286,8 +5323,13 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     worker_src = paste_grade_helpers(worker_src, helpers, label=JS_WORKER_SRC.as_posix(), errors=errors)
     check_js_worker(worker_src, errors=errors)
     worker_src = drop_comment_lines(worker_src, label=JS_WORKER_SRC.as_posix(), errors=errors)
+    reader_src = (repo_root / READER_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
+    reader = f"/* Written by build.py from {READER_SRC.as_posix()}, which has the comments. */\n" + drop_comment_lines(
+        reader_src, label=READER_SRC.as_posix(), errors=errors, blocks=True)
+    if check_only and not ((repo_root / READER).is_file() and (repo_root / READER).read_text(encoding="utf-8") == reader):
+        errors.append(f"{READER}: differs from {READER_SRC.as_posix()}; run `python build.py` to write it anew")
     for name in VERSIONED_WORKERS.values():
-        if not (repo_root / name).is_file():
+        if name != READER and not (repo_root / name).is_file():
             errors.append(f"{name}: missing (the page and sw.js load it as {name}?v=<hash>)")
     py_worker_path = repo_root / PY_WORKER
     py_worker_old = py_worker_path.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -5310,7 +5352,8 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     # ensure_ascii so they only use ASCII (matches the v3.8a style, which used \uNNNN
     # escapes for ANSI).
     outputs = {"content-bundle.js": "window.CONTENT_BUNDLE = " + compact_json(bundle) + ";\n",
-               BEG_BUNDLE: "window.BEGINNER_BUNDLE = " + compact_json(beginner) + ";\n"}
+               BEG_BUNDLE: "window.BEGINNER_BUNDLE = " + compact_json(beginner) + ";\n",
+               READER: reader}
     # A book is a file of its own, from its first written section on (E80).
     outputs.update({f"books/book-{t}.json": compact_json(b["page"]) + "\n" for t, b in books.items() if b["written"]})
     outputs.update({f"books/glossary-{t}.json": compact_json(b["glossary"]) + "\n" for t, b in books.items()
@@ -5321,8 +5364,8 @@ def build(repo_root: Path, *, check_only: bool) -> int:
         errors += [f"books/{f.name}: [E80] left over from a text that is gone; run `python build.py`" for f in stale]
     asset_versions = {key: short_hash(outputs[name]) for key, name in VERSIONED_BUNDLES.items()}
     for key, name in VERSIONED_WORKERS.items():
-        if (repo_root / name).is_file():
-            text = py_worker_new if name == PY_WORKER else (repo_root / name).read_text(encoding="utf-8")
+        if name in outputs or (repo_root / name).is_file():
+            text = py_worker_new if name == PY_WORKER else outputs.get(name) or (repo_root / name).read_text(encoding="utf-8")
             asset_versions[key] = short_hash(text)
     keys = asset_keys(template_text)
     errors += [f"template: ASSET_V has no key {key}, so the page could not load {name}"
@@ -5388,7 +5431,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     print(f"Built {out_path}")
     print(f"  md5:        {md5}")
     print(f"  size:       {len(output.encode('utf-8')):,} bytes")
-    for name in VERSIONED_BUNDLES.values():
+    for name in (*VERSIONED_BUNDLES.values(), READER):
         data = outputs[name].encode("utf-8")
         print(f"  bundle:     {name} md5 {hashlib.md5(data).hexdigest()} ({len(data):,} bytes)")
     print(f"  beginner:   open {', '.join(beg_tracks) or 'none'}; with content {', '.join(beginner['tracks']) or 'none'}")

@@ -222,6 +222,7 @@ sw.js                       repeat-visit cache
 theme-boot.js               sets the saved theme and motion before first paint
 build.py
 src/index.template.html     page, questions, engines
+src/book-reader.js          book reader source (build.py writes book-reader.js from it)
 src/js-worker.js            JavaScript worker source (build.py inlines it)
 src/grade-helpers.js        shared grading helpers (build.py copies them in)
 src/content/{sql,python,javascript,rust,cpp,cuda,hip}/

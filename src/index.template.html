@@ -13071,7 +13071,7 @@
   /* BEGINNER_END */
 
   /* READER_BEGIN (docs/v5/READER.md 1 and 8.1): the book's words, address,
-     history and loading. Its pages are book-reader.js. */
+     history and loading. Its pages are src/book-reader.js. */
   const BOOK_CLOSED = 'The book closed because of a problem. Your question is as you left it.';
   const BOOK_OLD = 'The book was updated. Reload the page to read it.';
   const BookHost = {
@@ -13458,6 +13458,7 @@
         data: (k, t) => this.data(k, t),
         glossaries: [...TRACKS_DISPLAY, ...COURSES_ON].filter((t) => this.gloss(t)),
         recordOf: bookKey,
+        label: (t) => this.label(t),
         store: { read: (key) => begParse(PromoStore.get(key), 65536), update: (key, fn) => this.update(key, fn) },
         looked: (t, id) => this.looked(t, id),
         award: () => this.award(),

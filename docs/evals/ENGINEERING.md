@@ -26,6 +26,8 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 
 ### Job 1. Room in the reader, names from the page, a lint for forgotten wiring
 
+**Done.** `book-reader.js` has 31,091 bytes gzipped, so 3,725 are left. Different from the text below: the pattern also knows a regular expression behind `[`; `label` may be missing, for a page of an older release can still be open when the new reader is there, and then the reader shows the id; and comments of the form `/* ... */` go from the reader only, so the engines in the page are as they were. `python tests/book_guards.py wiring` runs the new guards alone.
+
 **Files:** `book-reader.js` to `src/book-reader.js`, `build.py`, `src/index.template.html`, `tests/book_guards.py`, docs that name the file.
 
 1. The source moves to `src/book-reader.js`. `build()` writes the root file without whole-line comments, and `--check` compares the two, as for `pyodide-worker.js`. `drop_comment_lines` (B:2097) must learn lines of `/* ... */`. Its rule about an even number of backticks refuses eight lines of the reader (609, 615, 638, 654, 701, 725, 731, 950): each holds a backtick inside quotes or inside a regular expression. The rule stays, for it protects a text over two lines whose second line begins with `//`. But it counts only after quoted strings and regular expressions are taken out of the line; with this pattern none of the eight is left, and a real template over two lines is still refused (tried):
