@@ -49,7 +49,7 @@ term: edge case
 also: edge cases
 section: cases.grid
 lang: python
-def: A question right at the border of what a tool can do, such as the birthday that changes a price. It is rare in real use, but tools often go wrong there.
+def: A question right at the border of a rule, such as the birthday that changes a price. It is rare in real use, but tools often go wrong there.
 example:
   for age in (15, 16):
       child = 5 <= age <= 15
@@ -58,7 +58,7 @@ see: coverage
 
 id: twin-test
 term: twin test
-also: twin tests, invariance test, directional test
+also: twin tests, invariance test
 section: cases.twins
 lang: python
 def: Two questions that differ in one thing, with a promise: the answer must stay, or it must change. You need not know the right answer. If both answers are wrong in the same way, the test sees nothing.
@@ -96,7 +96,7 @@ term: benchmark
 also: benchmarks
 section: cases.leak
 lang: python
-def: A public test set on which everybody can measure a tool. It helps to compare models roughly. A model may have learned from its questions, and none of them is about your own work.
+def: A shared test on which many tools are compared. Often its questions are public, so a model may have learned from them. None of them is about your own work.
 example:
   public, ours = 0.9, 0.7
   print('public:', public)
@@ -131,7 +131,7 @@ term: locked set
 also: locked sets, held-out set
 section: cases.locked
 lang: python
-def: The questions that stay in the drawer until the end, and are used once. If you choose anything by them, they are a development set from then on, and you need new ones.
+def: The questions that stay in the drawer until the end, and are used once. If you choose anything by them, they are a development set from then on. Many books call only this part the test set.
 example:
   asked = {'fact 1', 'fact 2'}
   drawer = {'fact 3', 'fact 4'}
@@ -154,7 +154,7 @@ id: cross-validation
 term: cross-validation
 section: cases.locked
 lang: python
-def: Cut the data into parts, often five, and hold out each part once while the model learns from the others. Then average the five scores. It helps if there are few data, and it costs five trainings.
+def: Cut the data into parts, often five, and hold out each part once while the model learns from the others. Then average the five scores. It replaces the validation set if there are few data. For the end, keep another part.
 example:
   scores = [0.7, 0.8, 0.6, 0.7, 0.7]
   mean = sum(scores) / len(scores)
@@ -165,7 +165,7 @@ id: rule-of-three
 term: rule of three
 section: cases.size
 lang: python
-def: If n cases show no mistake, the true share of mistakes may still be about 3 divided by n. That is the upper end of a 95 percent range. It fits from about 30 cases on, if they were drawn fairly.
+def: If n cases show no mistake, the true share of mistakes may still be about 3 divided by n. That is the upper end of a 95 percent range: more is possible, but unlikely. It fits from 30 cases on, if they were drawn fairly.
 example:
   for n in (30, 100, 300):
       print(n, round(3 / n, 2))
