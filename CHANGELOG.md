@@ -16,12 +16,12 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `c418e40c4f1b1fcef30f349c4b17bf3e` (1,932,075 bytes)
+- **`index.html`** md5: `b376c2a548e415351d60e3f3d45045c8` (1,932,213 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `b3f7d2d695b5162ea8c8ab5a0faf64d8` (379,515 bytes)
 - **`book-reader.js`** md5: `882b984ad34293143060747632d35869` (101,413 bytes)
 - **`book-reader.css`** md5: `b2984a4e615ce02a243930211a99cb62` (32,661 bytes)
-- **`book-work.js`** md5: `fd38620c4ea8b4884a1cee6cd52ff320` (34,798 bytes)
+- **`book-work.js`** md5: `ce69245dbcca810e9130430416823b7e` (34,808 bytes)
 - **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
 - **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
 - **`books/book-python.json`** md5: `0fcf4e871b62f61496dc508e3aa1879a` (514,517 bytes)

@@ -12316,9 +12316,9 @@
      could not be read. Not in BOOK_KEYS: `reset` keeps both, unless it is told `yes all`. */
   const WORK_KEYS = ['ghost.work.v1', 'ghost.work.aside.v1'];
   const WORK_APART = 'The code you typed in the books is not in it. The contents page of each book has a button that downloads that.';
-  /** For `reset`, when the last write was refused: what it says of the code must not promise more than there is. */
-  const workLoose = () => (PromoStore.failed[WORK_KEYS[0]] ? ' This browser could not save the latest of it: that part is gone when you close the page.' : '');
-  const workKept = () => WORK_KEYS.some((k) => !/^({"v":1,"b":{}|$)/.test(PromoStore.get(k) || ''));
+  /** For `reset`: code that lasts for this visit only (too long, or refused by the browser). It must not promise to keep that. */
+  const workLoose = () => { const w = BookHost.work; return w && w.unsaved && w.unsaved() ? ' This browser has not kept all of it: the rest is gone when you close the page.' : ''; };
+  const workKept = () => !!workLoose() || WORK_KEYS.some((k) => { try { return !/^({"v":1,"b":{}|$)/.test(localStorage.getItem(k) || ''); } catch (_) { return false; } });
   /* The books that belong to no track (docs/data/ENGINEERING.md 6). Never in TRACKS or
      TRACK_META: `start data` and an import must not meet a track. */
   const COURSES = {
@@ -13117,10 +13117,10 @@
       const read = [...(PromoStore.get(BOOK_KEYS[0]) ? [this.last()] : []), ...booksRead().map(([t]) => t).filter((t) => COURSES_ON.includes(t))];
       if (read.length) setTimeout(() => this.store(read), 8000);
     },
-    /** Asks for the files of these books once more, so that `sw.js` stores them. Without a list: of those that this visit
-     *  opened. On a first visit that began in a book they came before there was a worker (E82). */
-    store(books = BOOKS_ON.filter((t) => this.files['book' + t] || this.files['glossary' + t])) {
-      new Set(books.flatMap((t) => Object.values(this.urls({ t })))).forEach((u) => fetch(u).catch(() => 0));
+    /** Asks for the files of these books once more, so that `sw.js` stores them. Without a list: for what this visit has
+     *  loaded, and nothing else. On a first visit that began in a book it came before there was a worker (E82). */
+    store(books) {
+      new Set((books || BOOKS_ON).flatMap((t) => Object.entries(this.urls({ t })).filter(([k]) => books || this.files[k] || this.files[k + t]).map(([, u]) => u))).forEach((u) => fetch(u).catch(() => 0));
     },
     start() { if (this.on() && !this.layer) this.pop(); },
     book(t) { return (BOOKS_ON.includes(t) && ((window.BEGINNER_BUNDLE || {}).books || {})[t]) || { sections: [], of: {} }; },

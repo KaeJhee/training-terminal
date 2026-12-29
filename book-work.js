@@ -84,9 +84,9 @@ window.GhostWork = (io) => {
   const books = {};
   const told = new Set();
   let memo = null;
-  /** A failure is said once aloud; the cell goes on showing it. */
+  /** Said once aloud; the cell shows it. */
   const warn = (s) => { if (!told.has(s)) { told.add(s); io.announce(s); } };
-  /** What is stored. For looking only. */
+  /** What is stored, to look at. */
   function stored() {
     const raw = io.read(0);
     if (!memo || memo.raw !== raw) memo = Object.assign(parse(raw), { raw });
@@ -478,5 +478,5 @@ window.GhostWork = (io) => {
   window.addEventListener('pageshow', seen);
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else seen(); });
-  return { cell, panel, pages, sync, flush, know: (p) => { books[p.book] = p; }, forget() { [mine, waiting, recent, loose].forEach((m) => m.clear()); memo = null; sync(document); } };
+  return { cell, panel, pages, sync, flush, unsaved: () => mine.size + loose.size, know: (p) => { books[p.book] = p; }, forget() { [mine, waiting, recent, loose].forEach((m) => m.clear()); memo = null; sync(document); } };
 };
