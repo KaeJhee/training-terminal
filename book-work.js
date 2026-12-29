@@ -3,13 +3,14 @@
    `io` is all it gets of the page: read(n), write(n, text) and drop(n) for its two keys (0: the work, 1: what could
    not be read), announce(text) and download(name, text). Whatever comes from storage or from a file is checked here
    and shown with textContent or in a textarea, never as HTML.
-   Stored: { v: 1, b: { <book>: { '<section>/<cell>': { c, u: [{ t, c }], p: { t, l, c, o }, t } } } }
+   Stored: { v: 1, b: { <book>: { '<section>/<cell>': { c, u: [{ t, c }], p: { t, l, c, o }, t } } }, s: [[page, n]] }
      c  the code in the cell, absent while it is the start code     t  when c changed last, in ms
      u  code that something took out of the cell, the latest first. Nothing leaves this list but by the learner's hand
-     p  a step that was passed: t first, l last, c and o the code that passed last and its output */
+     p  a step that was passed: t first, l last, c and o the code that passed last and its output
+     s  the pages that stored last, by a random name, each with the number of its last save */
 window.GhostWork = (io) => {
   'use strict';
-  const CODE = 20000, OUT = 10000, ALL = 1000000, FILE = 12 * 1024 * 1024, WAIT = 500, SOON = 2000, SHOWN = 20;
+  const CODE = 20000, OUT = 10000, ALL = 1000000, FILE = 12 * 1024 * 1024, WAIT = 500, SOON = 5000, PAGES = 8, SHOWN = 20, ASKED = 100;
   const ID = /^[a-z0-9.-]{0,60}\/[a-z0-9-]{1,40}$/, BOOK = /^[a-z][a-z0-9]{0,23}$/;
   const LONG = 'This code is not kept: it is longer than 20,000 characters. It is lost when you close the page. Download it now.';
   const FULL = 'This browser could not keep your code. It is lost when you close the page. Download a copy now.';
@@ -47,6 +48,8 @@ window.GhostWork = (io) => {
         Object.keys(o.b[t]).forEach((id) => { const e = ID.test(id) && entry(o.b[t][id]); if (e) all[id] = e; });
         if (!none(all)) out.b[t] = all;
       });
+      const s = (Array.isArray(o.s) ? o.s : []).filter((x) => Array.isArray(x) && /^[a-z0-9]{1,8}$/.test(x[0]) && Number.isInteger(x[1])).slice(0, PAGES);
+      if (s.length) out.s = s;
       return { o: out, whole: JSON.stringify(o) === JSON.stringify(out) };
     } catch (_) { return { o: out, whole: false }; }
   }
@@ -72,8 +75,9 @@ window.GhostWork = (io) => {
   /* ---------- the store ---------- */
   /** What the browser did not take, by cell: { e, from: the entry that was stored then }. It lasts for this visit. */
   const mine = new Map();
-  /** What this page stored a moment ago: { e, past: what stood there before, at }. */
-  const recent = new Map();
+  /** What this page stored a moment ago: { e, n: its save, past: what was there before, at, left: repairs }. */
+  const recent = new Map(), me = 'p' + Math.random().toString(36).slice(2, 8);
+  let turn = 0, mended = -SOON, soon;
   /** Code that is too long to keep: { now: in the box, t, old: taken out of it }. It lasts for this visit. */
   const loose = new Map();
   /** What the reader said about a book, by its id. */
@@ -88,14 +92,16 @@ window.GhostWork = (io) => {
     if (!memo || memo.raw !== raw) memo = Object.assign(parse(raw), { raw });
     return memo;
   }
-  /** What this page knows: the store, and what the browser did not take. If another tab stored code there since, both stay. */
+  /** What this page knows: the store, its own last saves that another tab wrote over, and what the browser did not take. */
   function known() {
-    const o = { v: 1, b: {} }, b = stored().o.b;
+    const { raw, o: { b, s } } = stored(), o = { v: 1, b: {}, s }, now = performance.now(), knows = ((s || []).find((x) => x[0] === me) || [0, 0])[1];
     Object.keys(b).forEach((t) => { o.b[t] = Object.assign({}, b[t]); });
+    // No record at all: everything was deleted on purpose.
+    recent.forEach((x, k) => { if (raw === null || now - x.at > SOON) recent.delete(k); else if (x.n > knows) put(o, k, join(get(o, k) || {}, x)); });
     mine.forEach((x, k) => { const e = get(o, k), m = x.e || {}; put(o, k, stamp(e) === x.from ? x.e : unite(e || {}, m, later(e || {}, m), later((e || {}).p || {}, m.p || {}))); });
     return o;
   }
-  const look = (k) => get(mine.size ? known() : stored().o, k);
+  const look = (k) => get(mine.size || recent.size ? known() : stored().o, k);
   /** What could not be read, put aside earlier or still in its place. Only the learner deletes it. */
   function unread() { const r = stored(); return [io.read(1), r.whole ? null : r.raw].filter(Boolean).join('\n\n'); }
   function aside(raw) {
@@ -107,14 +113,15 @@ window.GhostWork = (io) => {
   /** Read, change and write in one go. `fn(entry, key)` changes a copy of the entry of each of `keys`, or returns another.
    *  False: not stored. Then the change lasts for the visit, or with `whole` does not happen at all. */
   function change(keys, fn, { whole = false, again = false } = {}) {
-    const had = stored(), o = known(), from = keys.map((k) => stamp(get(had.o, k))), now = performance.now(), held = mine.size;
+    const had = stored(), o = known(), from = keys.map((k) => stamp(get(had.o, k))), held = mine.size;
     keys.forEach((k) => { const e = Object.assign({}, get(o, k)); put(o, k, fn(e, k) || e); });
-    const s = JSON.stringify(o), empty = none(o.b), ok = s.length <= ALL && (had.whole || aside(had.raw)) && (empty ? (io.drop(0), true) : io.write(0, s));
+    if (had.whole && !held && keys.every((k, i) => stamp(get(o, k)) === from[i])) { panels(); return true; }
+    o.s = [[me, again ? turn : ++turn], ...(o.s || []).filter((x) => x[0] !== me)].slice(0, PAGES);
+    const s = JSON.stringify(o), ok = s.length <= ALL && (had.whole || aside(had.raw)) && io.write(0, s);
     if (ok) {
-      recent.forEach((x, k) => { if (now - x.at > SOON) recent.delete(k); });
-      keys.forEach((k, i) => { const x = recent.get(k); if (again) x.at = now; else recent.set(k, { e: get(o, k), past: [...(x ? x.past : []), from[i]].slice(-6), at: now }); });
+      if (!again) keys.forEach((k, i) => { const x = recent.get(k); recent.set(k, { e: get(o, k), n: turn, past: [...(x ? x.past : []), from[i]].slice(-6), at: performance.now(), left: 3 }); });
       mine.clear();
-      memo = { raw: empty ? null : s, o, whole: true };
+      memo = { raw: s, o, whole: true };
     } else if (whole) return false;
     else keys.forEach((k, i) => mine.set(k, { e: get(o, k), from: from[i] }));
     panels();
@@ -122,14 +129,27 @@ window.GhostWork = (io) => {
     new Set(keys.filter((k) => !get(had.o, k) !== !get(o, k)).map((k) => k.split(' ')[0])).forEach((t) => { if (books[t]) books[t].marks(); });
     return ok;
   }
-  /** Two tabs saved at the same moment, and a browser may show one of them the record of before (Firefox does). What this
-   *  page stored a moment ago is not lost by that. No clock is asked for it: somebody may set it back. */
+  const codes = (e) => [e.c, ...(e.u || []).map((v) => v.c), (e.p || {}).c];
+  /** `e`, stored by a tab that did not know the save `x` of this page, and that save, as one. In the box: what the other tab
+   *  put there or, if it left the box alone, this page. The rest is earlier code. */
+  function join(e, x) {
+    const m = x.e || {}, was = x.past.map((s) => (s ? JSON.parse(s) : {})), before = new Set(was.flatMap(codes)), left = new Set(codes(m)), free = was.some((w) => w.c === e.c);
+    const last = (p) => ({ t: (p || {}).l }), u = (e.u || []).filter((v) => left.has(v.c) || !before.has(v.c));   // not what this page deleted
+    const r = unite({ u: m.u, p: m.p }, { c: free ? m.c : e.c, t: free ? m.t : e.t, u, p: e.p }, false, later(last(m.p), last(e.p)));
+    if (m.c !== undefined && m.c !== r.c) tuck(r, m.c, m.t);
+    return r;
+  }
+  /** Two tabs save at the same moment, and a browser may show one of them the record of before (Firefox does). A record whose
+   *  `s` has the last save of this page was changed on purpose, and stands. In another one that save is missing: here it is
+   *  stored again, at most three times, 300 ms apart, within SOON. It is no new save, so this ends. It asks no clock. */
   function mend() {
-    const had = stored(), now = performance.now();
-    recent.forEach((x, k) => { if (now - x.at > SOON || had.raw === null) recent.delete(k); });   // null: all of it was deleted on purpose
-    const right = (e, x) => (x.past.includes(stamp(e)) ? x.e : e && x.e ? unite(e, x.e, false, later({ t: (e.p || {}).l }, { t: (x.e.p || {}).l })) : e);
-    const lost = [...recent.keys()].filter((k) => stamp(right(get(had.o, k), recent.get(k))) !== stamp(get(had.o, k)));
-    if (lost.length) change(lost, (_, k) => right(get(had.o, k), recent.get(k)) || {}, { again: true });
+    const had = stored().o, o = known(), lost = [...recent].filter(([k, x]) => x.left && stamp(get(o, k)) !== stamp(get(had, k)));
+    if (!lost.length) return;
+    clearTimeout(soon);
+    if (performance.now() - mended < 300) { soon = setTimeout(seen, 300); return; }
+    mended = performance.now();
+    lost.forEach(([, x]) => { x.left--; });
+    change(lost.map(([k]) => k), () => 0, { again: true });
   }
   /** The pages of a book that have work of the learner. */
   const pages = (book) => new Set([...Object.keys(known().b[book] || {}), ...[...loose.keys()].filter((k) => k.startsWith(book + ' ')).map((k) => k.split(' ')[1])].map((id) => id.split('/')[0]));
@@ -145,28 +165,6 @@ window.GhostWork = (io) => {
     const b = el('button', 'hud-btn' + (main ? ' rd-main-btn' : ''), label);
     b.type = 'button';
     b.addEventListener('click', fn);
-    return b;
-  }
-  /** A button that puts `text` on the clipboard, and says whether it did (READER.md R178). */
-  function copy(label, text) {
-    const b = button(label, () => {
-      const by = () => {   // no clipboard for this page: the way of older browsers, from a box that nobody sees
-        const x = el('textarea', 'rd-sr');
-        x.value = text;
-        b.after(x);
-        x.select();
-        let ok = false;
-        try { ok = document.execCommand('copy'); } catch (_) {}
-        x.remove();
-        b.focus({ preventScroll: true });
-        return ok;
-      };
-      (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, by) : Promise.resolve(by())).then((ok) => {
-        b.textContent = ok ? 'Copied' : 'This browser did not copy it. Mark the text and copy it yourself';
-        io.announce(b.textContent);
-        setTimeout(() => { b.textContent = label; }, ok ? 2000 : 8000);
-      });
-    });
     return b;
   }
   const date = (t, more) => (t ? new Date(t).toLocaleString('en-GB', Object.assign({ day: 'numeric', month: 'long', year: 'numeric' }, more)) : 'an unknown day');
@@ -232,7 +230,7 @@ window.GhostWork = (io) => {
         if (!sure) { sure = true; gone.textContent = 'Press again to delete. This cannot be undone'; io.announce(gone.textContent); return; }
         hold(rack().now, []);
         area.focus();
-        change([k], (e) => { delete e.u; });
+        change([k], (e) => { e.u = (e.u || []).filter((v) => !old.some((x) => x.c === v.c)); });
         show();
         io.announce('Deleted.');
       });
@@ -333,7 +331,7 @@ window.GhostWork = (io) => {
   }
   /** A file as { cells: { id: entry }, rec, left }, or { no: why it is refused }. */
   function open(raw, book) {
-    const cells = {}, now = Date.now();
+    const all = new Map(), cells = {}, now = Date.now();
     let f, left = 0;
     try { f = JSON.parse(raw); } catch (_) {}
     if (!plain(f) || !Number.isInteger(f['ghost-work']) || f['ghost-work'] < 1) return { no: 'This is not a file of your work, or it is damaged.' };
@@ -345,10 +343,13 @@ window.GhostWork = (io) => {
       const id = plain(x) && typeof x.cell === 'string' && ID.test(x.cell) && x.cell, e = id && make(x), good = e && entry(e);
       // Something that is too long or no text is left out, and counted.
       if (!good || Object.keys(e).some((n) => n !== 't' && e[n] !== undefined && !(n in good)) || (e.u || []).length !== (good.u || []).length) left++;
-      if (good) cells[id] = unite(cells[id] || {}, good);
+      if (good && all.has(id)) all.get(id).push(good); else if (good) all.set(id, [{}, good]);
     });
     each(f.steps_passed, (x) => ({ p: { t: at(x.first_passed), l: at(x.last_passed), c: code(x.code), o: code(x.output) } }));
     each(f.code, (x) => ({ c: code(x.code), u: x.earlier === undefined ? x.earlier : Array.isArray(x.earlier) ? x.earlier.map((v) => ({ t: at(plain(v) && v.changed), c: plain(v) ? code(v.code) : null })) : [null], t: at(x.changed) }));
+    // In halves, or a cell that is named very often would take too long.
+    const fold = (l) => (l.length < 2 ? l[0] : unite(fold(l.slice(0, l.length >> 1)), fold(l.slice(l.length >> 1))));
+    all.forEach((l, id) => { cells[id] = fold(l); });
     return { cells, rec: { s: f.place, r: f.pages_read, c: f.checkpoints_done, m: f.bookmarks }, left };
   }
   /** Puts a file into the record. `takes`: 'c <cell>' and 'p <cell>' where the code or the passed step of the file is the
@@ -433,7 +434,7 @@ window.GhostWork = (io) => {
       });
       const names = both.map((x) => x[0]), codes = names.filter((x) => x[0] === 'c').length, steps = names.length - codes;
       if (!both.length) { done(f, new Set(), names); return; }
-      const sets = both.map(([what, a, b]) => {
+      const more = both.length - ASKED, sets = both.slice(0, ASKED).map(([what, a, b]) => {
         const id = what.slice(2), w = p.where(id), name = el('p', 'rd-k', (w ? `${w.at}: ${w.title}` : `${id}, a cell that is no longer in this book`) + (what[0] === 'p' ? ', the code that passed the step' : '')), group = 'rd-pick' + ++nth;
         const part = (title, s, o) => [el('p', 'rd-k', title), el('pre', 'rd-out is-said', s), ...(o ? [el('p', 'rd-k', 'It gave:'), el('pre', 'rd-out is-said', o)] : [])];
         const option = (value, label, on) => { const r = el('input'); r.type = 'radio'; r.name = group; r.value = value; r.checked = on; return el('label', 'rd-opt', r, el('span', 'rd-ot is-prose', label + (on ? ' (the later one)' : ''))); };
@@ -445,7 +446,7 @@ window.GhostWork = (io) => {
         return s;
       });
       const go = () => done(f, new Set(sets.filter((s) => s.querySelector('[value="file"]').checked).map((s) => s.dataset.rCell)), names);
-      ask.replaceChildren(...sets, el('div', 'rd-btns', button('Load with these choices', safe(go), true), button('Cancel', () => { chooser.focus(); ask.replaceChildren(); tell('Nothing was changed.'); })));
+      ask.replaceChildren(...sets, ...(more > 0 ? [el('p', '', `And ${more} more. There the code that is here stays, and the other one becomes earlier code.`)] : []), el('div', 'rd-btns', button('Load with these choices', safe(go), true), button('Cancel', () => { chooser.focus(); ask.replaceChildren(); tell('Nothing was changed.'); })));
       const other = (n, one) => n && `${count(n, one)} ${n === 1 ? 'has' : 'have'} other code here than in the file.`;
       tell([other(codes, 'cell'), other(steps, 'passed step'), 'Nothing is changed yet. Choose below, then press "Load with these choices".'].filter(Boolean).join(' '));
     };
@@ -477,5 +478,5 @@ window.GhostWork = (io) => {
   window.addEventListener('pageshow', seen);
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else seen(); });
-  return { cell, panel, pages, copy, sync, flush, know: (p) => { books[p.book] = p; }, forget() { [mine, waiting, recent, loose].forEach((m) => m.clear()); memo = null; sync(document); } };
+  return { cell, panel, pages, sync, flush, know: (p) => { books[p.book] = p; }, forget() { [mine, waiting, recent, loose].forEach((m) => m.clear()); memo = null; sync(document); } };
 };

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7LipGkIH/APTD22EFX/yX3PzKbqLl0Nsvc3x3PqFeXo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YS8zA50EzG9vSxjHitMr6Y4us1hCxU0s1BcIDHdvKXg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2111,7 +2111,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"32d98a9ce9d4","book_cpp":"32595ee2df62","book_cuda":"b0f2ca5b6c20","book_data":"509a8ed1213c","book_evals":"464f54f1a6ea","book_hip":"8935def21268","book_javascript":"aa402c84c90d","book_python":"71f74e5be283","book_rust":"a298db898159","book_sql":"07bd0d443757","bundle":"4255a7623eb8","gloss_cpp":"a35de99baf21","gloss_cuda":"509068fa9c6e","gloss_data":"39c7293ebdd3","gloss_evals":"42f29017d6e7","gloss_hip":"c37ecabb1d28","gloss_javascript":"45b3851814ac","gloss_python":"be7ae1dba63d","gloss_rust":"6a598641ebf3","gloss_sql":"7d3a9e4f14b5","pyworker":"302ab8b50071","reader":"802314ca42c9","readercss":"6fde903b73f9","sqlworker":"2ea8a68051c5","themeboot":"e1dd6a944511","work":"eae7d5f79768"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"32d98a9ce9d4","book_cpp":"32595ee2df62","book_cuda":"b0f2ca5b6c20","book_data":"509a8ed1213c","book_evals":"464f54f1a6ea","book_hip":"8935def21268","book_javascript":"aa402c84c90d","book_python":"71f74e5be283","book_rust":"a298db898159","book_sql":"07bd0d443757","bundle":"4255a7623eb8","gloss_cpp":"a35de99baf21","gloss_cuda":"509068fa9c6e","gloss_data":"39c7293ebdd3","gloss_evals":"42f29017d6e7","gloss_hip":"c37ecabb1d28","gloss_javascript":"45b3851814ac","gloss_python":"be7ae1dba63d","gloss_rust":"6a598641ebf3","gloss_sql":"7d3a9e4f14b5","pyworker":"302ab8b50071","reader":"ad046be8a864","readercss":"6fde903b73f9","sqlworker":"2ea8a68051c5","themeboot":"e1dd6a944511","work":"46a38b1810b8"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -12357,7 +12357,9 @@
      could not be read. Not in BOOK_KEYS: `reset` keeps both, unless it is told `yes all`. */
   const WORK_KEYS = ['ghost.work.v1', 'ghost.work.aside.v1'];
   const WORK_APART = 'The code you typed in the books is not in it. The contents page of each book has a button that downloads that.';
-  const workKept = () => WORK_KEYS.some((k) => PromoStore.get(k));
+  /** For `reset`, when the last write was refused: what it says of the code must not promise more than there is. */
+  const workLoose = () => (PromoStore.failed[WORK_KEYS[0]] ? ' This browser could not save the latest of it: that part is gone when you close the page.' : '');
+  const workKept = () => WORK_KEYS.some((k) => !/^({"v":1,"b":{}|$)/.test(PromoStore.get(k) || ''));
   /* The books that belong to no track (docs/data/ENGINEERING.md 6). Never in TRACKS or
      TRACK_META: `start data` and an import must not meet a track. */
   const COURSES = {
@@ -13154,7 +13156,12 @@
       window.addEventListener('error', (e) => { if (/book-(reader|work)\.js/.test(e.filename)) this.crash(); });
       // E82: offline also after a release.
       const read = [...(PromoStore.get(BOOK_KEYS[0]) ? [this.last()] : []), ...booksRead().map(([t]) => t).filter((t) => COURSES_ON.includes(t))];
-      if (read.length) setTimeout(() => new Set(read.flatMap((t) => Object.values(this.urls({ t })))).forEach((u) => fetch(u).catch(() => 0)), 8000);
+      if (read.length) setTimeout(() => this.store(read), 8000);
+    },
+    /** Asks for the files of these books once more, so that `sw.js` stores them. Without a list: of those that this visit
+     *  opened. On a first visit that began in a book they came before there was a worker (E82). */
+    store(books = BOOKS_ON.filter((t) => this.files['book' + t] || this.files['glossary' + t])) {
+      new Set(books.flatMap((t) => Object.values(this.urls({ t })))).forEach((u) => fetch(u).catch(() => 0));
     },
     start() { if (this.on() && !this.layer) this.pop(); },
     book(t) { return (BOOKS_ON.includes(t) && ((window.BEGINNER_BUNDLE || {}).books || {})[t]) || { sections: [], of: {} }; },
@@ -13500,7 +13507,7 @@
     own() {
       return this.work = this.work || window.GhostWork && window.GhostWork({
         key: WORK_KEYS[0], announce, download: (name, text) => Stats.download(name, text, /\.txt$/.test(name) ? 'text/plain' : 'application/json'),
-        read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return PromoStore.get(WORK_KEYS[n]); } },
+        read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return null; } },   // what was not stored, `book-work.js` knows
         write: (n, text) => { PromoStore.set(WORK_KEYS[n], text, true); return !PromoStore.failed[WORK_KEYS[n]]; },
         drop: (n) => PromoStore.del(WORK_KEYS[n]),
       });
@@ -32338,7 +32345,7 @@ function stringifyArg(v) {
         books();
         this.writeWrapped(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
       }
-      if (workKept()) this.writeWrapped(this.C.amber + '  The code you typed in the books stays, and so do the project steps you passed. To delete them too, type `yes all`. The contents page of each book has a button that downloads a copy.' + this.C.reset);
+      if (workKept()) this.writeWrapped(this.C.amber + '  The code you typed in the books stays, and so do the project steps you passed.' + workLoose() + ' To delete them too, type `yes all`. The contents page of each book has a button that downloads a copy.' + this.C.reset);
       this.mode = 'CONFIRM_RESET'; this.prompt = 'confirm> '; this.writePrompt();
     }
     async handleConfirmReset(input) {
@@ -32364,7 +32371,7 @@ function stringifyArg(v) {
         this.ui.promoDismiss(true);
         this._lastPromoInfo = null;
         this.state.logActivity('reset', 'progress wiped');
-        this.writeWrapped(this.C.green + '  Progress wiped.' + (!work ? '' : workKept() ? ' The code you typed in the books is still there.' : ' The code you typed in the books is deleted.') + this.C.reset);
+        this.writeWrapped(this.C.green + '  Progress wiped.' + (!work ? '' : workKept() ? ' The code you typed in the books is still there.' + workLoose() : ' The code you typed in the books is deleted.') + this.C.reset);
       } else this.writeln(this.C.dim + '  Reset cancelled.' + this.C.reset);
       this.mode = 'IDLE'; this.prompt = 'GHOST> ';
       this.updateHeader(); this.ui.renderAll(this);
@@ -32831,7 +32838,7 @@ function stringifyArg(v) {
         const had = hadController;
         hadController = true;
         priorWorker.then((prior) => {
-          if (!had && !prior) return;
+          if (!had && !prior) return BookHost.store();
           return servesOtherBuild().then((other) => { if (other) showUpdateBanner(); });
         }).catch(() => {});
       };

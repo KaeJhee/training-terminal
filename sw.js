@@ -252,7 +252,8 @@ async function versionedFirst(request, url, key) {
     return fresh;
   } catch (err) {
     const any = await cache.match(request, { ignoreSearch: true });
-    if (any) return any;
+    // An older copy under the new address: the memory of the tab must not keep it, or a reload finds it there, online too.
+    if (any) return new Response(any.body, { headers: { 'Content-Type': any.headers.get('Content-Type') || '', 'Cache-Control': 'no-store' } });
     throw err;
   }
 }

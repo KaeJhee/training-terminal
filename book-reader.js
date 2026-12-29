@@ -290,7 +290,28 @@
     })();
     return box;
   }
-  const copier = (label, text) => (host.work && host.work.copy && text.trim() ? host.work.copy(label, text) : null);
+  function copier(label, text) {
+    if (!text.trim()) return null;
+    const b = button('hud-btn', label, () => {
+      const by = () => {   // no clipboard for this page: the way of older browsers, from a box that nobody sees
+        const x = el('textarea', 'rd-sr');
+        x.value = text;
+        b.after(x);
+        x.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        x.remove();
+        b.focus({ preventScroll: true });
+        return ok;
+      };
+      (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, by) : Promise.resolve(by())).then((ok) => {
+        b.textContent = ok ? 'Copied' : 'This browser did not copy it. Mark the text and copy it yourself';
+        host.announce(b.textContent);
+        setTimeout(() => { b.textContent = label; }, ok ? 2000 : 8000);
+      });
+    });
+    return b;
+  }
   function draw(blocks, ctx) {
     return blocks.flatMap((b) => {
       if (b.t === 'html') return [...html(b.h).children];

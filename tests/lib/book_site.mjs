@@ -10,6 +10,7 @@
  *   site.fail.add('/book-reader.js')              // drop the connection
  *   site.type.set('/book-reader.js', 'text/html') // another Content-Type, as from a sign-in page
  *   site.asked                                    // the paths that were asked for
+ *   site.cache = 'max-age=600'                    // the Cache-Control of every answer, here that of GitHub Pages ('no-cache' at first)
  *
  * `on` takes cuda, sql, javascript and python too: small books that hold only widgets
  * (tests/fixtures/book/widgets), without an index in beginner-bundle.js. With `all`, every track has its
@@ -107,7 +108,7 @@ export async function bookSite({ port = 0, beg = [], content = '', all = false, 
 
 /** The checkout on a port, with `files` (path to text) in place of its own. */
 async function serve({ port, files }) {
-  const wait = new Map(), type = new Map(), fail = new Set(), asked = [];
+  const wait = new Map(), type = new Map(), fail = new Set(), asked = [], site = { cache: 'no-cache' };
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
@@ -118,7 +119,7 @@ async function serve({ port, files }) {
       let body = files.get(p);
       if (body === undefined && real.startsWith(REPO) && fs.existsSync(real) && fs.statSync(real).isFile()) body = fs.readFileSync(real);
       if (body === undefined) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'Content-Type': type.get(p) || (MIME[path.extname(p)] || 'application/octet-stream') + (/\.(html|js|mjs|css|json)$/.test(p) ? '; charset=utf-8' : ''), 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': type.get(p) || (MIME[path.extname(p)] || 'application/octet-stream') + (/\.(html|js|mjs|css|json)$/.test(p) ? '; charset=utf-8' : ''), 'Cache-Control': site.cache });
       res.end(body);
     };
     const ms = wait.get(p) || 0;
@@ -126,8 +127,8 @@ async function serve({ port, files }) {
     if (ms) setTimeout(send, ms); else send();
   });
   await new Promise((ok, no) => { server.on('error', no); server.listen(port, '127.0.0.1', ok); });
-  return { url: `http://127.0.0.1:${server.address().port}/`, files, wait, type, fail, asked,
-    close: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
+  return Object.assign(site, { url: `http://127.0.0.1:${server.address().port}/`, files, wait, type, fail, asked,
+    close: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
