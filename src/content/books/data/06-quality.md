@@ -4,7 +4,7 @@ Winnie Wimpernel hires out musical instruments. Every hire has a slip: who, what
 
 So a program reads each slip, and puts a flag on it if it looks wrong. Such a program is a <<sec:data:checks.query|check>>. How good is it?
 
-Read these SQL pages first: <<sec:sql:intro.calculating|sums>>, <<sec:sql:ama.aggregates|SUM and AVG>>, <<sec:sql:ama.case|CASE>>, <<sec:sql:int.groups|GROUP BY>> and <<sec:sql:exp.union|UNION ALL>>, and for the last page <<sec:sql:mas.cte|WITH>>. From 6.4 on, also chapters 1 to 3 of the <<sec:python:beg.program|Python book>>, and <<sec:python:int.comprehensions|lists in one line>>.
+Read these SQL pages first: <<sec:sql:intro.calculating|sums>>, <<sec:sql:ama.aggregates|SUM and AVG>>, <<sec:sql:ama.case|CASE>>, <<sec:sql:int.groups|GROUP BY>> and <<sec:sql:exp.union|UNION ALL>>, and for the last page <<sec:sql:mas.cte|WITH>>. From 6.4 on, also chapters 1 to 3 of the <<sec:python:beg.program|Python book>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.formatting|round>>.
 
 ### First the truth
 
@@ -61,7 +61,7 @@ step: All 20 slips are in their boxes.
     "no flag" 2 14
 ```
 
-In SQLite, 1 counts as yes and 0 as no, so `WHEN flagged` is a whole question. The first yes wins, so ask the narrow one first.
+In SQLite, 1 means yes and 0 means no, so `WHEN flagged` is a whole question. The first yes wins, so ask the narrow one first.
 
 ```widget cell id=name-the-boxes
 lang: sql
@@ -172,7 +172,7 @@ agree | slips | accuracy
 
 `flagged = wrong` is 1 if the two agree, and 0 if not. `SUM` adds up the ones, and `AVG` makes a share of them. The share of right answers is called [[accuracy]]. Here it is 17 of 20, or 0.85.
 
-That sounds good. But compared with what? You have learned to ask that.
+That sounds good. But compared with what?
 
 ### The lazy check
 
@@ -181,63 +181,79 @@ Meet a check that never flags anything. It reads no slip and costs nothing. Ferm
 ```widget cell id=lazy-check
 lang: sql
 title: Ours against the lazy one
-task: Compare our check with a lazy one that never flags anything. Show the accuracy of both in one row, ours first.
+task: Slips B01 to B10 are from spring, the others from summer. For each half, show the accuracy of our check, and beside it that of the lazy one.
 code:
-  SELECT
+  SELECT id > 'B10' AS summer,
     AVG(flagged = wrong) AS ours,
     AVG(wrong) AS lazy
-  FROM audit;
+  FROM audit
+  GROUP BY summer;
 key:
-  SELECT
+  SELECT id > 'B10' AS summer,
     AVG(flagged = wrong) AS ours,
     AVG(wrong = 0) AS lazy
-  FROM audit;
-accept: SELECT AVG(flagged = wrong) AS ours, AVG(NOT wrong) AS lazy FROM audit;
-accept: SELECT AVG(flagged = wrong) AS ours, 1 - AVG(wrong) AS lazy FROM audit;
-accept: SELECT AVG(flagged = wrong) AS ours, SUM(wrong = 0) * 1.0 / COUNT(*) AS lazy FROM audit;
-accept: SELECT AVG(flagged = wrong) AS ours, AVG(CASE WHEN wrong THEN 0 ELSE 1 END) AS lazy FROM audit;
-accept: SELECT AVG(flagged = wrong) AS ours, AVG(0 = wrong) AS lazy FROM audit;
-needs: That was worked out by hand. Let SQL read the table audit.
   FROM audit
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(wrong) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(flagged = 0) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(flagged = 0 AND wrong = 0) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, SUM(wrong = 0) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, COUNT(wrong = 0) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, SUM(wrong = 0) / COUNT(*) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(0) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(wrong) = 0 AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(father = 0) AS lazy FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(wrong = 0) AS lazy FROM audit WHERE wrong = 0;
-reject: SELECT AVG(flagged = wrong) FROM audit; SELECT AVG(wrong = 0) FROM audit;
-reject: SELECT AVG(wrong = 0) AS lazy, AVG(flagged = wrong) AS ours FROM audit;
-reject: SELECT AVG(flagged = wrong) * 100, AVG(wrong = 0) * 100 FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours FROM audit;
-reject: SELECT AVG(flagged = wrong) AS ours, AVG(lazy = wrong) AS lazy FROM audit;
-reject: SELECT 0.85, 0.75;
+  GROUP BY summer;
+accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(NOT wrong) AS lazy FROM audit GROUP BY summer;
+accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, 1 - AVG(wrong) AS lazy FROM audit GROUP BY summer;
+accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, SUM(wrong = 0) * 1.0 / COUNT(*) AS lazy FROM audit GROUP BY summer;
+accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(CASE WHEN wrong THEN 0 ELSE 1 END) AS lazy FROM audit GROUP BY summer;
+accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(0 = wrong) AS lazy FROM audit GROUP BY summer;
+accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(wrong = 0) AS lazy FROM audit GROUP BY id > 'B10';
+needs: Those lines were typed by hand. Let SQL read the table audit.
+  FROM audit
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(wrong) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(flagged = 0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(flagged = 0 AND wrong = 0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, SUM(wrong = 0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, COUNT(wrong = 0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, SUM(wrong = 0) / COUNT(*) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(wrong) = 0 AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(father = 0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(wrong = 0) AS lazy FROM audit WHERE wrong = 0 GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) FROM audit GROUP BY summer; SELECT id > 'B10' AS summer, AVG(wrong = 0) FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(wrong = 0) AS lazy, AVG(flagged = wrong) AS ours FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) * 100 AS ours, AVG(wrong = 0) * 100 AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(wrong = 0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(lazy = wrong) AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, 0.75 AS lazy FROM audit GROUP BY summer;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, 0.7 AS lazy FROM audit GROUP BY summer;
+reject: SELECT AVG(flagged = wrong) AS ours, AVG(wrong = 0) AS lazy FROM audit;
+reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(wrong = 0) AS lazy FROM audit GROUP BY wrong;
+reject: SELECT id > 'B10' AS summer, AVG(flagged AND wrong) AS ours, AVG(wrong = 0) AS lazy FROM audit GROUP BY summer;
+reject: SELECT 0, 0.8, 0.7 UNION SELECT 1, 0.9, 0.8;
 expect:
-  0.85 | 0.75
+  0 | 0.8 | 0.7
+  1 | 0.9 | 0.8
 coach: \bfather\b => father is what Cuthbert said. The paper stands in the column wrong.
-coach: ;\s*[Ss][Ee][Ll][Ee][Cc][Tt]|[Uu][Nn][Ii][Oo][Nn] => One row with two columns: put both behind one SELECT, with a comma between them.
+coach: ;\s*[Ss][Ee][Ll][Ee][Cc][Tt]|[Uu][Nn][Ii][Oo][Nn] => One SELECT is enough: put both shares behind it, with a comma between them.
+coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without GROUP BY, all 20 slips go into one row. Leave the first and last line alone.
+coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+(wrong|flagged) => The two rows are spring and summer. Leave GROUP BY summer as it was.
 coach: \*\s*100|100\s*\* => Leave out the 100. The page shows shares, such as 0.85.
-coach: [Ww][Hh][Ee][Rr][Ee] => WHERE throws slips away. Both shares are out of all 20.
-coach: \blazy\s*=|=\s*lazy\b => No column holds the answers of the lazy check. It says 0 for each slip, so write the 0 yourself.
+coach: [Ww][Hh][Ee][Rr][Ee] => WHERE throws slips away. Each share is out of all 10 slips of its half.
+coach: \blazy\s*=|=\s*lazy\b => No column holds the lazy answers. They are all 0, so write the 0 yourself.
+coach: ,\s*0?\.\d+\s*([Aa][Ss]|,|[Ff][Rr][Oo][Mm]) => A typed number is the same for both halves. Let SQL work it out from the column wrong.
 coach: [Aa][Vv][Gg]\s*\(\s*0\s*\) => That is the average of what the lazy check says. Compare its 0 with the paper, slip by slip.
 coach: [Aa][Vv][Gg]\s*\(\s*wrong\s*\)\s*= => That compares the whole average, once. Put the = into the brackets, so that each slip is asked.
-coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*[(]?\s*(wrong|[Nn][Oo][Tt]|0) => COUNT counts a 0 as well as a 1, so it finds 20 slips. AVG gives the share of the ones.
+coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*[(]?\s*(wrong|[Nn][Oo][Tt]|0) => COUNT counts a 0 as well as a 1, so every slip. AVG gives the share.
 coach: ^(?![\s\S]*\d\.\d)[\s\S]*[Ss][Uu][Mm][^,]*/ => A whole number divided by a whole number drops the rest. AVG does not.
-coach: [Ss][Uu][Mm]\s*\(\s*(wrong\s*=\s*0|[Nn][Oo][Tt]\s+wrong|0\s*=\s*wrong)\s*\)\s*([Aa][Ss]|,|[Ff][Rr][Oo][Mm]) => So many slips does the lazy check get right. The task wants the share.
-coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+([Aa][Vv][Gg]\s*\(\s*(wrong|0|[Nn][Oo][Tt])|1\s*-) => Our own check comes first, then the lazy one.
+coach: [Ss][Uu][Mm]\s*\(\s*(wrong\s*=\s*0|[Nn][Oo][Tt]\s+wrong|0\s*=\s*wrong)\s*\)\s*([Aa][Ss]|,|[Ff][Rr][Oo][Mm]) => SUM counts the slips that the lazy check gets right. The task wants the share.
+coach: ([Aa][Vv][Gg]\s*\(\s*(wrong|0|[Nn][Oo][Tt])|1\s*-)[\s\S]*,\s*[Aa][Vv][Gg]\s*\(\s*flagged\s*=\s*wrong => Our own check comes first, then the lazy one.
+coach: flagged\s+[Aa][Nn][Dd]\s+wrong\s*\)|wrong\s+[Aa][Nn][Dd]\s+flagged\s*\) => AND counts the caught slips only. Our check also gets the good slips right. Leave flagged = wrong.
 coach: wrong\s*=\s*0\s+[Aa][Nn][Dd]|[Aa][Nn][Dd]\s+wrong\s*=\s*0|flagged\s*=\s*0\s+[Aa][Nn][Dd] => The lazy check does not know our flags, so leave flagged out of its column.
 coach: ,[^,]*[Aa][Vv][Gg]\s*\(\s*(flagged\s*=\s*0|[Nn][Oo][Tt]\s+flagged|0\s*=\s*flagged) => That says how often our check stayed quiet. Compare with the paper, in the column wrong.
-coach: ,\s*[Aa][Vv][Gg]\s*\(\s*wrong\s*\) => That is the share of wrong slips. The lazy check is right about all the others.
-miss: Two shares in one row: ours, then the lazy one. The lazy check says 0 each time. How often does the paper say 0 too?
-hint: Ours compares flagged with wrong. The lazy check has 0 where ours has flagged.
+coach: ,\s*[Aa][Vv][Gg]\s*\(\s*wrong\s*(\)|=\s*1|<>\s*0|!=\s*0) => That is the share of wrong slips. The lazy check is right about all the others.
+coach: ^(?![\s\S]*flagged) => The share of our own check is missing. It goes in front of the lazy one.
+coach: ^[^,]*,[^,]*flagged\s*=\s*wrong\s*\)[^,]*[Ff][Rr][Oo][Mm] => The share of the lazy check is missing. It goes behind ours.
+miss: In each row: the half, our share, the lazy share. The lazy check always says 0. How often does the paper?
+hint: Ours compares flagged with wrong. The lazy check always has 0 for flagged.
 ```
 
-The lazy check gets 0.75, and it has not found one wrong slip. Our check is better, but not by as much as 0.85 made you think.
+From spring to summer, our check went from 0.8 to 0.9. But the lazy one rose by the same amount, and it found nothing. In summer, fewer slips were wrong, that is all.
 
-The reason is that most slips are right. Only 5 of the 20 are wrong. This share of what you look for is the [[base-rate|base rate]], here 0.25. The smaller it is, the better the lazy check looks.
+Of all 20 slips, 5 are wrong, so the lazy check gets 0.75. The share of what you look for is the [[base-rate|base rate]], here 0.25. The smaller it is, the better the lazy check looks.
 
 ```widget predict id=p-always-fine
 lang: sql
@@ -247,20 +263,24 @@ code:
   SELECT (1000 - 20) / 1000.0
     AS accuracy;
 answer: 0.98
-wrong: 0.02 => That is the share of damaged ones. He is right about all the others.
-wrong: 980 => So many parcels does he get right. Accuracy is a share, so divide by 1000.
+wrong: .98 => The same number. SQL shows a 0 in front.
+wrong: 0,98 => The same number. SQL writes a point: 0.98.
+wrong: 98% => Right, in percent. Now write it as a share, between 0 and 1.
+wrong: 98 percent => Right, in percent. Now write it as a share, between 0 and 1.
+wrong: 0.02 => That is the share of damaged ones.
+wrong: 980 => So many he gets right. For a share, divide by 1000.
 wrong: 98 => That is in percent. The query gives a share.
-wrong: 0 => He finds no damaged parcel. But he is right about each good one.
+wrong: 0 => He is right about each good parcel.
 why: He is right about 980 of 1000. And he never finds a damaged one.
 ```
 
-So never show an accuracy alone. Put the lazy check beside it. Accuracy is a fair number if about half of the slips are wrong, and both kinds of mistake cost the same. Wrong rows are rarely half of a table.
+So never show an accuracy alone. Put the lazy check beside it. Accuracy is a fair number if about half of the slips are wrong, and both kinds of mistake cost the same. That is rare.
 
 You can now work out accuracy, and say when it flatters.
 
 ### In Snowflake
 
-`COUNT_IF(flagged = wrong)` counts the rows for which a test is true. Use it there in place of `SUM(flagged = wrong)`.
+`COUNT_IF(flagged = wrong)` counts the rows for which a test is true. Use it there in place of `SUM(flagged = wrong)`. If no row fits, its documentation promises `NULL`, and not 0. So write `COALESCE(COUNT_IF(...), 0)`, with <<sec:sql:exp.coalesce|COALESCE>>.
 
 ```checkpoint
 choose: Why does accuracy flatter a check for wrong slips?
@@ -273,7 +293,7 @@ choose: A report says: "Our check is 97 percent accurate." What do you ask first
 
 ## Two questions {#quality.precision-recall}
 
-Winnie has to look into every flag. She asks: "Is a flag worth my time?" Her father Cuthbert pays for the slips that go wrong. He asks: "Did you find them all?" One number cannot answer both, so each question gets its own.
+Winnie has to look into every flag. She asks: "Is a flag worth my time?" Her father Cuthbert pays for the slips that go wrong. He asks: "Did you find them all?" So each question gets a number of its own.
 
 ```sql body id=two-questions
 SELECT 'of the flagged' AS slips,
@@ -300,18 +320,18 @@ On top of the fraction stand the same 3 caught slips both times. What changes is
 - [[precision|Precision]] answers Winnie. Of the 4 flagged slips, 3 are wrong. The fourth is a false alarm. So divide the caught slips by all flagged ones.
 - [[recall|Recall]] answers Cuthbert. Of the 5 wrong slips, 3 have a flag. The other two were missed. So divide the caught slips by all the wrong ones.
 
-People mix the two up all the time. It helps to say aloud what stands below the line: "of the flagged" for precision, and "of the wrong" for recall.
+People mix the two up all the time. Say aloud what stands below the line: "of the flagged" for precision, and "of the wrong" for recall.
 
-The 14 slips that were left alone are in neither number. They lift the accuracy, however quiet the check is. They cannot lift these two.
+The 14 slips that were left alone lift the accuracy, even of a check that finds nothing. Precision and recall do not count them.
 
 ```widget scene id=two-meters
 title: The same three, twice
 step: Three slips were caught.
   tile caught 3
-step: Precision asks about the flags. There are 4 of them.
+step: Precision asks about the 4 flags.
   tile caught 3
   meter "of the flagged" 3/4 new
-step: Recall asks about the wrong slips. There are 5 of them.
+step: Recall asks about the 5 wrong slips.
   tile caught 3
   meter "of the flagged" 3/4
   meter "of the wrong" 3/5 new
@@ -319,7 +339,7 @@ step: Recall asks about the wrong slips. There are 5 of them.
 
 ### Flag everything
 
-What if a nervous check puts a flag on every slip? Then all 20 slips are flagged. Every wrong one is caught, and Winnie has to look into all the others for nothing.
+What if a nervous check puts a flag on every slip? Every wrong one is caught, and Winnie has to look into all the others for nothing.
 
 ```widget predict id=p-flag-them-all
 lang: sql
@@ -331,23 +351,23 @@ code:
     SUM(wrong) / SUM(wrong)
   FROM audit;
 option: prec | 0.25 | recall | 1 (x)
-  why: Yes. It finds all, and 15 of its 20 flags are for nothing.
+  why: Yes. It finds all, but 15 of its 20 flags are for nothing.
 option: prec | 1 | recall | 0.25
-  why: The other way round. It misses nothing, so recall is full.
+  why: The other way round: it misses nothing.
 option: prec | 1 | recall | 1
   why: But look at its false alarms.
 option: prec | 0.75 | recall | 1
-  why: Recall is right. But only 5 of the 20 flagged slips are wrong.
+  why: Only 5 of the 20 are wrong.
 ```
 
-So recall alone is worth little, however full it is. Precision alone is no better: a check that puts one single flag, and is right, has a full 1. Always show both.
+So recall alone is worth little. Precision alone is no better: a check that puts one single flag, and is right, has a full 1. Always show both.
 
 In the task, `* 1.0` is there because SQLite divides <<sec:sql:intro.calculating|whole numbers into whole numbers>>. Without it, 3 divided by 4 is 0.
 
 ```widget cell id=both-measures
 lang: sql
 title: Precision and recall
-task: Work out precision and recall of the check, in one row.
+task: Work out precision and recall of the check, in one row. Change only what you divide by.
 code:
   SELECT
     SUM(flagged AND wrong) * 1.0
@@ -362,11 +382,11 @@ key:
     SUM(flagged AND wrong) * 1.0
       / SUM(wrong) AS recall
   FROM audit;
-accept: SELECT (SELECT AVG(wrong) FROM audit WHERE flagged), (SELECT AVG(flagged) FROM audit WHERE wrong);
-accept: SELECT AVG(wrong) FILTER (WHERE flagged), AVG(flagged) FILTER (WHERE wrong) FROM audit;
-accept: SELECT SUM(flagged AND wrong) * 1.0 / COUNT(*) FILTER (WHERE flagged) AS prec, SUM(flagged AND wrong) * 1.0 / COUNT(*) FILTER (WHERE wrong) AS recall FROM audit;
-needs: That was worked out by hand. Let SQL read the table audit.
-  FROM audit
+accept: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged = 1) AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong = 1) AS recall FROM audit;
+needs: The numbers are right. But let SUM work out what stands behind the first / sign.
+  SUM(flagged AND wrong) * 1.0 / SUM(flagged
+needs: The numbers are right. But let SUM work out what stands behind the second / sign.
+  AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong
 reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS prec, SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS recall FROM audit;
 reject: SELECT SUM(flagged AND wrong) / SUM(flagged) AS prec, SUM(flagged AND wrong) / SUM(wrong) AS recall FROM audit;
 reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, SUM(flagged AND wrong) * 1.0 / COUNT(*) AS recall FROM audit;
@@ -383,6 +403,10 @@ reject: SELECT SUM(flagged) * 1.0 / SUM(wrong) AS prec, SUM(wrong) * 1.0 / SUM(f
 reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec FROM audit;
 reject: SELECT AVG(wrong) FROM audit WHERE flagged;
 reject: SELECT 0.75, 0.6;
+reject: SELECT SUM(flagged AND wrong) * 1.0 / 4 AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS recall FROM audit;
+reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, SUM(flagged AND wrong) * 1.0 / 5 AS recall FROM audit;
+reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, 0.6 AS recall FROM audit;
+reject: SELECT AVG(wrong) FILTER (WHERE flagged), AVG(flagged) FILTER (WHERE wrong) FROM audit;
 expect:
   0.75 | 0.6
 coach: \bfather\b => father is what Cuthbert said. The paper stands in the column wrong.
@@ -396,9 +420,9 @@ coach: /\s*[Ss][Uu][Mm]\s*\(\s*\w+\s*\)\s*\*\s*1\.0 => The 1.0 comes too late: t
 coach: ^(?![\s\S]*(\d\.\d|[Cc][Aa][Ss][Tt]|[Aa][Vv][Gg]|[Tt][Oo][Tt][Aa][Ll]))[\s\S]*/ => Whole number by whole number gives a whole number. Keep the * 1.0.
 coach: /\s*[Ss][Uu][Mm]\s*\(\s*wrong\s*\)[\s\S]*/\s*[Ss][Uu][Mm]\s*\(\s*flagged\s*\) => The two have changed places. Precision looks at what was flagged.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*(flagged|wrong) => COUNT counts a 0 as well as a 1, so it finds all 20 slips. SUM adds up the ones.
-coach: /\s*[Cc][Oo][Uu][Nn][Tt][\s\S]*/\s*[Cc][Oo][Uu][Nn][Tt] => Both are out of all 20 slips now. Precision looks at the flagged ones only, and recall at the wrong ones.
+coach: /\s*[Cc][Oo][Uu][Nn][Tt][\s\S]*/\s*[Cc][Oo][Uu][Nn][Tt] => Both are out of all 20 slips now. Precision looks at the flagged ones, recall at the wrong ones.
 coach: /\s*[Cc][Oo][Uu][Nn][Tt] => One of the two is still out of all 20 slips. Which slips does it look at?
-miss: Precision first, then recall. On top stand the caught slips both times. What stands below?
+miss: Precision first, then recall. What stands below the line in each?
 hint: flagged is 1 or 0, so SUM can count the flags.
 ```
 
@@ -406,10 +430,10 @@ You can now say how far to trust a flag, and how much a check finds.
 
 ```checkpoint
 choose: The check starts to raise many more false alarms. Which number falls?
-  (x) Precision | Yes. More flags, and no more caught slips.
+  (x) Precision | Yes. More flags, but no more caught slips.
   ( ) Recall | It looks at the wrong slips only, and they do not change.
 choose: The check misses more wrong slips. Which number surely falls?
-  ( ) Precision | It looks at the flags only. It does not see what is missing.
+  ( ) Precision | It may fall, but it need not. That depends on how many false alarms are left.
   (x) Recall | Yes. Fewer of the wrong slips are caught.
 choose: A check flags every slip. What do you know?
   ( ) Its precision is 1 | Every good slip is a false alarm now.
@@ -449,30 +473,41 @@ for limit in (1, 2, 3, 4):
 4 None 0.0
 ```
 
-`for score, wrong in slips` <<sec:python:ama.tuples|takes each pair apart>>. Each line of the answer shows the limit, precision and recall. The 5 is the number of wrong slips.
+`for score, wrong in slips` <<sec:python:ama.tuples|takes each pair apart>>. The list `flagged` keeps the 1 or 0 of each slip that has a flag. So `len` counts the flags, and `sum` the caught ones. And <<sec:python:int.formatting|round>> leaves 2 digits.
 
-Raise the limit, and precision goes up here, while recall goes down. Most of the time you get one only by giving away some of the other.
+Each line shows the limit, precision and recall. The 5 is the number of wrong slips.
 
-With limit 4, nobody gets a flag. Precision would be 0 divided by 0, and nobody can say what that is. It is not defined, so the program says `None`. A 0 would be a lie, and so would a 1.
+Raise the limit, and precision goes up here, while recall goes down. Mostly, you pay for one with the other.
+
+With limit 4, nobody gets a flag. Precision would be 0 divided by 0. That is not defined, so the program says `None`. A 0 would be a lie, and so would a 1.
 
 ```widget scene id=limit-moves
 title: The limit comes down
-step: Limit 3. Each mark is a flag. Both sit on wrong slips, and three are missed.
-  row "wrong slips" 3!read 3!read 2 1 0
-  row "right slips" 2 1 1 1 1
-step: Limit 2. One more is caught, and one false alarm comes.
-  row "wrong slips" 3!read 3!read 2!read 1 0
-  row "right slips" 2!read 1 1 1 1
+step: Count the slips by their score. With limit 3, the marked row has a flag: two caught slips, and no false alarm.
+  table slips score wrong right
+    3 2 0 read
+    2 1 1
+    1 1 4
+    0 1 10
+step: Limit 2 takes in one row more. One more is caught, and one false alarm comes.
+  table slips score wrong right
+    3 2 0 read
+    2 1 1 read
+    1 1 4
+    0 1 10
 step: Limit 1. One more is caught, with four false alarms more.
-  row "wrong slips" 3!read 3!read 2!read 1!read 0
-  row "right slips" 2!read 1!read 1!read 1!read 1!read
+  table slips score wrong right
+    3 2 0 read
+    2 1 1 read
+    1 1 4 read
+    0 1 10
 ```
-
-(Ten more right slips have the score 0. They are not in the picture.)
 
 ### Ask what a mistake costs
 
-Numbers alone cannot choose the limit. Ask what happens next. After a false alarm, Winnie looks up a good slip for nothing. That takes 5 minutes. After a missed one, a cello stands in the wrong town, and that takes 30.
+Ask what happens next. After a false alarm, Winnie looks up a good slip for nothing. That takes 5 minutes. After a missed one, a cello stands in the wrong town, and that takes 30.
+
+To count with a question, make a list with a 1 for each slip that fits, and ask for its `len`.
 
 ```widget cell id=price-of-a-miss
 lang: python
@@ -833,6 +868,61 @@ reject:
       print(limit, alarms * 5
             + missed * 30)
 reject:
+  slips = (
+    [(3, 1), (3, 1), (2, 1),
+     (1, 1), (0, 1), (2, 0)]
+    + [(1, 0)] * 4
+    + [(0, 0)] * 10)
+  for limit in (1, 2, 3, 4):
+      alarms = len([
+          1 for score, wrong
+          in slips
+          if score >= limit
+          and not wrong])
+      missed = 0
+      for score, wrong in slips:
+          if wrong and score < limit:
+              missed += 30
+      print(limit, alarms * 5
+            + missed * 30)
+reject:
+  slips = (
+    [(3, 1), (3, 1), (2, 1),
+     (1, 1), (0, 1), (2, 0)]
+    + [(1, 0)] * 4
+    + [(0, 0)] * 10)
+  missed = 0
+  for limit in (1, 2, 3, 4):
+      alarms = len([
+          1 for score, wrong
+          in slips
+          if score >= limit
+          and not wrong])
+      for score, wrong in slips:
+          if wrong and score < limit:
+              missed += 1
+      print(limit, alarms * 5
+            + missed * 30)
+reject:
+  slips = (
+    [(3, 1), (3, 1), (2, 1),
+     (1, 1), (0, 1), (2, 0)]
+    + [(1, 0)] * 4
+    + [(0, 0)] * 10)
+  for limit in (1, 2, 3, 4):
+      alarms = len([
+          1 for score, wrong
+          in slips
+          if score >= limit
+          and not wrong])
+      missed = len([
+          1 for score, wrong
+          in slips
+          if score < limit
+          and wrong])
+      print(limit, alarms * 5
+            + missed * 30, 'minutes')
+reject:
   print(1, 55)
   print(2, 65)
   print(3, 90)
@@ -843,6 +933,8 @@ expect:
   3 90
   4 150
 coach: alarms\s*\*\s*30|missed\s*\*\s*5\b => The two prices have changed places. The missed slip is the dear one.
+coach: missed\s*\+=\s*30|=\s*missed\s*\+\s*30|\[\s*30\s+for => The last line takes missed times 30 already. So add 1 for each missed slip, not 30.
+coach: ^(?![\s\S]*\n +missed\s*=)[\s\S]*\nmissed\s*=\s*0 => missed starts at 0 only once, so each limit goes on counting where the last one stopped. Set it to 0 inside the loop.
 coach: missed\s*=\s*\[ => missed is a list there. len counts what is in it.
 coach: missed\s*=\s*0\s*\n\s*print => This counts the false alarms only. Somebody has to pay for the missed slips too.
 coach: missed\s*=\s*limit\b => The limit is not a number of slips. Count the missed ones in slips.
@@ -855,17 +947,19 @@ coach: missed\s*=[^=]*not\s+wrong => Those slips are right, and they were left a
 coach: missed\s*=\s*(len|sum)\([^)]*score\s*>=\s*limit => Those reached the limit, so the check caught them. Missed slips stay below it.
 coach: missed\s*=\s*len\(\s*\[\s*\w+\s+for\s+score,\s*wrong\s+in\s+slips\s+if\s+wrong\s*\] => Those are all 5 wrong slips. Some of them were caught. Which ones stay below the limit?
 coach: missed\s*=\s*len\((?![\s\S]*(and\s+wrong|if\s+wrong)) => A slip below the limit may be right, and then nobody misses it. Count the wrong ones only.
+coach: alarms\s*\*\s*5\s*, => Those are the two kinds of minutes, side by side. Leave the last line as it was: it adds them with +.
+coach: print\([^\n]*\n?[^\n]*[\'"] => The task wants two numbers in each line, the limit and its minutes. Leave out the words.
 syntax: \[[^\]]*$ => One [ has no partner. Look at the lines behind missed: the ] comes before the round bracket.
 syntax: limit\s*\n?\s*(not\s+)?wrong => Two questions stand side by side. Put and between them.
 miss: Missed means: the slip is wrong, and its score is below the limit. Count those, once for each limit.
 hint: Copy the lines that count the alarms. Then turn both questions round.
 ```
 
-Limit 1 is the cheapest here, although its precision is the worst. If a miss cost only 5 minutes too, limit 1 would be the dearest of all.
+Limit 1 is the cheapest here, although its precision is the worst.
 
 Reports often join precision P and recall R into one number, [[f1|F1]]: 2PR / (P + R). For the limits 1, 2 and 3 it is 0.57, 0.67 and 0.57. So F1 likes limit 2, and the minutes like limit 1. F1 does not know what a miss costs.
 
-One more trap. You chose the limit on these 20 slips, so it looks better on them than it will on others. Measure it again on fresh slips.
+One more trap. You chose the limit on these 20 slips, so it probably looks better on them than it will on others. Measure it again on fresh slips.
 
 You can now choose a limit by what the mistakes cost.
 
@@ -887,7 +981,7 @@ choose: You chose the limit with 20 slips. On which slips do you measure how goo
 
 ## A fair handful {#quality.sample}
 
-There are 1000 slips in the drawer, and Winnie cannot compare them all with the paper. She will look at a few, and judge the whole by them. That works only if the handful is fair, however big it is.
+There are 1000 slips in the drawer, and Winnie cannot compare them all with the paper. She will look at a few, and judge the whole by them. That works only if the handful is fair.
 
 The first 50 in the drawer are no fair handful. They come from one week, and perhaps from one bad mood. In a [[random-sample|random sample]], chance does the choosing, and each slip has the same chance:
 
@@ -903,18 +997,20 @@ print(sorted(drawn))
 [155, 332, 405, 667, 971]
 ```
 
-`import random` <<sec:python:exp.counter|fetches>> the tools for chance. `random.sample` draws five different numbers from 1 to 1000. (`range` stops before 1001.) `random.seed` sets the starting point of chance, the [[seed]]. The same seed gives the same draw, so somebody else can repeat yours.
+`import random` <<sec:python:exp.counter|fetches>> the tools for chance. `random.sample` draws five different numbers from 1 to 1000. (`range` stops before 1001.) `random.seed` sets the starting point of chance, the [[seed]]. The same seed gives the same draw, so others can repeat yours.
 
-Two things can spoil that. If the list stands in another order, the same seed draws other slips, so sort first. And another version of Python may draw others too. So write down the ids that you drew, not only the seed.
+Two things can spoil that. In a list with another order, the same seed draws other slips, so sort first. And another version of Python may draw others too. So write down the ids as well.
 
 ### Small piles get lost
 
-Of the 1000 slips, 900 came by web and 100 by phone. Draw 10 from all, and you may get no phone slip at all. So draw from each pile on its own. Such piles are called [[strata]]. The task has two short ones: `W100` to `W189` came by web, and `P100` to `P109` by phone. Higher numbers are newer.
+Of the 1000 slips, 900 came by web and 100 by phone. Draw 10 from all, and you may get no phone slip at all. So draw from each pile on its own. Such piles are called [[strata]]. Give each pile a seed of its own. With one seed for both, piles of the same size give the same places.
+
+The task has two short piles: `W100` to `W189` came by web, and `P100` to `P109` by phone. Higher numbers are newer.
 
 ```widget cell id=draw-fairly
 lang: python
 title: Let chance choose
-task: This takes the five newest slips of each pile. Let chance choose instead. For each pile: sort it, set the seed to 7, draw five, and print them sorted.
+task: This takes the five newest slips of each pile. Let chance choose instead: sort the pile, set its seed, draw five, and hand them back sorted.
 code:
   import random
   web = [
@@ -926,11 +1022,11 @@ code:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
+  def draw(pile, seed):
       return pile[:5]
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 key:
   import random
   web = [
@@ -942,14 +1038,14 @@ key:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 accept:
   import random
   web = [
@@ -961,12 +1057,12 @@ accept:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       return sorted(random.sample(sorted(pile), 5))
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 accept:
   import random
   web = [
@@ -978,15 +1074,15 @@ accept:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
+  def draw(pile, seed):
       pile.sort()
-      random.seed(7)
+      random.seed(seed)
       drawn = random.sample(pile, 5)
       drawn.sort()
       return drawn
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 accept:
   import random
   web = [
@@ -998,15 +1094,34 @@ accept:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      chance = random.Random(7)
+  def draw(pile, seed):
+      chance = random.Random(seed)
       return sorted(chance.sample(sorted(pile), 5))
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
+accept:
+  import random
+  web = [
+      f'W{n}'
+      for n in range(100, 190)]
+  phone = [
+      f'P{n}'
+      for n in range(100, 110)]
+  web.sort(reverse=True)
+  phone.sort(reverse=True)
+
+  def draw(pile, seed):
+      pile = sorted(pile)
+      random.seed(seed)
+      drawn = sorted(random.sample(pile, k=5))
+      return drawn
+
+  print(draw(web, 7))
+  print(draw(phone, 8))
 needs: Those ids were typed by hand. Leave the last two lines as they are, and let draw choose the slips.
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1018,14 +1133,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           pile, 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1037,11 +1152,11 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
+  def draw(pile, seed):
       return sorted(pile)[:5]
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1053,13 +1168,13 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile), 5)
       return sorted(drawn)
 
-  print(draw(web + phone))
+  print(draw(web + phone, 7))
 reject:
   import random
   random.seed(7)
@@ -1072,13 +1187,13 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
+  def draw(pile, seed):
       drawn = random.sample(
           sorted(pile), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1090,13 +1205,13 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
+  def draw(pile, seed):
       drawn = random.sample(
           sorted(pile), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1108,14 +1223,71 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
+  def draw(pile, seed):
       random.seed(7)
+      drawn = random.sample(
+          sorted(pile), 5)
+      return sorted(drawn)
+
+  print(draw(web, 7))
+  print(draw(phone, 8))
+reject:
+  import random
+  web = [
+      f'W{n}'
+      for n in range(100, 190)]
+  phone = [
+      f'P{n}'
+      for n in range(100, 110)]
+  web.sort(reverse=True)
+  phone.sort(reverse=True)
+
+  def draw(pile, seed):
+      random.seed('seed')
+      drawn = random.sample(
+          sorted(pile), 5)
+      return sorted(drawn)
+
+  print(draw(web, 7))
+  print(draw(phone, 8))
+reject:
+  import random
+  web = [
+      f'W{n}'
+      for n in range(100, 190)]
+  phone = [
+      f'P{n}'
+      for n in range(100, 110)]
+  web.sort(reverse=True)
+  phone.sort(reverse=True)
+
+  def draw(pile, seed):
+      random.seed()
+      drawn = random.sample(
+          sorted(pile), 5)
+      return sorted(drawn)
+
+  print(draw(web, 7))
+  print(draw(phone, 8))
+reject:
+  import random
+  web = [
+      f'W{n}'
+      for n in range(100, 190)]
+  phone = [
+      f'P{n}'
+      for n in range(100, 110)]
+  web.sort(reverse=True)
+  phone.sort(reverse=True)
+
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile), 5)
       return drawn
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1127,14 +1299,31 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
+      return random.sample(sorted(pile), 5)
+
+  print(draw(web, 7))
+  print(draw(phone, 8))
+reject:
+  import random
+  web = [
+      f'W{n}'
+      for n in range(100, 190)]
+  phone = [
+      f'P{n}'
+      for n in range(100, 110)]
+  web.sort(reverse=True)
+  phone.sort(reverse=True)
+
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.choices(
           sorted(pile), k=5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1146,14 +1335,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
+  def draw(pile, seed):
       drawn = random.sample(
           sorted(pile), 5)
-      random.seed(7)
+      random.seed(seed)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1165,33 +1354,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed = 7
-      drawn = random.sample(
-          sorted(pile), 5)
-      return sorted(drawn)
-
-  print(draw(web))
-  print(draw(phone))
-reject:
-  import random
-  web = [
-      f'W{n}'
-      for n in range(100, 190)]
-  phone = [
-      f'P{n}'
-      for n in range(100, 110)]
-  web.sort(reverse=True)
-  phone.sort(reverse=True)
-
-  def draw(pile):
-      random.seed(5)
+  def draw(pile, seed):
+      random.seed = seed
       drawn = random.sample(
           sorted(pile), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1203,14 +1373,33 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      seed(seed)
+      drawn = random.sample(
+          sorted(pile), 5)
+      return sorted(drawn)
+
+  print(draw(web, 7))
+  print(draw(phone, 8))
+reject:
+  import random
+  web = [
+      f'W{n}'
+      for n in range(100, 190)]
+  phone = [
+      f'P{n}'
+      for n in range(100, 110)]
+  web.sort(reverse=True)
+  phone.sort(reverse=True)
+
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           pile.sort(), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1222,14 +1411,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile), 5)
       return drawn.sort()
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1241,14 +1430,32 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      pile.sort()
+      random.seed(seed)
+      return random.sample(pile, 5).sort()
+
+  print(draw(web, 7))
+  print(draw(phone, 8))
+reject:
+  import random
+  web = [
+      f'W{n}'
+      for n in range(100, 190)]
+  phone = [
+      f'P{n}'
+      for n in range(100, 110)]
+  web.sort(reverse=True)
+  phone.sort(reverse=True)
+
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(web), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1260,14 +1467,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile, reverse=True), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1279,14 +1486,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.choice(
           sorted(pile))
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1298,14 +1505,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = sample(
           sorted(pile), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1317,14 +1524,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile), 5)
       sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1336,14 +1543,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile[:5]), 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1355,13 +1562,13 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       random.shuffle(pile)
       return sorted(pile[:5])
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1373,14 +1580,14 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile), 5
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   import random
   web = [
@@ -1392,24 +1599,28 @@ reject:
   web.sort(reverse=True)
   phone.sort(reverse=True)
 
-  def draw(pile):
-      random.seed(7)
+  def draw(pile, seed):
+      random.seed(seed)
       drawn = random.sample(
           sorted(pile) 5)
       return sorted(drawn)
 
-  print(draw(web))
-  print(draw(phone))
+  print(draw(web, 7))
+  print(draw(phone, 8))
 reject:
   print(['W106', 'W119', 'W141', 'W150', 'W183'])
-  print(['P100', 'P102', 'P105', 'P106', 'P109'])
+  print(['P101', 'P103', 'P105', 'P106', 'P107'])
 expect:
   ['W106', 'W119', 'W141', 'W150', 'W183']
-  ['P100', 'P102', 'P105', 'P106', 'P109']
+  ['P101', 'P103', 'P105', 'P106', 'P107']
 coach: web\s*\+\s*phone => One draw from both piles: how many of the slips came by phone? Draw from each pile on its own.
-coach: random\.seed\s*= => With = you put a number where the tool was. Write seed(7). Then load this page again, because Python has lost the tool.
-coach: seed\(\s*(?!7\s*\)) => Another seed draws other slips. The task asks for 7, so that everybody gets the same.
-coach: (sample|choices|shuffle)\([^)]*\bpile\.sort\(|(=|return)\s*\w+\.sort\( => sort() sorts the list itself, and hands back None. sorted() hands back a sorted list.
+coach: random\.seed\s*= => With = you put a number where the tool was. Write random.seed(seed). Then load this page again, because Python has lost the tool.
+coach: (?<![.\w])seed\( => Inside draw, seed is only a number. The tool is called random.seed.
+coach: seed\([^)]*\)[\s\S]*def\s+draw => One seed at the top is fair too. But then the second draw hangs on the first. Here each pile has its own seed, so set it inside draw.
+coach: seed\(\s*\) => An empty seed() starts somewhere else in each run. Hand it the seed that draw gets.
+coach: seed\(\s*[\'"] => In quote marks, seed is only a word. Take the marks away, and you get the number that draw was handed.
+coach: seed\(\s*\d => That is one fixed seed for both piles. draw gets a seed for each pile, and it is called seed.
+coach: (sample|choices|shuffle)\([^)]*\bpile\.sort\(|(=|return)[^\n]*\.sort\( => sort() sorts the list itself, and hands back None. sorted() hands back a sorted list.
 coach: random\.choice\( => choice draws one slip only. sample draws as many as you ask for.
 coach: sorted\(\s*pile\s*,\s*reverse => That turns the pile round, and then the same seed draws other slips. Sort it the plain way.
 coach: (sorted|sample)\(\s*(web|phone) => Both draws take the same pile now. Inside draw, it is called pile.
@@ -1419,21 +1630,20 @@ coach: shuffle\( => Shuffling is fair too, but it draws other slips. Take random
 coach: ^(?![\s\S]*(random\.sample|\.sample\())[\s\S]*sorted\(\s*pile\s*\)\s*\[ => Those are the five oldest. The first of a list are no sample, whichever end you take.
 coach: ^(?![\s\S]*\.sample\() => Chance has no say here yet. Let random.sample draw.
 coach: \[\s*:\s*5\s*\][\s\S]*sample|sample\([^)]*\[\s*:\s*5 => You cut the pile down to five first, and then chance has nothing left to choose. Draw from the whole pile.
-coach: ^(?![\s\S]*seed\() => Without a seed, each run draws other slips, and nobody can repeat yours.
-coach: seed\([^)]*\)[\s\S]*def\s+draw => You set the seed once, for both piles. Set it inside draw, so that each pile can be drawn again alone.
+coach: ^(?![\s\S]*(seed|Random)\() => Without a seed, each run draws other slips, and nobody can repeat yours.
 coach: sample\([\s\S]*seed\( => The seed comes too late, because the slips are drawn already. Set it before the draw.
 coach: def\s+draw(?![\s\S]*return) => draw hands nothing back, so you see None. Give the slips back with return.
-coach: ^(?![\s\S]*pile\.sort\()[\s\S]*sample\(\s*pile\b => Chance chose, but from a pile that nobody sorted. In another order, the same seed draws other slips.
-coach: ^(?![\s\S]*(drawn|sample)\.sort)[\s\S]*return\s+(drawn|random\.sample) => Winnie wants her five slips in order. Sort what you hand back.
+coach: ^(?![\s\S]*(pile\.sort\(|pile\s*=\s*sorted))[\s\S]*sample\(\s*pile\b => Chance chose, but from a pile that nobody sorted. In another order, the same seed draws other slips.
+coach: ^(?![\s\S]*(return\s+sorted|=\s*sorted\(\s*random))[\s\S]*5\s*\)(?![\s\S]*sort) => Winnie wants her five slips in order. Sort what you hand back.
 syntax: \(\s*sorted\(\s*pile\s*\)\s*,\s*5\s*\n => A round bracket is still open. Each ( needs its partner.
 syntax: \)\s+5 => Put a comma between the pile and the 5.
-miss: Four steps for each pile: sort it, set the seed to 7, draw five with random.sample, and sort what came out.
+miss: Four steps for each pile: sort it, set its seed, draw five with random.sample, and sort what came out.
 hint: The example has all steps but one: its numbers were in order already.
 ```
 
 ### Give the weight back
 
-Now for the whole drawer. Winnie checks 50 slips of each pile. So a phone slip had a better chance to be drawn than a web slip. If you throw the two handfuls together, the phone counts for half, and it is only a tenth. So give each pile its [[weight]] back.
+Now for the whole drawer. Winnie checks 50 slips of each pile. If you throw the two handfuls together, the phone counts for half, and it is only a tenth. So give each pile its [[weight]] back.
 
 ```widget scene id=weigh-back
 title: One slip stands for many
@@ -1451,103 +1661,180 @@ step: So each checked web slip stands for 18, and each phone slip for 2.
 ```widget cell id=weigh-the-piles
 lang: python
 title: Give the piles their weight
-task: 900 slips came by web and 100 by phone. Winnie checked 50 of each, and 2 of the web slips and 15 of the phone slips were wrong. Estimate the share of wrong slips among all 1000.
+task: Of the 50 web slips that Winnie checked, 2 were wrong, and of the 50 phone slips 15. The second round swaps the two counts. For each round, estimate the share of wrong slips among all 1000.
 code:
-  web_wrong, phone_wrong = 2, 15
-  share = (web_wrong
-           + phone_wrong) / 100
-  print(round(share, 3))
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = (web_wrong
+               + phone_wrong) / 100
+      print(round(share, 3))
 key:
-  web_wrong, phone_wrong = 2, 15
-  web = 900 * web_wrong / 50
-  phone = 100 * phone_wrong / 50
-  share = (web + phone) / 1000
-  print(round(share, 3))
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone) / 1000
+      print(round(share, 3))
 accept:
-  web_wrong, phone_wrong = 2, 15
-  share = (18 * web_wrong + 2 * phone_wrong) / 1000
-  print(round(share, 3))
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = (18 * web_wrong + 2 * phone_wrong) / 1000
+      print(round(share, 3))
 accept:
-  web_wrong, phone_wrong = 2, 15
-  share = 0.9 * web_wrong / 50 + 0.1 * phone_wrong / 50
-  print(round(share, 3))
-needs: That was worked out by hand. Start from the two counts, and let Python do the sum.
-  web_wrong, phone_wrong = 2, 15
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = 0.9 * web_wrong / 50 + 0.1 * phone_wrong / 50
+      print(round(share, 3))
+accept:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = (web_wrong / 50 * 900 + phone_wrong / 50 * 100) / 1000
+      print(round(share, 3))
+needs: Those shares were typed by hand. Leave the line with the four counts as it was, and let Python do the sum.
+  (2, 15), (15, 2)
 reject:
-  web_wrong, phone_wrong = 2, 15
-  share = (web_wrong / 50 + phone_wrong / 50) / 2
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = (web_wrong / 50 + phone_wrong / 50) / 2
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 100 * web_wrong / 50
+      phone = 900 * phone_wrong / 50
+      share = (web + phone) / 1000
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone)
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = web + phone / 1000
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong
+      phone = 100 * phone_wrong
+      share = (web + phone) / 1000
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone) / 100
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = web_wrong / 900
+      phone = phone_wrong / 100
+      share = (web + phone)
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = (web_wrong + phone_wrong) / 1000
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = 0.9 * web_wrong + 0.1 * phone_wrong
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = 0.066
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = 36 + 30
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      share = (900 * 2 / 50 + 100 * 15 / 50) / 1000
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone) / 1000
+      print(round(share * 100, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone) / 1000 * 100
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone) / 10
+      print(round(share, 3))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone) / 1000
+      print(round(share, 2))
+reject:
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone) / 1000
   print(round(share, 3))
 reject:
-  web_wrong, phone_wrong = 2, 15
-  web = 100 * web_wrong / 50
-  phone = 900 * phone_wrong / 50
-  share = (web + phone) / 1000
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  web = 900 * web_wrong / 50
-  phone = 100 * phone_wrong / 50
-  share = (web + phone)
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  web = 900 * web_wrong / 50
-  phone = 100 * phone_wrong / 50
-  share = web + phone / 1000
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  web = 900 * web_wrong
-  phone = 100 * phone_wrong
-  share = (web + phone) / 1000
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  web = 900 * web_wrong / 50
-  phone = 100 * phone_wrong / 50
-  share = (web + phone) / 100
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  web = web_wrong / 900
-  phone = phone_wrong / 100
-  share = (web + phone)
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  share = (web_wrong + phone_wrong) / 1000
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  share = 0.9 * web_wrong + 0.1 * phone_wrong
-  print(round(share, 3))
-reject:
-  web_wrong, phone_wrong = 2, 15
-  web = 900 * web_wrong / 50
-  phone = 100 * phone_wrong / 50
-  share = (web + phone / 1000
-  print(round(share, 3))
+  for web_wrong, phone_wrong in (
+          (2, 15), (15, 2)):
+      web = 900 * web_wrong / 50
+      phone = 100 * phone_wrong / 50
+      share = (web + phone / 1000
+      print(round(share, 3))
 reject:
   print(0.066)
+  print(0.274)
 expect:
   0.066
+  0.274
 coach: (100|0\.1)\s*\*\s*web_wrong|(900|0\.9)\s*\*\s*phone_wrong|(?<![1-9])2\s*\*\s*web_wrong|18\s*\*\s*phone_wrong => The two weights have changed places. The web pile is the big one.
-coach: web_wrong\s*/\s*(900|100) => Winnie looked at 50 slips of each pile, not at the whole pile. So the 2 is out of 50.
-coach: \(\s*web_wrong\s*\+\s*phone_wrong\s*\)\s*/\s*1000 => Nobody has looked at 1000 slips. The 2 and the 15 come from 50 each, so they stand for more than themselves.
+coach: web_wrong\s*/\s*(900|100) => Winnie looked at 50 slips of each pile, not at the whole pile. So web_wrong is out of 50.
+coach: \(\s*web_wrong\s*\+\s*phone_wrong\s*\)\s*/\s*1000 => Nobody has looked at 1000 slips. Both counts come from 50 slips, so they stand for more than themselves.
 coach: web_wrong\s*/\s*50\s*\+\s*phone_wrong\s*/\s*50 => That gives both piles the same weight. Nine slips in ten came by web.
 coach: \(\s*web_wrong\s*\+\s*phone_wrong\s*\) => Half of the checked slips came by phone, but only a tenth of all slips did. So the phone counts too much here.
-coach: ^(?![\s\S]*(/\s*50|/\s*100\b|18|\.0?[0-9])) => The 2 is out of 50 slips. First ask what that makes in a pile of 900.
+coach: \b36\s*\+\s*30\b => 36 and 30 are the wrong slips in the two piles, in the first round. Now write them with web_wrong and phone_wrong, and divide by all 1000.
+coach: \bshare\s*=\s*0?\.\d+\s*\n|\b(2|15)\s*/\s*50 => Typed numbers cannot fit both rounds. Take the names web_wrong and phone_wrong, which change.
+coach: ^(?![\s\S]*(/\s*50|/\s*100\b|18|\.0?[0-9])) => web_wrong is out of 50 slips. First ask what that makes in a pile of 900.
 coach: \+\s*\w+\s*/\s*1000 => The division takes only its neighbour, the phone pile. Put brackets around the sum.
+coach: (0\.9|0\.1)\s*\*\s*\w+_wrong(?!\s*/) => The weights are there. But each count is out of 50 slips, so divide it by 50 as well.
+coach: /\s*1000\s*\*\s*100|share\s*\*\s*100|100\s*\*\s*(share|\()|\)\s*/\s*10\s*\n => That makes percent, or something near it. The page shows shares, such as 0.17. Divide by all 1000, and leave it at that.
+coach: \)\s*/\s*100\s*\n => Your two piles are 1000 slips together, not 100. Divide by all of them.
 coach: ^(?![\s\S]*/\s*(1000|50\s*\+))[\s\S]*phone_wrong\s*/\s*50 => web and phone hold the wrong slips of each pile. For a share, divide their sum by all 1000.
-coach: (0\.9|0\.1)\s*\*\s*\w+_wrong(?!\s*/) => The weights are there. But the 2 and the 15 are counts, and you need shares: out of how many?
-syntax: \([^()]*\n => A round bracket is still open. Each ( needs its partner.
+coach: round\(\s*share\s*(\)|,(?!\s*3\b)) => Leave the last line as it was, with 3 digits.
+coach: \nprint\( => That print stands outside the loop, so it runs only once. Push it in again, under share.
+syntax: \([^()]*\n\s*(print\(|\w+\s*=) => A round bracket is still open. Each ( needs its partner.
 miss: First ask how many wrong slips each pile holds. Then add the two, and divide by all 1000.
 hint: Each web slip that Winnie checked stands for 18 slips. How many does a phone slip stand for?
 ```
 
-About 7 slips in 100, then. Without the weights it was 17 in 100.
+About 7 slips in 100, then, or 27 if the web is the bad pile. Without the weights, both came out as 17.
 
-One warning. It is tempting to check only the slips that have a flag. They will tell you the precision, and nothing about what was missed. For recall, you must also look at slips without a flag.
+One warning. If you check only slips with a flag, you learn the precision, and nothing about what was missed. For recall, also look at slips without a flag.
 
 You can now draw a sample that speaks for the whole.
 
@@ -1572,9 +1859,9 @@ choose: Half of the sample came by phone, and a tenth of all slips did. Phone sl
 
 ## How sure are you? {#quality.range}
 
-The recall was 3 of 5, so 0.6. And 300 of 500 is 0.6 as well. Would you trust both alike? Five slips can be lucky, or unlucky. So never give a share alone. Give a range with it.
+The recall was 3 of 5, so 0.6. And 300 of 500 is 0.6 as well. Would you trust both alike? Five slips can be lucky, or unlucky. So never give a share without its range.
 
-This function works one out. It is called the [[wilson-interval|Wilson interval]], after the man who found it. You need not follow the sums inside. Know what goes in, and what comes out.
+This function works one out, the [[wilson-interval|Wilson interval]]. It is named after the man who found it. The first line <<sec:python:exp.counter|fetches>> `sqrt`, the square root. You need not follow the sums. Know what goes in, and what comes out.
 
 ```python body id=wilson
 from math import sqrt
@@ -1611,17 +1898,17 @@ title: What goes in
 code: wilson(9, 10)
 because: fragment
 piece: wilson( | the function | It hands back two numbers: the low end and the high end.
-piece: 9 | k | How many fit. Here, 9 were found.
+piece: 9 | what you found | Say 9 slips that were wrong. The function calls it k.
 piece: , | the comma | Between the two counts.
-piece: 10 | n | How many you looked at. A 0 stops the program: nobody looked.
+piece: 10 | how many you looked at | All 10 slips, right or wrong. The function calls it n. A 0 stops the program: nobody looked.
 piece: ) | the end | Give it counts, never a share.
 ```
 
-Read the first line like this: 9 of 10 fit, and the true share probably lies between 0.6 and 0.98. That is wide. With 900 of 1000 it is 0.88 to 0.92. Ten times the sample makes the range about a third as wide.
+Say 9 of 10 slips were wrong. Then the true share probably lies between 0.6 and 0.98. That is wide. With 900 of 1000 it is 0.88 to 0.92. Ten times the sample makes the range about a third as wide, if the share stays the same and is not close to 0 or 1.
 
 Look at the last line too. 10 of 10 looks perfect, and still the true share may be 0.72. A clean handful is no proof of a clean drawer.
 
-The `z=1.96` makes it a 95 percent range. It stands in the first line of the function, so you need not give it. That means: draw many samples, and make such a range from each. About 95 in 100 of the ranges will hold the true share. Yours may be one of the other five.
+The `z=1.96` makes it a 95 percent range, and you need not give it. That means: draw many samples, and make such a range from each. About 95 in 100 of the ranges will hold the true share. In a small sample, with a share close to 0 or 1, it can be only 84. Yours may be one that does not.
 
 ```widget cell id=how-sure
 lang: python
@@ -1674,9 +1961,26 @@ accept:
       return (round(low, 2),
               round(high, 2))
 
-  print(wilson(k=3, n=5))
-needs: That range was typed by hand. Let the function work it out.
+  print(wilson(3, n=5))
+accept:
+  from math import sqrt
+
   def wilson(k, n, z=1.96):
+      p = k / n
+      d = 1 + z * z / n
+      mid = p + z * z / (2 * n)
+      half = z * sqrt(
+          p * (1 - p) / n
+          + z * z / (4 * n * n))
+      low = (mid - half) / d
+      high = (mid + half) / d
+      return (round(low, 2),
+              round(high, 2))
+
+  found = wilson(3, 5)
+  print(found)
+needs: That range is right, but typed by hand. Let the function work it out: wilson(), with the two numbers in the brackets.
+  wilson(3
 reject:
   from math import sqrt
 
@@ -1886,6 +2190,53 @@ reject:
 
   print(wilson(3, 5)
 reject:
+  from math import sqrt
+
+  def wilson(k, n, z=1.96):
+      p = k / n
+      d = 1 + z * z / n
+      mid = p + z * z / (2 * n)
+      half = z * sqrt(
+          p * (1 - p) / n
+          + z * z / (4 * n * n))
+      low = (mid - half) / d
+      high = (mid + half) / d
+      return (round(low, 2),
+              round(high, 2))
+
+  print(3, 'of', 5,
+        wilson(3, 5))
+reject:
+  from math import sqrt
+
+  def wilson(k, n, z=1.96):
+      p = k / n
+      d = 1 + z * z / n
+      mid = p + z * z / (2 * n)
+      half = z * sqrt(
+          p * (1 - p) / n
+          + z * z / (4 * n * n))
+      low = (mid - half) / d
+      high = (mid + half) / d
+      return (round(low, 2),
+              round(high, 2))
+
+  print(*wilson(3, 5))
+reject:
+  from math import sqrt
+
+  def wilson(k, n, z=1.96):
+      p = k / n
+      d = 1 + z * z / n
+      mid = p + z * z / (2 * n)
+      half = z * sqrt(
+          p * (1 - p) / n
+          + z * z / (4 * n * n))
+      low = (mid - half) / d
+      high = (mid + half) / d
+      return (round(low, 2),
+              round(high, 2))
+
   print((0.23, 0.88))
 expect:
   (0.23, 0.88)
@@ -1899,6 +2250,7 @@ coach: wilson\(\s*2\s*,\s*5\s*\) => Those are the 2 that were missed. Recall cou
 coach: wilson\(\s*(0?\.6|3\s*/\s*5) => The function divides for you. Give it the two counts, not the share.
 coach: wilson\(\s*60\s*,\s*100\s*\) => The share is the same, but nobody has seen 100 wrong slips. Give the function the true counts.
 coach: print\(\s*(3\s*/\s*5|0?\.6) => That gives the share alone. The range comes from wilson.
+coach: wilson\(\s*(k\s*=\s*)?3\s*,\s*(n\s*=\s*)?5\s*\) => The call is right. The task wants the range alone, the way wilson hands it back. So put nothing else into the print.
 syntax: wilson\(\s*\d+\s+\d+ => Put a comma between the two numbers.
 syntax: wilson\([^)]*\)\s*$ => print has an open bracket. Each ( needs its partner.
 miss: First how many were caught, then how many there were to catch.
@@ -1918,9 +2270,9 @@ choose: You checked 10 rows, and all 10 were right. What do you report?
   lang: python
   ( ) The data is clean | Of ten rows you know it. Of the others, not yet.
   (x) 10 of 10, range 0.72 to 1 | Yes. Then everybody sees how little it is.
-choose: The range is too wide for you. You take a sample ten times as big. What happens to it?
+choose: You found 9 of 10, and the range is too wide for you. You check 100, and the share stays 0.9. What happens to the range?
   lang: python
-  ( ) It gets a tenth as wide | That would be nice. It takes a hundred times the sample.
+  ( ) It gets a tenth as wide | That would be nice. For that, you need about a hundred times the sample.
   (x) It gets about a third as wide | Yes. Being sure is dear.
 choose: What does "95 percent" say about such ranges?
   lang: python
@@ -1949,7 +2301,7 @@ winnie | cuthbert | n
 1      | 1        | 4
 ```
 
-They agree on 13 good slips and on 4 wrong ones. That is 17 of 20, or 0.85. The number looks familiar, and so does the question. Compared with what?
+They agree on 13 good slips and on 4 wrong ones. That is 17 of 20, or 0.85. Compared with what?
 
 ### Agreement by luck
 
@@ -1985,190 +2337,462 @@ print(both_wrong + both_right)
 ```widget cell id=more-than-luck
 lang: python
 title: More than luck?
-task: Winnie called 5 of the 20 slips wrong, and Cuthbert 6. They agree on 17. Replace the 0.5: work out luck, the share they would agree on by chance alone. The last line prints the agreement, luck and kappa.
+task: Winnie called 5 of the 20 slips wrong, and Cuthbert 6. They agree on 17. The second round is about 20 other slips: 10, 11 and 17. Replace the 0.5: work out luck, the share they would agree on by chance alone. Each line then shows the agreement, luck and kappa.
 code:
   n = 20
-  agree = (4 + 13) / n
-  luck = 0.5
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = 0.5
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 key:
   n = 20
-  agree = (4 + 13) / n
-  both_wrong = 5 / n * 6 / n
-  both_right = 15 / n * 14 / n
-  luck = both_wrong + both_right
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      w = winnie / n
+      c = cuthbert / n
+      both_wrong = w * c
+      both_right = (1 - w) * (1 - c)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 accept:
   n = 20
-  agree = (4 + 13) / n
-  luck = (5 * 6 + 15 * 14) / (n * n)
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = (winnie * cuthbert + (n - winnie) * (n - cuthbert)) / (n * n)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 accept:
   n = 20
-  agree = (4 + 13) / n
-  winnie, cuthbert = 5 / n, 6 / n
-  luck = (winnie * cuthbert
-          + (1 - winnie) * (1 - cuthbert))
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
-needs: Leave the lines for agree and kappa as they are. The task is about the 0.5.
-  kappa = ((agree - luck) / (1 - luck))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      n = 20
+      one_wrong, two_wrong = winnie, cuthbert
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+accept:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = (winnie / n * cuthbert / n
+              + (n - winnie) / n * (n - cuthbert) / n)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+needs: Those lines were typed by hand. Leave the loop as it was, and mend the line of luck.
+  (5, 6, 17), (10, 11, 17)
 reject:
   n = 20
-  agree = (4 + 13) / n
-  both_wrong = 5 / n * 6 / n
-  both_right = 15 / n * 14 / n
-  luck = both_wrong
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      n = 10
+      one_wrong, two_wrong = 4, 5
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = (5 * 6) / (n * n)
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      n = 10
+      one_wrong, two_wrong = winnie, cuthbert
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  both_wrong = 5 / n * 6 / n
-  both_right = 15 / n * 14 / n
-  luck = both_right
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      n = 10
+      one_wrong, two_wrong = 5, 6
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = 5 / n + 6 / n
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      n = 20
+      one_wrong, two_wrong = 5, 6
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  both_wrong = 5 / n * 14 / n
-  both_right = 15 / n * 6 / n
-  luck = both_wrong + both_right
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      n = 20
+      one_wrong, two_wrong = winnie, cuthbert
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      print(both_wrong + both_right)
+      luck = 0.5
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = 4 / n * 13 / n
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      n = 20
+      one_wrong, two_wrong = winnie, cuthbert
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      print(both_wrong)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = 4 / n + 13 / n
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      both_wrong = (one_wrong / n
+                    * two_wrong / n)
+      one_right = n - one_wrong
+      two_right = n - two_wrong
+      both_right = (one_right / n
+                    * two_right / n)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = 5 * 6 + 15 * 14
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = 0.6
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = (5 * 6 + 15 * 14) / n
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = 5 / n * 6 / n + 15 / n * 14 / n
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = 5 * 6 / n * n + 15 * 14 / n * n
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = 5 / 10 * 6 / 10 + 5 / 10 * 4 / 10
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  both_wrong = 5 / n * 6 / n
-  both_right = 15 / n * 14 / n
-  luck = both_wrong * both_right
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      w = winnie / n
+      c = cuthbert / n
+      both_wrong = w * c
+      both_right = (1 - w) * (1 - c)
+      luck = both_wrong
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  both_wrong = 5 / n * 5 / n
-  both_right = 15 / n * 15 / n
-  luck = both_wrong + both_right
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = winnie * cuthbert / (n * n)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  both_wrong = 4 / n * 5 / n
-  both_right = 6 / n * 5 / n
-  luck = both_wrong + both_right
-  kappa = ((agree - luck)
-           / (1 - luck))
-  print(agree, round(luck, 3),
-        round(kappa, 3))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      w = winnie / n
+      c = cuthbert / n
+      both_wrong = w * c
+      both_right = (1 - w) * (1 - c)
+      luck = both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   n = 20
-  agree = (4 + 13) / n
-  luck = (5 * 6 + 15 * 14 / (n * n)
-  kappa = ((agree - luck)
-           / (1 - luck))
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = winnie / n + cuthbert / n
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      w = winnie / n
+      c = cuthbert / n
+      both_wrong = w * (1 - c)
+      both_right = (1 - w) * c
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = same / n
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = agree * agree
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = winnie * cuthbert + (n - winnie) * (n - cuthbert)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = (winnie * cuthbert + (n - winnie) * (n - cuthbert)) / n
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = winnie * cuthbert / n * n + (n - winnie) * (n - cuthbert) / n * n
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      w = winnie / n
+      c = cuthbert / n
+      both_wrong = w * c
+      both_right = (1 - w) * (1 - c)
+      luck = both_wrong * both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      w = winnie / n
+      c = cuthbert / n
+      both_wrong = w * w
+      both_right = (1 - c) * (1 - c)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = (winnie / n * cuthbert / n + n - winnie / n * n - cuthbert / n)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      w = winnie / n
+      c = cuthbert / n
+      both_wrong = w * c
+      both_right = (1 - w) * (1 - c)
+      luck = both_wrong + both_right
+      kappa = ((agree - luck)
+               / (1 - luck))
   print(agree, round(luck, 3),
-        round(kappa, 3))
+            round(kappa, 3))
+reject:
+  n = 20
+  for winnie, cuthbert, same in (
+          (5, 6, 17),
+          (10, 11, 17)):
+      agree = same / n
+      luck = (winnie * cuthbert + (n - winnie) * (n - cuthbert) / (n * n)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, round(luck, 3),
+            round(kappa, 3))
 reject:
   print(0.85, 0.6, 0.625)
+  print(0.85, 0.5, 0.7)
 expect:
   0.85 0.6 0.625
-coach: luck\s*=\s*0?\.5\b => Half would be right if each said wrong for half of the slips. Winnie did so for 5 of 20, and Cuthbert for 6.
-coach: \b4\s*/\s*n\s*\*\s*5\b|\b6\s*/\s*n\s*\*\s*5\b => Those are the numbers of the example. Here Winnie has 5 of 20, and Cuthbert 6.
-coach: luck\s*=\s*[(]?\s*4\b|\b4\s*\+\s*13[\s\S]*4\s*\+\s*13|\b4\s*/\s*n\s*[*+]\s*13|both_wrong\s*=\s*4\s*/\s*n\s*\n => 4 and 13 are what they did agree on. For luck you need how often each of them said wrong: 5 and 6.
-coach: \b5\s*/\s*n\s*\*\s*5\s*/|\b15\s*/\s*n\s*\*\s*15|\b5\s*\*\s*5\b => That is Winnie beside Winnie. Take one number from each reader.
-coach: \b5\s*/\s*n\s*\*\s*14|\b15\s*/\s*n\s*\*\s*6|\b5\s*\*\s*14\b|\b15\s*\*\s*6\b => That is the luck of saying different things. They agree if both say wrong, or if both say right.
-coach: \b5\s*/\s*n\s*\+\s*6 => Both must say wrong for the same slip. So take the share of a share, with *, as in the example.
+  0.85 0.5 0.7
+coach: one_wrong\s*,\s*two_wrong\s*=\s*\d|\b4\s*/\s*n\s*\*\s*5\b => Typed numbers cannot fit both rounds. In place of the numbers of the example, take winnie and cuthbert, which change.
+coach: \bn\s*=\s*10\b|/\s*10\b => The 10 belongs to the example. These two judged 20 slips each time, and n holds that number already.
+coach: ^(?![\s\S]*one_wrong\s*(,|=))[\s\S]*one_wrong => one_wrong is a name from the example, and nothing here gives it a value. In this program, the two are called winnie and cuthbert.
+coach: (both_right|right)\b[\s\S]*luck\s*=\s*0?\.5\b => Now put the sum of your two parts into luck, in place of the 0.5.
+coach: luck\s*=\s*0?\.5\b => Luck is a half only if one of the two calls half of the slips wrong. In the first round, nobody does.
+coach: luck\s*=\s*[01]?\.?\d+\s*(/\s*\d+\s*)?\n|\b(5|6|15|14)\s*/\s*(n|20)\b|\b(5\s*\*\s*6|15\s*\*\s*14)\b => Typed numbers cannot fit both rounds. Take the names winnie and cuthbert, which change.
+coach: (luck|both_\w+|w|c)\s*=[^\n]*\b(same|agree)\b => That comes from how often they did agree. For luck you need how often each of them said wrong: winnie and cuthbert.
+coach: \bwinnie\s*(/\s*n\s*)?\*\s*winnie|\bcuthbert\s*(/\s*n\s*)?\*\s*cuthbert|\bw\s*\*\s*w\b|\bc\s*\*\s*c\b => That takes the same reader twice. Take one number from each of the two.
+coach: \b(w|winnie)\s*(/\s*n\s*)?\*\s*\(\s*(1|n)\s*- => That is the luck of saying different things. They agree if both say wrong, or if both say right.
+coach: winnie\s*(/\s*n\s*)?\+\s*cuthbert|\bw\s*\+\s*c\b => Both must say wrong for the same slip. So take the share of a share, with *, as in the example.
 coach: both_wrong\s*\*\s*both_right => A slip cannot be called wrong by both and right by both. Those are two ways to agree, so add them.
-coach: /\s*n\s*\*\s*n => That divides by n and then takes it times n again. For a share of a share, divide twice.
-coach: 5\s*\*\s*6(?![\s\S]*(n\s*\*\s*n|n\s*\*\*|400)) => Luck is a share, so it stays below 1. Divide by n once for each reader, so twice.
-coach: luck\s*=\s*both_wrong\s*\n|^(?![\s\S]*(14|1\s*-\s*\w+\s*\)\s*\*|n\s*-\s*6))[\s\S]*\b5\s*(/\s*n\s*)?\*\s*6 => That is the luck of saying wrong together. They can also say right together: 15 of 20, and 14 of 20.
-coach: luck\s*=\s*both_right\s*\n => That is the luck of saying right together. They can also say wrong together.
-syntax: luck\s*=\s*\([^\n]*\n => Count the round brackets in the line of luck. One of them has no partner.
+coach: /\s*n\s*\*\s*n\b(?!\s*-) => That divides by n and then takes it times n again. For a share of a share, divide twice.
+coach: [^(\s]\s*n\s*-\s*\w+\s*/\s*n|[+*]\s*n\s*-\s*\w+\s*/\s*n => The division goes first, before the minus. So n - winnie needs brackets of its own, and n - cuthbert too.
+coach: winnie\s*\*\s*cuthbert(?![\s\S]*(n\s*\*\s*n|n\s*\*\*|/\s*n\s*/\s*n|400)) => Luck is a share, so it stays below 1. Divide by n once for each reader, so twice.
+coach: luck\s*=\s*both_right\s*\n|luck\s*=\s*\(\s*n\s*-\s*winnie\s*\)\s*/\s*n\s*\*\s*\(\s*n\s*-\s*cuthbert\s*\)\s*/\s*n\s*\n => That is the luck of saying right together. They can also say wrong together.
+coach: luck\s*=\s*both_wrong\s*\n|luck\s*=\s*\(\s*winnie\s*/\s*n\s*\)\s*\*\s*\(\s*cuthbert\s*/\s*n\s*\)\s*\n|^(?![\s\S]*(n|1|20)\s*-\s*(w|c|winnie|cuthbert|one_wrong|two_wrong)\b)[\s\S]*(winnie|\bw)\s*(/\s*n\s*)?\*\s*(cuthbert|c)\b => That is the luck of saying wrong together. They can also say right together: take what is left of the 20 slips for each.
+coach: print\(\s*both_ => Leave out the print lines of the example. The last line shows all that is wanted.
+coach: \nprint\( => That print stands outside the loop, so it runs only once. Push it in again, under kappa.
+syntax: \([^()]*(\([^()]*\)[^()]*)?(\([^()]*\)[^()]*)?(\([^()]*\)[^()]*)?(\([^()]*\)[^()]*)?\n\s*(print\(|\w+\s*=) => A round bracket is still open. Each ( needs its partner.
 miss: Luck has two parts: both say wrong, or both say right. Work out each share, and add them.
-hint: The example does the same for 4 and 5 of 10. Take 5 and 6 of 20.
+hint: The example does the same. There, one_wrong and two_wrong are 4 and 5 of 10. Here they are winnie and cuthbert, of 20.
 ```
 
-Kappa is for two people who judge the same things. And there is one case that it cannot judge:
+Kappa is for two people who judge the same things. And one case it cannot judge:
 
 ```widget predict id=p-one-word
 lang: python
@@ -2186,7 +2810,7 @@ option: It stops with an error (x)
   why: Yes. 1 - luck is 0, and nobody can divide by 0. Kappa is not defined here.
 ```
 
-If wrong slips are rare, kappa can be low although the two nearly always agree. So show both numbers, and the table of the four counts.
+In both rounds, they agree on 17 of 20. But kappa is lower in the first, where fewer slips are called wrong. So show both numbers, and the table of the four counts.
 
 And agreement is not truth. Two people can share a mistake. If they agree too little, do not count votes. Sit down together, and write the rule more clearly: when is a slip wrong? Then take new slips, and let both judge again.
 
@@ -2235,7 +2859,7 @@ said | truth | n
 
 ### How good is the program?
 
-Your first idea may be accuracy. But in a long list, nearly all pairs are two different people. A lazy program would be right about each of those. You know <<sec:data:quality.accuracy|what that is worth>>. So give the two numbers of <<sec:data:quality.precision-recall>> in its place, precision first. Here `said` stands for the flag, and `truth` for the paper.
+Not accuracy: in a long list, nearly all pairs are two different people, and <<sec:data:quality.accuracy|a lazy program>> is right about each of those. So give the two numbers of <<sec:data:quality.precision-recall>>, precision first. Here `said` stands for the flag, and `truth` for the paper.
 
 ```widget cell id=ws6-doubles
 lang: sql
@@ -2274,8 +2898,14 @@ reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said = truth) / SUM(said), 2) AS prec, ROUND(1.0 * SUM(said = truth) / SUM(truth), 2) AS recall FROM pairs;
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / SUM(said), 1) AS prec, ROUND(1.0 * SUM(said AND truth) / SUM(truth), 1) AS recall FROM pairs;
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / SUM(said), 2) FROM pairs;
+reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / SUM(truth), 2) FROM pairs;
+reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(SUM(said AND truth), 2) / SUM(said) AS prec, ROUND(SUM(said AND truth), 2) / SUM(truth) AS recall FROM pairs;
+reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth), 2) / SUM(said) AS prec, ROUND(1.0 * SUM(said AND truth) / SUM(truth), 2) AS recall FROM pairs;
+reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(SUM(said AND truth) / SUM(said) * 1.0, 2) AS prec, ROUND(1.0 * SUM(said AND truth) / SUM(truth), 2) AS recall FROM pairs;
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(AVG(truth), 2), ROUND(AVG(said), 2) FROM pairs WHERE said;
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(AVG(truth), 2), ROUND(AVG(said), 2) FROM pairs;
+reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / SUM(said)) AS prec, ROUND(1.0 * SUM(said AND truth) / SUM(truth)) AS recall FROM pairs;
+reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(100.0 * SUM(said AND truth) / SUM(said), 2) AS prec, ROUND(100.0 * SUM(said AND truth) / SUM(truth), 2) AS recall FROM pairs;
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / SUM(said), 2) FROM pairs UNION ALL SELECT ROUND(1.0 * SUM(said AND truth) / SUM(truth), 2) FROM pairs;
 reject: SELECT 0.67, 0.8;
 expect:
@@ -2284,25 +2914,32 @@ coach: [Uu][Nn][Ii][Oo][Nn]|;\s*[Ss][Ee][Ll][Ee][Cc][Tt] => One row with two col
 coach: ^(?![\s\S]*([Ff][Ii][Ll][Tt][Ee][Rr]|[Ff][Rr][Oo][Mm]\s+pairs[\s\S]*[Ff][Rr][Oo][Mm]\s+pairs))[\s\S]*[Ww][Hh][Ee][Rr][Ee] => WHERE leaves the same pairs for both numbers. Precision and recall need different ones.
 coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+[Rr][Oo][Uu][Nn][Dd]\s*\(\s*[Aa][Vv][Gg]\s*\(\s*said\s*=\s*truth\s*\) => That is the accuracy. It also counts the pairs that were rightly left alone.
 coach: said\s*=\s*truth|truth\s*=\s*said => The = also counts the pairs that both left alone. On top belong the pairs that both named.
+coach: \)\s*(\*\s*1\.0\s*)?(,\s*\d\s*)?\)\s*/ => ROUND closes too early, and rounds only the top. Put its bracket and the 2 behind the whole fraction.
+coach: /\s*[Ss][Uu][Mm]\s*\(\s*\w+\s*\)\s*\*\s*1\.0 => The 1.0 comes too late: the division has dropped the rest already. Put it in front of the / sign.
 coach: ^(?![\s\S]*(\d\.\d|[Cc][Aa][Ss][Tt]|[Aa][Vv][Gg]|[Tt][Oo][Tt][Aa][Ll]))[\s\S]*/ => Whole number by whole number gives a whole number. Put 1.0 * in front.
 coach: /\s*[Ss][Uu][Mm]\s*\(\s*truth\s*\)[\s\S]*/\s*[Ss][Uu][Mm]\s*\(\s*said\s*\) => Precision first: of the pairs it named, how many were real?
+coach: \*\s*100|100(\.0)?\s*\* => Leave out the 100. This book writes shares, such as 0.85.
 coach: /\s*[Cc][Oo][Uu][Nn][Tt] => That divides by all 12 pairs. Precision is out of the named ones only.
 coach: ^(?![\s\S]*[Rr][Oo][Uu][Nn][Dd]) => The task wants 2 digits. Put ROUND around each share.
 coach: \)\s*,\s*[013-9]\s*\) => The task wants 2 digits, so ROUND gets a 2.
-coach: ^(?![\s\S]*,\s*\d\s*\)\s*([Aa][Ss]|,|[Ff][Rr][Oo][Mm])) => ROUND without a 2 gives whole numbers. Tell it how many digits.
+coach: [Ss][Ee][Ll][Ee][Cc][Tt](?![\s\S]*,\s*\d\s*\)\s*([Aa][Ss]|,|[Ff][Rr][Oo][Mm])) => ROUND without a 2 gives whole numbers. Tell it how many digits.
 coach: [Aa][Vv][Gg]\s*\(\s*(truth|said)\s*\)(?!\s*[Ff][Ii][Ll][Tt][Ee][Rr]) => Each AVG takes all 12 pairs now. Precision is out of the named ones, and recall out of the real ones.
+coach: ^(?![\s\S]*/[\s\S]*/)[\s\S]*/\s*[Ss][Uu][Mm]\s*\(\s*said => The recall is missing. Put it behind the precision, in the same row.
+coach: ^(?![\s\S]*/[\s\S]*/)[\s\S]*/\s*[Ss][Uu][Mm]\s*\(\s*truth => The precision is missing. Put it in front of the recall, in the same row.
 miss: Precision is out of the pairs that the program named, and recall out of the real ones.
 hint: A bottom of COUNT(*) is never right here.
 ```
 
+These numbers hold for the 12 pairs only. In the whole list, real doubles are much rarer. So more of its finds would be false alarms there. To judge the list, draw a fair sample from it.
+
 ### When there is nothing to count
 
-Winnie wants the two numbers every month, so they go into a function. In a quiet month the program names nobody. In a good one, there is nothing to find. Both times something is <<sec:data:quality.cost|not defined>>, and the function must say so with `None`. Keep the two apart. One number may be missing while the other is there.
+Winnie wants the two numbers every month, so they go into a function. In one month the program names nobody. In another, there is nothing to find. Then something is <<sec:data:quality.cost|not defined>>, and the function says `None`. One number may be missing while the other is there.
 
 ```widget cell id=ws6-never-flags
 lang: python
 title: Nothing to divide by
-task: Finish measures. It returns precision and recall, rounded to 2 digits. If one has nothing to divide by, it is None, and not 0.
+task: Finish measures. It returns precision and recall, rounded to 2 digits. If one has nothing to divide by, it is None, not 0.
 code:
   def measures(caught, alarms,
                missed):
@@ -2612,6 +3249,346 @@ reject:
 reject:
   def measures(caught, alarms,
                missed):
+      precision = caught / (caught + alarms)
+      recall = caught / (caught + missed)
+      if precision == 0:
+          precision = None
+      if recall == 0:
+          recall = None
+      return (precision, recall)
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = caught / (caught + alarms)
+      recall = caught / (caught + missed)
+      if caught + alarms == 0:
+          precision = None
+      else:
+          precision = round(precision, 2)
+      if caught + missed == 0:
+          recall = None
+      else:
+          recall = round(recall, 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = caught / (caught + alarms)
+      recall = caught / (caught + missed)
+      if caught + alarms == 0:
+          precision = None
+      if caught + missed == 0:
+          recall = None
+      return round(precision, 2), round(recall, 2)
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      if caught + alarms == 0:
+          precision = None
+      if caught + missed == 0:
+          recall = None
+      precision = caught / (caught + alarms)
+      recall = caught / (caught + missed)
+      return round(precision, 2), round(recall, 2)
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      if caught + alarms:
+          precision = round(caught / (caught + alarms), 2)
+      else:
+          precision = None
+      recall = round(caught / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = None
+      if caught + alarms:
+          precision = round(caught / (caught + alarms), 2)
+      recall = caught / (
+          caught + missed)
+      return precision, round(recall, 2)
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = round(caught / (caught + alarms), 2)
+      recall = None
+      if caught + missed:
+          recall = round(caught / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = None
+      if caught + alarms:
+          precision = round(caught / (caught + alarms), 2)
+      return (precision,
+              round(caught / (caught + missed), 2))
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      recall = None
+      if caught + alarms:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms:
+          precision = round(caught
+              / caught + alarms, 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms == 0:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms and caught + missed:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms or caught + missed:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      if caught + alarms == 0:
+          return None, round(caught / (caught + missed), 2)
+      if caught + missed == 0:
+          return round(caught / (caught + alarms), 2), None
+      return (round(caught / (caught + alarms), 2),
+              round(caught / (caught + missed), 2))
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      p = r = None
+      if caught + alarms:
+          p = round(caught / (caught + alarms), 2)
+      r = round(caught / (caught + missed), 2)
+      return p, r
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms:
+          precision = f'{caught / (caught + alarms):.2f}'
+      if caught + missed:
+          recall = f'{caught / (caught + missed):.2f}'
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return [precision, recall]
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms:
+          precision = round(caught
+              / (caught + alarms), 1)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms = 0:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed), 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
+      precision = recall = None
+      if caught + alarms:
+          precision = round(caught
+              / (caught + alarms), 2)
+      if caught + missed:
+          recall = round(caught
+              / (caught + missed, 2)
+      return precision, recall
+
+  print(measures(8, 4, 8))
+  print(measures(1, 0, 0))
+  print(measures(0, 0, 16))
+  print(measures(0, 3, 0))
+  print(measures(0, 0, 0))
+reject:
+  def measures(caught, alarms,
+               missed):
       precision = recall = None
       if caught + alarms
           precision = round(caught
@@ -2708,10 +3685,17 @@ expect:
   (None, None)
 coach: ['\"]None['\"] => In quote marks, None is a word of four letters. Take the marks away, and it means: no value.
 coach: (precision|recall)\s*=\s*0\b|else\s+0\b|return\s+0\b => 0 out of something is bad news. Here there was nothing to divide by, so nobody can say.
+coach: ^(?![\s\S]*return\s+None[\s\S]*\n {4}(precision|recall)\s*=)(?=[\s\S]*\bif\b)(?=[\s\S]*\n {4}precision\s*=(?![^\n]*(\n {5,}[^\n]*)?\bif\b)[^\n/]*(\n {5,}[^\n/]*)?/)[\s\S]*\n {4}recall\s*=(?![^\n]*(\n {5,}[^\n]*)?\bif\b)[^\n/]*(\n {5,}[^\n/]*)?/ => Both divisions still run each time, also when there is nothing to divide by. Put each inside an if.
+coach: ^(?![\s\S]*return\s+None[\s\S]*\n {4}recall\s*=)(?=[\s\S]*(\bif\b|\btry\b))[\s\S]*\n {4}recall\s*=(?![^\n]*(\n {5,}[^\n]*)?\bif\b)[^\n/]*(\n {5,}[^\n/]*)?/|^(?![\s\S]*return[\s\S]*return)[\s\S]*\n {4}return[^\n/]*(\n {5,}[^\n/]*)?/\s*\(\s*caught\s*\+\s*missed => Recall is still divided each time, also when caught and missed are both 0. Give it an if of its own.
+coach: ^(?![\s\S]*return\s+None[\s\S]*\n {4}precision\s*=)(?=[\s\S]*(\bif\b|\btry\b))[\s\S]*\n {4}precision\s*=(?![^\n]*(\n {5,}[^\n]*)?\bif\b)[^\n/]*(\n {5,}[^\n/]*)?/|^(?![\s\S]*return[\s\S]*return)[\s\S]*\n {4}return[^\n/]*(\n {5,}[^\n/]*)?/\s*\(\s*caught\s*\+\s*alarms => Precision is still divided each time, also when caught and alarms are both 0. Give it an if of its own.
+coach: caught\s*/\s*caught => The division goes first, and takes only its neighbours. Put brackets around the two numbers that you add.
+coach: return\s+None\s*,[^\n]*/|return[^\n]*/[^\n]*,\s*None\s*\n => That return divides for the other number, and nobody has asked about its sum. Give each number an if of its own.
+coach: if[^\n]*==\s*0\s*:\s*\n\s+\w+\s*=[^\n]*(\n[^\n]*)?/ => That if is the wrong way round. It divides only when there is nothing to divide by.
 coach: return\s+None\s*\n => Hand back two values each time. One of the two may be None while the other is a number.
-coach: ==\s*0\s+or\b|return\s+None,\s*None => One gap wipes out both numbers here. With no flag at all, there may still be a recall. Ask for each alone.
-coach: if\s+(not\s+)?caught\s*(:|==|>|and\b) => 0 of 16 is a true 0, and no gap. Test the whole sum that you divide by.
-coach: if\s+(not\s+)?(alarms|missed)\s*(:|==|>) => With 1 caught and no false alarm, precision is 1.0. Test the whole sum that you divide by.
+coach: ==\s*0\s+or\b|return\s+None,\s*None|if[^\n]*alarms[^\n]*\band\b[^\n]*missed => One gap wipes out both numbers here. With no flag at all, there may still be a recall. Ask for each alone.
+coach: if[^\n=]*\bor\b[^\n=]*: => With or, a single sum above 0 is enough, and then both divisions run. Give each number an if of its own.
+coach: if\s+(not\s+)?caught\s*(:|==|!=|>|and\b|else\b) => 0 of 16 is a true 0, and no gap. Test the whole sum that you divide by.
+coach: if\s+(not\s+)?(alarms|missed)\s*(:|==|!=|>|else\b) => With 1 caught and no false alarm, precision is 1.0. Test the whole sum that you divide by.
 coach: return\s+recall => Precision comes first, then recall.
 coach: return\s+precision\s*\n => Hand back both numbers, with a comma between them.
 coach: return\s*\[ => Hand the two back with a comma between them, and without square brackets.
@@ -2721,26 +3705,31 @@ coach: \)\s*,\s*[013-9]\s*\) => The task wants 2 digits.
 coach: ^(?![\s\S]*return)|print\(\s*precision => The function shows its numbers, but it hands nothing back. Use return.
 coach: ^(?![\s\S]*(None|precision\s*=\s*(recall|\S\W|\d)))[\s\S]*\bif\b => After a no, one of the names has no value yet. Give both of them None before you ask.
 coach: ^(?![\s\S]*(None|\bif\b|\btry\b)) => Python cannot divide by 0. Ask before each division whether there is anything to divide by.
-coach: round\(\s*precision => round needs a number, and it stops at None. So round only where you have divided.
+coach: round\(\s*(precision|recall)\b => round needs a number, and it stops at None. So round only where you have divided.
 coach: if\s+caught\s*\+\s*alarms:[\s\S]*if\s+caught\s*\+\s*alarms: => Both questions look at the alarms. Recall is divided by caught and missed together.
-coach: ^(?![\s\S]*recall\s*=\s*None)[\s\S]*precision\s*=\s*None => If the second if says no, recall has no value yet. Give it None at the start as well.
-coach: ^(?![\s\S]*round\() => The gaps are right. Now round each share to 2 digits, where you divide.
-syntax: \bif\b[^:\n]*\n => A line with if ends in a colon.
+coach: ^(?![\s\S]*recall\s*=\s*None)[\s\S]*precision\s*=\s*None => If its if says no, recall has no value yet. Give it None at the start as well.
+coach: ^(?![\s\S]*precision\s*=\s*(recall\s*=\s*)?None)[\s\S]*recall\s*=\s*None => If its if says no, precision has no value yet. Give it None at the start as well.
+coach: \n {4}\w+\s*=(?![^\n]*\bif\b)[^\n/]*/ => A division still runs each time, also when there is nothing to divide by. Put it inside an if.
+coach: :\s*\.2f => That makes a text out of the number. The task wants numbers, so take round, with a 2.
+coach: ^(?![\s\S]*round\() => Nothing is rounded here yet. Round each share to 2 digits, where you divide.
+syntax: \n\s*(el)?if\b[^:\n]*\n => A line with if ends in a colon.
+syntax: \bif\b[^\n=<>!]*=\s*\d => One = gives a name a value. To compare two values, write two of them: ==
+syntax: \([^()]*(\([^()]*\)[^()]*)?(\([^()]*\)[^()]*)?\n\s*(return|if|else|\w+\s*=)|\([^()\n]*\([^()]*,\s*2\s*\)\s*\n => Count the round brackets of each division. One ( has no partner, or it closes in the wrong place.
 miss: Ask once for each number: is there anything to divide by? If not, it is None.
 hint: if treats a sum of 0 as a no.
 ```
 
 ### The pile that nobody looks at
 
-Another program looks for bad rows in a table of 5000. It put a flag on 200 of them and left the rest alone. Nobody can read them all. So there are two samples, one from each pile: 50 rows with a flag, and 100 without. To get the recall, <<sec:data:quality.sample|weigh the piles>>: work out the bad rows in each. The quiet pile is large, so its small share matters. Take the ends of <<sec:data:quality.range|its range>> too. (The other sample has a range as well. We leave it out here.)
+Another program looks for bad rows in a table of 5000. It put a flag on 200 and left the rest alone. So there are two samples: 50 rows with a flag, and 100 without. To get the recall, <<sec:data:quality.sample|weigh the piles>>: work out how many bad rows each holds. The quiet pile is large, so its small share matters. Take the ends of <<sec:data:quality.range|its range>> too. (The flagged sample has one as well, left out here.)
 
 ```widget cell id=ws6-quiet-pile
 lang: python
 title: What the check never named
-task: Of 50 flagged rows, 40 were bad. Of 100 rows without a flag, 2 were bad, with a range from 0.0055 to 0.07. For the share and both ends of its range, print all bad rows, and the recall.
+task: Of 50 flagged rows, 41 were bad. Of 100 without a flag, 2 were bad: a share of 0.02, range 0.0055 to 0.07. For each of the three, print the share, the count of bad rows among all 5000, and the recall.
 code:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = 2
@@ -2750,7 +3739,7 @@ code:
             round(recall, 2))
 key:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = quiet * share
@@ -2760,7 +3749,7 @@ key:
             round(recall, 2))
 accept:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = 4800 * share
@@ -2770,7 +3759,7 @@ accept:
             round(recall, 2))
 accept:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = round(quiet * share)
@@ -2783,7 +3772,7 @@ needs: Those lines were typed by hand. Leave the loop as it is, and mend the lin
   for share in shares:
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = 100 * share
@@ -2793,7 +3782,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = 5000 * share
@@ -2803,7 +3792,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = flagged * share
@@ -2813,7 +3802,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = share
@@ -2823,7 +3812,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = quiet * 2 / 100
@@ -2833,7 +3822,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = quiet / share
@@ -2843,7 +3832,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = quiet
@@ -2853,7 +3842,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = 2 * share
@@ -2863,7 +3852,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = quiet - share
@@ -2873,7 +3862,7 @@ reject:
             round(recall, 2))
 reject:
   flagged, quiet = 200, 4800
-  bad_flagged = flagged * 40 / 50
+  bad_flagged = flagged * 41 / 50
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
       bad_quiet = quiet share
@@ -2882,13 +3871,13 @@ reject:
       print(share, round(bad),
             round(recall, 2))
 reject:
-  print(0.02, 256, 0.62)
-  print(0.0055, 186, 0.86)
-  print(0.07, 496, 0.32)
+  print(0.02, 260, 0.63)
+  print(0.0055, 190, 0.86)
+  print(0.07, 500, 0.33)
 expect:
-  0.02 256 0.62
-  0.0055 186 0.86
-  0.07 496 0.32
+  0.02 260 0.63
+  0.0055 190 0.86
+  0.07 500 0.33
 coach: bad_quiet\s*=\s*2\s*\n => 2 is the count among 100 rows. The quiet pile has 4800.
 coach: bad_quiet\s*=\s*(100\s*\*\s*share|share\s*\*\s*100) => That is the sample of 100 again. The quiet pile has 4800 rows.
 coach: bad_quiet\s*=\s*(5000\s*\*\s*share|share\s*\*\s*5000) => 200 of the 5000 have a flag, so 4800 are left.
@@ -2901,265 +3890,538 @@ miss: Only bad_quiet needs a change. How many rows are in the quiet pile, and wh
 hint: bad_flagged does the same for the other pile.
 ```
 
-The recall is about 0.62, but it may well be 0.32 or 0.86. All that hangs on 2 bad rows among 100. A report that says only "0.62" hides this.
+The recall is about 0.63, but it may well be 0.33 or 0.86. All that hangs on 2 bad rows among 100. A report that says only "0.63" hides this.
 
 ### A word that is rarely used
 
-Two readers have judged 100 rows, and they agree on 90. That sounds fine. But bad rows are rare, so two people who say "fine" nearly every time agree nearly every time. Work out kappa, as in <<sec:data:quality.agree>>. Count first how often each reader said bad. The rows that both named belong to both.
+Two pairs of readers have judged 100 rows each, and both pairs agree on 90. But one pair had rows where bad is rare, and two people who nearly always say "fine" nearly always agree. Work out kappa, as in <<sec:data:quality.agree>>. Count first how often each reader said bad. The rows that both named belong to both.
 
 ```widget cell id=ws6-one-label
 lang: python
 title: A rare word
-task: Both readers say bad for 2 rows, only the first for 4, only the second for 6, and neither for 88. Print agreement and kappa in one line, rounded to 2 digits.
+task: Each line of the list is one pair of readers: both said bad, only the first, only the second, both said fine. For each pair, print agreement and kappa, rounded to 2 digits.
 code:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  print(round(agree, 2))
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      print(round(agree, 2))
 key:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2),
-        round(kappa, 2))
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
 accept:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a, b = both + first, both + second
-  luck = (a * b + (n - a) * (n - b)) / (n * n)
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2), round(kappa, 2))
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a, b = both + first, both + second
+      luck = (a * b + (n - a) * (n - b)) / (n * n)
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
 accept:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  luck = 6 / n * 8 / n + 94 / n * 92 / n
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2), round(kappa, 2))
-needs: Those numbers were typed by hand. Leave the four counts and the line of agree as they are.
-  agree = (both + neither) / n
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      luck = (both + first) / n * (both + second) / n + (fine + second) / n * (fine + first) / n
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
+accept:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = (both + first) / n
+      b = (both + second) / n
+      luck = a * b + (1 - a) * (1 - b)
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
+needs: Those lines were typed by hand. Leave the loop with its counts as it was.
+  (2, 4, 6, 88), (45, 5, 5, 45)
 reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = first
-  b = second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = (agree - luck) / (1 - luck)
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = first
+      b = second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n + b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      luck = agree
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      luck = (both + first) / n * (both + second) / n
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      luck = (fine + second) / n * (fine + first) / n
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = 0.5
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      kappa = 0.23
+      print(round(agree, 2), kappa)
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      luck = 6 / n * 8 / n + 94 / n * 92 / n
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = agree - luck / (1 - luck)
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = agree - luck / 1 - luck
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = (agree - luck) / 1 - luck
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = agree - luck
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(kappa, 2),
+            round(agree, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(agree, kappa)
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 3))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2), round(luck, 2), round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print('agree', round(agree, 2), 'kappa', round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both / n * fine / n
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2))
+      print(round(kappa, 2))
+reject:
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
   print(round(agree, 2),
-        round(kappa, 2))
+            round(kappa, 2))
 reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2),
-        round(kappa, 2))
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a * b / n
+      both_fine = (n - a) * (n - b) / n
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(round(agree, 2),
+            round(kappa, 2))
 reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_fine
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2),
-        round(kappa, 2))
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      luck = (a * b + (n - a) * (n - b)) / n
+      kappa = (agree - luck) / (1 - luck)
+      print(round(agree, 2), round(kappa, 2))
 reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = 0.5
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2),
-        round(kappa, 2))
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = agree - luck / (1 - luck)
-  print(round(agree, 2),
-        round(kappa, 2))
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = agree - luck
-  print(round(agree, 2),
-        round(kappa, 2))
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = (agree - luck) / (1 - luck)
-  print(round(kappa, 2),
-        round(agree, 2))
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = (agree - luck) / (1 - luck)
-  print(agree, kappa)
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both / n * neither / n
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2),
-        round(kappa, 2))
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2))
-  print(round(kappa, 2))
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a * b / n
-  both_fine = (n - a) * (n - b) / n
-  luck = both_bad + both_fine
-  kappa = (agree - luck) / (1 - luck)
-  print(round(agree, 2),
-        round(kappa, 2))
-reject:
-  both, neither = 2, 88
-  first, second = 4, 6
-  n = (both + neither
-       + first + second)
-  agree = (both + neither) / n
-  a = both + first
-  b = both + second
-  both_bad = a / n * b / n
-  both_fine = ((n - a) / n
-               * (n - b) / n)
-  luck = both_bad + both_fine
-  kappa = (agree - luck) / (1 - luck
-  print(round(agree, 2),
-        round(kappa, 2))
+  for both, first, second, fine in [
+          (2, 4, 6, 88),
+          (45, 5, 5, 45)]:
+      n = (both + first
+           + second + fine)
+      agree = (both + fine) / n
+      a = both + first
+      b = both + second
+      both_bad = a / n * b / n
+      both_fine = ((n - a) / n
+                   * (n - b) / n)
+      luck = both_bad + both_fine
+      kappa = ((agree - luck)
+               / (1 - luck)
+      print(round(agree, 2),
+            round(kappa, 2))
 reject:
   print(0.9, 0.23)
+  print(0.9, 0.8)
 expect:
   0.9 0.23
-coach: \bluck\s*=\s*0?\.\d => That luck belongs to other readers. These two rarely say bad, so work it out from their own counts.
-coach: \ba\s*=\s*first\s*\n|\ba,\s*b\s*=\s*first\s*,|first\s*/\s*n\s*\*\s*second|first\s*\*\s*second => The first reader said bad 6 times, not 4. Count the 2 that both named, for each of them.
-coach: both\s*/\s*n\s*\*\s*neither|both\s*\*\s*neither => Those are the rows they did agree on. For luck, count how often each said bad.
-coach: agree\s*-\s*luck\s*/\s*\( => The division goes first here, and takes only luck with it. Put brackets around agree - luck.
+  0.9 0.8
+coach: \b(luck|kappa)\s*=\s*0?\.\d => A typed number is the same for both pairs of readers. Work it out from their own counts.
+coach: \b(6|8|94|92)\s*/\s*(n|100)\b => Those numbers fit the first pair only. Take the names both, first, second and fine, which change.
+coach: \ba\s*=\s*first\s*\n|\bb\s*=\s*second\s*\n|\ba,\s*b\s*=\s*first\s*,|first\s*/\s*n\s*\*\s*second|first\s*\*\s*second => In the first pair, the first reader said bad 6 times, not 4. Count both for each reader.
+coach: \b[ab]\s*=\s*both\s*\n => both holds only the rows that the two named together. Add those that each named alone.
+coach: \bluck\s*=\s*agree\b => That is how often they do agree. Luck is the share they would agree on by chance alone.
+coach: (first|second)\s*\)\s*/\s*n\s*\+\s*\(\s*both|\ba\s*/\s*n\s*\+\s*b\s*/ => Both must say bad for the same row. So take the share of a share, with *.
+coach: both\s*/\s*n\s*\*\s*fine|both\s*\*\s*fine => Those are the rows they did agree on. For luck, count how often each said bad.
+coach: agree\s*-\s*luck\s*/ => The division goes first, and takes only its neighbours. Put brackets around agree - luck, and around 1 - luck.
+coach: /\s*1\s*-\s*luck => The division goes first here, and takes only the 1. Put brackets around 1 - luck.
 coach: kappa\s*=\s*[(]?\s*agree\s*-\s*luck\s*\)?\s*\n => That is how far they are above luck. Now divide it by the most that is possible, 1 - luck.
-coach: \ba\s*\*\s*b\s*/\s*n\s*\n => Luck is a share, so it stays below 1. Divide by n once for each reader, so twice.
-coach: luck\s*=\s*both_bad\s*\n => That is the luck of saying bad together. They say fine together much more often.
-coach: luck\s*=\s*both_fine\s*\n => That is the luck of saying fine together. They can also say bad together.
-coach: print\([^\n]*kappa[^\n]*,\s*(round\()?\s*agree|print\(\s*round\(\s*kappa[^\n]*\n\s*round\(\s*agree => Agreement comes first, then kappa.
+coach: \ba\s*\*\s*b\b(?![\s\S]*(n\s*\*\s*n|n\s*\*\*|/\s*n\s*/\s*n|1\s*-\s*a|10000)) => Luck is a share, so it stays below 1. Divide by n once for each reader, so twice.
+coach: luck\s*=\s*both_bad\s*\n|^(?![\s\S]*((n|1|100)\s*-\s*[ab(]|fine\s*\+))[\s\S]*luck\s*= => That is the luck of saying bad together. They can also say fine together, so add that part.
+coach: luck\s*=\s*both_fine\s*\n|^(?![\s\S]*(both\s*\+[\s\S]*both\s*\+[\s\S]*both\s*\+|both_bad))[\s\S]*luck\s*= => That is the luck of saying fine together. They can also say bad together, so add that part.
+coach: print\(\s*round\(\s*kappa[^\n]*,\s*\n?\s*(round\()?\s*agree => Agreement comes first, then kappa.
 coach: print\([^\n]*\n\s*print\( => Put both numbers into one print, with a comma between them.
-coach: print\(\s*round\(\s*kappa\s*,\s*2\s*\)\s*\)\s*$ => Kappa is there. Print the agreement in front of it.
+coach: print\(\s*round\(\s*kappa\s*,\s*2\s*\)\s*\)\s*$ => The agreement is missing. Print it in front of kappa.
 coach: print\(\s*[\'"] => Print the two numbers only, without words.
 coach: print\([^\n]*\n?\s*round\(\s*luck => Nobody asked for luck. Print agreement and kappa.
-coach: print\(\s*agree\s*,\s*kappa => The task wants both numbers rounded to 2 digits.
-coach: ^(?![\s\S]*kappa) => Agreement is there. For kappa you need luck, and so how often each reader said bad.
-syntax: \(\s*1\s*-\s*luck\s*\n => A round bracket is still open. Each ( needs its partner.
+coach: print\(\s*agree\s*,\s*kappa|round\(\s*(agree|kappa)\s*(\)|,\s*[013-9]) => The task wants both numbers rounded to 2 digits.
+coach: \nprint\( => That print stands outside the loop, so it runs only once. Push it in again.
+coach: ^(?![\s\S]*kappa) => The agreement is there already. For kappa you need luck, and so how often each reader said bad.
+syntax: \([^()]*(\([^()]*\)[^()]*)?(\([^()]*\)[^()]*)?(\([^()]*\)[^()]*)?(\([^()]*\)[^()]*)?\n\s*(print\(|\w+\s*=) => A round bracket is still open. Each ( needs its partner.
 miss: First count how often each reader said bad. Then comes luck, then kappa.
-hint: The first reader said bad for the 2, and for 4 more.
+hint: The first reader said bad for the rows that both named, and for some more.
 ```
 
 You can now measure a program, and also the people who judge it.
 
 ```checkpoint
-choose: The recall lies between 0.32 and 0.86. What helps?
+choose: The recall lies between 0.33 and 0.86. What helps?
   lang: python
   ( ) Check more rows with a flag | They hide what was missed.
   (x) Check more rows without a flag | Yes. There you know too little.

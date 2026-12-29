@@ -165,7 +165,7 @@ term: strata
 also: stratum
 section: quality.sample
 lang: python
-def: Piles that you draw from one by one, so that a small pile is not lost. One of them is a stratum. To speak about the whole, give each pile its weight again.
+def: Piles that you draw from one by one, so that a small pile is not lost. Give each its own seed. One of them is a stratum. To speak about the whole, give each pile its weight again.
 example:
   slips = ['W1', 'W2', 'P1']
   web = [s for s in slips
@@ -187,7 +187,7 @@ id: wilson-interval
 term: Wilson interval
 section: quality.range
 lang: python
-def: A range for a share that you know from a random sample. Of many such 95 percent ranges, about 95 in 100 hold the true share. It counts only the luck of the draw, so an unfair sample stays unfair.
+def: A range for a share that you know from a random sample. Of many such 95 percent ranges, about 95 in 100 hold the true share, sometimes fewer if the sample is small. It knows only about luck: an unfair sample stays unfair.
 example:
   # The low end, if all n fit.
   z, n = 1.96, 10
