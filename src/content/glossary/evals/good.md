@@ -37,7 +37,7 @@ id: made-up-answer
 term: made-up answer
 also: made-up answers, hallucination, hallucinations
 section: good.sure
-def: An answer that says something nobody told the tool. It often sounds as sure as a true one. Many people call it a hallucination. You find it by laying the answer beside what the tool had to go by.
+def: An answer that says something nobody told the tool. It often sounds sure. Many people call it a hallucination, a word also used for answers that contradict what the tool was given. Lay the answer beside that to find it.
 lang: python
 example:
   sheet = 'An adult pays 12.'
@@ -61,7 +61,7 @@ id: rubric
 term: rubric
 also: rubrics
 section: good.criteria
-def: The list of the rules by which answers are judged. Beside each rule stand an example that passes and one that fails. It sees only what it asks for.
+def: The list of the rules by which answers are judged, with words for what passes and what fails. Examples of both make it clearer. It sees only what it asks for.
 lang: python
 example:
   rubric = ['true', 'whole',
@@ -73,11 +73,13 @@ id: exact-criterion
 term: exact criterion
 also: exact criteria
 section: good.rules
-def: A rule that needs no taste. You can point at what it asks for: a time, a price, or yes or no. It can still be too strict, and it does not say whether the time is the right one.
+def: A rule that needs no taste. You can point at what it asks for, such as a digit in the answer. It can still be too strict, and it does not say whether the answer is right.
 lang: python
 example:
   answer = 'At 18:00.'
-  print(':' in answer)  # True
+  digits = [c for c in answer
+            if c.isdigit()]
+  print(len(digits))  # 4
 see: criterion
 
 id: pass-fail
@@ -106,7 +108,7 @@ id: rater
 term: rater
 also: raters
 section: good.agree
-def: A person who judges answers by a rule. Two raters work alone, and compare their marks at the end. How often they agree beyond luck shows how clear the rule is, not who is right.
+def: A person who judges answers by a rule. Two raters work alone. Agreement beyond luck is a sign of a clear rule. It does not say who is right, and it says little if fails are rare or the answers few.
 lang: python
 example:
   yusra = ['pass', 'fail']

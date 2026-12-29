@@ -205,7 +205,7 @@ reject:
                   in r['answer']):
               n = n + 1
       print(v, n, 'of 12')
-reply: One test more: do the words `not know` stand in the answer?
+reply: Herald writes the two words out. Look for `not know`, as the task says.
 reject:
   import csv
   with open('answers.csv') as f:
@@ -236,10 +236,58 @@ reject:
               n = n + 1
       print(v, n, 'of 12')
 reply: In the file the version is a text. Keep the quote marks: `'1'`.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = 0
+      for r in rows:
+          if (r['version'] == v
+                  and r['kind']
+                  == 'unknown'
+                  and 'Not know'
+                  in r['answer']):
+              n = n + 1
+      print(v, n, 'of 12')
+reply: Big and small letters are not the same. The words stand there small: `not know`.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = 0
+      for r in rows:
+          if (r['version'] == v
+                  and r['kind']
+                  == 'unknown'
+                  and r['answer']
+                  in 'not know'):
+              n = n + 1
+      print(v, n, 'of 12')
+reply: That asks whether the whole answer stands in those two words. Turn it round: first the words, then `in`, then the answer.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = 0
+      for r in rows:
+          if (r['version'] == v
+                  and r['kind']
+                  == 'unknown'
+                  and 'not know'
+                  in r['answer']):
+              n = n + 1
+      print(v, n)
+reply: Each line ends with the words `of 12`. They go into the `print`, too.
 expect:
   1 4 of 12
   2 5 of 12
   3 12 of 12
+coach: ^(?![\s\S]*upper\()[\s\S]*['"](I )?(Do|DO|do N|Not|NOT|not K|do not K) => Big and small letters are not the same. The words stand there small: `not know`.
+coach: don.{0,2}t know|cannot know => Herald writes the two words out. Look for `not know`, as the task says.
+coach: \]\s*in\s+['"][^'"]*\bknow => That asks whether the whole answer stands in those two words. Turn it round: first the words, then `in`, then the answer.
 coach: \bnot\s+in\b => `not in` looks for the answers that claim to know. Take the `not` out.
 coach: startswith => Some answers begin with another word, such as Sorry. Ask with `in` whether the words stand somewhere inside.
 coach: answer['"]\]\s*==|==\s*['"][^'"]*not know => `==` wants the whole answer to be the same, and most say more than that. Ask with `in` whether the words stand somewhere inside.
@@ -249,7 +297,9 @@ coach: know['"]\s*in\s+\w+\[['"](?!answer['"])|know['"]\s*in\s+r\b(?!\[) => The 
 coach: \bor\b => With `or`, one test is enough. Here every test must hold: `and`.
 coach: n\s*=\s*0\s*\n\s*for\s+v\b => Here `n` starts only once, and the count goes on. Set it back to 0 for each version, inside the loop.
 coach: in\s*[(\[]\s*1\s*, => In the file the version is a text. Keep the quote marks: `'1'`.
-miss: Three lines, one for each version: its number, then how many of the 12 answers admit it.
+coach: ^(?![\s\S]*\banswers?\s*=)[\s\S]*know['"]\s*in\s+answers?\b => The words stand in the answer: `r['answer']`.
+coach: ^(?![\s\S]*\bof\b) => Each line ends with the words `of 12`. They go into the `print`, too.
+miss: Three lines, one for each version: its number, how many of the 12 answers admit it, then `of 12`.
 hint: `'a' in 'cat'` is True. Such a test can stand behind another `and`.
 ```
 
@@ -564,19 +614,143 @@ reject:
       print(v, n['true'],
             n['whole'], n['polite'])
 reply: Between two pairs goes a comma.
+reject:
+  import csv
+  from collections import Counter
+  rule = {'wrong': true,
+          'made-up': true,
+          'half': 'whole',
+          'refused': 'whole',
+          'rude': 'polite'}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = Counter()
+      for r in rows:
+          if (r['version'] == v
+                  and r['fault']):
+              n[rule.get(r['fault'],
+                         '?')] += 1
+      print(v, n['true'],
+            n['whole'], n['polite'])
+reply: The name of a rule is a text. It needs quote marks: `'true'`.
+reject:
+  import csv
+  from collections import Counter
+  rule = {'wrong': 'true',
+          made-up: 'true',
+          'half': 'whole',
+          'refused': 'whole',
+          'rude': 'polite'}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = Counter()
+      for r in rows:
+          if (r['version'] == v
+                  and r['fault']):
+              n[rule.get(r['fault'],
+                         '?')] += 1
+      print(v, n['true'],
+            n['whole'], n['polite'])
+reply: The name of a fault is a text. It needs quote marks: `'made-up'`.
+reject:
+  import csv
+  from collections import Counter
+  rule = {'Wrong': 'true',
+          'Made-up': 'true',
+          'Half': 'whole',
+          'Refused': 'whole',
+          'Rude': 'polite'}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = Counter()
+      for r in rows:
+          if (r['version'] == v
+                  and r['fault']):
+              n[rule.get(r['fault'],
+                         '?')] += 1
+      print(v, n['true'],
+            n['whole'], n['polite'])
+reply: Big and small letters are not the same. All these names are written small, in the file and in the `print`: `'rude'`, `'polite'`.
+reject:
+  import csv
+  from collections import Counter
+  rule = {'wrong': 'true',
+          'made-up': 'true',
+          'half': 'whole',
+          'refused': 'whole',
+          'rude': 'Polite'}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = Counter()
+      for r in rows:
+          if (r['version'] == v
+                  and r['fault']):
+              n[rule.get(r['fault'],
+                         '?')] += 1
+      print(v, n['true'],
+            n['whole'], n['polite'])
+reply: Big and small letters are not the same. All these names are written small, in the file and in the `print`: `'rude'`, `'polite'`.
+reject:
+  import csv
+  from collections import Counter
+  rule = {'wrong': 'polite',
+          'made-up': 'true',
+          'half': 'whole',
+          'refused': 'whole',
+          'rude': 'polite'}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = Counter()
+      for r in rows:
+          if (r['version'] == v
+                  and r['fault']):
+              n[rule.get(r['fault'],
+                         '?')] += 1
+      print(v, n['true'],
+            n['whole'], n['polite'])
+reply: A wrong answer says something that is not so. It breaks `true`.
+reject:
+  import csv
+  from collections import Counter
+  rule = {'wrong': 'true',
+          'made-up': 'true',
+          'half': 'whole',
+          'refused': 'whole',
+          'rude': 'polite '}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3'):
+      n = Counter()
+      for r in rows:
+          if (r['version'] == v
+                  and r['fault']):
+              n[rule.get(r['fault'],
+                         '?')] += 1
+      print(v, n['true'],
+            n['whole'], n['polite'])
+reply: One name is not written as in the task. The rules are called `true`, `whole` and `polite`, and the faults stand in the list above.
 expect:
   1 16 1 1
   2 15 1 0
   3 3 3 0
 coach: ['"](true|whole|polite)['"]\s*: => First the fault, then its rule: `'wrong': 'true'`.
 coach: rule\s*=\s*\{[\s\S]*\brule\s*=\s*\{ => Each new `rule = {...}` throws the one before away. Put all five pairs into one dict.
-coach: :\s*True\b => The name of a rule is a text. It needs quote marks: `'true'`.
-coach: made[ _]up => In the file this fault is written with a small line: `made-up`. A key fits only if every sign fits.
+coach: :\s*(True|true|whole|polite)\b|\]\s*=\s*(True|true|whole|polite)\b => The name of a rule is a text. It needs quote marks: `'true'`.
+coach: [{,]\s*(wrong|made-up|half|refused|rude)\s*:|\[\s*(wrong|made-up|half|refused|rude)\s*\] => The name of a fault is a text. It needs quote marks: `'made-up'`.
+coach: ['"](WRONG|MADE.?UP|HALF|REFUSED|RUDE|TRUE|WHOLE|POLITE|Wrong|Made.?[Uu]p|Half|Refused|Rude|True|Whole|Polite)['"] => Big and small letters are not the same. All these names are written small, in the file and in the `print`: `'rude'`, `'polite'`.
+coach: made[ _]?up => In the file this fault is written with a small line: `made-up`. A key fits only if every sign fits.
 coach: ^(?![\s\S]*made-up)|^(?![\s\S]*half)|^(?![\s\S]*refused)|^(?![\s\S]*rude) => Not every fault has its rule yet. The dict needs `wrong`, `made-up`, `half`, `refused` and `rude`.
 coach: refused['"]\s*:\s*['"][^w] => "I do not know" claims nothing false, and it can be said kindly. What is missing is the answer, so it breaks `whole`.
 coach: half['"]\s*:\s*['"][^w] => Half an answer can be true and friendly. What is missing is the other half, so it breaks `whole`.
 coach: made-up['"]\s*:\s*['"][^t] => A made-up answer says something that the sheet does not say. It breaks `true`.
 coach: rude['"]\s*:\s*['"][^p] => A rude answer snaps at the guest. It breaks `polite`.
+coach: wrong['"]\s*:\s*['"][^t] => A wrong answer says something that is not so. It breaks `true`.
+coach: ['"]\s*:\s*['"](?!(true|whole|polite)['"])|['"](\s+(wrong|made-up|half|refused|rude)\s*|(wrong|made-up|half|refused|rude)\s+)['"] => One name is not written as in the task. The rules are called `true`, `whole` and `polite`, and the faults stand in the list above.
 syntax: ['"]\s*['"][\w-]+['"]\s*: => Between two pairs goes a comma.
 miss: Each line has a Herald, then three numbers: `true`, `whole` and `polite`.
 hint: A dict takes more pairs, with a comma between them: `{'wrong': 'true', 'half': 'whole'}`.
@@ -587,7 +761,7 @@ title: One mark hides what went wrong
 step: Herald 1 and Herald 3 as one number each. The new one is better, and that is all you see.
   tile "Herald 1" "18 bad"
   tile "Herald 3" "6 bad"
-step: Now with one mark for each rule. The made-up and wrong answers have nearly gone.
+step: Now sorted by the rule that was broken. The made-up and wrong answers have nearly gone.
   tile "Herald 1" "true 16"
   tile "Herald 3" "true 3" new
 step: But another fault has grown. Herald 3 says less than it could, where the sheet has the answer.
@@ -615,7 +789,7 @@ False
 ```widget cell id=when-means-a-number
 lang: python
 title: When means a number
-task: A rule that anybody can check: an answer to a question with When has a digit in it. Print the ids of the answers of Herald 1 that break it. `any(c.isdigit() for c in text)` is True if a text has a digit.
+task: A rule that anybody can check: an answer to a question with When has a digit in it. Print the ids of the answers of Herald 1 that break it. `any(c.isdigit() for c in text)` is True if a text has a digit. Here that text is the answer in the row `r`.
 code:
   import csv
   with open('cases.csv') as f:
@@ -853,22 +1027,108 @@ reject:
                   in r['answer'])):
           print(r['id'])
 reply: With `or`, one test is enough. Here every test must hold: `and`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      asked = {
+          r['id']: r['question']
+          for r
+          in csv.DictReader(f)}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if (r['version'] == '1' and
+              asked[r['id']]
+              .startswith('When')
+              and not any(c.isdigit() for c in text)):
+          print(r['id'])
+reply: That name is not in this program. The text to look at is the answer of the row: `r['answer']`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      asked = {
+          r['id']: r['question']
+          for r
+          in csv.DictReader(f)}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if (r['version'] == '1' and
+              asked[r['id']]
+              .startswith('When')
+              and not any(c.isdigit() for c in answer)):
+          print(r['id'])
+reply: That name is not in this program. The text to look at is the answer of the row: `r['answer']`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      asked = {
+          r['id']: r['question']
+          for r
+          in csv.DictReader(f)}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if (r['version'] == '1' and
+              asked[r['id']]
+              .startswith('When')
+              and not any(c.isdigit() for c in rows)):
+          print(r['id'])
+reply: `rows` holds all the answers, row by row. Look at the text of one: `r['answer']`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      asked = {
+          r['id']: r['question']
+          for r
+          in csv.DictReader(f)}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if (r['version'] == '1' and
+              asked[r['id']]
+              .startswith('When')
+              and not any(c.isdigit() for c in 'answer')):
+          print(r['id'])
+reply: That looks at the word answer itself, not at an answer. Take `r['answer']`, without quote marks around all of it.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      asked = {
+          r['id']: r['question']
+          for r
+          in csv.DictReader(f)}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if (r['version'] == '3' and
+              asked[r['id']]
+              .startswith('When')
+              and not any(
+                  c.isdigit() for c
+                  in r['answer'])):
+          print(r['id'])
+reply: The task asks for Herald 1. Its version is `'1'`.
 expect:
   Q02
   Q06
   Q49
+coach: ^(?![\s\S]*\b(text|answers?)\s*=)[\s\S]*\bin\s+(text|answers?)\b => That name is not in this program. The text to look at is the answer of the row: `r['answer']`.
 coach: any\([^)]*\(\)\s*for\s+\w+\s+in\s+asked => The digit must stand in the answer, `r['answer']`, not in the question.
 coach: ['"][:.]['"]\s*(not\s+)?in\b|==\s*['"]:['"] => `10.00` is a time too, written with a dot. The rule asks for a digit, so test each sign with `isdigit()`.
 coach: isdigit\b(?!\s*\() => `isdigit` needs its round brackets: `c.isdigit()`.
 coach: answer['"]\]\s*\.\s*isdigit => That asks whether the whole answer is made of digits. Look at one sign after the other, with `any`.
 coach: any\(\s*not\b => That is True as soon as one sign is no digit, and every answer has such a sign. The `not` goes in front of `any`.
 coach: \ball\(\s*\w+\s*\.\s*isdigit => `all` wants every sign to be a digit. The rule asks for one, so use `any`.
+coach: \(\)\s*for\s+\w+\s+in\s+rows\b => `rows` holds all the answers, row by row. Look at the text of one: `r['answer']`.
+coach: \bin\s+['"]answer['"] => That looks at the word answer itself, not at an answer. Take `r['answer']`, without quote marks around all of it.
 coach: in\s+r\s*\) => `for c in r` goes through the names of the columns. The text is `r['answer']`.
 coach: split\( => `16:30` has a colon in it, so it is not made of digits alone. Look at each sign, without `split`.
+coach: version['"]\]\s*==\s*['"][^1] => The task asks for Herald 1. Its version is `'1'`.
 coach: \bor\s+not\b => With `or`, one test is enough. Here every test must hold: `and`.
 coach: ^(?![\s\S]*not\s+any)[\s\S]*any\( => `any` finds the answers that keep the rule. Put `not` in front of it.
 coach: ^(?![\s\S]*isdigit) => Nothing here looks for a digit yet. Add one more test: the answer has none.
-miss: Print the id, and only if the question starts with When and the answer has no digit at all.
+miss: Print only the id, and only if the question starts with When and the answer has no digit at all.
 hint: `not any(...)` is True if not one sign is a digit. It can stand behind another `and`.
 ```
 
@@ -1075,6 +1335,65 @@ reject:
       print(name,
             sum(m) / len(m), bad)
 reply: That adds up the marks. You want to know how many there are, so add 1 for each.
+reject:
+  marks = {
+      'Edmund': [5, 5, 1, 5, 3, 5],
+      'Priya': [4, 4, 4, 4, 4, 4],
+      'Tom': [5, 2, 5, 5, 5, 2]}
+  for name, m in marks.items():
+      bad = 0
+      bad = m.count(1)
+      print(name,
+            sum(m) / len(m), bad)
+reply: A 2 is below 3 as well. The test is `x < 3`.
+reject:
+  marks = {
+      'Edmund': [5, 5, 1, 5, 3, 5],
+      'Priya': [4, 4, 4, 4, 4, 4],
+      'Tom': [5, 2, 5, 5, 5, 2]}
+  for name, m in marks.items():
+      bad = 0
+      bad = m.count(2)
+      print(name,
+            sum(m) / len(m), bad)
+reply: A 1 is below 3 as well. The test is `x < 3`.
+reject:
+  marks = {
+      'Edmund': [5, 5, 1, 5, 3, 5],
+      'Priya': [4, 4, 4, 4, 4, 4],
+      'Tom': [5, 2, 5, 5, 5, 2]}
+  for name, m in marks.items():
+      bad = 0
+      for x in m:
+          if x == 2:
+              bad = bad + 1
+      print(name,
+            sum(m) / len(m), bad)
+reply: A 1 is below 3 as well. The test is `x < 3`.
+reject:
+  marks = {
+      'Edmund': [5, 5, 1, 5, 3, 5],
+      'Priya': [4, 4, 4, 4, 4, 4],
+      'Tom': [5, 2, 5, 5, 5, 2]}
+  for name, m in marks.items():
+      bad = 0
+      bad = m.count(1, 2)
+      print(name,
+            sum(m) / len(m), bad)
+reply: `count` looks for one value, not for a test. Go through the marks one by one: `for x in m:`.
+reject:
+  marks = {
+      'Edmund': [5, 5, 1, 5, 3, 5],
+      'Priya': [4, 4, 4, 4, 4, 4],
+      'Tom': [5, 2, 5, 5, 5, 2]}
+  for name, m in marks.items():
+      bad = 0
+      for x in m:
+          if x == 1 or 2:
+              bad = bad + 1
+      print(name,
+            sum(m) / len(m), bad)
+reply: Behind `or` and `and` stands a whole test again. One is enough here: `x < 3`.
 expect:
   Edmund 4.0 1
   Priya 4.0 0
@@ -1085,7 +1404,10 @@ coach: items\(\)[\s\S]*for\s+\w+\s+in\s+marks\s*: => `marks` holds all three gui
 coach: for\s+\w+\s+in\s+m\s*:\s*bad\s*=\s*0 => Here `bad` goes back to 0 at every mark. Set it to 0 once for each guide, before the inner loop.
 coach: \w\s*>\s*=?\s*\d => `>` looks for the high marks. Below 3 is `x < 3`.
 coach: <=\s*3|<\s*4|==\s*3|count\(3 => A 3 is not below 3. The test is `x < 3`.
-coach: <\s*2|<=\s*1|==\s*[12]\b => A 2 is below 3 as well. The test is `x < 3`.
+coach: count\(\s*(\d\s*,|\w+\s*<) => `count` looks for one value, not for a test. Go through the marks one by one: `for x in m:`.
+coach: ==\s*\d\s+(or\s+\d|and\b) => Behind `or` and `and` stands a whole test again. One is enough here: `x < 3`.
+coach: <\s*2|<=\s*1|^(?![\s\S]*(==\s*|count\(\s*)2)[\s\S]*(==\s*|count\(\s*)1\b => A 2 is below 3 as well. The test is `x < 3`.
+coach: ^(?![\s\S]*(==\s*|count\(\s*)1\b)[\s\S]*(==\s*|count\(\s*)2\b => A 1 is below 3 as well. The test is `x < 3`.
 coach: bad\s*(\+=|=\s*bad\s*\+)\s*[a-z]|sum\(\s*\[?\s*([a-z]\w*)\s+for\s+\2\b => That adds up the marks. You want to know how many there are, so add 1 for each.
 coach: \bbad\s*=\s*1\b => `bad = 1` forgets what was counted before. Write `bad = bad + 1`.
 coach: bad\s*=\s*0\s*\n\s*for\s+name => The count goes on from one guide to the next. Set `bad` back to 0 for each of them, inside the loop.
@@ -1433,19 +1755,202 @@ reject:
       print(rule, round(agree, 2),
             round(kappa, 2))
 reply: That is the luck of saying fail together. They can also say pass together. The share of pass is 1 minus the share of fail: multiply those two, and add that.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      luck = y/24*e/24 + 1-y/24*1-e/24
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: Python multiplies before it takes away. So each `1 - ...` needs brackets of its own.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      fy = y / 24
+      fe = e / 24
+      luck = fy * fe + 1 - fy * 1 - fe
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: Python multiplies before it takes away. So each `1 - ...` needs brackets of its own.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      luck = (y/24)**2 + (1-y/24)**2
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: That multiplies one person with the same person. Each product needs both: a share of Yusra and a share of Edmund.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      fy = y / 24
+      fe = e / 24
+      luck = fy * fy + (1 - fy) * (1 - fy)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: That multiplies one person with the same person. Each product needs both: a share of Yusra and a share of Edmund.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      luck = agree * agree
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: That uses how often they do agree. Luck does not: it is worked out from the two shares of fail.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      luck = (y/24)*(e/24) + 1 - (y/24)*(e/24)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: The share where both pass is not 1 minus the share where both fail: one of them may fail alone. Take 1 minus each share first, and then multiply.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      fy = y / 24
+      fe = e / 24
+      both_fail = fy * fe
+      both_pass = 1 - both_fail
+      luck = both_fail + both_pass
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: The share where both pass is not 1 minus the share where both fail: one of them may fail alone. Take 1 minus each share first, and then multiply.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite',
+               'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      fy = y / 24
+      fe = e / 24
+      luck = fy * (1 - fe) + fe * (1 - fy)
+      kappa = ((agree - luck)
+               / (1 - luck))
+      print(rule, round(agree, 2),
+            round(kappa, 2))
+reply: One says fail and the other pass: then they differ. They agree if both fail, or if both pass.
 expect:
   true 0.92 0.83
   polite 0.92 -0.04
   helpful 0.62 0.22
 coach: luck\s*=\s*[\d.][\d./* ]*\n => `luck` is one fixed number here, the same for every rule. It depends on how often each of the two says fail.
-coach: 24\s*-\s*[ye]\s*\)\s*\*\s*\(\s*24 => Those are products of counts. To make a share of them, divide by `(24 * 24)`, with the brackets.
-coach: ^(?![\s\S]*\be\s*/\s*24)[\s\S]*1\s*-\s*[ye]\b => `y` and `e` are counts here. Make shares of them first: divide each by 24.
-coach: luck\s*=\s*\(*(y|p)\s*(/\s*24)?\s*\+\s*(e|q)\b => Both say fail by chance is a part of a part. Multiply the two shares, do not add them.
+coach: luck\s*=[^\n=]*\b(agree|same)\b => That uses how often they do agree. Luck does not: it is worked out from the two shares of fail.
+coach: 1\s*-\s*(?:\(\s*)?(?:[a-z]\w*(?:\s*/\s*\w+)?|\(\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\))\s*\*\s*[(]?\s*[a-z]\w*|1\s*-\s*[(]?\s*both => The share where both pass is not 1 minus the share where both fail: one of them may fail alone. Take 1 minus each share first, and then multiply.
+coach: [=+*]\s*1\s*-\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\*|\*\s*1\s*- => Python multiplies before it takes away. So each `1 - ...` needs brackets of its own.
+coach: (?:\)|\b(?!n\b)[a-z]\w*)\s*\*\*\s*2|\b(?!n\b)([a-z]\w*)(?:\s*/\s*\w+)?\s*\)*\s*\*\s*\(*\s*(?:1\s*-\s*[(]?\s*)?\1\b => That multiplies one person with the same person. Each product needs both: a share of Yusra and a share of Edmund.
+coach: [=+(]\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\)*\s*\*\s*\(\s*1\s*- => One says fail and the other pass: then they differ. They agree if both fail, or if both pass.
+coach: (24|n)\s*-\s*[ye]\s*\)\s*\*\s*\(\s*(24|n) => Those are products of counts. To make a share of them, divide by `(24 * 24)`, with the brackets.
+coach: ^(?![\s\S]*\be\s*/)[\s\S]*1\s*-\s*[ye]\b => `y` and `e` are counts here. Make shares of them first: divide each by 24.
+coach: agree\s*=[^*]*luck\s*=[^=*]*\+[^=*]*\n\s*kappa[^*]*$ => Both say fail by chance is a part of a part. Multiply the two shares, do not add them.
 coach: luck\s*=\s*\(\s*1\s*-[^+=*]*\*\s*\(\s*1\s*-[^+=*]*\n\s*kappa => That is the luck of saying pass together. They can also say fail together: multiply the two shares of fail, and add that.
 coach: luck\s*=[^+=]*\*\s*\(\s*1\s*-[^+=]*\n\s*kappa => They fail together or they pass together. Those are two ways to agree, so put a `+` between them.
 coach: 1\s*-\s*[a-z][\s\S]*luck\s*=\s*\w+\s*\*\s*\w+\s*\n => They fail together or they pass together. Those are two ways to agree, so put a `+` between them.
 coach: luck\s*=\s*both_\w+\s*\n => That is only one of the two parts. Luck is both of them together, so add the other one.
-coach: luck\s*=\s*[(]*[a-z]\w*\s*(/\s*24)?\s*[)]*\s*\*\s*[(]*\s*[a-z]\w*\s*(/\s*24)?\s*[)]*\s*\n => That is the luck of saying fail together. They can also say pass together. The share of pass is 1 minus the share of fail: multiply those two, and add that.
+coach: luck\s*=\s*[(]*[a-z]\w*\s*(/\s*\w+)?\s*[)]*\s*\*\s*[(]*\s*[a-z]\w*\s*(/\s*\w+)?\s*[)]*\s*\n(?!\s*\+) => That is the luck of saying fail together. They can also say pass together. The share of pass is 1 minus the share of fail: multiply those two, and add that.
 miss: Luck is the share where both say fail by chance, plus the share where both say pass by chance.
 hint: If one says fail in half of the cases and the other in a third, both say it by chance in `1/2 * 1/3` of them.
 ```
@@ -1635,7 +2140,31 @@ reject:
              != r['edmund']]
       print(rule, len(ids))
       print(' '.join(ids))
-reply: Print the first six ids, not all of them: `ids[:6]`.
+reply: The line of the ids shows the first six: `ids[:6]`.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('helpful', 'Names'):
+      ids = [r['id'] for r in rows
+             if r['rule'] == rule
+             and r['yusra']
+             != r['edmund']]
+      print(rule, len(ids))
+      print(' '.join(ids[:6]))
+reply: Big and small letters are not the same. The rules are called `helpful` and `names`.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('helpful', names):
+      ids = [r['id'] for r in rows
+             if r['rule'] == rule
+             and r['yusra']
+             != r['edmund']]
+      print(rule, len(ids))
+      print(' '.join(ids[:6]))
+reply: The name of a rule is a text. It needs quote marks: `'names'`.
 expect:
   helpful 9
   Q01 Q05 Q06 Q07 Q16 Q18
@@ -1644,14 +2173,16 @@ expect:
 coach: ^(?![\s\S]*\bnot\b)[\s\S]*yusra['"]\]\s*==\s*\w+\[['"]edmund => `==` finds the answers where the two agree. You want the others: `!=`.
 coach: ^(?![\s\S]*\[['"]rule['"]\]) => The list takes the rows of every rule in the file. Keep only those where `r['rule'] == rule`.
 coach: rule['"]\]\s*==\s*['"] => That asks for one fixed text. Write `rule` without quote marks: the name stands for another rule at each turn of the loop.
+coach: ['"](Names|NAMES|Helpful|HELPFUL)['"] => Big and small letters are not the same. The rules are called `helpful` and `names`.
+coach: [(\[,]\s*names\s*[,)\]] => The name of a rule is a text. It needs quote marks: `'names'`.
 coach: ^(?![\s\S]*['"]names['"]) => The second round is missing. Its rule is called `names`; put it into the loop.
 coach: \sin\s*\(\s*['"]\w+['"]\s*\)\s*: => One name in brackets is still a text, so the loop goes through its letters. Write both names, with a comma between them.
 coach: ^(?![\s\S]*helpful) => Both rules are asked for: first `helpful`, then `names`.
 coach: true['"]|polite => Only two rules are asked for: `helpful` and `names`.
 coach: \brule\s+or\b => With `or`, one test is enough. Here every test must hold: `and`.
 coach: ==\s*['"](fail|pass) => Do not ask for one mark. Compare the two marks with each other: `!=`.
-coach: ^(?![\s\S]*:\s*6\s*\]) => Print the first six ids, not all of them: `ids[:6]`.
-miss: Two lines for each rule, `helpful` first: its name with the number of differences, then up to six ids.
+coach: ^(?![\s\S]*:\s*6\s*\]) => The line of the ids shows the first six: `ids[:6]`.
+miss: Two lines for each rule, `helpful` first: its name with the number of differences, then up to six ids with a space between them.
 hint: A list in one line can test two things: `if r['rule'] == rule and ...`.
 ```
 
@@ -1666,11 +2197,11 @@ step: They do not argue about the answer. They ask what the rule should have sai
   tile Yusra "names a time?"
   tile Edmund "names a time?"
 step: Round 2, with the new words. Both judge all 24 again, also those they judged at first.
-  tile rule "2: names it" new
+  tile rule "2: names" new
   tile Yusra pass
   tile Edmund pass
 step: The number of the rule is stored beside each mark. Marks of rule 1 and rule 2 are never mixed.
-  tile rule "2: names it"
+  tile rule "2: names"
   tile mark "Q05 pass, rule 2" new
 ```
 
@@ -1699,7 +2230,7 @@ We come on 12 June, with lunch.
 ```widget cell id=ws1-squire-kappa
 lang: python
 title: Do they read alike?
-task: Yusra and Edmund judged the 24 records of Squire. Print the share where they agree and kappa, both with two places.
+task: Yusra and Edmund judged the 24 records of Squire. Print only two numbers, in one line and with two places: the share where they agree, then kappa.
 code:
   import csv
   with open('squire.csv') as f:
@@ -1708,7 +2239,9 @@ code:
   same = sum(r['yusra']
              == r['edmund']
              for r in rows)
-  print(round(same / n, 2))
+  kappa = 0
+  print(round(same / n, 2),
+        round(kappa, 2))
 key:
   import csv
   with open('squire.csv') as f:
@@ -1735,6 +2268,24 @@ accept:
   a = sum(p == q for p, q in zip(y, e)) / 24
   luck = sum(y.count(w) * e.count(w) for w in ('pass', 'fail')) / 24 ** 2
   print(round(a, 2), round((a - luck) / (1 - luck), 2))
+accept:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  yf = sum(r['yusra'] == 'fail'
+          for r in rows)
+  ef = sum(r['edmund'] == 'fail'
+          for r in rows)
+  luck = (yf/n * ef/n
+          + (1 - yf/n) * (1 - ef/n))
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
 needs: Those numbers were typed by hand. Work them out from the file.
   'squire.csv'
 reject: print('0.79 0.57')
@@ -1758,7 +2309,7 @@ reject:
   e = sum(r['edmund'] == 'fail' for r in rows) / n
   luck = y * e
   print(round(same / n, 2), round((same / n - luck) / (1 - luck), 2))
-reply: Both can also say pass by chance. Add that share to `luck`.
+reply: That is one way to agree by chance, and there are two: both say fail, or both say pass. Add the other one to `luck`.
 reject:
   import csv
   with open('squire.csv') as f:
@@ -1778,7 +2329,9 @@ reject:
   same = sum(r['yusra']
              == r['edmund']
              for r in rows)
-  print(round(same / n, 2))
+  kappa = 0
+  print(round(same / n, 2),
+        round(kappa, 2))
 reply: Kappa is still missing. It needs `luck` too, as on page 1.5.
 reject:
   import csv
@@ -1797,7 +2350,7 @@ reject:
            / (1 - luck))
   print(round(same / n, 2),
         round(kappa, 2))
-reply: Those are counts. Luck needs shares, so divide each of them by `n`.
+reply: Luck needs shares, and there is still a count in it. Divide each of the two counts by `n`.
 reject:
   import csv
   with open('squire.csv') as f:
@@ -1851,16 +2404,260 @@ reject:
   print(round(same / n, 2),
         round(kappa, 2))
 reply: Put brackets round `same / n - luck`. Without them, only the luck is divided.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  yf = sum(r['yusra'] == 'fail'
+          for r in rows)
+  ef = sum(r['edmund'] == 'fail'
+          for r in rows)
+  luck = (yf/n * ef/n
+          + (1 - yf/n) * (1 - ef/n))
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2))
+  print(round(kappa, 2))
+reply: The two numbers go into one line, so into one `print`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = y * e + (1 - y) * (1 - e)
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2))
+  print(round(kappa, 2))
+reply: The two numbers go into one line, so into one `print`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = y * e + (1 - y) * (1 - e)
+  kappa = ((same - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: `same` is a count, and luck is a share. Take the luck away from `same / n`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'pass'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'pass'
+          for r in rows) / n
+  luck = y * e
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: That is one way to agree by chance, and there are two: both say fail, or both say pass. Add the other one to `luck`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = (1 - y) * (1 - e)
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: That is one way to agree by chance, and there are two: both say fail, or both say pass. Add the other one to `luck`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = y * e + 1 - y * 1 - e
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: Python multiplies before it takes away. So each `1 - ...` needs brackets of its own.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = y * e + 1 - y * e
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: The share where both pass is not 1 minus the share where both fail: one of them may fail alone. Take 1 minus each share first, and then multiply.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = y * y + (1 - y) * (1 - y)
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: That multiplies one person with the same person. Each product needs both: a share of Yusra and a share of Edmund.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = y * e + (1 - y) * (1 - e)
+  kappa = (same / n - luck) / 1 - luck
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: Python divides before it takes away. Put brackets round `1 - luck`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = same / n
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: That uses how often they do agree. Luck does not: it is worked out from the two shares of fail.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'fail'
+          for r in rows) / n
+  luck = y * (1 - e) + e * (1 - y)
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: One says fail and the other pass: then they differ. They agree if both fail, or if both pass.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['edmund']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['edmund'] == 'pass'
+          for r in rows) / n
+  luck = y * e + (1 - y) * (1 - e)
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: Here Yusra's fails meet Edmund's passes. Count the same mark for both.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra']
+             == r['judge']
+             for r in rows)
+  y = sum(r['yusra'] == 'fail'
+          for r in rows) / n
+  e = sum(r['judge'] == 'fail'
+          for r in rows) / n
+  luck = y * e + (1 - y) * (1 - e)
+  kappa = ((same / n - luck)
+           / (1 - luck))
+  print(round(same / n, 2),
+        round(kappa, 2))
+reply: The two people stand in the columns `yusra` and `edmund`.
 expect:
   0.79 0.57
-coach: luck\s*=\s*\d?\.\d => Luck is no fixed number. It comes from how often each of the two says fail.
-coach: ^(?![\s\S]*\by\s*/\s*n)[\s\S]*yusra['"]\]\s*==\s*['"]fail['"]\s*for\s+\w+\s+in\s+rows\s*\)\s*\n => Those are counts. Luck needs shares, so divide each of them by `n`.
-coach: luck\s*=\s*\(*\s*\w+\s*\*\s*\w+\s*\)*\s*\n => Both can also say pass by chance. Add that share to `luck`.
-coach: luck\s*=[^+=\n]*\*[^+=\n]*1\s*-[^+=\n]*\n => Both fail, or both pass: two ways to agree by chance. Put a `+` between them.
-coach: luck\s*=\s*[a-z]\s*\+\s*[a-z]\s*\n => Both say fail by chance is a part of a part. Multiply the two shares, do not add them.
+coach: luck\s*=\s*[\d.][\d./* ]*\n => Luck is no fixed number. It comes from how often each of the two says fail.
+coach: ^(?![\s\S]*(1\s*-|luck)) => Kappa is still missing. It needs `luck` too, as on page 1.5.
+coach: ['"](judge|again|second)['"] => The two people stand in the columns `yusra` and `edmund`.
+coach: luck\s*=[^\n=]*\b(agree|same)\b => That uses how often they do agree. Luck does not: it is worked out from the two shares of fail.
+coach: 1\s*-\s*(?:\(\s*)?(?:[a-z]\w*(?:\s*/\s*\w+)?|\(\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\))\s*\*\s*[(]?\s*[a-z]\w*|1\s*-\s*[(]?\s*both => The share where both pass is not 1 minus the share where both fail: one of them may fail alone. Take 1 minus each share first, and then multiply.
+coach: [=+*]\s*1\s*-\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\*|\*\s*1\s*- => Python multiplies before it takes away. So each `1 - ...` needs brackets of its own.
+coach: (?:\)|\b(?!n\b)[a-z]\w*)\s*\*\*\s*2|\b(?!n\b)([a-z]\w*)(?:\s*/\s*\w+)?\s*\)*\s*\*\s*\(*\s*(?:1\s*-\s*[(]?\s*)?\1\b => That multiplies one person with the same person. Each product needs both: a share of Yusra and a share of Edmund.
+coach: [=+(]\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\)*\s*\*\s*\(\s*1\s*- => One says fail and the other pass: then they differ. They agree if both fail, or if both pass.
+coach: ^(?![\s\S]*yusra['"]\]\s*==\s*['"]pass)[\s\S]*yusra['"]\]\s*==\s*['"]fail[\s\S]*edmund['"]\]\s*==\s*['"]pass => Here Yusra's fails meet Edmund's passes. Count the same mark for both.
+coach: ^(?![\s\S]*\b(?!same\b|agree\b)\w+\s*/=?\s*(n|24|len)\b)(?![\s\S]*/\s*\(*\s*(n|24)\s*\*)[\s\S]*['"](fail|pass)['"]\s*(for\s+\w+\s+in\s+rows\s*)?\]?\s*\)\s*(\n|$) => Luck needs shares, and there is still a count in it. Divide each of the two counts by `n`.
+coach: ^(?![\s\S]*\bsame\s*(/=|=\s*same\s*/|=\s*sum\([^)]*\)\s*/))[\s\S]*\bsame\s*-\s*luck => `same` is a count, and luck is a share. Take the luck away from `same / n`.
+coach: luck\s*=\s*\(*\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\)*\s*\*\s*\(*\s*[a-z]\w*(?:\s*/\s*\w+)?\s*\)*\s*\n(?!\s*\+)|luck\s*=\s*\(*\s*1\s*-[^+=*]*\*\s*\(\s*1\s*-[^+=*]*\n\s*\w+\s*= => That is one way to agree by chance, and there are two: both say fail, or both say pass. Add the other one to `luck`.
+coach: luck\s*=[^+=]*\*[^+=]*1\s*-[^+=]*\n\s*\w+\s*= => Both fail, or both pass: two ways to agree by chance. Put a `+` between them.
+coach: ^[^*]*luck\s*=[^=*]*\+[^=*]*\n\s*\w+\s*=[^*]*$ => Both say fail by chance is a part of a part. Multiply the two shares, do not add them.
+coach: /\s*1\s*-\s*luck => Python divides before it takes away. Put brackets round `1 - luck`.
 coach: luck\s*/\s*\(\s*1 => Put brackets round `same / n - luck`. Without them, only the luck is divided.
 coach: ^(?![\s\S]*/\s*\(\s*1\s*-)[\s\S]*-\s*luck => The luck is taken away. Now divide by `1 - luck`, the most that was left to win.
-coach: ^(?![\s\S]*1\s*-) => Kappa is still missing. It needs `luck` too, as on page 1.5.
+coach: print\([\s\S]*\n\s*print\( => The two numbers go into one line, so into one `print`.
 miss: One line with two numbers and nothing else: the agreement, then kappa. Each is rounded to two places.
 hint: First the share of fail for each of the two. Then luck: both fail, or both pass.
 ```
@@ -1868,7 +2665,7 @@ hint: First the share of fail for each of the two. Then luck: both fail, or both
 ```widget cell id=ws1-who-counts
 lang: python
 title: Which rule is missing?
-task: Print the letters where Yusra and Edmund differ, each with its id and both marks. Read them. What do four of the five have in common?
+task: Print the letters where Yusra and Edmund differ, each with its id and both marks, in lines of 32 signs. Read them. What do four of the five have in common?
 code:
   import csv, textwrap
   with open('squire.csv') as f:
@@ -1877,7 +2674,7 @@ code:
       print(r['id'], r['yusra'],
             r['edmund'])
       print(textwrap.fill(
-          r['letter'], 34))
+          r['letter'], 32))
 key:
   import csv, textwrap
   with open('squire.csv') as f:
@@ -1887,20 +2684,21 @@ key:
           print(r['id'], r['yusra'],
                 r['edmund'])
           print(textwrap.fill(
-              r['letter'], 34))
+              r['letter'], 32))
 accept:
   import csv, textwrap
   with open('squire.csv') as f:
       rows = list(csv.DictReader(f))
   for r in [r for r in rows if r['yusra'] != r['edmund']]:
       print(r['id'], r['yusra'], r['edmund'])
-      print(textwrap.fill(r['letter'], 34))
+      print(textwrap.fill(r['letter'], 32))
 needs: Those lines were typed by hand. Let the program find the letters where the two marks differ.
   'squire.csv'
 reject:
   print('''L01 fail pass
-  We are 24 children and 2 teachers.
-  We come on 12 June, with lunch.
+  We are 24 children and 2
+  teachers. We come on 12 June,
+  with lunch.
   L05 fail pass
   A class of 19 and their teacher,
   25 June, no lunch.
@@ -1908,8 +2706,8 @@ reject:
   Chess club, 16 players and a
   coach, 20 June, no lunch.
   L13 pass fail
-  30 people, 23 June, lunch only for
-  10 of them.
+  30 people, 23 June, lunch only
+  for 10 of them.
   L17 fail pass
   22 pupils, 3 teachers, 30 June,
   lunch.''')
@@ -1921,7 +2719,7 @@ reject:
   for r in rows:
       if r['yusra'] == 'fail':
           print(r['id'], r['yusra'], r['edmund'])
-          print(textwrap.fill(r['letter'], 34))
+          print(textwrap.fill(r['letter'], 32))
 reply: Do not ask for one mark. Compare the two marks with each other: `!=`.
 reject:
   import csv, textwrap
@@ -1930,8 +2728,8 @@ reject:
   for r in rows[:2]:
       if r['yusra'] != r['edmund']:
           print(r['id'], r['yusra'], r['edmund'])
-          print(textwrap.fill(r['letter'], 34))
-reply: `rows[:2]` holds the first two letters only. Go through all of them.
+          print(textwrap.fill(r['letter'], 32))
+reply: That takes only the first letters. Go through all of `rows`.
 reject:
   import csv, textwrap
   with open('squire.csv') as f:
@@ -1940,8 +2738,8 @@ reject:
       print(r['id'], r['yusra'],
             r['edmund'])
       print(textwrap.fill(
-          r['letter'], 34))
-reply: `rows[:2]` holds the first two letters only. Go through all of them.
+          r['letter'], 32))
+reply: That takes only the first letters. Go through all of `rows`.
 reject:
   import csv, textwrap
   with open('squire.csv') as f:
@@ -1950,7 +2748,7 @@ reject:
       print(r['id'], r['yusra'],
             r['edmund'])
       print(textwrap.fill(
-          r['letter'], 34))
+          r['letter'], 32))
 reply: Nothing here compares the two marks yet. Put an `if` in front of the two prints.
 reject:
   import csv, textwrap
@@ -1961,7 +2759,7 @@ reject:
           print(r['id'], r['yusra'],
                 r['edmund'])
           print(textwrap.fill(
-              r['letter'], 34))
+              r['letter'], 32))
 reply: `==` finds the letters where the two agree. You want the others: `!=`.
 reject:
   import csv, textwrap
@@ -1972,12 +2770,53 @@ reject:
           print(r['id'], r['yusra'],
                 r['edmund'])
           print(textwrap.fill(
-              r['letter'], 34))
+              r['letter'], 32))
 reply: The two marks stand in the columns `yusra` and `edmund`.
+reject:
+  import csv, textwrap
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if r['yusra'] != r['edmund']:
+          print(r['id'], r['yusra'],
+                r['edmund'])
+          print(r['letter'])
+reply: Break each letter into lines of 32 signs, as the start does: `textwrap.fill(r['letter'], 32)`.
+reject:
+  import csv, textwrap
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if r['yusra'] != r['edmund']:
+          print(r['id'], r['yusra'], r['edmund'], r['letter'])
+reply: Break each letter into lines of 32 signs, as the start does: `textwrap.fill(r['letter'], 32)`.
+reject:
+  import csv, textwrap
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if r['yusra'] != r['edmund']:
+          print(r['id'], r['yusra'],
+                r['edmund'])
+          print(textwrap.fill(
+              r['letter']))
+reply: Break each letter into lines of 32 signs, as the start does: `textwrap.fill(r['letter'], 32)`.
+reject:
+  import csv, textwrap
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      if r['yusra'] != r['edmund']:
+          print(r['id'], r['yusra'],
+                r['edmund'])
+          print(textwrap.fill(
+              r['output'], 32))
+reply: What the group wrote stands in the column `letter`.
 expect:
   L01 fail pass
-  We are 24 children and 2 teachers.
-  We come on 12 June, with lunch.
+  We are 24 children and 2
+  teachers. We come on 12 June,
+  with lunch.
   L05 fail pass
   A class of 19 and their teacher,
   25 June, no lunch.
@@ -1985,16 +2824,18 @@ expect:
   Chess club, 16 players and a
   coach, 20 June, no lunch.
   L13 pass fail
-  30 people, 23 June, lunch only for
-  10 of them.
+  30 people, 23 June, lunch only
+  for 10 of them.
   L17 fail pass
   22 pupils, 3 teachers, 30 June,
   lunch.
 coach: ^(?![\s\S]*\bnot\b)[\s\S]*yusra['"]\]\s*==\s*\w+\[['"]edmund => `==` finds the letters where the two agree. You want the others: `!=`.
-coach: ==\s*['"](fail|pass) => Do not ask for one mark. Compare the two marks with each other: `!=`.
-coach: rows\[:\d+\] => `rows[:2]` holds the first two letters only. Go through all of them.
+coach: [!=]=\s*['"](fail|pass) => Do not ask for one mark. Compare the two marks with each other: `!=`.
+coach: rows\[:\d+\] => That takes only the first letters. Go through all of `rows`.
 coach: !=\s*\w+\[['"](?!edmund|yusra) => The two marks stand in the columns `yusra` and `edmund`.
 coach: ^(?![\s\S]*(!=|==)) => Nothing here compares the two marks yet. Put an `if` in front of the two prints.
-miss: For each letter where the marks differ: its id, both marks, and the letter itself.
+coach: (print|fill)\(\s*r\[['"](output|day|people|lunch)['"] => What the group wrote stands in the column `letter`.
+coach: ^(?![\s\S]*(fill|wrap)\([^)]*32) => Break each letter into lines of 32 signs, as the start does: `textwrap.fill(r['letter'], 32)`.
+miss: For each letter where the marks differ: its id, both marks, and the letter in lines of 32 signs.
 hint: An `if` inside the loop, with `!=` between the two marks.
 ```
