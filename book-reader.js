@@ -74,7 +74,8 @@
     }
     return books[t];
   }
-  const titleOf = (t) => (host.label ? host.label(t) : t);
+  const BEFORE = { sql: 'SQL', python: 'Python', javascript: 'JavaScript', rust: 'Rust', cpp: 'C++', cuda: 'CUDA', hip: 'HIP', data: 'Data' };
+  const titleOf = (t) => (host.label ? host.label(t) : BEFORE[t] || t);
   const name = (t) => titleOf(t) + ' book';
   const recap = (s) => /\.recap$/.test(s.id);
 

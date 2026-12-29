@@ -86,8 +86,10 @@
     }
     return books[t];
   }
-  /** The name of a book or language, from the page. An open page of an older release gives none: then its id. */
-  const titleOf = (t) => (host.label ? host.label(t) : t);
+  /** The name of a book or language, from the page. A page that was open before the release that brought `label` gives
+      none, and it has these eight books. They change no more, and may go once no such page can be open. */
+  const BEFORE = { sql: 'SQL', python: 'Python', javascript: 'JavaScript', rust: 'Rust', cpp: 'C++', cuda: 'CUDA', hip: 'HIP', data: 'Data' };
+  const titleOf = (t) => (host.label ? host.label(t) : BEFORE[t] || t);
   const name = (t) => titleOf(t) + ' book';
   const recap = (s) => /\.recap$/.test(s.id);
 

@@ -16,10 +16,10 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `0a4601ea8f89fee51c38f2573e43c39a` (1,928,679 bytes)
+- **`index.html`** md5: `fce0023603ac12615c6d7bf8d7061d4b` (1,928,701 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `d478f5113048aaf2b5c3e7dc521ad365` (379,517 bytes)
-- **`book-reader.js`** md5: `a640c948804ff3ee613ac21555567321` (95,876 bytes)
+- **`book-reader.js`** md5: `cc0115088654ce478e0ff4bb158bc84c` (96,032 bytes)
 - **`book-reader.css`** md5: `3180225e473397d84c4b7832f5246b74` (31,968 bytes)
 - **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
 - **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)

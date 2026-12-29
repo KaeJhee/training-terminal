@@ -492,6 +492,10 @@ def wiring_cases() -> None:
     first = "  const KEEP = 5;\n"
     red("a template literal over two lines in the reader", src, first, first + "  const TWO = `one\n  // two`;\n", "src/book-reader.js: [E83] a template literal over more than one line: 'const TWO")
     red("code behind a comment on its line", src, first, "  /* five */ const KEEP = 5;\n", "[E83] code behind a comment")
+    red("a template literal in a template literal over two lines", src, first, first + "  const LIST = (xs) => `<ul>${xs.map((x) => `\n    // ${x}\n  `)}</ul>`;\n",
+        "src/book-reader.js: [E83] a template literal over more than one line: 'const LIST")
+    red("a quoted string over two lines", src, first, first + "  const TWO = 'one\\\n  // two';\n", "[E83] a quoted string that does not end on its line")
+    red("a comment that begins behind code and runs on", src, first, "  const KEEP = 5; /* five\n  // or six */\n", "[E83] a comment behind code that does not end on its line")
     red("a comment that does not end", src, "\n})();\n", "\n})();\n/* the end\n", "[E83] a comment that does not end: '/* the end'")
     red("a reader whose source was changed without a build", src, first, "  const KEEP = 6;\n", "book-reader.js: differs from src/book-reader.js")
     red("a reader that was edited by hand", "book-reader.js", first, "  const KEEP = 6;\n", "book-reader.js: differs from src/book-reader.js")
@@ -510,8 +514,13 @@ def wiring_cases() -> None:
     check(bare == lines[1:], "and each line of code in it is that of the source, in the same order", str([x for x in zip(bare, lines[1:]) if x[0] != x[1]][:2]))
     odd = ("a = x.split('`');", "a = { '`': 'backtick', \"`\": 1 };", "a = x.replace(/`/g, '');", "a = [/`(?:\\\\[^]|[^`\\\\])*`/];", "f(!/[`'\"]/.test(x));")
     check(all(tidy(x) == (x, []) for x in odd), "a backtick in a quoted string or a regular expression opens nothing", str([tidy(x) for x in odd]))
-    bad = ("a = `one\n// two`;", "a = '`' + `one\n/* two */`;", "a = f(\"it's\", `one\n// two\n`);", "a = x / 2 + `one / 3\n// two`;")
+    bad = ("a = `one\n// two`;", "a = '`' + `one\n/* two */`;", "a = f(\"it's\", `one\n// two\n`);", "a = x / 2 + `one / 3\n// two`;",
+           "a = `${b.map((x) => `\n// ${x}`)}`;", "a = `it's ${'`'}\n// two`;", "a = `${{ b: '}' }.b} ${`c`}\n// two`;", "if (x) /`/.test(y) && `one\n// two`;", "a = x++ / 2 + `/\n// two`;", "a = 'one\\\n// two';")
     check(all(tidy(x, blocks=k)[1] for x in bad for k in (True, False)), "a template literal over two lines is refused beside them, too", str([tidy(x) for x in bad]))
+    whole = ("a = `${b.map((x) => `${x / 2}`).join('')}`;", "a = `it's`;  // it's `", "a = b / 2 + '/' + c / 2;", "a = '//' + `http://${b}`;", "a = [/[/`]/, /\\/`/];", "a = b; /* ` */ c = '\\'';")
+    check(all(tidy(x, blocks=k) == (x, []) for x in whole for k in (True, False)), "a line that closes all that it opens stays as it is", str([tidy(x) for x in whole]))
+    check(tidy("a = (b) / 2 + `/${c}`;")[1], "a slash that may divide or open a regular expression is refused where the two differ: a doubt is an error, and no line is lost")
+    check(tidy("a; /* one\n// two */\nb;\n// three") == ("a; /* one\n// two */\nb;", []), "without `blocks` a comment behind code keeps all its lines, for the last of them ends it", str(tidy("a; /* one\n// two */\nb;")))
     check(tidy("a;\n  /* one\n   two `\n   // three */\n// four\nb;  // five\n/** six */\nc;", blocks=True) == ("a;\nb;  // five\nc;", [])
           and tidy("/* one */\na;") == ("/* one */\na;", []), "comments of one line and of many go, and one behind code stays; without `blocks` only those with //")
 
@@ -890,6 +899,12 @@ MAY = "books/data/07-may.md"
 COATS, WORLD = "books/data/files/coats.csv", "books/data/world.sql"
 ANSWERS, CASES = "books/data/files/answers.csv", "books/data/files/cases.csv"
 SAVED = "```file name=answers.csv ids=Q2,Q1 version=2,1 fields=question,answer with=cases.csv\n```\n"
+MARKED = "```file name=answers.csv ids=Q1 version=1 fields=answer,mark with=marks.csv\n```\n"
+# Files that only some broken copies and cases read.
+SPARE = {f"books/data/files/{name}.csv": text for name, text in {
+    "pairs": "id,b\nQ1,x\n", "twice": "id,b\nQ1,x\nQ1,y\n", "marks": "id,version,mark\nQ1,1,fail\nQ2,1,pass\n", "later": "id,version,mark\nQ3,2,fail\n",
+    "sheet": "no,fact,note\n1,A coat <b>costs</b> two pence.,\n2,\"No umbrellas, please.\",wet\n", "gap": "no,fact\n1,One.\n3,Three.\n", "wide": "no,fact\n1,One  two.\n"}.items()}
+LISTED = "```file name=sheet.csv list=fact\n```\n"
 SCHEMA = b.page_schema((REPO / "src" / "index.template.html").read_text(encoding="utf-8"))
 # (rule, what is broken, file of the two-language sample, old text, new text, part of the message)
 COURSE_MUTATIONS = [
@@ -954,6 +969,11 @@ COURSE_MUTATIONS = [
     ("R176", "saved answers with an id that the second file has not got", CASES, "Q2,plain", "Q7,plain", "cases.csv has no records with id Q2"),
     ("R176", "saved answers with a version that is not there", LOAD, "version=2,1", "version=2,5", "no records with id Q2, version 5"),
     ("R176", "saved answers with a version from a file that has none", LOAD, SAVED, "```file name=cases.csv ids=Q1 version=1 fields=question\n```\n", "cases.csv has no column `version`"),
+    ("R176", "saved answers with a version that neither file has", LOAD, SAVED, "```file name=cases.csv ids=Q1 version=1 fields=question,b with=pairs.csv\n```\n", "cases.csv and pairs.csv have no column `version`"),
+    ("R176", "saved answers with a version that the second file has not got", LOAD, SAVED, MARKED.replace("version=1", "version=2"), "marks.csv has no records with id Q1, version 2"),
+    ("R176", "saved answers of one version beside a mark of another", LOAD, SAVED, MARKED.replace("ids=Q1 version=1", "ids=Q3").replace("marks", "later"), "answers.csv has version 1 of Q3, and later.csv has version 2"),
+    ("R176", "saved answers whose second file has several versions", LOAD, SAVED, "```file name=cases.csv ids=Q2 fields=question,answer with=answers.csv\n```\n", "answers.csv has 2 records with id Q2: say which with `version=`"),
+    ("R176", "saved answers with two rows for one id that no version tells apart", LOAD, SAVED, "```file name=twice.csv ids=Q1 fields=b\n```\n", "twice.csv has 2 records with id Q1, and no `version` to tell them apart"),
     ("R176", "saved answers of four versions without `version=`", LOAD, " version=2,1", "", "answers.csv has 2 records with id Q2: say which with `version=`"),
     ("R176", "saved answers from a file without the column id", LOAD, "name=answers.csv", "name=plain.csv", "plain.csv has no column `id`, only a, b"),
     ("R176", "saved answers with a field that neither file has", LOAD, "fields=question,answer", "fields=question,reply", "no field `reply` in answers.csv and cases.csv"),
@@ -970,6 +990,14 @@ COURSE_MUTATIONS = [
     ("R176", "saved answers with a gap that a paragraph does not show", ANSWERS, "for thirty", "for  thirty", "would not show"),
     ("R176", "saved answers with a tab that a paragraph does not show", CASES, "How long", r"How\tlong", "would not show"),
     ("R176", "saved answers with a mark that nobody sees", CASES, "How long", r"How \ufefflong", "would not show"),
+    # A whole file as a list.
+    ("B81", "a list of a file that is not there", LOAD, SAVED, LISTED.replace("sheet", "sheets"), "no file files/sheets.csv"),
+    ("R177", "a list of a field that is not there", LOAD, SAVED, LISTED.replace("=fact", "=facts"), "no field `facts` in sheet.csv"),
+    ("R177", "a list of a file without the column no", LOAD, SAVED, LISTED.replace("sheet", "cases").replace("fact", "question"), "cases.csv needs a column `no`"),
+    ("R177", "a list whose numbers have a gap", LOAD, SAVED, LISTED.replace("sheet", "gap"), "gap.csv needs a column `no` that counts"),
+    ("R177", "a list with an empty line", LOAD, SAVED, LISTED.replace("=fact", "=note"), "`note` of 1 is empty"),
+    ("R177", "a list with a gap that it does not show", LOAD, SAVED, LISTED.replace("sheet", "wide"), "`fact` of 1 is empty, or holds a space"),
+    ("R70", "a list of some records", LOAD, SAVED, LISTED.replace("list=fact", "list=fact rows=1-2"), "rows= is unknown"),
     ("R70", "saved answers with rows", LOAD, "ids=Q2,Q1", "ids=Q2,Q1 rows=1-3", "rows= is unknown"),
     ("R70", "saved answers with marks", LOAD, "with=cases.csv", "with=cases.csv marks", "marks is unknown"),
     ("R70", "saved answers typed into the fence", LOAD, "with=cases.csv\n", "with=cases.csv\nThirty days.\n", "is empty: the build fills it"),
@@ -1082,7 +1110,7 @@ def course_cases() -> None:
           "lang: a cell without it is SQL, and a notice says so", "\n".join(errors + silent(now)))
     for rule, what, rel, old, new, part in COURSE_MUTATIONS:
         check(COURSE[rel].count(old) >= 1, f"the sample {rel} still holds {old!r}")
-        errors, _, _ = course_lint({**change(rel, old, new), "books/data/files/plain.csv": "a,b\n1,2\n"})
+        errors, _, _ = course_lint({**change(rel, old, new), "books/data/files/plain.csv": "a,b\n1,2\n", **SPARE})
         check(any(f"[{rule}]" in e and part in e for e in errors), f"{rule}: course: {what} is red", "\n".join(errors) or "no error")
     for rel, says in (("books/data/01-beg.md", "unknown file"), ("glossary/data/beg.md", "named after its chapter")):
         text = COURSE[TABLES if rel.startswith("books") else "glossary/data/tables.md"]
@@ -1207,6 +1235,24 @@ def world_cases() -> None:
     told = [x["h"] for c in (one or out)["page"]["chapters"] for s in c["sections"] for x in s["blocks"] if x["t"] == "html" and "<small" in x["h"]]
     check(not errors and told == [f"{small}Q3, kind:</small> plain</p>{small}Q3, question:</small> Is it warm?</p>{small}&lt;i&gt;, kind:</small> plain</p>{small}&lt;i&gt;, question:</small> Who?</p>"],
           "R176: a file without versions alone, and an id is no HTML either", str(errors or told))
+    # The version belongs to the file that has it, first or second, and a value never stands beside the version of another (R176).
+    first = "Look for the coat behind the counter, please."
+    for what, fence, want in (
+            ("two files with versions", MARKED, [("Q1, version 1, answer:", first), ("Q1, version 1, mark:", "fail")]),
+            ("a version of the second file alone", "```file name=cases.csv ids=Q2 version=2,1 fields=question,answer with=answers.csv\n```\n",
+             [("Q2, question:", "How long do you keep a coat?"), ("Q2, version 2, answer:", "(empty)"), ("Q2, version 1, answer:", "We keep it for thirty days.")]),
+            ("the only version of an id, which nobody asked for", "```file name=cases.csv ids=Q2 fields=question,mark with=marks.csv\n```\n",
+             [("Q2, question:", "How long do you keep a coat?"), ("Q2, version 1, mark:", "pass")])):
+        errors, _, one = course_lint(change(LOAD, SAVED, fence) | SPARE)
+        told = [x["h"] for c in (one or out)["page"]["chapters"] for s in c["sections"] for x in s["blocks"] if x["t"] == "html" and "<small" in x["h"]]
+        check(not errors and told == ["".join(f"{small}{k}</small> {html.escape(v)}</p>" for k, v in want)], f"R176: {what}", str(errors or told))
+    errors, _, one = course_lint(change(LOAD, SAVED, LISTED) | SPARE)
+    listed = (one or out)["dump"]
+    told = [x["h"] for c in (one or out)["page"]["chapters"] for s in c["sections"] for x in s["blocks"] if x["t"] == "html" and "<ol" in x["h"]]
+    check(not errors and told == ["<ol><li>A coat &lt;b&gt;costs&lt;/b&gt; two pence.</li><li>No umbrellas, please.</li></ol>"]
+          and [x["text"] for x in listed["texts"] if x.get("name") == "sheet.csv"] == ["A coat <b>costs</b> two pence.", "No umbrellas, please."]
+          and next(r[2] for r in listed["words"] if r[1] == "load.blanks") - words(change(LOAD, SAVED, "")) == 8,
+          "R177: a whole file as a list: its numbers, no HTML of its own, its words count, and the leak test reads it", str(errors or told))
     for name in ("Caps.csv", "caps.txt"):
         errors, _, _ = course_lint({**COURSE, f"books/data/files/{name}": "a,b\n1,2\n"})
         check(any("[B81]" in e and "with a-z" in e for e in errors), f"B81: a file named {name} is red", "\n".join(errors))

@@ -37,7 +37,7 @@ Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEE
 | 20 | In 7.8 only two sentences are free text, and the program asks no more than that they exist | no program can judge them, and it should not look as if it did. The checklist and the seven questions do that work |
 | 21 | Hidden rows, questions and marks in almost every check | an answer fitted to what is visible fails. All of it stands in the book file and can be read there: it is for practice, not for a certificate |
 | 22 | A workshop on Squire's letters ends chapters 1 to 6 | the same method on another kind of output shows that it was understood |
-| 23 | Target 14,300 words with the welcome, not 15,700 | the first course grew by nine percent while it was written |
+| 23 | Target 14,450 words with the welcome, not 15,700 | the first course grew by nine percent while it was written |
 | 24 | Snippets in the grammar of the final book, judged by the repository's own benches | the first course had a checker of its own, and the cells had to be rewritten. Here a writer copies them |
 | 25 | `reply:` under each wrong answer | the plan shows what the reader is told, and the gate gets the same list as a file |
 | 26 | CSV, not JSON files | the build refuses a backslash in a course's file, and a sheet can be opened by everybody. JSON appears where it belongs: as Squire's output |
@@ -85,12 +85,12 @@ Three reviewers (a learner, an expert, a builder) read the first draft and ran i
 
 ## 5. Checked, and how
 
-- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 76 known mistakes, 251 wrong answers, 1,298 rules, 59 facts. All of it green.
+- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 76 known mistakes, 251 wrong answers, 1,298 rules, 66 facts. All of it green.
 - `python docs/evals/world/leak.py`: 247 pieces of code against the graded questions of SQL and Python, 0 findings.
 - About 320 programs that a beginner would type, most of them written by a reviewer, were judged again after the change. None of the wrong replies, silent starts and wrong programs that got through, as the reviewers reported them, is left.
 - Each known mistake of a step has a program that makes it, and gets its own cause and no other. Wrong answers that nobody described get none.
 - `node docs/evals/world/page.mjs`: the 1,135 programs that `check.py` runs gave the same in the page's own Python and SQLite, in Edge.
 - Each number in COURSE.md 3.1 comes from a fact in the script.
-- The word targets: 55 sections, 14,150. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
+- The word targets: 55 sections, 14,300. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
 
 Not checked: a phone, and a reader (ENGINEERING.md 4).

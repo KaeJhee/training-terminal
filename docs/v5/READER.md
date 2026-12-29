@@ -330,7 +330,7 @@ fill: Fill the gap so the box named buns holds 8.
 
 ### 5.8 Files and saved answers of a course
 
-Only the book of a course has files (`src/content/books/<course>/files/`), and only it knows the fence `file`. The fence is empty: the build fills it, so what a reader sees cannot differ from what a cell opens. It has two forms.
+Only the book of a course has files (`src/content/books/<course>/files/`), and only it knows the fence `file`. The fence is empty: the build fills it, so what a reader sees cannot differ from what a cell opens. It has three forms.
 
 **The lines of a file**, as code: ` ```file name=till.csv rows=1-6 marks `. See [ENGINEERING.md](../data/ENGINEERING.md) 4.4.
 
@@ -344,13 +344,16 @@ Only the book of a course has files (`src/content/books/<course>/files/`), and o
 | Key | Meaning |
 |---|---|
 | `ids` | the records with these values in the column `id`, in this order |
-| `version` | only for a file with a column of that name: these versions of each id, one behind the other. Needed as soon as an id has more than one record |
+| `version` | these versions of each id, one behind the other. It counts for each of the two files that has a column of that name, and one must have it. Needed as soon as an id has more than one record |
 | `fields` | what is shown, in this order |
-| `with` | a second file with one record for each id. A field that the first file has not got comes from there, and is shown once for each id, with its first version |
+| `with` | a second file with one record for each id, or for each id and version. A field that the first file has not got comes from there. What comes from a file without versions is shown once for each id |
+
+**One field of a whole file**, as a numbered list: ` ```file name=sheet.csv list=fact `. The numbers are those of the column `no`.
 
 | id | Rule | Acceptance check |
 |---|---|---|
-| R176 | Each field is a paragraph of its own, with its name in small type in front: `Q08, version 1, answer: We open at 10.00.` An empty field says `(empty)`. No code in the reader: the block is `html`, and every text of a file goes through the build's escaping. Its words count for the section (B2, B3); the voice lints leave it alone, for these are not our words. The leak test reads each value. Errors: an id, a version or a field that is not there; two records for one id; a field of `fields` that both files have, so that nobody has to guess which one is shown; a second file that gives nothing; a value twice in a key; more than five records of the first file; a double space, a tab or a line end in a value, which a paragraph would not show; `rows` or `marks` beside these keys. The files have commas between the fields. | one broken copy for each in `tests/book_guards.py`; the part `COURSE` of `tests/reader.mjs` at 375 and 1280 px, without a sideways scroll bar |
+| R176 | Each field is a paragraph of its own, with its name in small type in front: `Q08, version 1, answer: We open at 10.00.` An empty field says `(empty)`. No code in the reader: the block is `html`, and every text of a file goes through the build's escaping. Its words count for the section (B2, B3); the voice lints leave it alone, for these are not our words. The leak test reads each value. The version in front is the one that stands in the record itself, also when nobody asked for one. Errors: an id, a version or a field that is not there; two records for one id; two files whose records are of different versions; a field of `fields` that both files have, so that nobody has to guess which one is shown; a second file that gives nothing; a value twice in a key; more than five records of the first file; a double space, a tab or a line end in a value, which a paragraph would not show; `rows` or `marks` beside these keys. The files have commas between the fields. | one broken copy for each in `tests/book_guards.py`; the part `COURSE` of `tests/reader.mjs` at 375 and 1280 px, without a sideways scroll bar |
+| R177 | `list=` shows each record of the file, as `<ol>`; its words count for the section, the leak test reads them, and all text is escaped. Errors: a field that is not there; a file whose column `no` does not count 1, 2, 3 to its end; an empty value, or one with a space that a list would not show; any other key beside `name` and `list`. | broken copies in `tests/book_guards.py` |
 
 ## 6. Glossary page
 

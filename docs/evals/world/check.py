@@ -2,7 +2,7 @@
 
     python docs/evals/world/check.py                 everything; prints OK or the problems
     python docs/evals/world/check.py --write         first fills in each `output` and `expect` with what the code gives
-    python docs/evals/world/check.py --only good.agree   one chapter or one section (the facts are left out)
+    python docs/evals/world/check.py --only good.agree   one chapter or one section (the facts and COURSE.md are left out)
     python docs/evals/world/check.py --words         words in the widgets of each section, beside its target
     python docs/evals/world/check.py --replies FILE  writes what each wrong answer must be told into FILE, and keeps what else stands there.
                                                      FILE is tests/fixtures/book_replies.evals.json, which the gate reads
@@ -32,6 +32,7 @@ build = book_gate.load_build()
 CHAPTERS = [*build.COURSES['evals']['chapters']]
 HEAD = re.compile(r'^# ([a-z]+\.[a-z-]+) (.+?) \((\d+)\)$', re.M)
 PHONE = 34
+REPLIES = 'tests/fixtures/book_replies.evals.json'
 # As long as a real checkpoint: those of the finished books have 94 words in the mean.
 STUB = """
 You can now go on.
@@ -123,6 +124,20 @@ def links(plan):
     return [f'COURSE.md names {k}:{x}, and that book has no such section' for k, x in sorted(set(re.findall(r'\b([psd]):([a-z]+\.[a-z-]+)', plan))) if x not in books[k]]
 
 
+def entries(plan):
+    """Each entry of terms.json stands in the plan of its own section as a link, `[[id]]`, and in the table of section 8:
+    the build is red on a page that lacks one of them (B11), and a writer reads the plan of the section, not the table."""
+    terms = json.loads((ROOT / 'src/content/glossary/evals/terms.json').read_text(encoding='utf-8'))
+    parts, out = re.split(r'\n(?=\*\*\d\.\d `)', plan), []
+    table = {no: re.findall(r'`([a-z0-9-]+)`', row) for no, row in re.findall(r'^\| (\d\.\d) \| (.*) \|$', plan.partition('\n## 8. ')[2], re.M)}
+    for m, part in ((re.match(r'\*\*(\d\.\d) `([a-z.-]+)`', p), p) for p in parts[1:]):
+        line = re.search(r'Links: ((?:`\[\[[a-z0-9-]+\]\]`(?:, )?)+)', part)
+        said, want = re.findall(r'\[\[([a-z0-9-]+)\]\]', line[1] if line else ''), [*terms.pop(m[2], {})]
+        out += [f"COURSE.md {m[1]} {m[2]}: {where} {', '.join(ids) or 'no entry'}, and terms.json has {', '.join(want) or 'none'}"
+                for where, ids in (('`Links:` names', said), ('the table of section 8 names', table.get(m[1], []))) if sorted(ids) != sorted(want)]
+    return out + [f'terms.json has the section {sid}, and COURSE.md has not' for sid in terms]
+
+
 def listen(bench):
     """From now on `bench.heard` keeps each program that runs, with what it gave."""
     go, bench.heard = bench.go, {}
@@ -158,13 +173,14 @@ def ran(dump, benches):
     return out
 
 
-def typed_rules(dump, typed):
-    """The file of the replies: two right answers or more for each task and step, all wrong ones of cells/*.md, and nothing without a cell."""
+def typed_rules(dump, typed, mine):
+    """The file of the replies: two right answers or more for each task and step, all wrong ones of cells/*.md with the reply that stands
+    there, and nothing without a cell. `mine`: the sections that were asked for."""
     have, cells = book_bench.typed_by_readers('evals'), [w for w in dump['widgets'] if w['kind'] == 'cell' and ('checks' in w['d'] or w['d'].get('expect'))]
     names = {f"{w['section']}/{w['id']}" for w in cells}
-    return ([f'the replies have {x}, and there is no such task' for x in sorted(set(have) - names)]
-            + [f'{x}: the replies want two or more right answers in other words' for x in sorted(names) if sum(say == 'Yes' for say in have.get(x, {}).values()) < 2]
-            + [f'{x}: the replies lack a wrong answer of the cell: run --replies' for x in sorted(typed) if not typed[x].items() <= have.get(x, {}).items()])
+    return ([f'the replies have {x}, and there is no such task' for x in sorted(set(have) - names) if mine(x.split('/')[0])]
+            + [f'{x}: the replies want two or more right answers in other words' for x in sorted(names) if mine(x.split('/')[0]) and sum(say == 'Yes' for say in have.get(x, {}).values()) < 2]
+            + [f"{x}: the replies lack a wrong answer of the cell, or say something else to it: run check.py --only {x.split('.')[0]} --replies {REPLIES}" for x in sorted(typed) if not typed[x].items() <= have.get(x, {}).items()])
 
 
 def twice(folder):
@@ -297,6 +313,7 @@ def main():
         if args.words:
             print('\n'.join(f'{sid}: {words.get(sid, 0)} in widgets, target {n}' for sid, n in target.items()))
         problems += [f'{sid}: {words[sid]} words in its widgets, more than its target of {n} (B3)' for sid, n in target.items() if words.get(sid, 0) > n]
+    problems += typed_rules(dump, typed, mine) if dump else []
     if not args.only:
         files, world = texts(HERE)
         proved = [(what, holds()) for what, holds in evals_world.facts(files, world)]
@@ -305,7 +322,7 @@ def main():
         ids = [x['id'] for x in (dump or {'blocks': [], 'widgets': []})['blocks'] + (dump or {'widgets': []})['widgets']]
         problems += [f'COURSE.md does not name `{x}`' for x in ids if f'`{x}`' not in plan]
         problems += [f'the id {x} is used twice' for x, n in Counter(ids).items() if n > 1]
-        problems += links(plan) + twice(ROOT / 'src/content/books/evals') + (typed_rules(dump, typed) if dump else [])
+        problems += links(plan) + twice(ROOT / 'src/content/books/evals') + entries(plan)
         bait = {line.strip().strip("',") for b in (dump or {'blocks': []})['blocks'] if b['id'] == 'few-and-many' for line in b['code'].split('\n')}
         problems += [f"few-and-many shows {c['id']}, a test question: {c['question']}" for c in csv.DictReader(io.StringIO(files['cases.csv'], newline='')) if any(c['question'] in x for x in bait)]
     for p in problems:

@@ -1910,7 +1910,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
     home.files.set('/index.html', withMarks(had, { BOOKS_ON: [...now.filter((t) => !COURSES[t]), ...ids] }, (x) => x.replace(/const COURSES = \{[^]*?\n(?=  \};)/, (m) => m + Object.entries(all).filter(([t]) => !COURSES[t]).map(([t, c]) => `${t}: ${JSON.stringify(c)},`).join(''))));
     for (const [width, theme] of [[1280, 'ghost'], [1280, 'paper'], [375, 'ghost'], [320, 'paper']]) {
       const at = `${n} course(s) at ${width}, ${theme}`, phone = width < 900; p = await visit({ at: home, store: { 'ghost.theme': theme }, viewport: { width, height: phone ? 720 : 800 }, ...(phone ? { hasTouch: true, isMobile: true } : {}) });
-      const said = `${n > 1 ? 'Courses' : 'A course'}, always open: ${ids.map((t) => `\`book ${t}\``).join(', ')}.`;
+      const said = `${n > 1 ? 'Courses' : 'A course'}, always open: ${ids.map((t) => `${all[t].title} (\`book ${t}\`)`).join(', ')}.`;
       check(flat(await screen(p)).replace(/ /g, '').includes(said.replace(/ /g, '')), `the greeting names ${at}`, await screen(p));
       if (phone) { await p.click('[data-sheet-open="question"]'); await p.waitForTimeout(300); }
       const card = p.locator('#active-question .q-card'), list = card.getByRole('list', { name: `Or take a course. ${n > 1 ? 'They are always open, in any order.' : 'It is always open.'}`, exact: true });
@@ -1940,7 +1940,7 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
     await p.context().close();
   }
   // On a phone the link is there, tall enough and inside the window.
-  p = await visit({ at, viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true }); check(/A course, always open: `book data`\./.test(flat(await screen(p))), 'a phone shows no card at first: the greeting names the course', await screen(p));
+  p = await visit({ at, viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true }); check(/A course, always open: Databases and Data Cleaning \(`book data`\)\./.test(flat(await screen(p))), 'a phone shows no card at first: the greeting names the course', await screen(p));
   await p.click('[data-sheet-open="question"]'); const there = p.locator('a[href="#book/data"]:visible'); await there.waitFor(); await p.waitForTimeout(300); const o = await there.evaluate((a) => { const r = a.getBoundingClientRect(); return [r.left, innerWidth - r.right, innerHeight - r.bottom, document.documentElement.scrollWidth - innerWidth]; });
   check(o[0] > 0 && o[1] > 0 && o[2] > 0 && o[3] <= 0, 'and QUESTION has the link, inside the window', o); await there.click(); check(await shown(p) === H1, 'which opens it there, too'); await p.context().close(); await at.close();
 });
@@ -2167,6 +2167,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
   if (t === 'cpp') check(secs.length >= 48, 'chapters 1 to 5 are there', secs.length);
   if (some.length && !some.includes(t)) continue;
   if (b.final) check(written.length === every.length, `${t}: a final book has no empty page`, every.filter((s) => !s.blocks.length).map((s) => s.id));
+  const words = JSON.parse(real.files.get(`/books/glossary-${t}.json`)).entries, have = new Set(words.map((e) => e.id)), early = new Set();
   if (!written.length && !some.length) continue;   // a book that is named is read, also while all its pages are empty
   for (const [width, theme] of [[1280, 'ghost'], [375, 'paper']]) {
     const p = await visit({ at: real, hash: `#book/${t}/${secs[0].id}`, store: { 'ghost.theme': theme }, viewport: { width, height: 800 } });
@@ -2194,6 +2195,14 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
         check(Object.values(places).every((xs) => Math.max(...xs) - Math.min(...xs) < 1), `${at}: the row in ${b.id} stands still, whatever labels it gets`, places);
       }
       for (const word of await p.locator('.rd-page a[role=button]').all()) {
+        // The writers of a draft work side by side: a link may stand here before the entry of another chapter does. The reader says so, and no card comes.
+        const id = await word.getAttribute('data-r-term');
+        if (!b.final && !have.has(id)) {
+          await p.evaluate(() => { document.querySelector('#sr-live').textContent = ''; }); await word.click();
+          await p.waitForFunction(() => /not in the glossary yet/.test(document.querySelector('#sr-live').textContent)); check(await p.locator('.rd-card').count() === 0, `${at}: no card for ${id}, which is not written yet`);
+          if (!early.has(id)) { early.add(id); console.log(`  ${t}: ${s.id} links to ${id}, which has no entry yet`); }
+          continue;
+        }
         await word.click(); check(await p.locator('.rd-card').count() === 1, `${at}: a card for ${await word.innerText()}`); await p.keyboard.press('Escape');
       }
       if (i < secs.length - 1) await p.locator('.rd-next a[data-r-next]').click();
@@ -2203,7 +2212,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
     await p.context().close();
   }
   // Its glossary: the whole list, and the page of every word.
-  const words = JSON.parse(real.files.get(`/books/glossary-${t}.json`)).entries, p = await visit({ at: real, hash: '#glossary/' + t });
+  const p = await visit({ at: real, hash: '#glossary/' + t });
   await p.waitForSelector('.rd-words a');
   const links = await p.$$eval('.rd-words a', (l) => l.map((x) => x.getAttribute('href')));
   check(links.length === words.length, `${t}: the glossary lists every word`, [links.length, words.length]);
@@ -2298,22 +2307,23 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   for (const t of Object.keys(COURSES).filter((x) => !list.includes(x))) {
     const name = COURSES[t].title, from = real.asked.length; p = await visit({ at: real, hash: `#book/${t}` }); await p.waitForTimeout(200); check(!await isOpen(p), `the draft ${t}: its address opens nothing`);
     await p.evaluate((h) => { location.hash = h; }, `#glossary/${t}`); await p.waitForTimeout(200); check(!await isOpen(p), `the draft ${t}: nor that of its glossary`);
-    check(!(await p.locator('body').innerText()).includes(name) && !new RegExp(`${name}|book ${t}`).test(flat(await screen(p))) && /always open: `book/.test(flat(await screen(p))), `the draft ${t}: the home screen does not name it, nor does the greeting`, await screen(p));
+    check(!(await p.locator('body').innerText()).includes(name) && !new RegExp(`${name}|book ${t}`).test(flat(await screen(p))) && /always open: [\w ]+ \(`book/.test(flat(await screen(p))), `the draft ${t}: the home screen does not name it, nor does the greeting`, await screen(p));
     await clearScreen(p); await line(p, 'help'); await line(p, 'book ' + t); text = flat(await screen(p));
     check(!await isOpen(p) && !text.includes(name) && /Type `book`, `book cpp 1\.4`/.test(text) && !text.replace('GHOST> book ' + t, '').includes('book ' + t), `the draft ${t}: help and the command do not know it`, text.slice(-300));
     check(!(await palette(p, 'open the')).some((x) => x.includes(COURSES[t].label + ' book')), `the draft ${t}: nor does the palette`); await p.keyboard.press('Escape');
     check(!real.asked.slice(from).some((x) => x.includes(t)), `the draft ${t}: no file of it is asked for`, real.asked.slice(from)); await p.context().close();
   }
-  // The page gives the names of the books and languages. A page of an older release, still open, gives none: the reader opens and says the id.
+  // The page gives the names of the books and languages. A page that was open before the release gives none, and the reader has those of its books.
   const called = { ...names, cpp: 'C++', ...Object.fromEntries(Object.entries(COURSES).map(([t, c]) => [t, c.label])) };
-  for (const old of [false, true]) for (const t of old ? ['cpp'] : list) {
-    const say = old ? t : called[t], code = COURSES[t] ? COURSES[t].langs[0] : t, lang = old ? 'cpp' : called[code];
+  for (const old of [false, true]) for (const t of old ? ['cpp', 'javascript', 'data'] : list) {
+    const say = called[t], code = COURSES[t] ? COURSES[t].langs[0] : t, lang = called[code];
     p = await visit({ at: real }); if (old) await app(p, (a, g) => { const h = g.BookHost.host; g.BookHost.host = function () { const { label, ...o } = h.call(this); return o; }; });
     const book = JSON.parse(fs.readFileSync(new URL(`../books/book-${t}.json`, import.meta.url), 'utf8')), sec = book.chapters.flatMap((c) => c.sections).find((s) => s.blocks.some((b) => b.t === 'w' && b.kind === 'cell' && (b.lang || t) === code));
     await line(p, `book ${t} ${sec.id}`); await title(p, sec.title);
     check((await p.title()).endsWith(`, ${say} book`) && (await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))).includes(lang), `the names: the ${say} book${old ? ' in an older page' : ''}`, [await p.title(), await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))]);
     await p.evaluate((h) => { location.hash = h; }, '#glossary/' + t); await p.waitForSelector('.rd-toc select');
     check(await p.title() === say + ' glossary' && await p.textContent('.rd-page h1') === say + ' glossary' && await p.$eval('.rd-toc select', (s) => s.selectedOptions[0].textContent) === say, `the names: the ${say} glossary${old ? ' in an older page' : ''}`, await p.title());
+    if (old) check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).sort().join() === list.map((x) => called[x]).sort().join(), `the names: the menu of the glossaries in an older page, from ${say}`, await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
     await p.context().close();
   }
   // A course, with its real files: by the link of the home screen, there again after a reload, and without a connection after this one visit.

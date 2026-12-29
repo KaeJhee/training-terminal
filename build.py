@@ -2122,36 +2122,93 @@ def indent_block(text: str, prefix: str) -> str:
     return "\n".join(prefix + line if line else line for line in text.rstrip("\n").split("\n"))
 
 
-# What may hold a backtick that opens no template literal: a regular expression and a quoted string.
-JS_QUOTED_RE = re.compile(
-    r"""(?<=[=(:,!&|?\[\s])/(?![/*\s])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n\[])+/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*\"""")
+JS_STRING_RE = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*\"""")
+JS_REGEX_RE = re.compile(r"/(?![/*])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\[])+/")
+JS_WORD_RE = re.compile(r"[\w$]+")
+JS_BEFORE_REGEX = {"return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do", "yield", "await"}
+
+
+def js_open(line: str, inside: bool = False) -> str:
+    """What a line of a program leaves open at its end: "`" a template literal, "'" a quoted string, "/*" a
+    comment, "" nothing. It starts in code, or with `inside` in a comment. Behind `)`, `}` and at the
+    start of a line a slash may divide or open a regular expression: then both are tried, and what
+    either of them leaves open counts, so a doubt is an error and never a line that is lost."""
+    def scan(i: int, stack: list[int], before: str) -> str:
+        """`stack`: for each open template literal the braces that are open in its `${`, or -1 in its text."""
+        while i < len(line):
+            c = line[i]
+            if stack and stack[-1] < 0:
+                if c == "`":
+                    stack, before = stack[:-1], "x"
+                elif line.startswith("${", i):
+                    stack, before, i = [*stack[:-1], 0], "{", i + 1
+                i += 2 if c == "\\" else 1
+            elif line.startswith("//", i):
+                break
+            elif line.startswith("/*", i):
+                end = line.find("*/", i + 2)
+                if end < 0:
+                    return "/*"
+                i = end + 2
+            elif c in "'\"":
+                m = JS_STRING_RE.match(line, i)
+                if not m:
+                    return "'"
+                i, before = m.end(), "x"
+            elif c == "/":
+                m = JS_REGEX_RE.match(line, i)
+                sure = before in JS_BEFORE_REGEX or before[-1:] in tuple("=(:,!&|?[{;+-*%~^<>")
+                if m and (sure or before in ("", ")", "}")):
+                    left = scan(m.end(), stack, "x")
+                    if sure or left:
+                        return left
+                i, before = i + 1, "/"
+            elif m := JS_WORD_RE.match(line, i):
+                i, before = m.end(), "x" if before == "." else m[0]
+            else:
+                if c == "`":
+                    stack = [*stack, -1]
+                elif stack and c in "{}":
+                    stack = [*stack[:-1], stack[-1] + (1 if c == "{" else -1)]     # -1: back in the text
+                # Behind `x++` a slash divides.
+                i, before = i + 1, before if c.isspace() else "x" if c in "+-" and line[i - 1:i] == c else c
+        return "`" if stack else ""
+
+    if inside:
+        head, end, _ = line.partition("*/")
+        return scan(len(head) + 2, [], "") if end else "/*"
+    return scan(0, [], "")
 
 
 def drop_comment_lines(text: str, *, label: str, errors: list[str], blocks: bool = False) -> str:
     """`text` without the lines that hold only a // comment (E83), and with `blocks` also without
     those of a /* comment */: the page needs the code, a reader finds the comments in src/. A line
-    inside a template literal is text and must stay. So no literal may span lines here: each line
-    of code has an even number of backticks outside its quoted strings and regular expressions."""
-    kept, open_ = [], ""
+    of a template literal or of a quoted string is text and must stay. So neither may span lines
+    here, and with `blocks` no comment that begins behind code; without, its lines stay as they are."""
+    def wrong(what: str, bare: str) -> str:
+        errors.append(f"{label}: [E83] {what}: {bare[:60]!r}")
+        return text
+    kept, inside = [], ""
     for line in text.split("\n"):
         bare = line.strip()
-        if blocks and (open_ or bare.startswith("/*")):
-            head, end, rest = bare[0 if open_ else 2:].partition("*/")
+        if blocks and (inside or bare.startswith("/*")):
+            _, end, rest = bare[0 if inside else 2:].partition("*/")
             if end and rest.strip():
-                errors.append(f"{label}: [E83] code behind a comment, on its line: {bare[:60]!r}")
-                return text
-            open_ = "" if end else open_ or bare
+                return wrong("code behind a comment, on its line", bare)
+            inside = "" if end else inside or bare
             continue
-        if bare.startswith("//"):
+        if not inside and bare.startswith("//"):
             continue
-        if JS_QUOTED_RE.sub("", line).count("`") % 2 and (blocks or not bare.startswith(("*", "/*"))):
-            errors.append(f"{label}: [E83] a template literal over more than one line: {bare[:60]!r}")
-            return text
+        left = js_open(line, bool(inside))
+        if left == "`":
+            return wrong("a template literal over more than one line", bare)
+        if left == "'":
+            return wrong("a quoted string that does not end on its line", bare)
+        if left and blocks:
+            return wrong("a comment behind code that does not end on its line", bare)
+        inside = left and (inside or bare)
         kept.append(line)
-    if open_:
-        errors.append(f"{label}: [E83] a comment that does not end: {open_[:60]!r}")
-        return text
-    return "\n".join(kept)
+    return wrong("a comment that does not end", inside) if inside else "\n".join(kept)
 
 
 def paste_grade_helpers(text: str, helpers: str, *, label: str, errors: list[str]) -> str:
@@ -4039,6 +4096,9 @@ class BookParser:
             if set(attrs) & set(RECORD_KEYS):
                 only("name", *RECORD_KEYS)
                 return self.records(sec, name, n, attrs)
+            if "list" in attrs:
+                only("name", "list")
+                return self.listing(sec, name, n, attrs)
             only("name", "rows", extra=("marks",))
             return self.file(sec, name, n, attrs, "marks" in words)
         if what == "output":
@@ -4111,7 +4171,8 @@ class BookParser:
 
     def records(self, sec: dict, name: str, n: int, attrs: dict[str, str]) -> dict | None:
         """Records of a file of the course as paragraphs that wrap, for a text that is longer than a line of code (R176).
-        They are found by the column `id`; `with` names a second file, for the fields that the first has not got."""
+        They are found by the column `id`; `with` names a second file, for the fields that the first has not got. A file with
+        a column `version` gives the versions that are asked for, whichever of the two it is, and each of its values names its own."""
         l, at, which, second, before = self.l, f"{name}:{n}", attrs.get("name", ""), attrs.get("with", ""), len(self.l.errors)
         ids, versions, fields = (attrs[k].split(",") if k in attrs else [] for k in ("ids", "version", "fields"))
         for key, xs in (("ids", ids), ("version", versions), ("fields", fields)):
@@ -4132,17 +4193,23 @@ class BookParser:
                 l("R176", at, f"{which} has no column `id`, only {', '.join(head)}")
             return head, [dict(zip(head, r)) for _, r in rows]
 
-        def one(rows: list[dict[str, str]], file: str, **want: str) -> dict[str, str]:
+        found: dict[tuple[str, ...], dict[str, str]] = {}
+
+        def one(rows: list[dict[str, str]], file: str, i: str, v: str) -> dict[str, str]:
+            want = {"id": i, **({"version": v} if v and rows and "version" in rows[0] else {})}
+            if (file, *want.values()) in found:
+                return found[file, *want.values()]
             hits = [r for r in rows if all(r[k] == v for k, v in want.items())]
+            found[file, *want.values()] = hits[0] if hits else {}
             if len(hits) != 1:
-                more = "" if "version" in want or not hits or "version" not in hits[0] else ": say which with `version=`"
+                more = "" if "version" in want or not hits else ": say which with `version=`" if "version" in hits[0] else ", and no `version` to tell them apart"
                 l("R176", at, f"{file} has {len(hits) or 'no'} records with {', '.join(f'{k} {v}' for k, v in want.items())}{more}")
             return hits[0] if hits else {}
 
         head, rows = table(which)
         more, others = table(second) if "with" in attrs else ([], [])
-        if versions and head and "version" not in head:
-            l("R176", at, f"{which} has no column `version`")
+        if versions and head and "version" not in head + more:
+            l("R176", at, f"{which}{f' and {second} have' if more else ' has'} no column `version`")
         for f in fields if head and (more or "with" not in attrs) else ():
             if f in head and f in more:
                 l("R176", at, f"`{f}` stands in {which} and in {second}: nobody could tell which one is shown")
@@ -4154,16 +4221,18 @@ class BookParser:
             return None
         out, texts = [], []
         for i in ids:
-            extra = one(others, second, id=i) if more else {}
             for k, v in enumerate(versions or [""]):
-                row = one(rows, which, id=i, **({"version": v} if v else {}))
-                for f in fields if row else ():
-                    if f not in row and k:          # a field of the second file belongs to all versions
+                row, extra = one(rows, which, i, v), one(others, second, i, v) if more else {}
+                if "version" in row and "version" in extra and row["version"] != extra["version"]:
+                    l("R176", at, f"{which} has version {row['version']} of {i}, and {second} has version {extra['version']}: they do not belong together")
+                for f in fields if row and (extra or not more) else ():
+                    own = f in row
+                    value, version = (row if own else extra)[f], (row if own else extra).get("version", "")
+                    if k and not version:           # what has no version belongs to all of them
                         continue
-                    value, own = row.get(f, extra.get(f, "")), f in row
                     if not value.isprintable() or value != " ".join(value.split()):
                         l("R176", at, f"`{f}` of {i} holds a space, a tab or a line end that a paragraph would not show: {value!r}")
-                    label = f"{i}, version {v}, {f}:" if v and own else f"{i}, {f}:"
+                    label = f"{i}, version {version}, {f}:" if version else f"{i}, {f}:"
                     out.append(f'<p><small class="{HTML_CLASS["dim"]}">{_esc_html(label)}</small> {_esc_html(value or "(empty)")}</p>')
                     self.info[sec["id"]]["words"] += len(f"{label} {value or '(empty)'}".split())
                     texts.append({"section": sec["id"], "file": name, "line": n, "text": value, "name": which if own else second})
@@ -4171,6 +4240,31 @@ class BookParser:
             return None
         self.texts += texts
         return {"t": "html", "h": "".join(out)}
+
+    def listing(self, sec: dict, name: str, n: int, attrs: dict[str, str]) -> dict | None:
+        """One field of all records of a file as a numbered list that wraps (R177). The number is that of the column `no`."""
+        l, at, which, field, before = self.l, f"{name}:{n}", attrs.get("name", ""), attrs["list"], len(self.l.errors)
+        if not self.has_file(at, which):
+            return None
+        try:
+            head, rows = csv_records(self.files[which], ",")
+        except ValueError as e:
+            l("B81", at, f"{which}: {e}")
+            return None
+        if field not in head:
+            l("R177", at, f"no field `{field}` in {which}")
+        elif "no" not in head or [r[head.index("no")] for _, r in rows] != [str(k) for k in range(1, len(rows) + 1)]:
+            l("R177", at, f"{which} needs a column `no` that counts 1, 2, 3 and so on: the list shows these numbers")
+        else:
+            values = [r[head.index(field)] for _, r in rows]
+            for k, v in enumerate(values, 1):
+                if not v or not v.isprintable() or v != " ".join(v.split()):
+                    l("R177", at, f"`{field}` of {k} is empty, or holds a space, a tab or a line end that a list would not show: {v!r}")
+        if len(l.errors) > before:
+            return None
+        self.info[sec["id"]]["words"] += sum(len(v.split()) for v in values)
+        self.texts += [{"section": sec["id"], "file": name, "line": n, "text": v, "name": which} for v in values]
+        return {"t": "html", "h": f"<ol>{''.join(f'<li>{_esc_html(v)}</li>' for v in values)}</ol>"}
 
     def file(self, sec: dict, name: str, n: int, attrs: dict[str, str], marks: bool) -> dict | None:
         """Lines of a file of the course, as the cells find it. The `name` of the block is its whole caption."""

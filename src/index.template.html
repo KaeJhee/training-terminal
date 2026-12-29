@@ -29426,7 +29426,7 @@
         const b = document.querySelector('#start-bar [data-track="python"]');     // its text is shorter on a phone
         this.writeWrapped(`  ${this.C.amber}New to coding? Press ${(b && b.innerText.trim() || 'Start Python').toUpperCase()}, or type \`start python\`. It begins at zero.${this.C.reset}`);
       }
-      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + (bootLocked && BOOKS_ON.length ? ' You can read the books of all of them now: type `book`.' : '') + (COURSES_ON.length ? ` ${COURSES_ON.length > 1 ? 'Courses' : 'A course'}, always open: ${COURSES_ON.map((c) => `\`book ${c}\``).join(', ')}.` : '') + this.C.reset);
+      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + (bootLocked && BOOKS_ON.length ? ' You can read the books of all of them now: type `book`.' : '') + (COURSES_ON.length ? ` ${COURSES_ON.length > 1 ? 'Courses' : 'A course'}, always open: ${COURSES_ON.map((c) => `${COURSES[c].title} (\`book ${c}\`)`).join(', ')}.` : '') + this.C.reset);
 
       if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
         // A saved specialization that is locked again (an import or reset).

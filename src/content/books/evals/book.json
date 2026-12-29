@@ -6,7 +6,7 @@
     {
       "id": "good",
       "sections": [
-        {"id": "good.sure", "title": "It sounds sure", "words": 250, "for": []},
+        {"id": "good.sure", "title": "It sounds sure", "words": 400, "for": []},
         {"id": "good.criteria", "title": "One question at a time", "words": 240, "for": []},
         {"id": "good.rules", "title": "A rule two people read alike", "words": 240, "for": []},
         {"id": "good.passfail", "title": "Pass or fail", "words": 240, "for": []},

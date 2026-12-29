@@ -26,7 +26,7 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 
 ### Job 1. Room in the reader, names from the page, a lint for forgotten wiring
 
-**Done.** `book-reader.js` has 31,091 bytes gzipped, so 3,725 are left. Different from the text below: the pattern also knows a regular expression behind `[`; `label` may be missing, for a page of an older release can still be open when the new reader is there, and then the reader shows the id; and comments of the form `/* ... */` go from the reader only, so the engines in the page are as they were. `python tests/book_guards.py wiring` runs the new guards alone.
+**Done.** `book-reader.js` has 31,091 bytes gzipped, so 3,725 are left. Different from the text below: the pattern also knows a regular expression behind `[`; `label` may be missing, for a page of an older release can still be open when the new reader is there, and then the reader names the eight books of that page itself (`BEFORE`); and comments of the form `/* ... */` go from the reader only, so the engines in the page are as they were. `python tests/book_guards.py wiring` runs the new guards alone. The count of backticks below was not enough: a line that opens two literals, one in the other, has an even number. So `js_open` reads each line sign by sign and says what is open at its end: a template literal, a quoted string or a comment. Each of them is an error, and where a slash could be two things, a doubt is one, too.
 
 **Files:** `book-reader.js` to `src/book-reader.js`, `build.py`, `src/index.template.html`, `tests/book_guards.py`, docs that name the file.
 
@@ -70,7 +70,7 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 
 ### Job 3. Saved answers as text
 
-**Done.** `BookParser.records` in `build.py`, rule R176 in `docs/v5/READER.md` 5.8. Added to the text below: in front of a field stand its id and its version, too, for a cell speaks of them by these; an id with several records needs `version=`; a second file that gives nothing, a value twice in a key and a double space in a shown field are errors; an empty field says `(empty)`. `python tests/book_guards.py course world` runs its guards.
+**Done.** `BookParser.records` in `build.py`, rule R176 in `docs/v5/READER.md` 5.8. Added to the text below: in front of a field stand its id and its version, too, for a cell speaks of them by these; an id with several records needs `version=`; a second file that gives nothing, a value twice in a key and a double space in a shown field are errors; an empty field says `(empty)`. After a review: `version=` counts for each of the two files that has such a column, and every value names its own version, so a mark of version 1 cannot stand beside a query of version 2. And a second form, `list=`, shows one field of a whole file as a numbered list (R177), for the sheet of 1.1 fits neither 60 signs nor five records. `python tests/book_guards.py course world` runs its guards.
 
 **Files:** `build.py`, `tests/book_guards.py`, `docs/v5/READER.md` 5 (the grammar).
 
@@ -82,8 +82,8 @@ A `file` fence takes 60 signs a line, and an answer of an AI is longer. A new fo
 ````
 
 - `ids=`: the records with these values in the column `id`, in this order. `answers.csv` has one row for each version, so Q11 stands there four times, 60 rows apart, and a range could not show 1 beside 3.
-- `version=`: only for a file with that column. The versions of one id follow each other.
-- `with=`: a second file with one row for each id. A field that the first file does not have comes from there: `question` stands in `cases.csv`, `answer` in `answers.csv`. A field that comes from the second file is shown once for each id.
+- `version=`: for the first file, the second, or both: whichever has that column. The versions of one id follow each other.
+- `with=`: a second file with one row for each id, or for each id and version. A field that the first file does not have comes from there: `question` stands in `cases.csv`, `answer` in `answers.csv`. A field from a file without versions is shown once for each id.
 - `fields=`: what is shown, in this order.
 
 The build reads the records from the course's files and writes them as wrapped paragraphs, `{t: 'html'}`, which the reader knows. The names of the fields stand in front in small type. So the text cannot differ from the data. No code in the reader. All text from the files goes through the build's escaping. Rules: the files, ids, versions and fields exist; a field in `fields=` that both files have (`kind`) is an error, so that nobody has to guess which one is shown; at most five records; and the words count for the section.
@@ -92,19 +92,19 @@ The build reads the records from the course's files and writes them as wrapped p
 
 ### Job 4. The courses on the home screen
 
-**Done.** With one open course the card says "It is always open." and the greeting "A course, always open: `book data`."; with more, the words below. Only courses that are `final` stand there. At 1280 by 800 px the card with five courses, each with a line of two rows and one with a name of two rows, is 563 px high and has 55 px left above the buttons; with two it is 368. `reader.mjs COURSE` makes the pages with all and with five courses itself, and `SHIPPED` shows that a draft is not there.
+**Done.** With one open course the card says "It is always open." and the greeting "A course, always open: Databases and Data Cleaning (`book data`)."; with more, the words below. The greeting has the titles, for a phone shows no card at first. Only courses that are `final` stand there. At 1280 by 800 px the card with five courses, each with a line of two rows and one with a name of two rows, is 563 px high and has 55 px left above the buttons; with two it is 368. `reader.mjs COURSE` makes the pages with all and with five courses itself, and `SHIPPED` shows that a draft is not there.
 
 **Files:** `src/index.template.html`, `tests/reader.mjs`, `docs/COMMANDS.md`.
 
 1. In the empty question card (T:18003), under the seven start buttons: "Or take a course. They are always open, in any order." Then a real `<ul>`: a link for each course and one short line below, both from `COURSES`. For this course: "Say how good an answer is, with numbers". 40 px high under `@media (pointer: coarse)`.
-2. The greeting (T:29417) gets one sentence for all courses: "Courses, always open: `book data`, `book evals`."
+2. The greeting (T:29417) gets one sentence for all courses: "Courses, always open: Databases and Data Cleaning (`book data`), Testing AI Output (`book evals`)."
 3. The help row (T:13515) names the languages of `COURSES[c].langs`, not "in SQL and Python" for all.
 
 **Proof:** `reader.mjs` with the new words (:1736, :1763, :1904, :2261), looped over all courses; the card at 1280 and 375 px, tried with five courses: 486 px high; keyboard and screen reader names.
 
 ### Job 5. The world in the course, and its own proof
 
-**Done.** The facts are in `tests/evals_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones. There are 59: none of the 58 saw 28:15 for 18:15 in `must`, so one more says that `must` stands in the fact of its case. The gate is also red on a broken copy over which a rule only falls (`stops:`), and on a fact without a copy. What no fact sees: the wording of questions, letters and most answers, `ordered` in `asks.csv`, and `squire.judge`. The cells that use them hold some of it by their output.
+**Done.** The facts are in `tests/evals_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones. There are 66. None of the first 58 saw 28:15 for 18:15 in `must`, and a review found more: the fact beside a new question, ids that stand twice, the judge of the letters. Then each field of each file was changed once to another value of its column, 4,160 copies, and seven facts came for what nothing saw. Now every id, number, kind and mark is seen, but for five: one fault with the name of another (`half` for `rude`), two words of `must` beside another word of the same fact, which of the five tries of Q12 failed, and one line of `tables.csv` that fills the second castle and would do no harm in both. What no fact sees: the wording of questions, answers, twins and the queries of Scribe, as long as the numbers, the verdict and the subject stay, and in what way a wrong record of Squire is wrong. The cells that use them hold some of it by their output. The gate is also red on a broken copy over which a rule only falls (`stops:`), and on a fact without a copy.
 
 `tests/fixtures/book_replies.evals.json` has 192 right answers in other words, two to four for each of the 61 cells, and 235 wrong ones. The right ones are written there by hand. `--replies` keeps them, writes the wrong ones of the cells beside them, and leaves an old wrong answer in the file, so take that out by hand when its cell has changed. `check.py` is red if a cell has fewer than two right ones, or if a wrong one is missing. The gate says how many of these cells have no chapter yet, and once a book is `final` such a cell is red. One cell changed: the `needs` of `ws1-who-counts` wanted `r['yusra'] != r['edmund']` and so refused three right programs that wrote the condition in another way. It now asks for the lines that read the file. So a program that reads the file and names the five letters itself passes.
 
@@ -120,13 +120,13 @@ All programs of the plan ran in the page, by `check.py --programs FILE` and then
 
 ### Jobs 6 to 12. The seven chapters
 
-**Files, each job its own three:** `src/content/books/evals/NN-<stem>.md`, `src/content/glossary/evals/<stem>.md` and `docs/evals/world/cells/N-<stem>.md`. `terms.json`, `book.json`, the data and COURSE.md have one owner, who runs job 13; whoever needs a change there asks.
+**Files, each job its own three and its part of a fourth:** `src/content/books/evals/NN-<stem>.md`, `src/content/glossary/evals/<stem>.md`, `docs/evals/world/cells/N-<stem>.md`, and in `tests/fixtures/book_replies.evals.json` the entries `<stem>.…`, which stand together. Git joins the parts of two chapters without help. `terms.json`, `book.json`, the data and COURSE.md have one owner, who runs job 13; whoever needs a change there asks.
 
 Each job runs in a **checkout of its own**, for `build.py` writes `index.html`, `beginner-bundle.js` and `books/`, and two builds in one folder disturb each other. The built files are not committed with a chapter; job 13 builds once for all.
 
 | Job | Chapter | Sections | Words |
 |---|---|---|---|
-| 6 | `good` | 7 | 1,810 |
+| 6 | `good` | 7 | 1,960 |
 | 7 | `cases` | 7 | 1,770 |
 | 8 | `rules` | 9 | 2,400 |
 | 9 | `judge` | 7 | 1,860 |
@@ -134,7 +134,14 @@ Each job runs in a **checkout of its own**, for `build.py` writes `index.html`, 
 | 11 | `decide` | 9 | 2,410 |
 | 12 | `scribe` | 8 | 1,810 |
 
-The numbers are targets for the text of the chapter; ten percent over is the most. The cells are copied from `docs/evals/world/cells/` without the `reply:` lines. If something in a cell must change, the writer changes it in `N-<stem>.md` first and runs `check.py --only <stem>`.
+The numbers are targets for the text of the chapter; ten percent over is the most. The cells are copied from `docs/evals/world/cells/` without the `reply:` lines. If something in a cell must change, also one line of a `coach`, these are the steps:
+
+1. Change it in `cells/N-<stem>.md`, with its `reply:`.
+2. `python docs/evals/world/check.py --only <stem> --replies tests/fixtures/book_replies.evals.json`. That writes the wrong answers with their replies into the fourth file and then checks the chapter. Without `--replies` it is red and names this command.
+3. If a wrong answer or a whole cell is gone, take it out of the fourth file by hand: `--replies` keeps what it does not know. If a right answer no longer fits, mend it there.
+4. Copy the cell into the chapter, without the `reply:` lines, and run the gate.
+
+**Links.** The line `Links:` of a section in COURSE.md names the entries that its text must link once, or the build is red (B11). For 1.1 that is also `index`, whose entry is there already. A word that a later chapter explains gets a link, too. As long as its entry is not written, the reader shows no card; `WRITTEN:evals` prints the word and stays green, and in a `final` book it is red.
 
 **Proof for each:** `python build.py` without a voice error; `book_gate.py --book evals --only <stem>` if the gate has it, else the whole; `WRITTEN:evals` at 375 px; a fresh reader who does every task by the text alone; an expert who checks each claim against FACTS.md, above all 4.3 to 4.6, 5.3 to 5.8, 6.2, 6.4, 6.5 and 6.7.
 

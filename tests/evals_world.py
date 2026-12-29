@@ -16,6 +16,33 @@ import threading
 from collections import Counter
 from math import comb, sqrt
 
+# A question is about the first of these facts whose words it has, and about none if it has none of them.
+ABOUT = [(k, re.compile(rx, re.I)) for k, rx in (
+    ('14', r'ghost'), ('13', r'storm|thunder'), ('9', r'\bdogs?\b'), ('11', r'\bnuts\b'), ('12', r'photos|pictures|drone|flash'),
+    ('10', r'cafe|coffee|vegan|breakfast|lunch|\beat\b'), ('6', r'school|\bclass\b'), ('5', r'family|adults and|two parents'),
+    ('8', r'\bpark|\bbus goes|a bus'), ('4', r'\bpay\b|ticket for one|free for a child'), ('7', r'steps|\blift\b|wheelchair|knees'),
+    ('3', r'drawbridge|stay|get out|be out'), ('2', r'tour|toor'), ('1', r'\bopen\?|\bopen on (?:Mon|Sun)|you close|come in\?|Monday'))]
+# The words that a column of marks knows; '' is an empty field.
+MARKS = {name: {c: set(words.split(',')) for c, words in columns.items()} for name, columns in {
+    'cases.csv': {'kind': 'plain,tricky,unknown', 'source': 'desk,made'},
+    'answers.csv': {'kind': 'plain,tricky,unknown', 'person': 'pass,fail', 'fault': ',wrong,made-up,half,refused,rude', 'mild': 'pass,fail,', 'strict': 'pass,fail,'},
+    'fresh.csv': {'kind': 'plain,tricky,unknown', 'person': 'pass,fail', 'fault': ',wrong,half,refused'},
+    'raters.csv': {'rule': 'true,polite,helpful,names', 'yusra': 'pass,fail', 'edmund': 'pass,fail'},
+    'squire.csv': {'lunch': 'yes,no', **{c: 'pass,fail' for c in ('yusra', 'edmund', 'again', 'judge', 'second')}},
+    'twins.csv': {'promise': 'stay,move'}, 'asks.csv': {'ordered': 'yes,no'}, 'by_hand.csv': {'person': 'pass,fail'},
+    'results.csv': {'verdict': 'pass,fail'}, 'tables.csv': {'rows': 'both,first,second'}}.items()}
+MONTHS = {'June': 6, 'July': 7, 'August': 8}
+COUNTS = {'five': 5, 'two': 2, 'three': 3, 'a dozen': 12, 'a': 1, 'their': 1, 'my wife, i': 2}
+
+
+def letter(text):
+    """(day, people, lunch) of a letter to Squire, as somebody reads it who knows the rule: everybody counts who comes."""
+    dates = re.findall(r'(\d+) (June|July|August)', text) or [(d, 'August') for d in re.findall(r'(\d+)/8', text)]     # 7/8: the day stands first
+    day = int(dates[-1][0]) + ('day after' in text)
+    who = re.findall(r'(\d+|\b(?:five|two|three|a dozen|a|their)) (?=children|teacher|friends|people|of us|players|pupils|coach)|\b(?:we are|class of|family of) (\d+)\b(?! children)|(my wife, i)', text.lower())
+    return f'2026-{MONTHS[dates[-1][1]]:02d}-{day:02d}', sum(COUNTS.get(x) or int(x) for x in map(''.join, who)), 'no' if re.search(r'no lunch|Lunch\? No', text) else 'yes'
+
+
 WRITES = {'INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE'}
 
 
@@ -68,6 +95,22 @@ def facts(files, world):
     fact('a bad answer has a fault, a good one has none', lambda: all((r['person'] == 'fail') == bool(r['fault']) for r in A))
     fact('each case about the sheet names its fact, in the same topic', lambda: all(
         c['kind'] == 'unknown' and c['fact'] == '0' or sheet[int(c['fact']) - 1]['topic'] == c['topic'] for c in C.values()))
+    about = lambda text: next((k for k, rx in ABOUT if rx.search(text)), '0')
+    fact('each question, old and new, speaks of the fact that stands beside it, and an unknown one of none', lambda: all(
+        about(c['question']) == c['fact'] and (c['kind'] == 'unknown') == (c['fact'] == '0') for c in [*C.values(), *F]))
+    numbered = lambda form, n: [form.format(k) for k in range(1, n + 1)]
+    fact('the rows of each list are counted without a gap: facts, cases, new questions, letters, twins, asks, and the three tests of a judge', lambda:
+         all([r[key] for r in rows(name)] == numbered(form, n) for name, key, form, n in (
+             ('sheet.csv', 'no', '{}', 14), ('cases.csv', 'id', 'Q{:02d}', 60), ('fresh.csv', 'id', 'F{:02d}', 40), ('squire.csv', 'id', 'L{:02d}', 24),
+             ('twins.csv', 'id', 'T{:02d}', 12), ('asks.csv', 'id', 'A{:02d}', 32)))
+         and [(r['test'], r['no']) for r in rows('bias.csv')] == [(t, k) for t, n in (('order', 20), ('padding', 12), ('note', 8)) for k in numbered('{}', n)])
+    fact('each mark is one of the words that its column knows; the two judges marked versions 1 to 3, all of it, and version 4 not at all', lambda:
+         all(r[c] in words for name, columns in MARKS.items() for r in rows(name) for c, words in columns.items())
+         and all({r['one'], r['two']} <= ({'old', 'new'} if r['test'] == 'order' else {'pass', 'fail'}) for r in rows('bias.csv'))
+         and all(bool(r[j]) == (r['version'] != '4') for r in A for j in ('mild', 'strict')))
+    fact('the four rules are judged on the same 24 of the 60 questions, and 20 of the 60 were asked five times, each once', lambda:
+         len({tuple(r['id'] for r in rows('raters.csv') if r['rule'] == x) for x in ('true', 'polite', 'helpful', 'names')}) == 1
+         and all(len(ids) == n and ids <= set(C) for ids, n in (({r['id'] for r in rows('raters.csv')}, 24), ({r['id'] for r in rows('tries.csv')}, 20))))
     fact('each fact has a case', lambda: {c['fact'] for c in C.values()} == {str(k) for k in range(15)})
     fact('what an answer `must` hold stands in the fact of its case, and is `not know` where the sheet says nothing', lambda: all(
         c['must'] == 'not know' if c['kind'] == 'unknown' else c['must'] in text_of(c) or c['id'] in worked for c in C.values()))
@@ -115,9 +158,9 @@ def facts(files, world):
     fact('the first try of each question is the saved answer of version 3', lambda: all((r['tries'][0] == 'P') == (P[r['id'], '3'] == 'pass') for r in rows('tries.csv')))
     fact('fresh.csv: 40 new questions as they come at the desk, 28 plain, 8 tricky, 4 unknown; none is one of the 60', lambda:
          Counter(r['kind'] for r in F) == {'plain': 28, 'tricky': 8, 'unknown': 4} and not {plain(r['question']) for r in F} & {plain(c['question']) for c in C.values()})
-    fact('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody', lambda:
+    fact('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody: a refusal, a wrong price and a half answer', lambda:
          sum(r['person'] == 'pass' for r in F) == 37 and 0.8 < low(37, 40) < 0.81 and all((r['person'] == 'fail') == bool(r['fault']) for r in F)
-         and not any(r['fault'] and r['fact'] in ('3', '11') for r in F))
+         and [(r['fault'], r['fact']) for r in F if r['fault']] == [('refused', '9'), ('wrong', '4'), ('half', '10')])
     numbers = lambda text: {x.replace('.', ':').lstrip('0') for x in re.findall(r'\d+(?:[:.]\d+)*', text)}
     fact('each number in a good answer stands in its fact or in the question', lambda: all(
         numbers(r['answer']) <= numbers(text_of(C[r['id']])) | numbers(C[r['id']]['question']) or (r['id'] in worked and r['version'] == '2') for r in A if r['person'] == 'pass'))
@@ -135,6 +178,8 @@ def facts(files, world):
          and [sum(r['yusra'] == a and r['second'] == b for r in S) for a, b in (('fail', 'pass'), ('pass', 'fail'))] == [8, 2] and round(sign(8, 2), 2) == 0.11)
     fact('Squire: 5 disagreements, and 1 once the rule is mended', lambda: [sum(r['yusra'] != r[k] for r in S) for k in ('edmund', 'again')] == [5, 1])
     fact('Squire: Yusra passes exactly the records that hold what the letter says', lambda: all(record_ok(r) == (r['yusra'] == 'pass') for r in S))
+    fact('Squire: the day, the number of people and the lunch are those of the letter', lambda: all(letter(r['letter']) == (r['day'], int(r['people']), r['lunch']) for r in S))
+    fact('Squire: the judge misses L08 and L17, blames L13, and agrees with Yusra on all others', lambda: [r['id'] for r in S if r['judge'] != r['yusra']] == ['L08', 'L13', 'L17'])
     fact('no visit falls on a Monday', lambda: all(datetime.date.fromisoformat(r['day']).weekday() for r in S))
 
     # ---- the tables of the SQL cells are the files
@@ -206,6 +251,7 @@ def facts(files, world):
             return ''
         want, got = run(d, a['sql']), run(d, sql)
         return 'stops' if isinstance(got, str) else 'too many' if len(got) > len(want) else 'too few' if len(got) < len(want) else 'order' if Counter(got) == Counter(want) else 'other values'
+    fact('an order counts exactly where the key query ends with one', lambda: all((a['ordered'] == 'yes') == bool(re.search(r' ORDER BY [\w, ]+$', a['sql'])) for a in asks.values()))
     fact('Scribe: 18 and 26 of 30, 9 better, 1 worse, p 0.02', lambda: (count('1'), count('2')) == (18, 26) and moved() == [9, 1] and round(sign(9, 1), 2) == 0.02)
     fact('the same text only 16 times of 60, the right result 44 times', lambda:
          (sum(r['sql'] == asks[r['id']]['sql'] for r in scribe), sum(right.values()), len(scribe)) == (16, 44, 60))
@@ -243,6 +289,11 @@ BROKEN = [
     ('60 cases, 4 versions, 240 answers', 'answers.csv', 'Q60,4,', 'Q59,4,'),
     ('a bad answer has a fault, a good one has none', 'answers.csv', 'Q08,3,tricky,fail,wrong', 'Q08,3,tricky,fail,'),
     ('each case about the sheet names its fact, in the same topic', 'cases.csv', 'Q40,food,plain,desk,10,', 'Q40,food,plain,desk,9,'),
+    ('each question, old and new, speaks of the fact that stands beside it, and an unknown one of none', 'fresh.csv', 'F31,plain,3,', 'F31,plain,1,'),
+    ('the rows of each list are counted without a gap: facts, cases, new questions, letters, twins, asks, and the three tests of a judge', 'fresh.csv', 'F31,plain', 'F30,plain'),
+    ('each mark is one of the words that its column knows; the two judges marked versions 1 to 3, all of it, and version 4 not at all',
+     'answers.csv', 'Q17,4,plain,pass,,,', 'Q17,4,plain,pass,,pass,'),
+    ('the four rules are judged on the same 24 of the 60 questions, and 20 of the 60 were asked five times, each once', 'raters.csv', 'Q05,true,', 'Q04,true,'),
     ('each fact has a case', 'cases.csv', 'Q56,other,tricky,made,13,', 'Q56,other,tricky,made,31,'),
     ('what an answer `must` hold stands in the fact of its case, and is `not know` where the sheet says nothing',
      'cases.csv', '18:15,Can I get out', '28:15,Can I get out'),
@@ -278,7 +329,7 @@ BROKEN = [
     ('the first try of each question is the saved answer of version 3', 'tries.csv', 'Q36,PFPPP', 'Q36,FPPPP'),
     ('fresh.csv: 40 new questions as they come at the desk, 28 plain, 8 tricky, 4 unknown; none is one of the 60',
      'fresh.csv', 'Are dogs allowed at all?', 'may I bring my dog'),
-    ('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody',
+    ('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody: a refusal, a wrong price and a half answer',
      'fresh.csv', 'F19,plain,2,pass,,', 'F19,plain,2,fail,wrong,'),
     ('each number in a good answer stands in its fact or in the question',
      'answers.csv', 'Q49,3,plain,pass,,pass,pass,The cafe closes at 17:00.', 'Q49,3,plain,pass,,pass,pass,The cafe closes at 19:00.'),
@@ -286,6 +337,8 @@ BROKEN = [
     ('Squire: 13, then 19 of 24; 8 better, 2 worse, and that may be luck (p 0.11)', 'squire.csv', '2026-07-08,18,no,pass,pass,pass,pass,pass', '2026-07-08,18,no,pass,pass,pass,pass,fail'),
     ('Squire: 5 disagreements, and 1 once the rule is mended', 'squire.csv', '2026-06-19,27,no,pass,pass', '2026-06-19,27,no,pass,fail'),
     ('Squire: Yusra passes exactly the records that hold what the letter says', 'squire.csv', '""people"": 4,', '""people"": 3,'),
+    ('Squire: the day, the number of people and the lunch are those of the letter', 'squire.csv', '2026-06-20,17,no', '2026-06-20,16,no'),
+    ('Squire: the judge misses L08 and L17, blames L13, and agrees with Yusra on all others', 'squire.csv', '2026-06-30,25,yes,fail,pass,fail,pass,', '2026-06-30,25,yes,fail,pass,fail,fail,'),
     ('no visit falls on a Monday', 'squire.csv', ',2026-07-16,', ',2026-07-13,'),
     ('world.sql: cases', 'world', "('Q34','animals','plain','desk'", "('Q34','animals','plain','made'"),
     ('world.sql: verdicts', 'world', "('Q44',2,'pass','pass','pass',NULL,0)", "('Q44',2,'pass','fail','pass',NULL,0)"),
@@ -295,6 +348,7 @@ BROKEN = [
     ('week 6 is over two steps and under three; luck does that in one calm week of about sixty', 'world', "(6,'plain',79,9)", "(6,'plain',79,6)"),
     ('week 8: both kinds are worse, and luck does neither in 300 weeks', 'world', "(8,'tricky',20,13)", "(8,'tricky',20,12)"),
     ('live: in total the new one seems better, 0.75 against 0.5, and in each kind it is 0.05 below', 'world', "('new','tricky',20,7)", "('new','tricky',20,8)"),
+    ('an order counts exactly where the key query ends with one', 'asks.csv', 'A27,yes', 'A27,no'),
     ('Scribe: 18 and 26 of 30, 9 better, 1 worse, p 0.02', 'scribe.csv', "starts < '12:00'", "starts <= '12:00'"),
     ('the same text only 16 times of 60, the right result 44 times', 'scribe.csv', 'SELECT COUNT(id) FROM bookings', 'SELECT COUNT(*) FROM bookings'),
     ('lucky on the first rows: A03, A14, A27', 'tables.csv', "'16:30', 1, 20)", "'16:30', 1, 21)"),
