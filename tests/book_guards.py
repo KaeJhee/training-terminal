@@ -912,8 +912,10 @@ COURSE_MUTATIONS = [
     ("R70", "a question in a language that the course does not have", TABLES, "  lang: python\n  code: ticket", "  lang: js\n  code: ticket", "not 'js'"),
     ("R70", "an entry in a language that the course does not have", "glossary/data/load.md", "lang: python", "lang: cpp", "not 'cpp'"),
     ("R70", "`lang` twice", TABLES, "lang: python\ntitle: Give", "lang: python\nlang: sql\ntitle: Give", "there twice"),
-    ("R70", "`lang` on a scene, which has that of its block", TABLES, "title: Where the zeros go\n", "title: Where the zeros go\nlang: python\n",
-     "unknown key `lang`"),
+    ("R70", "`lang` on a scene that follows a block, and has that of it", TABLES, "title: Where the zeros go\n", "title: Where the zeros go\nlang: python\n",
+     "speaks its language"),
+    ("R100", "a `table` in a scene of Python", TABLES, "title: Two coats, one number\n", "title: Two coats, one number\nlang: python\n", "`table` is a part of the SQL book"),
+    ("R70", "a word that a `text` does not know", MAY, "```text copy\n", "```text take\n", "take is unknown in a `text` fence"),
     ("B42", "the fence of a third language", TABLES, "```python body id=lost-zeros uses=as-number", "```js body id=lost-zeros", "use `sql`, `python`"),
     ("B41", "a block that uses one of the other language", TABLES, "body id=lost-zeros uses=as-number", "body id=lost-zeros uses=coats",
      "that block is sql, and this is python"),
@@ -1186,6 +1188,15 @@ def course_cases() -> None:
     shutil.rmtree(bg.TREE / bg.CONTENT / "books" / "beer")
     bg.write(bg.TEMPLATE, keep[bg.TEMPLATE])
 
+    # A course that begins with Python: a scene of its own can have a table, if it says that it speaks SQL (R106).
+    langs, scene = b.COURSES["data"]["langs"], "title: Two coats, one number\n"
+    try:
+        b.COURSES["data"]["langs"] = langs[::-1]
+        said = [[e for e in course_lint({**COURSE, TABLES: COURSE[TABLES].replace(scene, scene + more)})[0] if "[R100]" in e or "`lang`" in e] for more in ("", "lang: sql\n")]
+    finally:
+        b.COURSES["data"]["langs"] = langs
+    check("`table` is a part of the SQL book" in str(said[0]) and not said[1], "R106: `lang: sql` gives a scene its table in a course that begins with Python", str(said))
+
 
 def python_run(setup: str, code: str, folder: Path) -> tuple[int, str]:
     """`setup` and then `code` in one empty namespace, as pyodide-worker.js runs them."""
@@ -1200,7 +1211,7 @@ def world_cases() -> None:
     errors, notices, out = course_lint(COURSE)
     check(not errors and "B81" not in str(notices), "the sample with a file and a world is clean", "\n".join(errors + notices))
     page, dump = out["page"], out["dump"]
-    blocks = lambda p: {x.get("id", x["t"]): x for c in p["chapters"] for s in c["sections"] for x in s["blocks"]}
+    blocks = lambda p: {x.get("id", x["t"]): x for c in p["chapters"] for s in c["sections"] for x in s["blocks"] if not x.get("copy")}
     raw = '\ufeffticket;name;note\r\n007;Ida ;"red; with a hood"\r\n012;Zo\u00eb\u00a0Arlo;\tblue \r\n031;Ida;\r\n'
     check(set(dump["files"]) == {"coats.csv", "answers.csv", "cases.csv"} and dump["files"]["coats.csv"] == raw, "B81: the dump has the files as a cell reads them", ascii(dump["files"]))
 
@@ -1330,7 +1341,7 @@ def world_cases() -> None:
             check(code == 0 and said == "b'\\xef\\xbb\\xbf'\n", f"setup: it works after a cell that did `{mess}`", said)
     books = {t: json.loads((REPO / "books" / f"book-{t}.json").read_text(encoding="utf-8")) for t in b.TRACKS}
     loose = [t for t, doc in books.items() if "setup" in doc or ("world" in doc) != (t == "sql") or any(
-        x["t"] == "text" and set(x) != {"t", "h"} for c in doc["chapters"] for s in c["sections"] for x in s["blocks"])]
+        x["t"] == "text" and set(x) - {"copy"} != {"t", "h"} for c in doc["chapters"] for s in c["sections"] for x in s["blocks"])]
     check(not loose, "setup: the books of the tracks have none, and no block with the name of a file", str(loose))
 
     # Answers of more than one line.
@@ -1452,6 +1463,19 @@ def step_cases() -> None:
                          "print([p.answers(x) for x in ('print(1)\\nexit()', 'import sys; sys.exit(3)', 'import sys; sys.exit(\"no\")', 'raise ValueError(\"one\\\\ntwo\")', 'print(x)')])")
     check(code == 0 and "[('1\\n', ''), ('', 'SystemExit: 3'), ('', 'SystemExit: no'), ('', 'ValueError: one'), ('', \"NameError: name 'x' is not defined\")]" in said,
           "the gate knows the end of a program by the words that the page shows", said)
+
+    # R171: a line too many is seen in any step, without a word of the author. In every other case nothing is said.
+    right = step["d"]["expect"]
+    over = lambda lines, d=step["d"], **more: next(((f["over"], f["cause"]) for f in step_checks.judge(d, ["\n".join(lines)], **more) if f.get("over")), None)
+    ask = "All the others are right. Did you print it to look at something? Then take that print out."
+    check(over(["look", *right]) == (["look"], ask) and over([*right[:2], "", *right[2:]]) == ([""], ask) and over([*right, *right])[0] == right, "R171: a line too many is shown, with what to do")
+    check(not any(over(x) for x in (right, ["a"], right[:3], ["look", *right[:3]], [*right[::-1], "a"], ["007 4", "a", *right[1:]], [*right, *"abcde"])), "R171: and nothing is guessed about another output")
+    rows = {"checks": [{"name": "All", "want": ["1", "2"], "last": 1}], "expect": ["1", "2"]}
+    check(over(["2", "9", "1"], {**rows, "ordered": False}, unit="row")[0] == ["9"] and over(["2", "9", "1"], rows, unit="row") is None, "R171: rows in any order, where the task asks for none")
+    text = step_checks.report(step["d"], step_checks.judge(step["d"], ["\n".join(["look", *right])]))
+    check("  too many:\n    look\n  cause: " + ask in text, "the report on the command line says it, too", text)
+    # A program without an end has one name in the page and in every bench.
+    check(step_checks.attempt(steps["build-pegs"]["d"], "", lambda code: ("", "interrupted"), "sql") == ([], "no end"), "R173: `shows: no end*` fits a query that SQLite had to stop")
 
     # CLAUDE.md: a key of the page has its reset rule and its import rule in the storage table.
     table = [[x.strip() for x in line.strip("|").split("|")] for line in (REPO / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8").replace("\\|", "/").split("\n") if line.startswith("| `ghost")]

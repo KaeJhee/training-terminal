@@ -167,7 +167,7 @@ jobs:
           keys=${PIPESTATUS[0]}
           node tests/page_rows.mjs http://127.0.0.1:8765/ 2>&1 | tee -a /tmp/firefox.out
           rows=${PIPESTATUS[0]}
-          node tests/reader.mjs T1 T3 T4 T5 SHIPPED COURSE PROJECT WORK WORK2 2>&1 | tee -a /tmp/firefox.out
+          node tests/reader.mjs T1 T3 T4 T5 T23 SHIPPED COURSE PROJECT WORK WORK2 2>&1 | tee -a /tmp/firefox.out
           book=${PIPESTATUS[0]}
           if [ "$keys" -ne 0 ] || [ "$rows" -ne 0 ] || [ "$book" -ne 0 ]; then
             { grep -A4 '^FAIL' /tmp/firefox.out || tail -25 /tmp/firefox.out; } | head -60 | sed 's/^/::error title=firefox::/'

@@ -209,6 +209,8 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-w .rd-checks { list-style: none; margin: 0 0 12px; padding: 0 }
 .rd-w .rd-checks li { font-size: 16px; line-height: 1.5; margin: 0 0 8px }
 .rd-checks li:has(.rd-k) { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--r-down) }
+.rd-codebox > .hud-btn { margin-bottom: 8px }
+.rd-copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px }
 .rd-help:not(:empty), .rd-seen:not(:empty) { margin-top: 16px; border-top: var(--r-rule); padding-top: 6px }
 .rd-table { overflow: auto; max-height: 420px; margin-bottom: 10px }
 /* more rows below: a glow and an arrow at the lower edge. At the end of the rows, a patch that scrolls with them hides both. */
@@ -377,11 +379,14 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-col h2 { font-size: 20px; margin-top: 38px }
   .rd-col p { line-height: 1.6 }
   .rd-col p.rd-lead { font-size: 18px }
-  .rd-col :is(.rd-code, .rd-out, .rd-plain) { padding-left: 12px; padding-right: 8px }
+  /* 34 characters fit at 360 px without sideways scrolling: in code, in outputs, in a widget and in the editor (R73) */
+  .rd-col :is(.rd-code, .rd-out, .rd-plain) { padding-left: 8px; padding-right: 4px }
+  .rd-walk > span { padding: 0 4px 0 8px }
+  .rd-checks li:has(.rd-k) { margin-left: -6px; padding-left: 6px }
+  .rd-checks li > .rd-out { padding-left: 6px }
   .rd-w { margin-left: -8px; margin-right: -8px }
-  .rd-wh { padding: 8px 12px }
-  .rd-wb { padding: 14px 12px }
-  /* 35 characters fit at 375 px, as in the code above it */
+  .rd-wh { padding: 8px }
+  .rd-wb { padding: 14px 8px }
   .rd-area { width: calc(100% + 16px); margin-left: -8px; padding: 11px 4px }
   /* a scene stays inside a 667 px window */
   .rd-layer { gap: 12px; padding: 12px }

@@ -9076,7 +9076,7 @@ Only read, and yes?
 
 Do you use an AI assistant? Copy this into it first. Then it helps you think, and leaves the work to you.
 
-```text
+```text copy
 You are my coach in a project of
 eight steps: a test for Scribe, an
 AI tool that turns questions into

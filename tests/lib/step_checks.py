@@ -39,8 +39,20 @@ def lacking(d, code, lang):
     return next((say for piece, say in needs if piece not in (code.lower() if lang == 'sql' else code) + '; '), '')
 
 
+def spare(want, lines, ordered=True):
+    """The lines that an output has too many, when all of `want` is there in its order; none if there are more of them than of `want`."""
+    rest, more = list(want), []
+    for x in lines:
+        if x in (rest[:1] if ordered else rest):
+            rest.remove(x)
+        else:
+            more.append(x)
+    return more if not rest and len(more) <= len(want) else []
+
+
 def judge(d, texts, unit='line', lack=''):
-    """[{name, state: 'pass', 'fail' or 'skip', want, got, cause}]. Words that are no output stand in brackets."""
+    """[{name, state: 'pass', 'fail' or 'skip', want, got, cause, over}]. Words that are no output stand in brackets. `over`:
+    the lines too many, which the page sees in any step without a word of the author."""
     ordered, rest, bad, out = d.get('ordered', True), iter(texts[1:]), False, []
     count = lambda n, more='': f"({n} {unit}{'' if n == 1 else 's'}{more or ''})"
     cells, head = lambda x: x.count(' | '), lambda x: x.split(' | ' if ' | ' in x else ' ')[0]
@@ -69,6 +81,13 @@ def judge(d, texts, unit='line', lack=''):
                     'got': ['(could not run)' if dead else '(nothing)'] if not lines else lines if dead else [count(len(lines)), *lines] if 'rows' in c
                     else [count(len(lines), wrong), *more] if long else lines if 'part' not in c
                     else [x for x in more if any(kin(x, m) for m in miss)] or [f'(no such {unit})']})
+    # Nobody can foresee what a learner prints to look at it.
+    at = next((f for f, c in zip(out, d['checks']) if f['state'] == 'fail' and 'run' not in c and 'needs' not in c), None)
+    if at and not any(f.get('cause') for f in out):
+        at['over'] = spare(d['expect'], texts[0].split('\n'), ordered)
+        if at['over']:
+            add = 'add a SELECT' if unit == 'row' else 'print it' if len(at['over']) == 1 else 'print them'
+            at['cause'] = f"All the others are right. Did you {add} to look at something? Then take that {'SELECT' if unit == 'row' else 'print'} out."
     return out
 
 
@@ -82,7 +101,7 @@ def report(d, found, error='', title=''):
     for f in found:
         out.append(f"{f['state'].upper()} {f['name']}")
         if f['state'] == 'fail':
-            for key, rows in (('expected', f['want']), ('got', f['got'])):
+            for key, rows in (('expected', f['want']), ('got', f['got']), ('too many', [x or '(an empty line)' for x in f.get('over', [])])):
                 out += rows and [f'  {key}:', *(f'    {x}' for x in rows[:6]), *([f'    (and {len(rows) - 6} more)'] if len(rows) > 6 else [])]
             if f['cause'] or not known:
                 out.append(f"  cause: {f['cause'] or 'not known'}")
@@ -94,7 +113,7 @@ def attempt(d, code, run, lang):
     """(what each check finds, '') or ([], the error)."""
     text, error = run(code)
     if error:
-        return [], error
+        return [], 'no end' if error == 'interrupted' else error      # as the page says it: `shows: no end*`
     texts, own = [tidy(text)], len(PART.split(text))
     # What a check gave stands behind the last mark, and there is one mark more than the program alone prints. A Python program
     # that ends itself with `exit()` would end its checks too.
@@ -137,7 +156,9 @@ def proofs(w, run, typed=None):
             return 'a `reject` passes every check'
         if [f['name'] for f in found if f['state'] == 'fail'] == [c['name'] for c in d['checks'] if 'needs' in c]:
             return None
-        return causes and f'a `reject` is for a mistake that nobody described, and the page names a cause for it, {causes[0][1][:50]!r}'
+        own = [f['cause'] for f in found if f.get('over')]           # what the page says of a line too many is no guess
+        causes = [text for _, text in causes if text not in own]
+        return causes and f'a `reject` is for a mistake that nobody described, and the page names a cause for it, {causes[0][:50]!r}'
 
     def reader(starts):
         """What somebody typed: `Yes`, a cause that the page names (there may be others beside it), or that it knows none."""

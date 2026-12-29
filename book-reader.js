@@ -290,10 +290,11 @@
     })();
     return box;
   }
+  const copier = (label, text) => (host.work && host.work.copy && text.trim() ? host.work.copy(label, text) : null);
   function draw(blocks, ctx) {
     return blocks.flatMap((b) => {
       if (b.t === 'html') return [...html(b.h).children];
-      if (b.t === 'text') return [el('div', 'rd-codebox', b.name && el('p', 'rd-k', `The file ${b.name}:`), code(b.h, 'rd-out'))];
+      if (b.t === 'text') return [el('div', 'rd-codebox', b.name && el('p', 'rd-k', `The file ${b.name}:`), b.copy && copier('Copy this text', html(b.h).textContent), code(b.h, 'rd-out'))];
       const lang = b.lang || ctx.track;
       return b.t === 'code' ? [codeBlock(b, lang)] : [widget(b, Object.assign({ blocks, lang }, ctx))];
     });
@@ -887,10 +888,14 @@
   }
   const UNKNOWN = 'This page does not know this mistake, so it names no cause.';
   const knows = (list, text, dead) => ((list || []).find(([when]) => (!dead || when.some((x) => x[0])) && when.every(([yes, re]) => (text !== '' && new RegExp(re, 'm').test(text)) === !!yes)) || [])[1];
+  function spare(want, lines, any) {
+    const rest = [...want], more = lines.filter((x) => { const i = any ? rest.indexOf(x) : rest[0] === x ? 0 : -1; return i < 0 || !rest.splice(i, 1); });
+    return rest.length || more.length > want.length ? [] : more;
+  }
   function judged(d, texts, tidy, unit, lack) {
     const cells = (x) => x.split(' | ').length, head = (x) => x.split(cells(x) > 1 ? ' | ' : ' ')[0], count = (n, more) => `(${n} ${unit}${n === 1 ? '' : 's'}${more || ''})`;
     let k = 0, bad = false;
-    return d.checks.map((c) => {
+    const list = d.checks.map((c) => {
       const [text, dead] = texts[c.run ? ++k : 0], lines = text ? text.split('\n') : [], n = lines.length, miss = c.want.filter((x) => !lines.includes(x)), more = lines.filter((x) => !c.want.includes(x)), number = c.rows !== undefined, w = number ? c.rows : c.want.length;
       if (bad && c.last) return { c };
       if (c.needs) return lack ? { c, cause: lack, want: [], got: [] } : { c, ok: true };
@@ -900,10 +905,14 @@
       return { c, cause: knows(c.known, text, dead), want: long ? [count(w, miss[0] && ', and these are missing:'), ...miss] : c.part && miss[0] ? miss : c.want,
         got: !n ? [dead ? '(could not run)' : '(nothing)'] : dead ? lines : long ? [count(n, !number && (more[0] ? ', and these are wrong:' : !miss[0] && ', twice or in another order')), ...more] : !c.part ? lines : near[0] ? near : [`(no such ${unit})`] };
     });
+    const at = list.find((x) => x.want && !x.c.run && !x.c.needs), more = at && !list.some((x) => x.cause) ? spare(d.expect, texts[0][0].split('\n'), d.ordered === false) : [], one = more.length < 2;
+    if (more.length) Object.assign(at, { over: [`There ${one ? 'is' : 'are'} ${one ? 'a' : more.length} ${unit}${one ? '' : 's'} too many:`, more.map((x) => x || '(an empty line)')],
+      cause: `All the others are right. Did you ${unit === 'row' ? 'add a SELECT' : one ? 'print it' : 'print them'} to look at something? Then take that ${unit === 'row' ? 'SELECT' : 'print'} out.` });
+    return list;
   }
-  const checked = ({ c, ok, want, got, cause }) => {
+  const checked = ({ c, ok, want, got, cause, over }) => {
     const part = (title, v) => !v.length ? [] : [el('p', 'rd-k', title), samp(v.slice(0, 6).join('\n') + (v.length > 6 ? `\n(and ${v.length - 6} more)` : ''), ' is-said')];
-    return el('li', '', el('b', '', ok ? 'Passed. ' : want ? 'Failed. ' : 'Not checked yet. '), c.name, ...(want ? [...part('Expected:', want), ...part('Your code gave:', got), cause && para('', (c.needs ? '' : 'Likely cause: ') + cause)] : []));
+    return el('li', '', el('b', '', ok ? 'Passed. ' : want ? 'Failed. ' : 'Not checked yet. '), c.name, ...(want ? [...part('Expected:', want), ...part('Your code gave:', got), ...(over ? part(...over) : []), cause && para('', (c.needs || over ? '' : 'Likely cause: ') + cause)] : []));
   };
   KINDS.cell = (box, b, ctx) => {
     const d = b.d, t = ctx.lang, own = books[ctx.track], lang = titleOf(t), run = d.form === 'run', proof = PROOF[t] || PROOF.other, out = live('rd-res'), first = d.form === 'vary' ? d.code.join('\n').replace(SLOT, (m, n, lo, hi, v) => v) : run ? d.code.join('\n') : d.start;
@@ -993,7 +1002,11 @@
         if (r.aborted) { tell(out, '', '', el('p', '', 'Stopped.')); return; }
         if (r.lost) { ladder(-1); tell(out, 'no', lang + ' did not load.', el('p', '', 'Check the connection, then try again. The rest of the page works without it.')); main.textContent = 'Try again'; delete main.dataset.rLoads; return; }
         if (step && error) ladder(0);
-        if (late) { tell(out, 'no', `${stop}It ran for ${late[1]} seconds without finishing.`, el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?')); return; }
+        if (late) {
+          const also = step ? knows(d.known, `no end after ${late[1]} s`) : coached(ran);
+          tell(out, 'no', `${stop}It ran for ${late[1]} seconds without finishing.`, step && also ? null : el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?'), also && para('', (step ? 'Likely cause: ' : '') + also), (d.hints || [])[0] && el('p', '', 'The hint below your code may help.'), changed);
+          return;
+        }
         const text = String(r.stdout || ''), before = text ? printed(text) : [];
         if (error) {
           const [said, lines] = message(error), cause = step && knows(d.known, said), slip = /^(?: *File "<exec>", line (\d+)\n|near "|incomplete input|unrecognized token)/.exec(error), also = step ? cause && 'Likely cause: ' + cause : coached(ran, slip);
@@ -1002,18 +1015,20 @@
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;
         const lack = lacking(ran), fits = !d.expect.length || tidy(value(r)) === tidy(d.expect.join('\n')), good = fits && !lack, say = fits ? lack : hint(ran);
+        const whole = r.sets ? sets.map((s) => [s.columns, ...s.rows].map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n\n') : text, take = copier('Copy the output', whole.replace(/\n$/, ''));
         if (!shown.length) shown.push(el('p', '', t === 'sql' ? 'It ran, and gave no rows back.' : 'It ran, and printed nothing.'));
         if (step) {
           const list = judged(d, all.map((x) => (x.error ? [message(String(x.error))[0], 1] : [trim(value(x)), x.none])), tidy, t === 'sql' ? 'row' : 'line', lack), bad = list.filter((x) => x.want), known = bad.some((x) => x.cause);
           tell(out, bad.length ? 'no' : 'ok', `${step}: ${list.filter((x) => x.ok).length} of ${list.length} checks passed`, el('ol', 'rd-checks', ...list.map(checked)),
             bad.length && (!known || bad.length > 1) && el('p', '', known ? 'Mend the mistake with a cause first, then run it again. The other checks may change with it.' : UNKNOWN + ' Compare what the step expects with what your code gave.'), changed);
-          seen.replaceChildren(el('p', 'rd-k', 'All that your code gave:'), ...shown.filter(Boolean));
+          seen.replaceChildren(el('div', 'rd-copy', el('p', 'rd-k', 'All that your code gave:'), take), ...shown.filter(Boolean));
           ladder(list.indexOf(bad.find((x) => x.cause) || bad[0]));
           if (!bad.length) right();
-          if (!bad.length && kept) kept.passed(ran, r.sets ? sets.map((s) => [s.columns, ...s.rows].map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n\n') : text);
+          if (!bad.length && kept) kept.passed(ran, whole);
           return;
         }
         tell(out, d.expect.length && good ? 'ok' : '', d.expect.length ? (good ? 'Yes' : 'Not yet') : t === 'sql' ? '' : text ? 'It prints' : '', say && para('', say), ...shown, ...(fits ? [] : [el('p', 'rd-k', 'The task asks for:'), samp(d.expect.join('\n'))]), changed);
+        if (take) seen.replaceChildren(take);
         if (d.expect.length && good) right();
       };
       act = () => {

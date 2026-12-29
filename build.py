@@ -4090,10 +4090,10 @@ class BookParser:
             return bid
 
         if what == "text":
-            only()
+            only(extra=("copy",))          # `copy`: a text to take along, with a button for it (R178)
             self.code_width(at, code, self.langs[0])
             self.texts.append({"section": sec["id"], "file": name, "line": n, "text": "\n".join(code)})
-            return {"t": "text", "h": _esc_html("\n".join(code))}
+            return {"t": "text", "h": _esc_html("\n".join(code)), **({"copy": 1} if "copy" in words else {})}
         if what == "file" and self.track in COURSES:
             if any(code):
                 l("R70", at, "a `file` fence is empty: the build fills it from the file")
@@ -4310,11 +4310,14 @@ class BookParser:
     def widget(self, sec: dict, name: str, n: int, kind: str, wid: str, follows: str | None,
                body: list[tuple[int, str]], uses: list[str]) -> dict | None:
         l, sid, at, before = self.l, sec["id"], f"{name}:{n}", len(self.l.errors)
-        # A scene speaks the language of the block that it follows; `lang:` names that of the others.
         keys = RUN_CELL_KEYS if kind == "cell" and set(self.langs) <= set(BOOK_RUN_TRACKS) else WIDGET_KEYS[kind]
-        f = read_fields(l, f"{at} {kind} {wid}", body, keys if kind == "scene" else keys_in(self.track, keys))
+        f = read_fields(l, f"{at} {kind} {wid}", body, keys_in(self.track, keys))
         if kind == "cell" and self.track in COURSES and "lang" not in f:
             l.note("R70", at, f"the cell {wid} has no `lang:`, so it is {self.langs[0]}")
+        # A scene speaks the language of the block that it follows. In a course `lang:` names that of the others, so that a
+        # book which begins with Python can have a `table` too (R106).
+        if kind == "scene" and follows is not None and "lang" in f:
+            l("R70", at, "a scene that `follows` a block speaks its language: leave out `lang:`")
         lang = take_lang(l, at, self.track, f)
         if kind == "scene":
             lang = (self.info[sid]["ids"].get(follows) or {}).get("lang", lang)

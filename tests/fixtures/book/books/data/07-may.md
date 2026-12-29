@@ -82,8 +82,23 @@ reject:
   print("012 9")
   print("031 3")
   print("3 coats")
+reject:
+  print("007 3")
+  print("012 8")
+  print("look:")
+  print("031 3")
+  print("3 coats")
 reject: print("x" * 3)
 reject: print(undefined_name)
+```
+
+A text for your own assistant:
+
+```text copy
+You are a coach. Ask first:
+  which check failed, and why?
+
+Never write the answer & "no" code.
 ```
 
 You can now read a list that somebody else typed, and count it.
@@ -157,6 +172,9 @@ check: A second coat on ticket 007 is refused
 known: The table pegs is filled before it is made.
   shows: *no such table: pegs*
   from: INSERT INTO pegs SELECT ticket, trim(name) FROM raw_coats;
+known: The query starts itself again and again, and nothing in it says when to stop.
+  shows: no end*
+  from: WITH RECURSIVE a(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM a) SELECT COUNT(*) FROM a;
 ask: What must be true of a ticket, so that it names one coat?
 idea: First make the table with its rule, then fill it with a SELECT.
 see: tables.tickets

@@ -1975,7 +1975,7 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
       for (const code of s.reject || []) {
         const said = await go(w, code), lack = forbids.find((x) => said.includes(x));
         if (lack) { refused.push(lack); check(!PASS.test(said) && !/Likely cause|Expected|does not know/.test(said) && (said.match(/Failed\./g) || []).length === 1 && await hints(w).count() === 1, `${name}: the right output without the work is refused, with the reply of the author`, said); continue; }
-        check(!PASS.test(said) && said.includes(UNKNOWN) && !/Likely cause/.test(said) && await hints(w).count() === 1, `${name}: a mistake that nobody described gets no cause`, said);
+        check(!PASS.test(said) && said.includes(UNKNOWN) === !/ too many: /.test(said) && !/Likely cause/.test(said) && await hints(w).count() === 1, `${name}: a mistake that nobody described gets no cause`, said);
       }
       check(forbids.every((x) => refused.includes(x)), `${name}: each \`needs\` refuses something`, forbids);
       await p.context().close();
@@ -1992,7 +1992,7 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
   check((await res(w)).startsWith('Step 1 of 2: 3 of 4 checks passed') && await w.locator('.rd-res .is-no, .rd-res.is-no').count() + /is-no/.test(await w.locator('.rd-res').innerHTML()) > 0, 'the first line counts the checks', await res(w));
   await go(w, 'print("007 4")\nprint("3 coats")'); list = await failedLines(w);
   check(list[0].want === '(4 lines)' && list[0].got === '(2 lines)\n007 4\n3 coats' && list[1].want === '007 3\n031 3' && list[1].got === '007 4' && list[2].state === 'Passed.' && list[3].state === 'Not checked yet.' && list[3].want === undefined, 'a number of lines, and the line of the same ticket', list);
-  check(/Mend the mistake with a cause first/.test(await res(w)) && /All that your code gave: 007 4 3 coats/.test(await words(w)), 'one known and one unknown mistake: what to mend first, and all that came out', await words(w));
+  check(/Mend the mistake with a cause first/.test(await res(w)) && /All that your code gave: Copy the output 007 4 3 coats/.test(await words(w)), 'one known and one unknown mistake: what to mend first, and all that came out', await words(w));
   check(/They are about this check: Blanks are no letters/.test(await words(w.locator('.rd-help'))), 'and the hints are about the check with the cause, not about the first', await words(w.locator('.rd-help')));
   check(await w.locator('.rd-seen').innerText().then((x) => x.trim().endsWith('3 coats')), 'below the output stands nothing else', await w.locator('.rd-seen').innerText());
   await go(w, 'for k in range(9): print(k, "x")'); list = await failedLines(w);
@@ -2127,6 +2127,81 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
     check(seen.texts > 20 && !seen.bad.length && !seen.small.length, `360 px: ${id}: contrast and sizes`, { bad: seen.bad, small: seen.small }); check(!low.length, `360 px: ${id}: every control is 44 px`, low);
     await p.context().close();
   }
+  await at.close();
+});
+
+/* ---------- T23 ---------- */
+await part('T23', 'what the writers of a course asked for: 34 signs on a phone, a line too many, a text to copy, a program without an end', async () => {
+  const at = await bookSite({ all: true }), doc = JSON.parse(at.files.get('/books/book-data.json')), sections = doc.chapters.flatMap((c) => c.sections), LINE = 'x'.repeat(33) + 'y';
+  const res = (w) => words(w.locator('.rd-res')), go = async (w, code) => { await w.locator('textarea').fill(code); await w.locator('.rd-main-btn').click(); await w.page().waitForFunction((e) => !e.querySelector('[aria-busy=true]') && !/^Stop$/.test(e.querySelector('.rd-main-btn').textContent), await w.elementHandle(), { timeout: 90000 }); return res(w); };
+  const block = (id) => sections.flatMap((s) => s.blocks).find((b) => b.id === id), COUNT = 'Count the coats', RIGHT = ['007 3', '012 8', '031 3', '3 coats'], print = (lines) => lines.map((x) => `print(${JSON.stringify(x)})`).join('\n');
+  // A cell that is no step, with a reply of its author and a hint, and lines of 34 signs in every box of code.
+  Object.assign(block('three-signs').d, { coach: [['while\\s+True', 'Nothing in this loop ever says stop.']], hints: ['Look at the loop.'] });
+  block('count-coats').d.checks[0].known = [[[[1, '^total$']], 'The author knows this one.']];
+  Object.assign(block('one-line'), { h: LINE, out: LINE }); Object.assign(block('lost-zeros'), { h: LINE + '\n' + LINE });
+  block('count-coats').d.rungs.find((r) => r[0] === 'the answer of this step')[1][0].h = LINE;
+  at.files.set('/books/book-data.json', JSON.stringify(doc));
+
+  // 34 signs, the limit of a line of code (R73), at 360 px: in code, in an output, in a report, in a hint, in a scene and in the editor.
+  const phone = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 };   // as on a phone, part of a pixel counts
+  let p = await visit({ at, hash: '#book/data/may.count', ...phone }); await shown(p); let w = box(p, COUNT), said;
+  await go(w, `print("${LINE}")`); for (let k = 0; k < 4; k++) await w.locator('.rd-help button').click();
+  await w.locator('textarea').fill(LINE); await p.evaluate(() => document.fonts.ready);
+  const boxes = () => p.evaluate((line) => [...document.querySelectorAll('.rd-page pre, .rd-page .rd-walk, .rd-page textarea')].filter((e) => (e.value || e.textContent).includes(line)).map((e) => { const s = getComputedStyle(e), r = document.createRange(), t = [...e.querySelectorAll('code, samp')].pop(); if (t) r.selectNodeContents(t); return { cls: e.className, over: e.scrollWidth - e.clientWidth, size: parseFloat(s.fontSize), more: t ? new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size - t.textContent.split('\n').length : 0 }; }), LINE);
+  let seen = await boxes();
+  check(seen.length >= 6 && ['rd-code', 'rd-out', 'rd-area', 'is-said'].every((c) => seen.some((x) => x.cls.includes(c))) && seen.every((x) => x.over <= 0 && x.more === 0 && x.size >= (/rd-area/.test(x.cls) ? 16 : 15)), 'R73: 34 signs fit at 360 px in every box', seen);
+  const page = () => p.evaluate(() => { const g = document.querySelector('.rd-page'); return [document.documentElement.scrollWidth - innerWidth, g.scrollWidth - g.clientWidth]; });
+  check((await page()).every((x) => x <= 0), 'and the page does not move sideways', await page());
+  await p.evaluate(() => { location.hash = '#book/data/tables.tickets'; }); await title(p, 'One ticket, one coat'); seen = await boxes();
+  check(seen.some((x) => /rd-walk/.test(x.cls)) && seen.every((x) => x.over <= 0), 'R73: also beside a scene, where each line has its mark', seen); await p.context().close();
+
+  // A line too many: the learner's own print is named, shown, and asked to go (R171).
+  p = await visit({ at, hash: '#book/data/may.count' }); await shown(p); await listen(p); w = box(p, COUNT);
+  const NONE = 'This page does not know this mistake';
+  for (const [what, lines, says] of [
+    ['one print to look at something', ['look: 3', ...RIGHT], 'There is a line too many: look: 3 All the others are right. Did you print it to look at something? Then take that print out.'],
+    ['two of them, between the lines', [RIGHT[0], 'here', RIGHT[1], '', RIGHT[2], RIGHT[3]], 'There are 2 lines too many: here (an empty line) All the others are right. Did you print them to look at something? Then take that print out.'],
+    ['a line that is there twice', [...RIGHT, '3 coats'], 'There is a line too many: 3 coats All the others are right.'],
+    ['as many as the task asks for', [...RIGHT, ...RIGHT], 'There are 4 lines too many: 007 3 012 8 031 3 3 coats All the others are right.'],
+    ['more than the task asks for: what fits may be an accident', [...RIGHT, 'a', 'b', 'c', 'd', 'e'], ''],
+    ['one line too many, and one wrong', ['look', RIGHT[0], '012 9', RIGHT[2], RIGHT[3]], ''],
+    ['another order', [RIGHT[1], RIGHT[0], RIGHT[2], RIGHT[3]], ''],
+    ['a line too few', RIGHT.slice(0, 3), ''],
+    ['a mistake that the author knows', ['total', ...RIGHT], '']]) {
+    said = await go(w, print(lines)); check(!/^Step 1 of 2: 4 of 4/.test(said) && (says ? said.includes(says) && !said.includes(NONE) && !/Likely cause/.test(said) : !/too many:/.test(said)), 'R171: ' + what, said);
+  }
+  check((await go(w, print(['<b>007</b>', ...RIGHT]))).includes('<b>007</b> All the others') && !await w.locator('.rd-res b:text-is("007")').count(), 'R171: a line too many is text and no HTML');
+
+  // In a step whose other checks do not count the lines, the last check says it.
+  const [counts] = block('count-coats').d.checks.splice(0, 1); at.files.set('/books/book-data.json', JSON.stringify(doc)); await p.context().close(); p = await visit({ at, hash: '#book/data/may.count' }); await shown(p); await listen(p); w = box(p, COUNT);
+  said = await go(w, print(['look', ...RIGHT])); check(/2 of 3 checks passed .*Failed\. Nothing is missing, and nothing is left over Expected: .* There is a line too many: look All the others are right\./.test(said) && /about this check: Nothing is missing/.test(await words(w.locator('.rd-help'))), 'R171: the last check names it, too', said);
+  block('count-coats').d.checks.unshift(counts); at.files.set('/books/book-data.json', JSON.stringify(doc));
+
+  // A text to take along, and the output of a cell (R178). The clipboard is read as a person does, by pasting it.
+  if (kind === 'chromium') await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const COACH = 'You are a coach. Ask first:\n  which check failed, and why?\n\nNever write the answer & "no" code.', pasted = async () => { await w.locator('textarea').focus(); await p.keyboard.press('Control+a'); await p.keyboard.press('Delete'); await p.keyboard.press('Control+v'); await p.waitForTimeout(80); return (await w.locator('textarea').inputValue()).replace(/\r/g, ''); };
+  const take = p.locator('.rd-codebox > button:text-is("Copy this text")'), done = (l) => l.waitFor({ timeout: 3000 }).then(() => true, () => false);
+  for (const way of ['the clipboard of the page', 'an older browser']) {
+    if (way !== 'the clipboard of the page') await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+    check(await take.count() === 1, 'R178: only the text that is there to be copied has the button'); await take.focus(); await heard(p); await p.evaluate(() => { window.__said.length = 0; }); await p.keyboard.press('Enter');
+    check(await done(p.locator('.rd-codebox > button:text-is("Copied")')) && await p.evaluate(() => document.activeElement.textContent === 'Copied' && window.__said.includes('Copied')), `R178, ${way}: by keyboard; it says so, and the focus stays`, [await focus(p), await p.evaluate(() => window.__said)]);
+    said = await pasted(); check(said === COACH, `R178, ${way}: the text as it stands, and nothing else`, said); check(await done(take), 'R178: the button is itself again');
+    await go(w, print(RIGHT.concat('<look> & see'))); const out = w.locator('.rd-seen button:text-is("Copy the output")'); await out.click(); await done(w.locator('.rd-seen button:text-is("Copied")'));
+    said = await pasted(); check(said === [...RIGHT, '<look> & see'].join('\n'), `R178, ${way}: the output of a step`, said);
+  }
+  await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('no')) } })); await p.evaluate(() => { document.execCommand = () => false; });
+  await take.click(); check(await done(p.locator('.rd-codebox > button:text-is("This browser did not copy it. Mark the text and copy it yourself")')), 'R178: a browser that refuses: it says so, and what to do');
+  await go(w, 'x = 1'); check(!await w.locator('.rd-seen button').count(), 'R178: nothing came out, so there is nothing to copy'); await p.context().close();
+  p = await visit({ at, hash: '#book/data/load.blanks' }); await shown(p); w = box(p, block('trim-names').title); await p.evaluate(() => { window.__took = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (x) => { window.__took.push(x); return Promise.resolve(); } } }); });
+  await go(w, "SELECT 'a' AS one, NULL AS two; SELECT 3 AS n;"); await w.locator('.rd-seen button').click(); said = await p.evaluate(() => window.__took); check(said.length === 1 && said[0] === 'one | two\na | NULL\n\nn\n3', 'R178: rows, with their names', said); await p.context().close();
+  // An older page has no such button, and works.
+  p = await visit({ at }); await app(p, (a, g) => { const h = g.BookHost.host; g.BookHost.host = function () { const o = h.call(this), { copy, ...work } = o.work; return { ...o, work }; }; }); await line(p, 'book data may.count'); await shown(p); w = box(p, COUNT);
+  said = await go(w, print(RIGHT)); check(/4 of 4 checks passed/.test(said) && !await p.locator('button:text-matches("^Copy")').count(), 'R178: a page of the release before', said); await p.context().close();
+
+  // A program without an end: the reply of the author, or the hint.
+  p = await visit({ at, hash: '#book/data/tables.tickets' }); await shown(p); w = box(p, block('three-signs').title);
+  said = await go(w, 'while True:\n    pass'); check(/^It ran for 5 seconds without finishing\. Is there a loop that never ends\? Nothing in this loop ever says stop\. The hint below your code may help\.$/.test(said), 'R85: a `coach` that fits the code answers a program without an end, and the hint is offered', said);
+  said = await go(w, 'while 1:\n    pass'); check(/^It ran for 5 seconds without finishing\. Is there a loop that never ends\? The hint below your code may help\.$/.test(said), 'R85: no `coach` fits: the general words, and the hint', said); await p.context().close();
   await at.close();
 });
 
@@ -2435,7 +2510,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
   if (b.final) check(written.length === every.length, `${t}: a final book has no empty page`, every.filter((s) => !s.blocks.length).map((s) => s.id));
   const words = JSON.parse(real.files.get(`/books/glossary-${t}.json`)).entries, have = new Set(words.map((e) => e.id)), early = new Set();
   if (!written.length && !some.length) continue;   // a book that is named is read, also while all its pages are empty
-  for (const [width, theme] of [[1280, 'ghost'], [375, 'paper']]) {
+  for (const [width, theme] of [[1280, 'ghost'], [360, 'paper']]) {
     const p = await visit({ at: real, hash: `#book/${t}/${secs[0].id}`, store: { 'ghost.theme': theme }, viewport: { width, height: 800 } });
     const saved = () => p.evaluate(() => ({ ...localStorage }));
     await shown(p); const before = await saved();
