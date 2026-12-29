@@ -64,7 +64,7 @@ term: encoding
 also: text encoding, character set
 section: load.encoding
 lang: python
-def: The rule that says which bytes make which letter. A plain text file does not tell you which one it has, so ask whoever sent it.
+def: The rule that says which bytes make which letter. Most text files do not tell you which one they have, so ask whoever sent them.
 example:
   print('é'.encode('utf-8'))
   print('é'.encode('latin-1'))

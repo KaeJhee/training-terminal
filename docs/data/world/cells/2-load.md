@@ -105,7 +105,14 @@ reject:
             encoding='utf-8') as f:
       lines = f.read().splitlines()
   print(len(lines))
-reply: The number is right. Now print the last line below it.
+reply: Now print the last line, below the number.
+reject:
+  with open('store.csv',
+            encoding='utf-8') as f:
+      lines = f.read().splitlines()
+  print(len(lines) - 1)
+  print(lines[-1])
+reply: The header is a line of the file too, so count it.
 reject:
   with open('store.csv',
             encoding='utf-8') as f:
@@ -137,7 +144,7 @@ print(next(csv.reader([r])))
 ['0058', 'Pike, Perch and Sons']
 ```
 ```cell python id=names-on-cards
-task: Print the id and the name of each card in cards.csv, with a colon and a space between them. This program cuts one name in two.
+task: Print the columns id and name of each card in cards.csv, with a colon and a space between them. This program cuts one name in two.
 code:
   with open('cards.csv',
             encoding='utf-8') as f:
@@ -247,6 +254,25 @@ reject:
   with open('cards.csv',
             encoding='utf-8',
             newline='') as f:
+      rows = csv.DictReader(f)
+  for row in rows:
+      print(row['id'] + ': '
+            + row['name'])
+reply: The file is closed when the indented lines are done. Read the records inside the with.
+reject:
+  import csv
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.reader(f)
+  for row in rows:
+      print(row[0] + ': ' + row[1])
+reply: The file is closed when the indented lines are done. Read the records inside the with.
+reject:
+  import csv
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
       rows = csv.reader(f)
       for row in rows:
           print(row[0] + ': ' + row[1])
@@ -279,77 +305,179 @@ raw = 'Zoë'.encode('cp1252')
 print(raw.decode('utf-8'))
 ```
 ```cell python id=hidden-mark
-task: Something hides in front of the first column of store.csv. Get rid of it by reading the file the right way.
+task: Print the first two names of each header. Something hides in front of the first name of store.csv. Get rid of it by reading the files the right way. The page sees only what you print, so leave the last line as it is.
 code:
   import csv
-  with open('store.csv',
-            encoding='utf-8',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
 key:
   import csv
-  with open('store.csv',
-            encoding='utf-8-sig',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8-sig',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
 accept:
   import csv
-  with open('store.csv',
-            encoding='utf_8_sig',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf_8_sig',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
 reject:
   import csv
-  with open('store.csv',
-            encoding='latin-1',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
-reply: This encoding makes a letter of every byte, so the one mark became three odd letters. The file is UTF-8, with a mark in front.
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='latin-1',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+reply: This encoding reads each byte alone, so the one mark became three odd letters. The files are UTF-8, one of them with a mark in front.
 reject:
   import csv
-  with open('store.csv',
-            encoding='cp1252',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
-reply: This encoding makes a letter of every byte, so the one mark became three odd letters. The file is UTF-8, with a mark in front.
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='cp1252',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+reply: This encoding reads each byte alone, so the one mark became three odd letters. The files are UTF-8, one of them with a mark in front.
 reject:
   import csv
-  with open('store.csv',
-            encoding='utf-16',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
-reply: The file is UTF-8. Only the mark in front is new.
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-16',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+reply: The files are UTF-8. Only the mark in front is new.
 reject:
   import csv
-  with open('store.csv',
-            encoding='utf-8-bom',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8-bom',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
 reply: Python has no encoding of that name. Look at the last lines above the task.
 reject:
   import csv
-  with open('store.csv',
-            encoding='utf-8',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows)[1:])
-reply: That throws the whole column scan away. Only the mark should go.
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf8-sig',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+reply: Python has no encoding of that name. Look at the last lines above the task.
 reject:
   import csv
-  with open('store.csv',
-            newline='') as f:
-      rows = csv.reader(f)
-      print(next(rows))
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='ascii',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+reply: That is another encoding. The files are UTF-8, one of them with a mark in front.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[1:])
+reply: That throws the whole first name away. Only the mark should go.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          h = next(rows)
+          h[0] = h[0][1:]
+          print(h[:2])
+reply: desk.csv has no mark, so your cut takes the first letter of ref. Let the encoding take the mark away.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
 reply: Say how the file is written. Without a word about it, Python may take another encoding on another computer.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8-sig',
+                newline='') as f:
+          rows = csv.reader(f)
+          for r in rows:
+              print(r)
+reply: The encoding is right. Now print two names of each header, and nothing else.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8-sig',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows))
+reply: The encoding is right. Now print two names of each header, and nothing else.
+reject:
+  import csv
+  for name in ['desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+reply: The mark is in store.csv, so leave that file in the list.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          next(rows)
+          print(next(rows)[:2])
+reply: Each next fetches one more record. The header is the first one, so call next only once.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          print(next(rows)[0].strip())
+reply: The mark is still there: \ufeff in front of scan. Another encoding takes it away. It is named above the task.
 expect:
-  ['scan', 'ref', 'left_at', 'pieces']
+  ['scan', 'ref']
+  ['ref', 'band']
 ```
 # load.header
 ```python body id=by-name
@@ -449,6 +577,25 @@ reject:
       print('missing', ['fee'])
       print('new', ['price'])
 reply: That is typed by hand, so desk.csv has it as well, and there nothing is missing. Let Python compare the two lists.
+reject:
+  import csv
+  wanted = ['ref', 'band', 'out',
+            'back', 'pieces', 'fee']
+  for name in ['desk.csv',
+               'desk_new.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          header = next(rows)
+      print(name)
+      print('missing',
+            [c for c in wanted
+             if c not in rows])
+      print('new',
+            [c for c in rows
+             if c not in wanted])
+reply: rows belongs to the file, and the file is closed here. The names are in header.
 reject:
   import csv
   wanted = ['ref', 'band', 'out',
@@ -736,7 +883,7 @@ reject:
   print(len(good), 'good')
   print(len(bad), 'bad',
         [r[0] for r in bad])
-reply: The bad ones are found, and they are in the good list as well. A record goes into one list only.
+reply: Bad records land in the good list as well. A record goes into one list only.
 reject:
   import csv
   good, bad = [], []
@@ -752,7 +899,7 @@ reject:
   print(len(good), 'good')
   print(len(bad), 'bad',
         [r[0] for r in bad])
-reply: The bad ones are found, and they are in the good list as well. A record goes into one list only.
+reply: Bad records land in the good list as well. A record goes into one list only.
 reject:
   import csv
   good, bad = [], []
@@ -770,6 +917,57 @@ reject:
   print(len(bad), 'bad',
         [r[0] for r in bad])
 reply: len(row) is a number, and header is a list. Compare one length with the other.
+reject:
+  import csv
+  good, bad = [], []
+  with open('desk_new.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.reader(f)
+      header = next(rows)
+      for row in rows:
+          if row == header:
+              good.append(row)
+          else:
+              bad.append(row)
+  print(len(good), 'good')
+  print(len(bad), 'bad',
+        [r[0] for r in bad])
+reply: That asks whether the record repeats the names of the header. Compare the two lengths.
+reject:
+  import csv
+  good, bad = [], []
+  with open('desk_new.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.reader(f)
+      header = next(rows)
+      for row in rows:
+          if row[5]:
+              good.append(row)
+          else:
+              bad.append(row)
+  print(len(good), 'good')
+  print(len(bad), 'bad',
+        [r[0] for r in bad])
+reply: H114 has five values only, so there is no row[5], and Python stops. Count the values with len.
+reject:
+  import csv
+  good, bad = [], []
+  with open('desk_new.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.reader(f)
+      header = next(rows)
+  for row in rows:
+      if len(row) == len(header):
+          good.append(row)
+      else:
+          bad.append(row)
+  print(len(good), 'good')
+  print(len(bad), 'bad',
+        [r[0] for r in bad])
+reply: The file is closed when the indented lines are done. Read the records inside the with.
 reject:
   import csv
   good, bad = [], []
@@ -813,7 +1011,7 @@ print(first[0])
 2
 ```
 ```cell python id=ask-the-table
-task: A late card comes in. Put the id and the name of each card into the table, in place of printing them. Then print how many cards the Damp Squib Quartet has: the number alone.
+task: A late card comes in. Put the id and the name of each card into the table, in place of printing them. Then print two numbers, without brackets: all cards in the table, and those of Peg O'Dell.
 code:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -831,9 +1029,12 @@ code:
       print(r['id'], r['name'])
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone())
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone())
 key:
   import csv, sqlite3
@@ -855,9 +1056,12 @@ key:
         (r['id'], r['name']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
 accept:
   import csv, sqlite3
@@ -879,9 +1083,12 @@ accept:
         (r['id'], r['name']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
 accept:
   import csv, sqlite3
@@ -903,10 +1110,149 @@ accept:
         {'id': r['id'], 'name': r['name']})
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE names
+    (id TEXT, name TEXT)''')
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.DictReader(f)
+      cards = list(rows)
+  cards.append({
+      'id': '0120',
+      'name': "Peg O'Dell"})
+  for r in cards:
+      if "'" not in r['name']:
+          db.execute(f"INSERT INTO names VALUES ('{r['id']}', '{r['name']}')")
+
+  answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
+    '''SELECT COUNT(*) FROM names
+       WHERE name = ?''',
+    ("Peg O'Dell",))
+  print(answer.fetchone()[0])
+reply: That leaves cards out, and nobody hears of it. All ten belong in the table. With a ?, the name O'Dell does no harm.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE names
+    (id TEXT, name TEXT)''')
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.DictReader(f)
+      cards = list(rows)
+  cards.append({
+      'id': '0120',
+      'name': "Peg O'Dell"})
+  for r in cards:
+      if r['name'] == "Peg O'Dell":
+          db.execute('INSERT INTO names VALUES (?, ?)', (r['id'], r['name']))
+
+  answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
+    '''SELECT COUNT(*) FROM names
+       WHERE name = ?''',
+    ("Peg O'Dell",))
+  print(answer.fetchone()[0])
+reply: That leaves cards out, and nobody hears of it. All ten belong in the table. With a ?, the name O'Dell does no harm.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE names
+    (id TEXT, name TEXT)''')
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.DictReader(f)
+      cards = list(rows)
+  cards.append({
+      'id': '0120',
+      'name': "Peg O'Dell"})
+  for r in cards:
+      n = r['name'].replace("'", '')
+      db.execute(f"INSERT INTO names VALUES ('{r['id']}', '{n}')")
+
+  answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
+    '''SELECT COUNT(*) FROM names
+       WHERE name = ?''',
+    ("Peg O'Dell",))
+  print(answer.fetchone()[0])
+reply: That changes the name, and nobody finds Peg O'Dell any more. With a ? the name stays as it is.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE names
+    (id TEXT, name TEXT)''')
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.DictReader(f)
+      cards = list(rows)
+  cards.append({
+      'id': '0120',
+      'name': "Peg O'Dell"})
+  for r in cards:
+      print(r['id'], r['name'])
+  db.execute(
+      '''INSERT INTO names
+         VALUES (?, ?)''',
+      (r['id'], r['name']))
+
+  answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
+    '''SELECT COUNT(*) FROM names
+       WHERE name = ?''',
+    ("Peg O'Dell",))
+  print(answer.fetchone()[0])
+reply: The INSERT stands below the loop, so it runs once, for the last card alone. Move it into the loop.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE names
+    (id TEXT, name TEXT)''')
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.DictReader(f)
+      cards = list(rows)
+  cards.append({
+      'id': '0120',
+      'name': "Peg O'Dell"})
+  for r in cards:
+      pass
+  db.execute(
+      '''INSERT INTO names
+         VALUES (?, ?)''',
+      (r['id'], r['name']))
+
+  answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
+    '''SELECT COUNT(*) FROM names
+       WHERE name = ?''',
+    ("Peg O'Dell",))
+  print(answer.fetchone()[0])
+reply: The INSERT stands below the loop, so it runs once, for the last card alone. Move it into the loop.
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -924,9 +1270,12 @@ reject:
       print(r['id'], r['name'])
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
 reply: The table is still empty. In the loop, an INSERT has to take the place of the print.
 reject:
@@ -949,11 +1298,14 @@ reject:
         (r['id'], r['name']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone())
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone())
-reply: The cards are in. fetchone gives a whole row, here a row with one value. Take that value with [0].
+reply: fetchone gives a whole row, here a row with one value. Take that value with [0], both times.
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -974,9 +1326,40 @@ reject:
         (r['id'], r['name']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone())
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet'))
+    ("Peg O'Dell",))
+  print(answer.fetchone()[0])
+reply: fetchone gives a whole row, here a row with one value. Take that value with [0], both times.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE names
+    (id TEXT, name TEXT)''')
+  with open('cards.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.DictReader(f)
+      cards = list(rows)
+  cards.append({
+      'id': '0120',
+      'name': "Peg O'Dell"})
+  for r in cards:
+      db.execute(
+        '''INSERT INTO names
+           VALUES (?, ?)''',
+        (r['id'], r['name']))
+
+  answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
+    '''SELECT COUNT(*) FROM names
+       WHERE name = ?''',
+    ("Peg O'Dell"))
   print(answer.fetchone()[0])
 reply: The comma behind the name is gone. Without it that is a text and no tuple, and each letter counts as a value.
 reject:
@@ -999,9 +1382,12 @@ reject:
         (r['name'], r['id']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
 reply: The values go in by place, and the first place is the id.
 reject:
@@ -1021,11 +1407,14 @@ reject:
       db.execute(f"INSERT INTO names VALUES ('{r['id']}', '{r['name']}')")
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
-reply: The quote mark in Peg O'Dell ends the text too early, and SQL trips over the rest. Put a ? where a value goes.
+reply: The quote mark in Peg O'Dell ends the text too early, and SQL trips over it. Put a ? there.
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1046,9 +1435,12 @@ reject:
         r['id'], r['name'])
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
 reply: execute takes two things: the SQL, and one tuple. Put the two values in round brackets of their own.
 reject:
@@ -1071,10 +1463,13 @@ reject:
         (r['id'], r['name']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
-  print(answer.fetchone[0])
+    ("Peg O'Dell",))
+  print(answer.fetchone()[0])
 reply: fetchone needs its round brackets first. The [0] comes behind them.
 reject:
   import csv, sqlite3
@@ -1096,9 +1491,12 @@ reject:
         r)
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
 reply: r is the whole card, with more than two values. Make a tuple of the id and the name.
 reject:
@@ -1121,9 +1519,12 @@ reject:
         (r['id'], r['name']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
 reply: The table has two columns, so it takes two question marks.
 reject:
@@ -1147,16 +1548,20 @@ reject:
         (r['id'], r['name']))
 
   answer = db.execute(
+    'SELECT COUNT(*) FROM names')
+  print(answer.fetchone()[0])
+  answer = db.execute(
     '''SELECT COUNT(*) FROM names
        WHERE name = ?''',
-    ('Damp Squib Quartet',))
+    ("Peg O'Dell",))
   print(answer.fetchone()[0])
-reply: The table is filled. Now take the print out of the loop: the task wants the number alone.
+reply: The loop still prints every card, and the task wants two numbers alone. Take that print out.
 expect:
-  2
+  10
+  1
 ```
 # load.twice
-Snowflake, for the expert (F2): COPY INTO remembers the files it has loaded for 64 days and skips them; FORCE = TRUE loads them again and can double the rows; MERGE inserts two equal new source rows both, so doubles go out first. Read in the documentation, not run: sql/copy-into-table, ../user-guide/data-load-considerations-load, sql/merge. FACTS.md 7. Not known: what COPY does with a changed file of the same name, so the page says nothing about it.
+Snowflake, for the expert (F2): COPY INTO remembers the files it has loaded for 64 days and skips them; FORCE = TRUE loads them again and can double the rows; a file that was modified and staged again under its old name has a new checksum and is loaded again, and COPY INTO only adds rows (the paragraph on FORCE says so); a standard table does not enforce PRIMARY KEY or UNIQUE, a hybrid table does; the syntax of INSERT has no ON CONFLICT and no IGNORE; MERGE inserts two equal new source rows both, so doubles go out first. Read in the documentation on 2026-12-28, not run: sql/copy-into-table, ../user-guide/data-load-considerations-load, constraints-overview, sql/insert, sql/merge.
 ```python body id=out-and-in
 import sqlite3
 db = sqlite3.connect(':memory:')
@@ -1193,7 +1598,7 @@ for row in db.execute(
 ('april.csv', 3, 'H114')
 ```
 ```cell python id=pressed-twice
-task: March, then May, and then Fermata steps on the March button again. Give the table a key, and skip what is there already, so that each file has its 12 scans once. The last lines count the rows of each file.
+task: March, then May, and then Fermata steps on the March button again. Give the table a key, and skip what is there already. The last lines print how many new rows each press brings: the third one must bring 0.
 code:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1215,14 +1620,18 @@ code:
               VALUES (?, ?, ?)''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 key:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1246,14 +1655,18 @@ key:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1276,14 +1689,18 @@ accept:
               VALUES (?, ?, ?)''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1307,14 +1724,18 @@ accept:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1337,14 +1758,227 @@ accept:
               VALUES (?, ?, ?)''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT)''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: The third press belongs to the task, so leave March in the list twice. The load must put up with it.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT PRIMARY KEY,
+     line INTEGER PRIMARY KEY,
+     ref TEXT)''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)
+              ON CONFLICT DO NOTHING''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: A table has one primary key only. A key of two columns is written once, at the end: PRIMARY KEY (file, line).
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT)''')
+
+  def load(name):
+      db.execute('DELETE FROM raw_scans WHERE file = ?', (name))
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: One value alone still needs its comma to be a tuple: (name,).
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT)''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)''',
+                (name, n, r['ref']))
+      db.execute('DELETE FROM raw_scans WHERE file = ?', (name,))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: The DELETE belongs in front of the loop: first the old rows out, then the new ones in.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT)''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(DISTINCT line)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: The last lines only count the rows, so leave them as they are. The table needs the change.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT UNIQUE,
+     line INTEGER UNIQUE,
+     ref TEXT)''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)
+              ON CONFLICT DO NOTHING''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: May has a line 2, and so has March. A line names a row only together with its file.
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1367,14 +2001,18 @@ reject:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: That skips a row whose key is there already. This table has no key yet.
 reject:
   import csv, sqlite3
@@ -1398,14 +2036,18 @@ reject:
               VALUES (?, ?, ?)''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: Now a key that is taken stops the load with an error. Say behind the values what to do then.
 reject:
   import csv, sqlite3
@@ -1429,14 +2071,18 @@ reject:
               VALUES (?, ?, ?)''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: Now a key that is taken stops the load with an error. Say behind the values what to do then.
 reject:
   import csv, sqlite3
@@ -1460,14 +2106,18 @@ reject:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: H105 took two trips, and both are true, so ref is no good as a key. The key of a raw row is its file and its line.
 reject:
   import csv, sqlite3
@@ -1492,14 +2142,18 @@ reject:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: H105 took two trips, and both are true, so ref is no good as a key. The key of a raw row is its file and its line.
 reject:
   import csv, sqlite3
@@ -1524,14 +2178,18 @@ reject:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: H105 took two trips, and both are true, so ref is no good as a key. The key of a raw row is its file and its line.
 reject:
   import csv, sqlite3
@@ -1556,14 +2214,18 @@ reject:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: May has a line 2, and so has March. A line names a row only together with its file.
 reject:
   import csv, sqlite3
@@ -1588,14 +2250,18 @@ reject:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: Now a file may have one row only. The line belongs to the key, too.
 reject:
   import csv, sqlite3
@@ -1620,14 +2286,18 @@ reject:
               ON CONFLICT DO NOTHING''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: The key is a line of its own, so it needs a comma in front.
 reject:
   import csv, sqlite3
@@ -1652,14 +2322,18 @@ reject:
               VALUES (?, ?, ?)''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
 reply: The words are right. Their place is behind the values, at the end of the statement.
 reject:
   import csv, sqlite3
@@ -1683,18 +2357,23 @@ reject:
               VALUES (?, ?, ?)''',
                 (name, n, r['ref']))
 
-  load('store.csv')
-  load('store_may.csv')
-  load('store.csv')
-  for row in db.execute('''
-      SELECT file, COUNT(*)
-      FROM raw_scans
-      GROUP BY file'''):
-      print(row)
-reply: Each load empties the whole table, so May is gone. Take out only the rows of the file that you load.
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: Each load empties the whole table, the rows of the other file too. Take out only the rows of the file that you load.
 expect:
-  ('store.csv', 12)
-  ('store_may.csv', 12)
+  store.csv 12
+  store_may.csv 12
+  store.csv 0
 ```
 # load.workshop
 ```python body id=nephews-file
@@ -1719,7 +2398,7 @@ code:
             newline='') as f:
       rows = list(csv.DictReader(f))
   print(len(rows))
-  print(rows[2])
+  print(rows[0])
 key:
   import csv
   with open('ludlam.csv',
@@ -1786,6 +2465,117 @@ reject:
   import csv
   with open('ludlam.csv',
             encoding='utf-8',
+            newline='',
+            delimiter=';') as f:
+      rows = list(csv.DictReader(f))
+  print(len(rows))
+  print(rows[0])
+reply: open does not know the word delimiter, so Python stops. It belongs to the reader, behind f.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.DictReader(
+          f, sep=';'))
+  print(len(rows))
+  for r in rows:
+      if r['no'] == '9':
+          print(r['customer'])
+reply: The reader does not know the word sep, which other tools use. Here it is delimiter.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = csv.DictReader(
+          f, delimiter=';')
+  print(len(rows))
+  for r in rows:
+      if r['no'] == '9':
+          print(r['customer'])
+reply: A reader hands out one record at a time, and has no length. list makes a list of the records.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.reader(
+          f, delimiter=';'))
+  print(len(rows))
+  for r in rows:
+      if r[0] == '9':
+          print(r[2])
+reply: Ten? csv.reader counts the header as a record, too. DictReader takes it out.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.DictReader(
+          f, delimiter=';'))
+  print(len(rows))
+  for r in rows:
+      print(r['customer'])
+reply: The loop prints something for every record. Ask first whether its no is the one you want.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.DictReader(
+          f, delimiter='\t'))
+  print(len(rows))
+  for r in rows:
+      if r['no'] == '9':
+          print(r['customer'])
+reply: The sign between the values is the semicolon here. The comma belongs to the prices.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.DictReader(
+          f, delimiter=';'))
+  print(len(rows))
+  print(rows[0]['customer'])
+reply: That record is another rental. The number of a rental stands in the column no, so look there.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.DictReader(
+          f, delimiter=';'))
+  print(len(rows))
+  print(rows[0])
+reply: That record is another rental. The number of a rental stands in the column no, so look there.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.DictReader(
+          f, delimiter=';'))
+  print(len(rows))
+  print(rows['9']['customer'])
+reply: rows is a list, so its square brackets take a place. Look at the column no of each record.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
+            newline='') as f:
+      rows = list(csv.DictReader(
+          f, delimiter=';'))
+  print(len(rows))
+  for r in rows:
+      if r['no'] == '9':
+          print(r['name'])
+reply: There is no such column. The first line of the file has the names: no, piano, customer, start, price.
+reject:
+  import csv
+  with open('ludlam.csv',
+            encoding='utf-8',
             newline='') as f:
       rows = list(csv.DictReader(
           f, delimiter=','))
@@ -1803,7 +2593,7 @@ reject:
           f, delimiter=';'))
   print(len(rows))
   print(rows[2])
-reply: The record is the right one, and it is whole now. Print its customer alone.
+reply: That is a whole record. Print its customer alone.
 reject:
   import csv
   with open('ludlam.csv',
@@ -1813,7 +2603,7 @@ reject:
           f, delimiter=';'))
   print(len(rows))
   print(rows[9]['customer'])
-reply: Nine records have the places 0 to 8. And a place is not the number of a rental: look at the column no.
+reply: Nine records have the places 0 to 8. A place is no rental number: look at the column no.
 reject:
   import csv
   with open('ludlam.csv',
@@ -1841,7 +2631,7 @@ expect:
   Bell; Book and Co
 ```
 ```cell python id=ws2-gate
-task: Finish check_file. It returns two numbers, good records and bad ones. If the header is not the one we want, names and order, it stops with a ValueError.
+task: Finish check_file. It returns two numbers, good and bad records. If the header is not the one we want, names and order, it stops with a ValueError.
 code:
   import csv
 
@@ -2272,7 +3062,7 @@ reject:
       print('loaded', n)
   except ValueError:
       print('stopped')
-reply: The header is checked now. Next, count the bad records: H114 and H115 have the wrong number of values.
+reply: Next, count the bad records: H114 and H115 have the wrong number of values.
 reject:
   import csv
 
@@ -2304,7 +3094,140 @@ reject:
       print('loaded', n)
   except ValueError:
       print('stopped')
-reply: The counting is right. Now the header: nothing stops the last file yet.
+reply: Nothing stops the last file yet. If the header is not the one we want, raise a ValueError.
+reject:
+  import csv
+
+  def check_file(name, wanted):
+      good = bad = 0
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.reader(f)
+          header = next(rows)
+          if header != wanted:
+              pass
+          for row in rows:
+              if len(row) == len(header):
+                  good += 1
+              else:
+                  bad += 1
+      return good, bad
+
+  april = 'desk_new.csv'
+  print(check_file('movers.csv',
+    ['job', 'no', 'day', 'piano']))
+  print(check_file(april,
+    ['ref', 'band', 'pieces',
+     'out', 'back', 'price']))
+  try:
+      n = check_file(april,
+        ['ref', 'band', 'out',
+         'back', 'pieces', 'price'])
+      print('loaded', n)
+  except ValueError:
+      print('stopped')
+reply: Nothing stops the last file yet. If the header is not the one we want, raise a ValueError.
+reject:
+  import csv
+
+  def check_file(name, wanted):
+      good = bad = 0
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.reader(f)
+          header = next(rows)
+          for row in rows:
+              if row == header:
+                  good += 1
+              else:
+                  bad += 1
+      return good, bad
+
+  april = 'desk_new.csv'
+  print(check_file('movers.csv',
+    ['job', 'no', 'day', 'piano']))
+  print(check_file(april,
+    ['ref', 'band', 'pieces',
+     'out', 'back', 'price']))
+  try:
+      n = check_file(april,
+        ['ref', 'band', 'out',
+         'back', 'pieces', 'price'])
+      print('loaded', n)
+  except ValueError:
+      print('stopped')
+reply: That asks whether the record repeats the names of the header. Compare the two lengths.
+reject:
+  import csv
+
+  def check_file(name, wanted):
+      good = bad = 0
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.reader(f)
+          header = next(rows)
+          assert header == wanted
+          for row in rows:
+              if len(row) == len(header):
+                  good += 1
+              else:
+                  bad += 1
+      return good, bad
+
+  april = 'desk_new.csv'
+  print(check_file('movers.csv',
+    ['job', 'no', 'day', 'piano']))
+  print(check_file(april,
+    ['ref', 'band', 'pieces',
+     'out', 'back', 'price']))
+  try:
+      n = check_file(april,
+        ['ref', 'band', 'out',
+         'back', 'pieces', 'price'])
+      print('loaded', n)
+  except ValueError:
+      print('stopped')
+reply: assert stops the program with an AssertionError. The last lines wait for a ValueError, so raise that one.
+reject:
+  import csv
+
+  def check_file(name, wanted):
+      good = bad = 0
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.reader(f)
+          header = next(rows)
+          if header != wanted:
+              raise KeyError('header')
+          for row in rows:
+              if len(row) == len(header):
+                  good += 1
+              else:
+                  bad += 1
+      return good, bad
+
+  april = 'desk_new.csv'
+  print(check_file('movers.csv',
+    ['job', 'no', 'day', 'piano']))
+  print(check_file(april,
+    ['ref', 'band', 'pieces',
+     'out', 'back', 'price']))
+  try:
+      n = check_file(april,
+        ['ref', 'band', 'out',
+         'back', 'pieces', 'price'])
+      print('loaded', n)
+  except ValueError:
+      print('stopped')
+reply: The last lines wait for a ValueError. Any other error goes past them, and the whole program stops.
 reject:
   import csv
 
@@ -2370,14 +3293,14 @@ reject:
       print('loaded', n)
   except ValueError:
       print('stopped')
-reply: The bad records are left out of the good ones, and nobody counts them. Add 1 to bad for each.
+reply: Nobody counts the bad records yet. Add 1 to bad for each of them.
 expect:
   (8, 0)
   (2, 2)
   stopped
 ```
 ```cell python id=ws2-corrected
-task: The movers send movers.csv again. Job J1 has a new day, and job J8 is gone. Make the new version replace the old one. The last lines print for each file: number of jobs, first day, last job.
+task: The movers send movers.csv again: J1 has a new day, and J8 is gone. Make the new version replace the old one, and keep April. Each load prints what is in the table: number of jobs, first day, last job.
 code:
   import csv, io, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2393,7 +3316,7 @@ code:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2406,15 +3329,16 @@ code:
             (name, rows.line_num,
              r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
 key:
   import csv, io, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2430,7 +3354,7 @@ key:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2446,15 +3370,16 @@ key:
                 (name, rows.line_num,
                  r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
 reject:
   import csv, io, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2470,7 +3395,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2482,16 +3407,17 @@ reject:
             (name, rows.line_num,
              r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
-reply: J1 has its new day. But J8 is still in the table. Take all rows of the old version out first: see 2.7, Load it twice.
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: J8 is not in the new version, so J8 stays. In front of the loop, take out all rows of the file.
 reject:
   import csv, io, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2507,7 +3433,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2522,16 +3448,17 @@ reject:
             (name, rows.line_num,
              r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
-reply: J1 has its new day. But J8 is still in the table. Take all rows of the old version out first: see 2.7, Load it twice.
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: J8 is not in the new version, so J8 stays. In front of the loop, take out all rows of the file.
 reject:
   import csv, io, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2546,7 +3473,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2558,15 +3485,16 @@ reject:
             (name, rows.line_num,
              r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
 reply: Both versions are in the table now. Take the old rows of this file out first.
 reject:
   import csv, io, sqlite3
@@ -2583,7 +3511,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2595,15 +3523,16 @@ reject:
             (name, rows.line_num,
              r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
 reply: The key refuses the new version, because the old one is still there. Take the old rows of this file out first.
 reject:
   import csv, io, sqlite3
@@ -2620,7 +3549,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2635,16 +3564,17 @@ reject:
                 (name, rows.line_num,
                  r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
-reply: movers.csv is right, but February is gone. Take out the rows of this one file, not all rows.
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: April goes out as well. Take out the rows of this one file, not all rows.
 reject:
   import csv, io, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2660,7 +3590,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2674,16 +3604,17 @@ reject:
             (name, rows.line_num,
              r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
-reply: One job is left for each file. The DELETE runs again for every record, so move it in front of the loop.
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: The DELETE runs again for every record, and takes out the rows before it. Move it in front of the loop.
 reject:
   import csv, io, sqlite3
   db = sqlite3.connect(':memory:')
@@ -2699,7 +3630,292 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
+
+  def load(name, text):
+      rows = csv.DictReader(
+        io.StringIO(text))
+      for r in rows:
+          db.execute('''
+          DELETE FROM raw_moves
+          WHERE file = ?''', (name,))
+          db.execute('''
+          INSERT INTO raw_moves
+              VALUES (?, ?, ?, ?)''',
+                (name, rows.line_num,
+                 r['job'], r['day']))
+
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: The DELETE runs again for every record, and takes out the rows before it. Move it in front of the loop.
+reject:
+  import csv, io, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_moves
+    (file TEXT, line INTEGER,
+     job TEXT, day TEXT,
+     PRIMARY KEY (file, line))''')
+  with open('movers.csv',
+            encoding='utf-8') as f:
+      old = f.read()
+  new = old.replace('2026-03-02',
+                    '2026-03-01')
+  new = new.replace(
+    'J8,19,2026-03-28,P09\n', '')
+  apr = 'job,day\nA1,2026-04-02\n'
+
+  def load(name, text):
+      rows = csv.DictReader(
+        io.StringIO(text))
+      for r in rows:
+          db.execute('DELETE FROM raw_moves WHERE file = ? AND job = ?', (name, r['job']))
+          db.execute('''
+          INSERT INTO raw_moves
+          VALUES (?, ?, ?, ?)
+          ON CONFLICT DO NOTHING''',
+            (name, rows.line_num,
+             r['job'], r['day']))
+
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: J8 is not in the new version, so J8 stays. In front of the loop, take out all rows of the file.
+reject:
+  import csv, io, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_moves
+    (file TEXT, line INTEGER,
+     job TEXT, day TEXT,
+     PRIMARY KEY (file, line))''')
+  with open('movers.csv',
+            encoding='utf-8') as f:
+      old = f.read()
+  new = old.replace('2026-03-02',
+                    '2026-03-01')
+  new = new.replace(
+    'J8,19,2026-03-28,P09\n', '')
+  apr = 'job,day\nA1,2026-04-02\n'
+
+  def load(name, text):
+      rows = csv.DictReader(
+        io.StringIO(text))
+      with db:
+          db.execute('''
+          DELETE FROM raw_moves
+          WHERE file = 'movers.csv'
+          ''')
+          for r in rows:
+              db.execute('''
+              INSERT INTO raw_moves
+              VALUES (?, ?, ?, ?)''',
+                (name, rows.line_num,
+                 r['job'], r['day']))
+
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: That takes March out when April comes in, too. Take out the rows of the file that is loaded now: name.
+reject:
+  import csv, io, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_moves
+    (file TEXT, line INTEGER,
+     job TEXT, day TEXT,
+     PRIMARY KEY (file, line))''')
+  with open('movers.csv',
+            encoding='utf-8') as f:
+      old = f.read()
+  new = old.replace('2026-03-02',
+                    '2026-03-01')
+  new = new.replace(
+    'J8,19,2026-03-28,P09\n', '')
+  apr = 'job,day\nA1,2026-04-02\n'
+
+  def load(name, text):
+      rows = csv.DictReader(
+        io.StringIO(text))
+      with db:
+          db.execute('''
+          DELETE FROM raw_moves
+          WHERE file = 'name' ''')
+          for r in rows:
+              db.execute('''
+              INSERT INTO raw_moves
+              VALUES (?, ?, ?, ?)''',
+                (name, rows.line_num,
+                 r['job'], r['day']))
+
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: SQL does not know the names of your program. Put a ? there, and the value behind the SQL.
+reject:
+  import csv, io, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_moves
+    (file TEXT, line INTEGER,
+     job TEXT, day TEXT,
+     PRIMARY KEY (file, line))''')
+  with open('movers.csv',
+            encoding='utf-8') as f:
+      old = f.read()
+  new = old.replace('2026-03-02',
+                    '2026-03-01')
+  new = new.replace(
+    'J8,19,2026-03-28,P09\n', '')
+  apr = 'job,day\nA1,2026-04-02\n'
+
+  def load(name, text):
+      rows = csv.DictReader(
+        io.StringIO(text))
+      with db:
+          db.execute('''
+          DELETE FROM raw_moves
+          WHERE file = name ''')
+          for r in rows:
+              db.execute('''
+              INSERT INTO raw_moves
+              VALUES (?, ?, ?, ?)''',
+                (name, rows.line_num,
+                 r['job'], r['day']))
+
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: SQL does not know the names of your program. Put a ? there, and the value behind the SQL.
+reject:
+  import csv, io, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_moves
+    (file TEXT, line INTEGER,
+     job TEXT, day TEXT,
+     PRIMARY KEY (file, line))''')
+  with open('movers.csv',
+            encoding='utf-8') as f:
+      old = f.read()
+  new = old.replace('2026-03-02',
+                    '2026-03-01')
+  new = new.replace(
+    'J8,19,2026-03-28,P09\n', '')
+  apr = 'job,day\nA1,2026-04-02\n'
+
+  def load(name, text):
+      rows = csv.DictReader(
+        io.StringIO(text))
+      for r in rows:
+          db.execute('''
+          INSERT INTO raw_moves
+          VALUES (?, ?, ?, ?)
+          ON CONFLICT DO NOTHING''',
+            (name, rows.line_num,
+             r['job'], r['day']))
+
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers_new.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: The new version came under the old name, so leave it that way. load knows the old rows by it.
+reject:
+  import csv, io, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_moves
+    (file TEXT, line INTEGER,
+     job TEXT, day TEXT,
+     PRIMARY KEY (file, line))''')
+  with open('movers.csv',
+            encoding='utf-8') as f:
+      old = f.read()
+  new = old.replace('2026-03-02',
+                    '2026-03-01')
+  new = new.replace(
+    'J8,19,2026-03-28,P09\n', '')
+  apr = 'job,day\nA1,2026-04-02\n'
+
+  def load(name, text):
+      rows = csv.DictReader(
+        io.StringIO(text))
+      for r in rows:
+          db.execute('''
+          INSERT INTO raw_moves
+          VALUES (?, ?, ?, ?)
+          ON CONFLICT DO NOTHING''',
+            (name, rows.line_num,
+             r['job'], r['day']))
+
+  for name, text in [
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: The old version has come in already, so leave it in the list. The load must put up with it.
+reject:
+  import csv, io, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_moves
+    (file TEXT, line INTEGER,
+     job TEXT, day TEXT,
+     PRIMARY KEY (file, line))''')
+  with open('movers.csv',
+            encoding='utf-8') as f:
+      old = f.read()
+  new = old.replace('2026-03-02',
+                    '2026-03-01')
+  new = new.replace(
+    'J8,19,2026-03-28,P09\n', '')
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2713,15 +3929,16 @@ reject:
              r['job'], r['day']))
       db.execute('DELETE FROM raw_moves WHERE file = ?', (name,))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
 reply: The DELETE comes behind the INSERT, so it takes the new rows out as well. First out, then in.
 reject:
   import csv, io, sqlite3
@@ -2738,7 +3955,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2754,15 +3971,16 @@ reject:
                 (name, rows.line_num,
                  r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  load('movers.csv', new)
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
 reply: One value alone still needs its comma to be a tuple: (name,).
 reject:
   import csv, io, sqlite3
@@ -2779,7 +3997,7 @@ reject:
                     '2026-03-01')
   new = new.replace(
     'J8,19,2026-03-28,P09\n', '')
-  feb = 'job,day\nF1,2026-02-11\n'
+  apr = 'job,day\nA1,2026-04-02\n'
 
   def load(name, text):
       rows = csv.DictReader(
@@ -2792,17 +4010,20 @@ reject:
             (name, rows.line_num,
              r['job'], r['day']))
 
-  load('movers_feb.csv', feb)
-  load('movers.csv', old)
-  db.execute("DELETE FROM raw_moves WHERE job = 'J8'")
-  for row in db.execute('''
-      SELECT COUNT(*), MIN(day),
-        MAX(job)
-      FROM raw_moves
-      GROUP BY file'''):
-      print(row)
-reply: That mends J8 by hand, and the next file will have other changes. Let load take the old rows of its file out.
+  for name, text in [
+      ('movers.csv', old),
+      ('movers_apr.csv', apr),
+      ('movers.csv', new)]:
+      load(name, text)
+      db.execute("DELETE FROM raw_moves WHERE job = 'J8'")
+      answer = db.execute('''
+        SELECT COUNT(*), MIN(day),
+          MAX(job)
+        FROM raw_moves''')
+      print(answer.fetchone())
+reply: That mends J8 by hand, and the next file has other changes. Let load take out the old rows of its file.
 expect:
-  (7, '2026-03-01', 'J7')
-  (1, '2026-02-11', 'F1')
+  (8, '2026-03-02', 'J8')
+  (9, '2026-03-02', 'J8')
+  (8, '2026-03-01', 'J7')
 ```
