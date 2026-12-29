@@ -227,7 +227,8 @@ async function onFirstMessage(data) {
   send({ kind: 'started' });
   // Learner code comes after the page's answer. Firefox may still hold the message above while the
   // port opens, and a loop that never ends would keep it there: the page would think nothing started.
-  await new Promise((r) => { port.onmessage = () => { port.onmessage = null; r(); }; });
+  // Node (the test harness) has `once`; its `onmessage` would load a fetch that the sandbox has locked.
+  await new Promise((r) => { if (port.once) port.once('message', r); else port.onmessage = r; });
   let out;
   try {
     out = await runUserCode(StringCtor(data.userCode || ''), StringCtor(data.setup || ''), data.read);
