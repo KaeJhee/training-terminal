@@ -6,7 +6,7 @@
  *
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node tests/reader.mjs [T3 T7 WRITTEN:python ...]
  *
- * Needs Python, as build.py does. It runs its own server. BROWSER=firefox takes another browser than Chrome. Exit 0 when every check is green.
+ * Needs Python, as build.py does. It runs its own server. BROWSER=firefox takes another browser than Chrome, CHANNEL=msedge the installed Edge. Exit 0 when every check is green.
  */
 import { spawnSync } from 'child_process';
 import { createHash } from 'crypto';
@@ -22,7 +22,7 @@ const kind = process.env.BROWSER || 'chromium', type = pw[kind] || pw.default[ki
 const only = process.argv.slice(2);
 const site = await bookSite(), begSite = await bookSite({ beg: ['cpp'] }), widgets = await bookSite({ on: ['cpp', 'cuda', 'sql', 'javascript', 'python'] });
 const BEG = 'beg.variables', WALL = 15000;
-const browser = await type.launch();
+const browser = await type.launch(kind === 'chromium' && process.env.CHANNEL ? { channel: process.env.CHANNEL } : {});
 let failed = 0, passed = 0;
 const errors = [];
 function check(ok, name, detail) {
@@ -1057,7 +1057,7 @@ await part('T10', 'cells: tasks, outputs, programs that run', async () => {
   check(await app(p, (a) => !a.py.failed && !a.py.requested && !a.py.ready), 'R86: the Python track may still try for itself');
   await button(w, 'Try again').click(); await p.waitForTimeout(100); check(/Loading Python/.test(await out(w)) && await button(w, 'Stop').count() === 1, 'R86: it says that it loads', await out(w)); const other = box(p, 'A name that is not there'); await other.locator('textarea').fill('print(1)\nprint(loaves)'); check(true, 'R86: the page goes on meanwhile');
   await w.locator('.is-ok').waitFor({ timeout: 90000 }); check(/^Yes good bread$/.test(await out(w)) && await button(other, load).count() === 0 && await button(other, 'Run').count() === 1, 'R85, R86: Python; no cell says any more that it loads it', await out(w));
-  await other.locator('.rd-main-btn').click(); await other.locator('.is-no').waitFor({ timeout: 20000 }); t = await out(other); check(/^It stopped with an error 1 NameError: name 'loaves' is not defined/.test(t) && await other.locator('details').count() === 1, 'R87: what it printed, the message, the rest behind it', t);
+  await other.locator('.rd-main-btn').click(); await other.locator('.is-no').waitFor({ timeout: 20000 }); t = await out(other); check(/^It stopped with an error 1 NameError: name 'loaves' is not defined/.test(t) && await other.locator('.rd-res details').count() === 1, 'R87: what it printed, the message, the rest behind it', t);
   await type(other, 'raise ValueError("a\\nb")'); await button(other, 'Run').click(); await p.waitForFunction(() => /ValueError/.test(document.querySelector('.rd-page').innerText)); check(/^It stopped with an error ValueError: a The whole message/.test(await out(other)), 'R87: a message of two lines keeps its name', await out(other));
   await type(other, 's = """\u201cone\u201d\n\u2018two\u2019"""\nprint(s, \u201cx\u201d)'); await button(other, 'Run').click(); await other.locator('samp').waitFor(); check(/^It prints \u201cone\u201d \u2018two\u2019 x Your keyboard/.test(await out(other)), 'R88: a text over two lines keeps its quotes', await out(other));
   w = box(p, 'A loop that never ends'); await w.locator('.rd-main-btn').click(); await w.locator('.is-no').waitFor({ timeout: 12000 }); check(/^It ran for 5 seconds without finishing\. Is there a loop that never ends\?$/.test(await out(w)), 'R85: an endless loop in Python', await out(w)); await p.context().close();
@@ -2131,20 +2131,25 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
 });
 
 /* ---------- WORK ---------- */
-await part('WORK', 'the learner\'s own code: kept, brought back, taken along in a file, and never lost without a word (READER.md 8.4)', async () => {
+/** What both parts about the learner's own code need. `kept` gives of the earlier code the first as `u`, and all as `all`. */
+const workRoom = async () => {
   const KEY = 'ghost.work.v1', ASIDE = 'ghost.work.aside.v1', PEGS = 'Build the table pegs', STEP = '#book/data/may.table', CELL = 'may.table/' , BACK = 'Bring back my earlier code';
   const at = await bookSite({ all: true }), data = at.books.data, sections = data.chapters.flatMap((c) => c.sections), sec = sections.find((s) => s.id === 'may.table'), step = sec.blocks.find((b) => b.kind === 'cell'), id = CELL + step.id, start = step.d.code.join('\n');
   const other = sections.find((s) => s.id === 'tables.tickets') || sections[0], plainCell = other.blocks.find((b) => b.kind === 'cell'), otherId = other.id + '/' + plainCell.id;
   const right = 'create table pegs(name text, ticket text unique);\ninsert into pegs(ticket, name) select ticket, rtrim(name) from raw_coats order by line desc;';
   const area = (p, n = 0) => p.locator('.rd-area').nth(n), own = (p) => p.locator('.rd-area + p').first(), said = async (p) => (await own(p).isVisible().catch(() => false) ? flat(await own(p).innerText()) : ''), raw = (p, k = KEY) => p.evaluate((x) => localStorage.getItem(x), k);
-  const kept = async (p, k = id) => { const o = JSON.parse(await raw(p) || '{"b":{}}'); return (o.b.data || {})[k]; }, open = async (hash = STEP, more = {}) => { const p = await visit({ at, hash, ...more }); await shown(p); await p.waitForTimeout(60); return p; };
+  const kept = async (p, k = id) => { const o = JSON.parse(await raw(p) || '{"b":{}}'); const e = (o.b.data || {})[k]; return e && e.u ? { ...e, u: e.u[0].c, all: e.u.map((v) => v.c) } : e; }, open = async (hash = STEP, more = {}) => { const p = await visit({ at, hash, ...more }); await shown(p); await p.waitForTimeout(60); return p; };
   const again = async (p) => { await p.reload(); await ready(p); await shown(p); await p.waitForTimeout(60); }, settled = (p) => p.waitForTimeout(650), panel = (p) => p.locator('.rd-keep'), state = (p) => panel(p).locator('[role=status]').innerText().then(flat);
-  const store = (c, more = {}) => ({ [KEY]: { v: 1, b: { data: { [id]: { c, t: 1000, ...more } } } } }), press = (p, name) => p.locator(`#reader button:text-is("${name}"):visible`).first().click();
+  const store = (c, { t = 1000, ...more } = {}) => ({ [KEY]: { v: 1, b: { data: { [id]: { c, ...more, t } } } } }), press = (p, name) => p.locator(`#reader button:text-is("${name}"):visible`).first().click();
   const take = async (p, name = 'Download my work') => { const [d] = await Promise.all([p.waitForEvent('download'), press(p, name)]), text = fs.readFileSync(await d.path(), 'utf8'); return { name: d.suggestedFilename(), text, json: /\.json$/.test(d.suggestedFilename()) ? JSON.parse(text) : null }; };
   const give = async (p, body) => { const was = await state(p); await panel(p).locator('input[type=file]').setInputFiles({ name: 'work.json', mimeType: 'application/json', buffer: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)) }); await p.waitForFunction((x) => { const s = document.querySelector('.rd-keep [role=status]').textContent.replace(/\s+/g, ' ').trim(); return s && s !== x; }, was, { timeout: 20000 }).catch(() => {}); return state(p); };
   const file = (code, more = {}) => ({ 'ghost-work': 1, book: 'data', code: [{ cell: id, changed: '2026-01-02T12:00:00.000Z', code: code.split('\n') }], ...more });
 
   const set = (p, n) => area(p).evaluate((a, k) => { a.value = '\n'.repeat(k); a.dispatchEvent(new Event('input', { bubbles: true })); }, n);   // `fill` takes half a minute for so many lines
+  return { KEY, ASIDE, PEGS, STEP, CELL, BACK, at, data, sections, sec, step, id, start, other, plainCell, otherId, right, area, own, said, raw, kept, open, again, settled, panel, state, store, press, take, give, file, set };
+};
+await part('WORK', 'the learner\'s own code: kept, brought back, taken along in a file, and never lost without a word (READER.md 8.4)', async () => {
+  const { KEY, ASIDE, PEGS, STEP, CELL, BACK, at, data, sections, sec, step, id, start, other, plainCell, otherId, right, area, own, said, raw, kept, open, again, settled, panel, state, store, press, take, give, file, set } = await workRoom();
 
   // Typed, kept, there again. An untouched cell stores nothing.
   let p = await open(); check(await raw(p) === null && !await said(p) && await area(p).inputValue() === start, 'an untouched cell stores nothing and says nothing', [await raw(p), await said(p)]);
@@ -2183,7 +2188,7 @@ await part('WORK', 'the learner\'s own code: kept, brought back, taken along in 
   // One file with everything, made without a network, and loaded on another computer.
   await p.click('.rd-head [aria-pressed]'); await p.goto(at.url + '#book/data'); await p.waitForSelector('.rd-start'); check(/Kept here now: code in 1 cell, and 1 passed step\./.test(flat(await panel(p).innerText())) && /kept in this browser only\. It is not sent anywhere\. Two people who share this browser share it, too\./.test(flat(await panel(p).innerText())), 'the contents page says what is kept, where, and who shares it', await panel(p).innerText());
   await p.context().setOffline(true); got = await take(p); await p.context().setOffline(false); const j = got.json;
-  check(/^my-work-data-\d{4}-\d\d-\d\d\.json$/.test(got.name) && j['ghost-work'] === 1 && j.book === 'data' && j.steps_passed[0].first_passed === '2026-01-02T12:00:00.000Z' && j.steps_passed[0].code.join('\n') === e.p.c && j.steps_passed[0].title === PEGS && j.code[0].code.length === 2 && j.bookmarks.join() === 'may.table' && j.place === 'may.table' && Array.isArray(j.checkpoints_done), 'the file has the code line by line, the step with its date, place, pages and bookmarks', got.text);
+  check(/^my-work-data-\d{4}-\d\d-\d\d\.json$/.test(got.name) && j['ghost-work'] === 1 && j.book === 'data' && Date.parse(j.steps_passed[0].first_passed) === Date.UTC(2026, 0, 2, 12) && j.steps_passed[0].code.join('\n') === e.p.c && j.steps_passed[0].title === PEGS && j.code[0].code.length === 2 && j.bookmarks.join() === 'may.table' && j.place === 'may.table' && Array.isArray(j.checkpoints_done), 'the file has the code line by line, the step with its date, place, pages and bookmarks', got.text);
   await p.context().close(); p = await open('#book/data', { acceptDownloads: true }); let text = await give(p, got.text); check(/^Loaded: code for 1 cell, 1 passed step, .*1 bookmark\./.test(text) && JSON.stringify(await kept(p)) === JSON.stringify(e) && (await record(p, 'ghost.course.v1')).b.data.m.join() === 'may.table', 'another computer has it all after one action', [text, await kept(p)]);
   const once = await raw(p); text = await give(p, got.text); check(/There is nothing in this file that is not here already\./.test(text) && await raw(p) === once, 'the same file again changes nothing', text); await p.goto(at.url + STEP); await title(p, sec.title); check(await area(p).inputValue() === e.c, 'and the cell shows it'); 
 
@@ -2198,8 +2203,8 @@ await part('WORK', 'the learner\'s own code: kept, brought back, taken along in 
   // Files that are not ours, or not whole.
   p = await open(STEP, { store: store('SELECT 9;') }); const before = await raw(p), bad = [['no JSON', '{"ghost-work":1,', /not a file of your work, or it is damaged/], ['an empty file', '', /not a file of your work/], ['a list', '[]', /not a file of your work/], ['another JSON', '{"v":1,"completed":{}}', /not a file of your work/], ['a later release', { 'ghost-work': 2, book: 'data' }, /later release of this page/], ['another book', { ...file('x'), book: 'cpp' }, /another book, "cpp"/], ['markup for a book', { ...file('x'), book: '<b>x</b>' }, /belongs to another book\./], ['13 MB', ' '.repeat(13 << 20), /too big/]];
   for (const [what, body, want] of bad) { await p.evaluate(() => { document.querySelector('.rd-keep [role=status]').textContent = ''; }); text = await give(p, body); check(want.test(text) && /Nothing was changed\./.test(text) && await raw(p) === before, 'refused: ' + what, text); }
-  text = await give(p, { 'ghost-work': 1, book: 'data', pages_read: ['<b>', 7, 'tables.tickets'], bookmarks: 'x', place: {}, steps_passed: [{ cell: id, code: ['ok'], output: 5 }, null], code: [{ cell: '__proto__', code: ['x'] }, { cell: otherId, code: 'x' }, { cell: otherId, changed: 'never', code: ['x'.repeat(20001)] }, { cell: 'old.page/gone', changed: '9999-01-01', code: ['a', 'b'] }] });
-  const odd = JSON.parse(await raw(p)).b.data; check(/Loaded: code for 1 cell, 1 page read\. 5 entries of the file could not be read and were left out\./.test(text) && Object.keys(odd).sort().join() === [id, 'old.page/gone'].sort().join() && odd['old.page/gone'].c === 'a\nb' && odd['old.page/gone'].t <= Date.now() + 5000 && odd[id].c === 'SELECT 9;', 'what is wrong in a file is left out and counted, the rest is loaded', [text, odd]); await p.context().close();
+  text = await give(p, { 'ghost-work': 1, book: 'data', pages_read: ['<b>', 7, 'tables.tickets'], bookmarks: 'x', place: {}, steps_passed: [{ cell: id, code: ['ok'], output: 5 }, null], code: [{ cell: '__proto__', code: ['x'] }, { cell: otherId, code: 'x' }, { cell: otherId, earlier: 'x' }, { cell: otherId, changed: 'never', code: ['x'.repeat(20001)] }, { cell: 'old.page/gone', changed: '9999-01-01', code: ['a', 'b'] }] });
+  const odd = JSON.parse(await raw(p)).b.data; check(/Loaded: code for 1 cell, 1 page read\. 6 entries of the file could not be read and were left out\./.test(text) && Object.keys(odd).sort().join() === [id, 'old.page/gone'].sort().join() && odd['old.page/gone'].c === 'a\nb' && odd['old.page/gone'].t <= Date.now() + 5000 && odd[id].c === 'SELECT 9;', 'what is wrong in a file is left out and counted, the rest is loaded', [text, odd]); await p.context().close();
 
   // Two tabs with the same cell.
   p = await open(); const q = await p.context().newPage(); await q.goto(at.url + STEP); await ready(q); await shown(q); await area(p).fill('SELECT 10;'); await settled(p); await q.waitForTimeout(200); check(await area(q).inputValue() === 'SELECT 10;' && /This is your code/.test(await said(q)), 'the other tab shows what was typed here', await area(q).inputValue());
@@ -2220,7 +2225,7 @@ await part('WORK', 'the learner\'s own code: kept, brought back, taken along in 
   // The limits: 20,000 characters for a cell, 1,000,000 for all of it.
   p = await open(); await area(p).fill('x'.repeat(20000)); await settled(p); check((await kept(p)).c.length === 20000, 'a cell holds 20,000 characters'); await area(p).fill('x'.repeat(20001)); await settled(p); check(/not kept: it is longer than 20,000 characters/.test(await said(p)) && (await kept(p)).c.length === 20000, 'one more is not kept, and the cell says so', await said(p)); await p.context().close();
   const many = (n) => ({ [KEY]: { v: 1, b: { data: Object.fromEntries(Array.from({ length: n }, (_, i) => ['x.y/c' + i, { c: '\n'.repeat(20000), t: 5 }])) } } }), size = JSON.stringify(many(24)[KEY]).length;
-  p = await open(STEP, { store: many(24) }); check(size > 950000 && size < 1000000, 'the sample is near the limit', size); got = await take(p); await area(p).fill('y'.repeat(20000)); await settled(p); check((await kept(p)).c.length === 20000, 'there is still room below the limit', await said(p)); await set(p, 20000); await settled(p); check(/could not keep your code/.test(await said(p)) && (await kept(p)).c[0] === 'y' && (await raw(p)).length <= 1000000, 'more than 1,000,000 characters: not kept, and said', await said(p)); await p.context().close();
+  p = await open(STEP, { store: many(24) }); check(size > 950000 && size < 1000000, 'the sample is near the limit', size); got = await take(p); await area(p).fill('y'.repeat(20000)); await settled(p); check((await kept(p)).c.length === 20000, 'there is still room below the limit', await said(p)); await set(p, 20000); await settled(p); check(/could not keep your code/.test(await said(p)) && (await kept(p)).c[0] === 'y' && (await raw(p)).length <= 1000000, 'more than 1,000,000 characters: not kept, and said', await said(p)); check(/There is hardly any room left/.test(flat(await panel(p).innerText())), 'and the panel says what to do', await panel(p).innerText()); await p.context().close();
   p = await open(); text = await give(p, got.text); check(/Loaded: code for 24 cells/.test(text) && Object.keys(JSON.parse(await raw(p)).b.data).length === 24, 'the file of a record near the limit can be loaded again', [text.slice(0, 200), got.text.length]);
   await set(p, 9000); await settled(p); const full = await raw(p); text = await give(p, { 'ghost-work': 1, book: 'data', code: [{ cell: 'z.z/z', code: Array(20000).fill('') }] }); check(/no room for this file in this browser\. Nothing was changed\./.test(text) && await raw(p) === full, 'a file without room changes nothing', text); await p.context().close();
 
@@ -2241,7 +2246,7 @@ await part('WORK', 'the learner\'s own code: kept, brought back, taken along in 
 
   // On a phone and by keyboard, in both themes: names, sizes, contrast, no sideways scrolling.
   for (const theme of ['ghost', 'paper']) {
-    p = await open(STEP, { store: { ...store('SELECT 20;', { u: 'SELECT 21;' }), 'ghost.theme': theme }, viewport: { width: 360, height: 740 } }); await give(p, file('SELECT 22;')); await panel(p).locator('summary').click(); const sight = await p.evaluate(contrast), low = await p.evaluate(targets, 44), wide = await p.evaluate(() => { const m = document.querySelector('.rd-page'); return m.scrollWidth - m.clientWidth; });
+    p = await open(STEP, { store: { ...store('SELECT 20;', { u: [{ t: 1, c: 'SELECT 21;' }] }), 'ghost.theme': theme }, viewport: { width: 360, height: 740 } }); await give(p, file('SELECT 22;')); await panel(p).locator('summary').click(); const sight = await p.evaluate(contrast), low = await p.evaluate(targets, 44), wide = await p.evaluate(() => { const m = document.querySelector('.rd-page'); return m.scrollWidth - m.clientWidth; });
     check(!sight.bad.length && !sight.small.length && !low.length && wide <= 0, `360 px, ${theme}: contrast, sizes, no sideways scrolling`, [sight.bad, sight.small, low, wide]);
     const names = await p.evaluate(() => ({ group: [...document.querySelectorAll('.rd-keep [role=radiogroup]')].map((g) => document.getElementById(g.getAttribute('aria-labelledby')).textContent), panel: document.getElementById(document.querySelector('.rd-keep').getAttribute('aria-labelledby')).textContent })); check(/Build the table pegs/.test(names.group[0]) && names.panel === 'Keep a copy of your work', `360 px, ${theme}: the names`, names);
     await panel(p).locator('[value=file]').focus(); await p.keyboard.press('ArrowUp'); check(await panel(p).locator('[value=here]').isChecked(), 'the choice by keyboard'); await p.context().close();
@@ -2253,6 +2258,142 @@ await part('WORK', 'the learner\'s own code: kept, brought back, taken along in 
   // The page as built, without a connection after one visit.
   const real = await bookSite({ shipped: true }); p = await visit({ at: real, serviceWorkers: 'allow' }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await ready(p); await line(p, 'book data may.load'); await title(p, 'Open both files'); await p.waitForTimeout(800); await p.context().setOffline(true);
   await area(p).fill('# offline'); await again(p); check(await area(p).inputValue() === '# offline' && (await take(p)).json.code[0].code[0] === '# offline', 'the page as built, offline: kept, there after a reload, and in the file'); await p.context().close(); await real.close();
+});
+
+/* ---------- WORK2 ---------- */
+await part('WORK2', 'what two people found who tried to lose their code (READER.md R183, R185-R187, R190, R191)', async () => {
+  const { KEY, STEP, BACK, at, sections, sec, step, id, start, other, otherId, right, area, own, said, raw, kept, open, again, settled, panel, state, store, press, take, give, file, set } = await workRoom();
+  const DAY = Date.UTC(2026, 0, 5, 12), pass = (c, t = DAY, o = 'mine') => ({ t, l: t, c, o }), says = async (p) => flat(await panel(p).innerText()), more = (p) => p.locator('.rd-old').first(), choices = (p) => panel(p).locator('[role=radiogroup]');
+  const steps = (code, day, out = 'theirs') => [{ cell: id, first_passed: day, last_passed: day, code: [code], output: [out] }], mark = (p) => p.evaluate(() => { document.querySelector('.rd-keep [role=status]').textContent = ''; });
+  const type = async (p, text, n = 0) => { await area(p, n).fill(text); await settled(p); }, has = async (p, text) => (await raw(p) || '').includes(text);
+  /** One that stops does not hide the others. */
+  const scene = async (fn) => { try { await fn(); } catch (x) { check(false, 'a scene stopped', String(x.stack || x).slice(0, 700)); } };
+
+  // Reset, one key, Reset again: the hours are still there, on the page, in the store and in the file.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open(); await type(p, '# HOURS OF WORK'); await press(p, 'Reset'); await area(p).focus(); await p.keyboard.type('x'); await settled(p); await press(p, 'Reset'); await settled(p);
+    check(await has(p, 'HOURS OF WORK'), 'Reset, one key, Reset again: the first code is still kept', await raw(p)); got = await take(p); check(/HOURS OF WORK/.test(got.text), 'and it is in the file', got.text);
+    await more(p).locator('summary').click(); await p.waitForTimeout(150); check(await more(p).locator('pre').count() === 2 && /Earlier code \(2\)/.test(await more(p).innerText()), 'the cell lists all earlier code', await more(p).innerText().catch(String)); await again(p);
+    await more(p).locator('summary').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await more(p).getByRole('button', { name: /^Bring this back: Earlier code, from/ }).nth(1).focus(); await p.keyboard.press('Enter'); check(await area(p).inputValue() === '# HOURS OF WORK' && await p.evaluate(() => document.activeElement.className) === 'rd-area', 'by keyboard, after a reload: any of them comes back', await area(p).inputValue());
+    await press(p, 'Reset'); for (let i = 0; i < 24; i++) { await area(p).fill('# try ' + i); await press(p, 'Reset'); } await settled(p); check(await has(p, 'HOURS OF WORK') && await has(p, '# try 0"') && (await kept(p)).all.length === 26, 'however often: nothing falls off the end', (await kept(p)).all.length);
+    if (!await more(p).evaluate((d) => d.open)) await more(p).locator('summary').click(); await p.waitForTimeout(150); check(await more(p).locator('pre').count() === 20 && /And 6 more\. "Download my work" has them all\./.test(await more(p).innerText()), 'the list shows 20, and says where the rest is', await more(p).innerText().then((x) => x.slice(-200)));
+    await more(p).getByRole('button', { name: /^Delete these 26 for good$/ }).click(); check(await has(p, 'HOURS OF WORK') && /Press again to delete\. This cannot be undone/.test(await more(p).innerText()), 'to delete them takes two presses'); await more(p).getByRole('button', { name: /^Press again/ }).click(); check(!await has(p, 'HOURS OF WORK') && !await more(p).isVisible() && await p.evaluate(() => document.activeElement.className) === 'rd-area', 'then they are gone, and the focus is in the box', await raw(p)); await p.context().close();
+  });
+
+  // A file whose code is taken pushes nothing out either.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open(STEP, { store: store('# here', { u: [{ t: 5, c: '# earlier here' }] }) }); await give(p, file('# from file')); await panel(p).locator('[value=file]').check(); await press(p, 'Load with these choices'); e = await kept(p); check(e.c === '# from file' && (await has(p, '"# here"')) && await has(p, '# earlier here'), 'the code of a file is taken: what was here and the earlier code are both kept', e);
+    await press(p, BACK); check(await area(p).inputValue() === '# here', 'and the button brings back the one that gave way', await area(p).inputValue()); await p.context().close();
+  });
+
+  // A step that was passed here and there with other code: it asks, for the step too, and nothing is lost either way.
+  await scene(async () => {
+    let p, q, got, e, text;
+    for (const choice of ['here', 'file']) {
+      p = await open(STEP, { store: store('# my box', { p: pass('# MY PASSED CODE') }) }); const before = await raw(p); text = await give(p, { 'ghost-work': 1, book: 'data', steps_passed: steps('# other code', '2026-01-06T12:00:00.000Z') });
+      check(await choices(p).count() === 1 && await raw(p) === before && /1 passed step has other code here than in the file\. Nothing is changed yet\./.test(text) && /the code that passed the step/.test(await choices(p).innerText()), 'a step passed with other code: it says what differs and asks', [text, await choices(p).count()]);
+      if (!await choices(p).count()) { check(await has(p, 'MY PASSED CODE'), 'the code that passed here is still kept', await raw(p)); await p.context().close(); continue; }
+      await choices(p).locator('summary').click(); check(/# MY PASSED CODE[\s\S]*mine[\s\S]*# other code[\s\S]*theirs/.test(await choices(p).innerText()), 'both codes and what they gave can be seen', await choices(p).innerText());
+      await choices(p).locator(`[value=${choice}]`).check(); await press(p, 'Load with these choices'); e = await kept(p); check(e.p.c === (choice === 'here' ? '# MY PASSED CODE' : '# other code') && e.p.o === (choice === 'here' ? 'mine' : 'theirs') && e.p.t === DAY && e.c === '# my box' && e.all.join() === (choice === 'here' ? '# other code' : '# MY PASSED CODE'), `chosen "${choice}": the step has that code, the other one is earlier code`, e);
+      check(/The other code is not gone: its cell has it as earlier code\./.test(await state(p)), 'and the page says so', await state(p)); await p.context().close();
+    }
+  });
+
+  // "Nothing in this file that is not here" is said only when it is true.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open(STEP, { store: store('# here', { u: [{ t: 5, c: '# earlier here' }], p: pass('# MY PASSED CODE') }) }); const both = { 'ghost-work': 1, book: 'data', code: [{ cell: id, code: ['# here'], earlier: [{ changed: '2026-01-02T12:00:00.000Z', code: ['# ONLY IN FILE'] }], earlier_code: ['# ONLY IN FILE'] }], steps_passed: steps('# STEP ONLY IN FILE', '2026-01-05T12:00:00.000Z') };
+    await give(p, both); if (await choices(p).count()) await press(p, 'Load with these choices'); check(await has(p, '# ONLY IN FILE') && await has(p, '# STEP ONLY IN FILE') && !/nothing in this file/.test(await state(p)) && /2 versions of earlier code/.test(await state(p)), 'earlier code and a passed step that only the file has are taken in, and named', [await state(p), await raw(p)]);
+    await mark(p); await give(p, both); if (await choices(p).count()) await press(p, 'Load with these choices'); check(/There is nothing in this file that is not here already\./.test(await state(p)), 'the same file again: now it is true', await state(p)); await p.context().close();
+  });
+
+  // Code that is too long to keep stands only in the box. A file does not take its place without a question, and it has a file of its own.
+  await scene(async () => {
+    let p, q, got, e, text;
+    const LONG = '#' + 'z'.repeat(20511); p = await open(); await type(p, LONG); await give(p, file('# OLD FILE')); check(await area(p).inputValue() === LONG && await choices(p).count() === 1, 'too long to keep: a file does not take its place without a question', [(await area(p).inputValue()).length, await state(p)]); await p.context().close();
+    p = await open(); await type(p, LONG); got = await take(p, 'Download this code'); check(got.text === LONG && got.name === 'my-code.txt', 'too long to keep: the cell gives it as a file', [got.name, got.text.length]);
+    got = await take(p); check(got.json.too_long_for_this_file[0].cell === id && /The code in 1 cell is not in it: it is longer than 20,000 characters/.test(await state(p)) && /Not kept: code in 1 cell/.test(await says(p)), 'the file of all work says that this code is not in it, and so does the page', [got.text.slice(0, 500), await state(p)]);
+    await mark(p); await give(p, file('# OLD FILE')); check(await choices(p).count() === 1 && await area(p).inputValue() === LONG, 'too long to keep: a file asks before it takes the place', await state(p));
+    if (await choices(p).count()) { await choices(p).locator('[value=file]').check(); await press(p, 'Load with these choices'); } check(await area(p).inputValue() === '# OLD FILE' && !/not kept/.test(await said(p)) && await button(p, BACK).first().isVisible(), 'then the cell shows the code of the file and speaks of that', await said(p)); await p.locator('.rd-w').first().locator(`button:text-is("${BACK}")`).click({ timeout: 2000 }).catch(() => {}); check(await area(p).inputValue() === LONG && await has(p, '# OLD FILE'), 'the button brings the long one back, and the other one is kept', (await area(p).inputValue()).length);
+    await press(p, 'Reset'); await settled(p); check(await has(p, '# OLD FILE') && await button(p, BACK).first().isVisible(), 'Reset of a long one: the last code that could be kept is still there', await raw(p)); await press(p, BACK);
+    for (const s of sections.filter((x) => x.id !== sec.id).slice(0, 8)) { await p.goto(at.url + '#book/data/' + s.id); await title(p, s.title); } for (const h of ['#book/cpp/beg.program', '#book/cpp/beg.printing', '#book/cpp/beg.variables', '#book/cpp/beg.changing', '#book/sql', '#book/cpp']) { await p.goto(at.url + h); await p.waitForTimeout(150); } await p.goto(at.url + STEP); await title(p, sec.title); check(await area(p).inputValue() === LONG && /This code is not kept/.test(await said(p)), 'after many other pages it is still in the box', [(await area(p).inputValue()).length, await said(p)]); await p.context().close();
+    p = await open(); await area(p).evaluate((a, c) => { a.value = c; a.dispatchEvent(new Event('input', { bubbles: true })); }, right + ' '.repeat(20001)); await settled(p); await p.locator('.rd-main-btn').first().click(); await p.waitForFunction(() => /checks passed|no check could run/.test(document.querySelector('.rd-res').textContent), null, { timeout: 60000 }); check(!(await kept(p) || {}).p && /The step is passed, but that is not kept either\./.test(await said(p)), 'a step that such code passes: the cell says that this is not kept either', [await p.locator('.rd-res').first().innerText(), await said(p)]); await p.context().close();
+  });
+
+  // Two tabs. A clock that somebody set back decides nothing.
+  await scene(async () => {
+    let p, q, got, e, text;
+    const back = () => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() - 36e5); } static now() { return D.now() - 36e5; } }; };
+    p = await open(); q = await p.context().newPage(); await q.goto(at.url + STEP); await ready(q); await shown(q); await area(p).fill('# first tab'); await settled(p); await Promise.all([p.evaluate(back), q.evaluate(back)]); await p.waitForTimeout(2300);
+    await area(q).fill('# second tab, NEWER'); await q.waitForTimeout(900); check((await kept(p)).c === '# second tab, NEWER' && await area(p).inputValue() === '# second tab, NEWER' && await area(q).inputValue() === '# second tab, NEWER', 'the clock was set back: the newer code of the other tab stays', [await kept(p), await area(q).inputValue()]);
+    await area(q).fill('# NEWEST, then closed'); await q.close({ runBeforeUnload: false }); await p.waitForTimeout(900); check((await kept(p)).c === '# NEWEST, then closed' || !await has(p, 'NEWEST'), 'and is not replaced when that tab closes', await kept(p)); await p.context().close();
+  });
+
+  // Not stored in one tab, stored in the other: the later save stays in the cell, the other becomes earlier code.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open(); q = await p.context().newPage(); await q.goto(at.url + STEP); await ready(q); await shown(q); await p.evaluate(() => { const put = Storage.prototype.setItem; window.__room = () => { Storage.prototype.setItem = put; }; Storage.prototype.setItem = function (k, v) { if (/^ghost\.work/.test(k)) throw new Error('full'); put.call(this, k, v); }; });
+    await type(p, '# tab one, not kept'); check(/Not kept: code in 1 cell\. It is lost when you close the page\./.test(await says(p)) && !/Kept here now: code/.test(await says(p)) && !/It starts as soon/.test(await says(p)), 'what the browser did not take is not called kept', await says(p)); await type(q, '# tab two, NEWER and kept'); await p.waitForTimeout(2200); await p.evaluate(() => window.__room()); await p.evaluate((id) => window.__ghost.BookHost.open({ k: 'book', t: 'data', id }), other.id); await title(p, other.title); await type(p, '# elsewhere'); await q.waitForTimeout(300);
+    check(await has(p, '# tab one, not kept') && await has(p, '# tab two, NEWER and kept') && (await kept(p)).c === '# tab two, NEWER and kept' && await area(q).inputValue() === '# tab two, NEWER and kept', 'code that one tab could not store does not wipe what the other did: both are there', [await kept(p), await area(q).inputValue()]);
+    await p.goto(at.url + STEP); await title(p, sec.title); check(!/could not keep/.test(await said(p)) && await area(p).inputValue() === '# tab two, NEWER and kept', 'and the first tab says so', [await said(p), await area(p).inputValue()]); await p.context().close();
+  });
+
+  // Steps that two tabs pass at the same moment, as fast as they can.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open(); q = await p.context().newPage(); await q.goto(at.url + STEP); await ready(q); await shown(q);
+    const race = (x, who) => x.evaluate(async (w) => { const make = (id) => { const area = document.createElement('textarea'), undo = document.createElement('button'); return window.__ghost.BookHost.work.cell({ book: 'data', id, first: '', area, undo, put() {}, fill() {} }); }; for (let i = 0; i < 60; i++) { make(`x.y/${w}${i}`).passed('# ' + w + i, 'ok'); await new Promise((r) => setTimeout(r, 20 + Math.random() * 60)); } }, who);
+    await Promise.all([race(p, 'p'), race(q, 'q')]); await p.waitForTimeout(1200); const all = Object.keys(JSON.parse(await raw(p)).b.data); check(all.length === 120, 'two tabs pass 60 steps each at the same moment: 120 are kept', [all.filter((x) => /\/p/.test(x)).length, all.filter((x) => /\/q/.test(x)).length]); await p.context().close();
+  });
+
+  // The panel tells the truth at any moment, not only after a reload.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open(); check(/Nothing of yours is kept here yet/.test(await says(p)), 'nothing yet, and the panel says so'); await type(p, '# mine '); check(/Kept here now: code in 1 cell\./.test(await says(p)) && !/Nothing of yours/.test(await says(p)), 'after typing the panel on the same page says that it is kept', await says(p));
+    await area(p).fill(right); await p.locator('.rd-main-btn').first().click(); await p.waitForFunction(() => /checks passed|no check could run/.test(document.querySelector('.rd-res').textContent), null, { timeout: 60000 }); check(/Kept here now: code in 1 cell, and 1 passed step\./.test(await says(p)), 'after a passed step, too', await says(p));
+    // The code that passed can be seen and brought back.
+    await type(p, right + '\nbroken('); check(await more(p).isVisible(), 'the code that passed stays within reach when the code in the box is another'); await more(p).locator('summary').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(150); check(/The code that passed, from/.test(await more(p).innerText()), 'and is called so', await more(p).innerText().catch(String)); await more(p).getByRole('button', { name: /^Bring this back: The code that passed/ }).click({ timeout: 2000 }).catch(() => {}); check(await area(p).inputValue() === right && await has(p, 'broken('), 'one press brings it back', await area(p).inputValue());
+    await p.context().close(); p = await open(); await type(p, '# HOURS'); await press(p, 'Reset'); check(/Kept here now: earlier code of 1 cell\./.test(await says(p)), 'after Reset it names the earlier code', await says(p)); await p.goto(at.url + '#book/data'); await p.waitForSelector('.rd-start'); check(/Kept here now: earlier code of 1 cell\./.test(await says(p)), 'on the contents page as well', await says(p)); await p.context().close();
+  });
+
+  // Private window, and where a copy is to be had: said at the cell and in the panel.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open('#book/data/' + other.id); check(!await panel(p).count(), 'a page without a step has no panel'); await type(p, '# hours'); check(/A private window forgets it when you close it\./.test(await said(p)), 'the cell says what a private window does', await said(p)); await own(p).locator('button:text-is("Keep a copy")').click({ timeout: 2000 }).catch(() => {}); await p.waitForSelector('.rd-start', { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(200);
+    check(await focus(p) === 'rd-keep' + (await focus(p)).slice(7) && await panel(p).locator('h3').isVisible() && await p.evaluate(() => { const r = document.querySelector('.rd-keep h3'); const b = r && r.getBoundingClientRect(); return !!b && b.top >= 0 && b.bottom <= innerHeight; }), 'one press goes from the cell to the panel', await focus(p)); check(/a private window forgets it when you close it/.test(await says(p).catch(String)), 'the panel says it, too');
+    // The way back to one's own code from the contents page.
+    check(/Kept here now: code in 1 cell\. It is on: [\d.]+ /.test(await says(p).catch(String)) && await panel(p).locator(`a[href="#book/data/${other.id}"]`).count() === 1, 'the panel names the page with the code, as a link', await says(p).catch(String)); check(/with code of yours/.test(await p.locator(`.rd-toc.rd-main a[href="#book/data/${other.id}"]`).first().textContent()), 'the list of contents marks it');
+    await p.goto(at.url + STEP); await title(p, sec.title); await p.goto(at.url + '#book/data'); await p.waitForSelector('.rd-start'); check(/You were last on 7\.2 A table that guards itself\./.test(flat(await p.textContent('.rd-page'))), 'and the page that was open last has a link'); await p.context().close();
+    p = await open('#book/data', { viewport: { width: 360, height: 740 } }); await p.locator('button:text-is("Keep a copy of your work, or load one")').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(150); check(await p.evaluate(() => { const b = document.querySelector('.rd-keep h3').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }), '360 px: a button near the top leads to the panel'); const wide = await p.evaluate(() => { const m = document.querySelector('.rd-page'); return m.scrollWidth - m.clientWidth; }), low = await p.evaluate(targets, 44), sight = await p.evaluate(contrast); check(wide <= 0 && !low.length && !sight.bad.length && !sight.small.length, '360 px: the contents page fits', [wide, low, sight.bad, sight.small]);
+    // A file brings the place; the start button and the list agree at once.
+    text = await give(p, { 'ghost-work': 1, book: 'data', place: 'may.table', pages_read: [sections[0].id], code: [{ cell: id, code: ['# moved'] }] }); check((await record(p, 'ghost.course.v1')).b.data.s === 'may.table' && /your place/.test(text), 'the place of the file arrives', [text, await record(p, 'ghost.course.v1')]); check(/^Go on with/.test(await p.textContent('.rd-start')) && /You were last on 7\.2/.test(flat(await p.textContent('.rd-page'))) && /It is on: 7\.2 A table that guards itself\./.test(await says(p)), 'and the page shows it at once: where to go on, and where the code is', [await p.textContent('.rd-start'), await says(p)]);
+    await p.goto(at.url + '#book/data/' + other.id); await title(p, other.title); await p.goto(at.url + '#book/data'); await p.waitForSelector('.rd-start'); text = await give(p, { 'ghost-work': 1, book: 'data', place: 'may.count' }); check(/Your place stays where it is here\. In the file it was 7\./.test(text), 'a place that is not taken is named', text);
+    await p.keyboard.press('Escape'); await gone(p); await p.context().close(); p = await open('#book/data'); await give(p, { 'ghost-work': 1, book: 'data', place: 'may.table' }); await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data'); check(await title(p, sec.title), '`book data` opens it'); await p.context().close();
+  });
+
+  // The dates of the file are those of the page.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open(STEP, { timezoneId: 'America/Chicago', store: store('# x', { t: Date.UTC(2026, 11, 6, 1, 30), p: pass('# y', Date.UTC(2026, 11, 6, 1, 30, 3, 492)) }) }); await p.clock.setFixedTime(new Date('2026-12-11T01:30:00Z')); got = await take(p); check(got.name === 'my-work-data-2026-12-10.json' && got.json.steps_passed[0].first_passed === '2026-12-05T19:30:03.492-06:00' && got.json.saved.startsWith('2026-12-10T19:30:00') && /You passed this step on 5 December 2026/.test(await said(p)), 'in the evening in Chicago: the same day in the name, in the file and on the page', [got.name, got.json.steps_passed[0], await said(p)]);
+    const once = await raw(p); text = await give(p, got.text); check(/nothing in this file that is not here already/.test(text) && await raw(p) === once, 'and they come back to the millisecond', text); await p.context().close();
+  });
+
+  // A file that somebody made to freeze the page: the time grows with the length, not with its square.
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await open('#book/data'); const huge = { 'ghost-work': 1, book: 'data', code: Array.from({ length: 20000 }, (_, i) => ({ cell: 'a.b/c' + i, code: ['x'] })) }; let t0 = Date.now(); text = await give(p, huge); const load = Date.now() - t0; t0 = Date.now(); await p.goto(at.url + STEP); await p.reload(); await shown(p); const reload = Date.now() - t0; t0 = Date.now(); await area(p).fill('# mine'); await p.waitForFunction((k) => localStorage.getItem(k).includes('# mine'), KEY, { timeout: 30000 }); const save = Date.now() - t0;
+    check(/code for 20000 cells/.test(text) && load < 6000 && reload < 6000 && save < 3000, '20,000 invented cells: loaded, opened again and saved in seconds', { load, reload, save, text: text.slice(0, 100) }); console.log(`     20,000 cells: loaded in ${load} ms, page opened in ${reload} ms, saved ${save} ms after the key`); await p.context().close();
+  });
+
+  // `reset` names what goes and what stays; the menus do not say "all".
+  await scene(async () => {
+    let p, q, got, e, text;
+    p = await visit({ at, store: { ...store('SELECT 18;'), 'ghost.course.v1': { v: 1, last: 'data', b: { data: { s: 'may.table', y: 0, r: ['may.table'], c: [], m: ['may.table'] } } } } }); await line(p, 'reset'); check(/Your place in the books, the pages read, checkpoints, bookmarks and the words you looked up go too\./.test(flat(await screen(p))), '`reset` names what goes of the books', (await screen(p)).slice(-700)); await line(p, 'no'); await clearScreen(p); await line(p, 'help'); check(!/Wipe all saved/.test(flat(await screen(p))) && /Wipe your saved progress \(asks to confirm\)\. The code you typed in the books stays/.test(flat(await screen(p))), '`help` says what stays', (await screen(p)).slice(-900));
+    check((await palette(p, 'reset')).some((x) => /not the code you typed in the books/.test(x)), 'and so does the palette'); await p.context().close();
+  });
+  await at.close();
 });
 
 await part('T21', 'a book under the name of another', async () => {

@@ -13458,7 +13458,7 @@
      *  the book opens all the same (offline right after a release), and each cell says that it keeps nothing. */
     own() {
       return this.work = this.work || window.GhostWork && window.GhostWork({
-        key: WORK_KEYS[0], announce, download: (name, text) => Stats.download(name, text, 'application/json'),
+        key: WORK_KEYS[0], announce, download: (name, text) => Stats.download(name, text, /\.txt$/.test(name) ? 'text/plain' : 'application/json'),
         read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return PromoStore.get(WORK_KEYS[n]); } },
         write: (n, text) => { PromoStore.set(WORK_KEYS[n], text, true); return !PromoStore.failed[WORK_KEYS[n]]; },
         drop: (n) => PromoStore.del(WORK_KEYS[n]),
@@ -16864,7 +16864,7 @@
         this._palBeg((line, desc) => add(line, 'Exit ' + track + ', then: ' + desc, 'tracks', { seq: ['exit', line] }));
         [['status', 'current track, rank and progress'], ['export', 'print progress as JSON'],
          ['share', 'print a short progress code and copy it'],
-         ['import', 'restore progress from a share code or JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
+         ['import', 'restore progress from a share code or JSON (asks for it)'], ['reset', 'wipe your progress, not the code you typed in the books (asks to confirm)']]
           .forEach(([c, d]) => add(c, 'Exit ' + track + ', then ' + d, 'general', { seq: ['exit', c] }));
       } else if (mode === 'IDLE') {
         TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, this._palLock(t) || 'Begin or resume the ' + t + ' track', 'tracks'));
@@ -16889,7 +16889,7 @@
         add('export', 'Print progress as JSON to copy', 'data');
         add('share', 'Print a short progress code and copy it to the clipboard', 'data');
         add('import', 'Restore progress from a share code or exported JSON (asks for it)', 'data');
-        add('reset', 'Wipe all saved progress (asks to confirm)', 'data');
+        add('reset', 'Wipe your saved progress, not the code you typed in the books (asks to confirm)', 'data');
       }
       PRODUCT_NAV.filter((p) => !p.active).forEach((p) => {
         add('open ' + p.label.toLowerCase(), 'Open ' + p.title + ' in a new tab', 'link', { href: p.url });
@@ -31508,7 +31508,7 @@
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
         ['share',         'Print a short progress code (completions' + (BEG_TRACKS.length ? ', Absolute Beginner progress' : '') + ' and active track) and copy it'],
         ['import <code|json> ', 'Restore progress from a share code (GT1-… or GT2-…) or exported JSON'],
-        ['reset',         'Wipe all saved progress'],
+        ['reset',         'Wipe your saved progress (asks to confirm). The code you typed in the books stays, unless you answer `yes all`'],
       ];
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'COMMANDS' + this.C.reset);
@@ -32330,15 +32330,18 @@
       const per = TRACKS_DISPLAY.map((t) => [t, TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier(t, ti), 0)]);
       const total = per.reduce((sum, [, n]) => sum + n, 0);
       const beg = BegLog.any() || !!ExamRun.read();
+      const books = () => { if (BOOK_KEYS.some((k) => PromoStore.get(k))) this.writeWrapped(this.C.dim + '  Your place in the books, the pages read, checkpoints, bookmarks and the words you looked up go too.' + this.C.reset); };
       if (total === 0) {
         this.writeWrapped(this.C.dim + '  No completed questions yet.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  The activity log, review queue, achievements, sprint board and daily-drill history on this device would be cleared, and your stats with them.' + this.C.reset);
         if (beg) this.writeWrapped(this.C.red + '  This wipes your Absolute Beginner progress too.' + this.C.reset);
+        books();
         this.writeWrapped(this.C.dim + '  Type `yes` to clear them, anything else to cancel.' + this.C.reset);
       } else {
         const list = per.map(([t, n]) => `${trackShort(t)} (${n})`);
         this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across ${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}${beg ? ', and your Absolute Beginner progress' : ''}.` + this.C.reset);
         this.writeWrapped(this.C.dim + '  The review queue, achievements, sprint board, daily-drill history and stats on this device are cleared too.' + this.C.reset);
+        books();
         this.writeWrapped(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
       }
       if (workKept()) this.writeWrapped(this.C.amber + '  The code you typed in the books stays, and so do the project steps you passed. To delete them too, type `yes all`. The contents page of each book has a button that downloads a copy.' + this.C.reset);

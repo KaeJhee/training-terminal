@@ -54,7 +54,7 @@
     s.append(vector('path', { d }));
     return s;
   }
-  const ICON = { back: 'M10 3 5 8l5 5', mark: 'M4 2h8v12l-4-3-4 3z', find: 'M11.5 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-1.3 3.2 3.8 3.8', list: 'M2 4h12M2 8h12M2 12h12', page: 'M8 4C6 2.5 4 2.3 2 2.8v9.5c2-.5 4-.3 6 1.2 2-1.5 4-1.7 6-1.2V2.8C12 2.3 10 2.5 8 4v9.5', next: 'm6 3 5 5-5 5' };
+  const ICON = { back: 'M10 3 5 8l5 5', mark: 'M4 2h8v12l-4-3-4 3z', find: 'M11.5 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-1.3 3.2 3.8 3.8', list: 'M2 4h12M2 8h12M2 12h12', page: 'M8 4C6 2.5 4 2.3 2 2.8v9.5c2-.5 4-.3 6 1.2 2-1.5 4-1.7 6-1.2V2.8C12 2.3 10 2.5 8 4v9.5', next: 'm6 3 5 5-5 5', pen: 'M2.5 13.5 3.5 10 11 2.5 13.5 5 6 12.5z' };
   const hidden = (text) => el('span', 'rd-sr', text);
   const wide = () => window.matchMedia('(min-width: 1001px)').matches;
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
@@ -212,20 +212,22 @@
   }
 
   /* ---------- contents ---------- */
-  function row(t, s, rec) {
-    const st = state(rec, s), a = link('', 'book', t, s.id);
+  function row(t, s, rec, own) {
+    const st = state(rec, s), a = link('', 'book', t, s.id), signs = el('span');
     a.append(el('i', 'rd-st' + (st ? ' is-' + st : '')), el('span', 'rd-no', s.no), el('span', '', s.title, hidden(st === 'done' ? ', finished' : st ? ', read' : '')));
-    if (rec.m.includes(s.id)) { a.append(icon(ICON.mark)); a.append(hidden(', bookmarked')); }
+    if (own.has(s.id)) signs.append(icon(ICON.pen), hidden(', with code of yours'));
+    if (rec.m.includes(s.id)) signs.append(icon(ICON.mark), hidden(', bookmarked'));
+    if (signs.firstChild) a.append(signs);
     if (view.k === 'book' && view.id === s.id) a.setAttribute('aria-current', 'page');
     return el('li', '', a);
   }
   function contents(t, inPage) {
-    const b = book(t), rec = record(t), box = document.createDocumentFragment(), read = b.list.filter((s) => state(rec, s)).length;
+    const b = book(t), rec = record(t), box = document.createDocumentFragment(), read = b.list.filter((s) => state(rec, s)).length, own = host.work ? host.work.pages(t) : new Set();
     const here = view.k === 'book' && b.by[view.id];
     box.append(el('h2', '', 'Contents'), el('p', 'rd-sum', `${read} of ${b.list.length} pages read`));
     const saved = b.list.filter((s) => rec.m.includes(s.id));
     const group = (cls, title, count, list, open) => {
-      const d = el('details', cls, el('summary', '', attrs(el('span', 'hud-diamond'), { 'aria-hidden': 'true' }), title, el('em', '', count)), el('ol', '', ...list.map((s) => row(t, s, rec))));
+      const d = el('details', cls, el('summary', '', attrs(el('span', 'hud-diamond'), { 'aria-hidden': 'true' }), title, el('em', '', count)), el('ol', '', ...list.map((s) => row(t, s, rec, own))));
       d.open = open;
       d.dataset.rCh = title;
       return d;
@@ -241,7 +243,7 @@
   }
   /** Draws the contents again and keeps what the reader had folded open. */
   function marks() {
-    if (view.k !== 'book') return;
+    if (!view || view.k !== 'book' || !ui.toc) return;
     const spot = (x) => x.closest('details').dataset.rCh + ' ' + (x.getAttribute('href') || '');
     const open = new Set([...ui.toc.querySelectorAll('details[open]')].map((d) => d.dataset.rCh)), had = ui.toc.contains(document.activeElement) && spot(document.activeElement), y = ui.toc.scrollTop;
     ui.toc.replaceChildren(contents(view.t));
@@ -329,8 +331,27 @@
   const workOf = (t) => ({
     book: t, title: book(t).title || name(t), clean, record: () => record(t), save: (fn) => save(t, fn),
     where: (id) => { const [s, c] = id.split('/'), sec = book(t).by[s], w = sec && (sec.blocks || []).find((x) => x.id === c); return w && { at: `${sec.no} ${sec.title}`, title: w.title || 'Your turn' }; },
-    loaded() { marks(); const list = ui.page.querySelector('.rd-inline'); if (list) list.replaceChildren(contents(t, true)); const got = host.award(); if (got) host.announce(got); },
+    sections: (ids) => book(t).list.filter((s) => ids.has(s.id)).map((s) => s.id),
+    link: (id) => { const s = book(t).by[id]; return s && s.no ? link(`${s.no} ${s.title}`, 'book', t, id) : null; },
+    marks() { if (view && view.t === t) marks(); },
+    panel: () => toWork(t),
+    loaded() {
+      marks();
+      const list = ui.page.querySelector('.rd-inline'), go = ui.page.querySelector('.rd-go');
+      if (list) list.replaceChildren(contents(t, true));
+      if (go) go.replaceChildren(...starts(t));
+      const got = host.award();
+      if (got) host.announce(got);
+    },
   });
+  /** To the panel "Keep a copy of your work": on this page, or else on the contents page. */
+  function toWork(t) {
+    const h = ui.page.querySelector('.rd-keep h3');
+    if (!h) { host.go({ k: 'book', t, id: '', work: true }); return; }
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+    h.scrollIntoView({ block: 'start' });
+  }
   function column(t, s) {
     const key = t + ' ' + s.id;
     let col = pages.get(key);
@@ -365,15 +386,21 @@
       if (t !== view.t && !host.section(t, id)) a.replaceWith(...a.childNodes);
     });
   }
+  /** The ways on from the contents page: the first page that was not read, and the one that was open last. */
+  function starts(t) {
+    const b = book(t), rec = record(t), first = b.list.find((s) => !state(rec, s)) || b.list[0], last = b.list.find((s) => s.id === rec.s);
+    const a = link(`${rec.r.length ? 'Go on with' : 'Start with'} ${first.no} ${first.title}`, 'book', t, first.id);
+    a.className = 'hud-btn rd-start';
+    return [el('p', '', a), last && last !== first ? el('p', '', 'You were last on ', link(`${last.no} ${last.title}`, 'book', t, last.id), '.') : '',
+      host.work ? el('p', '', button('hud-btn', 'Keep a copy of your work, or load one', () => toWork(t))) : ''].filter(Boolean);
+  }
   function front(t, no) {
-    const b = book(t), col = el('article', 'rd-col'), rec = record(t), first = b.list.find((s) => !state(rec, s)) || b.list[0];
+    const b = book(t), col = el('article', 'rd-col');
     col.append(attrs(el('h1', '', b.title || name(t)), { tabindex: '-1' }));
     if (no) col.append(attrs(el('p', 'rd-lead', `There is no section ${no} in this book.`), { role: 'status' }));
     col.append(...draw(b.welcome, { host, track: t, section: '', done: () => '' }));
-    const a = link(`${rec.r.length ? 'Go on with' : 'Start with'} ${first.no} ${first.title}`, 'book', t, first.id);
-    a.className = 'hud-btn rd-start';
-    col.append(el('p', '', a), el('div', 'rd-toc rd-inline', contents(t, true)));
-    if (host.work) col.append(host.work.panel(workOf(t)));
+    col.append(el('div', 'rd-go', ...starts(t)), el('div', 'rd-toc rd-inline', contents(t, true)));
+    if (host.work) col.append(host.work.panel(workOf(t), true));
     questions(col);
     return col;
   }
@@ -1118,7 +1145,7 @@
       row.append(more);
     }
     row.append(reset, undo);
-    box.append(area, kept ? kept.note : el('p', 'rd-small', 'What you type here is not kept: a part of this page is missing. Reload the page while you are online.'), row, list, out, help, seen);
+    box.append(area, kept ? kept.note : el('p', 'rd-small', 'What you type here is not kept: a part of this page is missing. Reload the page while you are online.'), row, kept ? kept.more : '', list, out, help, seen);
   };
 
   /* ---------- scene: diagrams that move (READER.md 5.5) ---------- */
@@ -1548,6 +1575,7 @@
       if (to && to.getClientRects()[0]) to.focus({ preventScroll: true }); else if (h1.offsetParent) h1.focus({ preventScroll: true }); else (row || ui.find).focus({ preventScroll: true });
       if (typing) ui.find.setSelectionRange(caret, caret);
     }
+    if (v.work && ui.page.querySelector('.rd-keep')) toWork(v.t);
     if (how.after >= 0) begin(how.after);
     else if (moving() !== 'off') { void ui.page.offsetWidth; ui.page.classList.add('rd-turn'); }
     if (v.k === 'book' && v.id) { const got = host.award(); if (got) host.announce(got); }

@@ -81,7 +81,8 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .rd-col .rd-small { font-size: 15px; line-height: 1.5; color: var(--r-muted); margin-bottom: 10px }
 .rd-plain { white-space: pre-wrap; overflow-wrap: anywhere }
 .rd-end { display: block; height: 1px }
-.rd-keep .rd-btns { margin-bottom: 12px }
+.rd-keep .rd-btns, .rd-old .hud-btn { margin-bottom: 12px }
+.rd-old .rd-out { margin: 4px 0 10px; max-height: 420px; overflow-y: auto }
 .rd-next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: anywhere; gap: 12px; margin-top: 52px }
 .rd-next a { display: block; padding: 14px 16px; border: var(--r-edge); color: inherit; text-decoration: none; font: 500 16px/1.4 var(--sans) }
 .rd-next a:hover { border-color: var(--r-up) }
@@ -89,6 +90,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .rd-next > :last-child { text-align: right }
 .rd-next .hud-btn { height: auto; min-height: 44px; justify-content: center; white-space: normal }
 .reader .rd-start { height: auto; min-height: 44px; padding: 8px 16px; font: 500 16px/1.4 var(--sans); white-space: normal; color: var(--r-amber); border-color: var(--r-amber) }
+.reader .rd-go button { height: auto; min-height: 32px; padding-block: 5px; line-height: 1.4; white-space: normal }
 .rd-inline { display: none }
 
 /* a word */
@@ -151,7 +153,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .is-no .rd-res-t { color: var(--r-down) }
 .rd-w .is-no code { color: inherit }
 .rd-res .rd-out { margin: 4px 0 10px; max-height: 420px }
-.rd-res summary { cursor: pointer; font: 15px/1.5 var(--sans); padding: 5px 0; color: var(--r-muted) }
+:is(.rd-res, .rd-old) summary { cursor: pointer; font: 15px/1.5 var(--sans); padding: 5px 0; color: var(--r-muted) }
 
 /* anatomy */
 .rd-parts { display: grid; gap: 8px; margin-bottom: 14px }
@@ -349,14 +351,14 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-bar :focus-visible { outline-offset: -3px }
   .rd-page { padding: 36px 40px 72px }
   .reader .hud-btn, .rd-find { height: 44px; min-width: 44px }
-  .reader .rd-w .hud-btn { min-height: 44px }
+  .reader .rd-w .hud-btn, .reader .rd-go button { min-height: 44px }
   .reader .rd-x { width: 44px; height: 44px }
   .rd-card > a { padding: 12px 0 }
   .rd-card .rd-term { margin-right: 44px }
   .rd-col dd a { padding: 9px 0 }
   .rd-field { height: 44px }
   .rd-word a { display: inline-block; padding: 9px 0 }
-  .rd-res summary { padding: 11px 0 }
+  :is(.rd-res, .rd-old) summary { padding: 11px 0 }
   .rd-inline { display: block; background: none; border: 0; padding: 0; margin-top: 34px }
   .rd-inline h2, .rd-inline .rd-sum { font-size: 16px; margin: 0; padding-left: 0 }
   html[data-reader] .achv-toast { top: auto; bottom: calc(64px + env(safe-area-inset-bottom)) }

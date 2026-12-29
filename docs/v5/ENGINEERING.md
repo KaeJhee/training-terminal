@@ -510,7 +510,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
 | `book-reader.js`, without the comments of its source | 108 KB (100 before the tables and the words of the other six books) | 34 KB |
 | `book-reader.css` | 32 KB | 9 KB |
-| `book-work.js`, with its comments (READER.md 8.4) | 26 KB | 9 KB |
+| `book-work.js`, with its comments (READER.md 8.4). 26 / 9 at first; then a list of earlier code took the place of one slot, and two tabs, files and the words of the page were made safe | 34 KB | 12 KB |
 | `books/book-<track>.json`, each (from the two C++ samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
 | `books/book-data.json`, the course: seven chapters in two languages and a guided project | 740 KB | 180 KB |
 | `books/glossary-<track>.json`, each (C++: 161 entries; 138 of them took 118 KB, so the first 120 KB were too few for the last chapter) | 145 KB | 35 KB |
