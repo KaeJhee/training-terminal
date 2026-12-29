@@ -85,11 +85,11 @@ Three reviewers (a learner, an expert, a builder) read the first draft and ran i
 
 ## 5. Checked, and how
 
-- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 154 known mistakes, 1,333 wrong answers, 4,709 rules, 68 facts. All of it green, with the seven chapters written.
+- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 156 known mistakes, 1,333 wrong answers, 4,712 rules, 68 facts. All of it green, with the seven chapters written.
 - `python docs/evals/world/leak.py`: the cells against the graded questions of SQL and Python, 0 findings. `node tests/answer_leak.mjs --track evals` says the same of the chapters.
 - About 320 programs that a beginner would type, most of them written by a reviewer, were judged again after the change. None of the wrong replies, silent starts and wrong programs that got through, as the reviewers reported them, is left.
 - Each known mistake of a step has a program that makes it, and gets its own cause and no other. Wrong answers that nobody described get none.
-- `node docs/evals/world/page.mjs`: the 2,558 programs that `check.py` runs gave the same in the page's own Python and SQLite, in Edge.
+- `node docs/evals/world/page.mjs`: the 2,563 programs that `check.py` runs gave the same in the page's own Python and SQLite, in Edge.
 - **Quote marks.** Each recorded answer was typed once more with the other kind, `"` for `'`: 1,500 answers. Before job 13, 71 of them heard another reply, for a pattern knew one kind only. Now 5 do, and there the quotes are part of the JSON in the data.
 - Each number in COURSE.md 3.1 comes from a fact in the script.
 - The word targets: 55 sections, 15,540. The words in widgets, with a checkpoint of 95 words, are below the target of each section.

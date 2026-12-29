@@ -35,7 +35,7 @@ The marks are set now:
 
 Yusra tests, and sells the tickets. The low end is where the range of a share begins (<<sec:evals:decide.mark>>). No luck means below 0.05 in the test with coins (<<sec:evals:compare.coin>>). All of it is invented, and no AI runs here.
 
-There are eight steps. The checks look at what your program gives, not at how you wrote it. Add a `print` if you want to look inside, and take it out again: the last check wants no other lines. Each step has its data ready, even if the last one did not work out.
+There are eight steps. The checks look at what your program gives, not at how you wrote it. Add a `print` if you want to look inside, and take it out at the end. If you forget one, the report shows you the line that is too many. Each step has its data ready, even if the last one did not work out.
 
 `ordered` says whether a question asks for an order, and `sql` is the key:
 
@@ -701,6 +701,39 @@ check: Other files come out right too
       print(len(asks), len(test))
       print(sum(a['ordered'] == 'yes'
                 for a in test))
+known: A loop in `plain` never ends. `replace` gives a new text back, and leaves the old one as it is. Put what it gives into `text`.
+  shows: no end*
+  from:
+    import csv
+
+    def load(name):
+        with open(name) as f:
+            return list(
+                csv.DictReader(f))
+
+    def plain(text):
+        text = text.lower()
+        for sign in '?.':
+            text = text.replace(
+                sign, ' ')
+        while '  ' in text:
+            text.replace('  ', ' ')
+        return text.strip()
+
+    def clean(asks, shown):
+        seen = {plain(s['question'])
+                for s in shown}
+        return [
+            a for a in asks if
+            plain(a['question'])
+            not in seen]
+
+    asks = load('asks.csv')
+    test = clean(asks,
+                 load('shown.csv'))
+    print(len(asks), len(test))
+    print(sum(a['ordered'] == 'yes'
+              for a in test))
 known: `clean` gives nothing back, so there is nothing to count. Does it end with a `return`?
   shows: *'NoneType' has no len()*
   from:
@@ -1768,6 +1801,46 @@ check: Two in one, an endless one, another file, and two that read
               return left[0] < 0
           db.set_progress_handler(
               stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchall()
+          except Error:
+              return None
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
+  known: The endless query was never stopped. The lines with `left` and `stop` were ready for that, and `db.set_progress_handler(stop, 1000)` gives them to SQLite. Put it back, in front of the query.
+    shows: no end*
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
+
+      def castle(which):
+          db = connect(':memory:')
+          db.setlimit(DOOR, 0)
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
           seat_belt = 'query_only=1'
           db.execute(
               'PRAGMA ' + seat_belt)
@@ -9159,7 +9232,7 @@ reject:
   say('Next: ' + next_step)
 ```
 
-The page keeps your code, and not what it printed. So copy the printed verdict into a file of your own. Add your name, the date, and the query of A26. Say openly what it is: a course project with invented data.
+The page keeps a passed step with its output, but only in this browser. Others want to read the verdict. So press "Copy the output" under your program, and paste it into a file of your own. Add your name, the date, and the query of A26. Say openly what it is: a course project with invented data.
 
 ### Before you hand it over
 
@@ -9239,7 +9312,7 @@ Only read, and yes?
 
 Do you use an AI assistant? Copy this into it first. Then it helps you think, and leaves the work to you.
 
-```text
+```text copy
 You are my coach in a project of
 eight steps: a test for Scribe, an
 AI tool that turns questions into

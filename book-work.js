@@ -147,6 +147,28 @@ window.GhostWork = (io) => {
     b.addEventListener('click', fn);
     return b;
   }
+  /** A button that puts `text` on the clipboard, and says whether it did (READER.md R178). */
+  function copy(label, text) {
+    const b = button(label, () => {
+      const by = () => {   // no clipboard for this page: the way of older browsers, from a box that nobody sees
+        const x = el('textarea', 'rd-sr');
+        x.value = text;
+        b.after(x);
+        x.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        x.remove();
+        b.focus({ preventScroll: true });
+        return ok;
+      };
+      (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, by) : Promise.resolve(by())).then((ok) => {
+        b.textContent = ok ? 'Copied' : 'This browser did not copy it. Mark the text and copy it yourself';
+        io.announce(b.textContent);
+        setTimeout(() => { b.textContent = label; }, ok ? 2000 : 8000);
+      });
+    });
+    return b;
+  }
   const date = (t, more) => (t ? new Date(t).toLocaleString('en-GB', Object.assign({ day: 'numeric', month: 'long', year: 'numeric' }, more)) : 'an unknown day');
   const time = (t) => date(t, { hour: '2-digit', minute: '2-digit' });
   const count = (n, one, more) => `${n} ${n === 1 ? one : more || one + 's'}`;
@@ -455,5 +477,5 @@ window.GhostWork = (io) => {
   window.addEventListener('pageshow', seen);
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else seen(); });
-  return { cell, panel, pages, sync, flush, know: (p) => { books[p.book] = p; }, forget() { [mine, waiting, recent, loose].forEach((m) => m.clear()); memo = null; sync(document); } };
+  return { cell, panel, pages, copy, sync, flush, know: (p) => { books[p.book] = p; }, forget() { [mine, waiting, recent, loose].forEach((m) => m.clear()); memo = null; sync(document); } };
 };

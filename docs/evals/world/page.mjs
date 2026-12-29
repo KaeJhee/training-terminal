@@ -31,8 +31,8 @@ const run = (p) => page.evaluate(async ({ lang, code, first }) => {
 }, p);
 
 const trim = (text) => text.replace(/[ \t]+$/gm, '').replace(/\n+$/, '');
-/** The line that names the error (`message` in src/book-reader.js). */
-const message = (lang, error) => { const lines = error.split('\n').map((x) => x.trim()).filter(Boolean);
+/** The line that names the error (`message` in src/book-reader.js). A program without an end is stopped sooner in the page than here. */
+const message = (lang, error) => { if (/^(?:Execution timed out|query stopped) after |^no end|^interrupted$/.test(error)) return 'no end'; const lines = error.split('\n').map((x) => x.trim()).filter(Boolean);
   return (lang === 'python' && lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x))) || lines[lang === 'python' ? lines.length - 1 : 0] || ''; };
 const versions = { python: (await run({ lang: 'python', code: 'import sys, sqlite3\nprint(sys.version.split()[0], "with SQLite", sqlite3.sqlite_version)', first: true })).out.trim(),
   sql: (await run({ lang: 'sql', code: 'SELECT sqlite_version()' })).out };
@@ -45,7 +45,7 @@ for (const p of programs) {
   count[p.lang] = (count[p.lang] || 0) + 1;
   stops += !!r.error;
   book += p.want !== null;
-  const why = r.lost ? 'did not run' : said !== p.error ? `error: ${JSON.stringify(said)}, here ${JSON.stringify(p.error)}`
+  const why = r.lost ? 'did not run' : said !== message(p.lang, p.error) ? `error: ${JSON.stringify(said)}, here ${JSON.stringify(p.error)}`
     : !(p.lang === 'sql' && r.error) && trim(r.out) !== trim(p.out) ? `output: ${JSON.stringify(r.out)}, here ${JSON.stringify(p.out)}`
     : p.want !== null && trim(r.out) !== trim(p.want) ? `output: ${JSON.stringify(r.out)}, the book says ${JSON.stringify(p.want)}` : '';
   if (why) { bad += 1; console.log(`DIFFERENT ${p.lang} ${p.name}: ${why.slice(0, 700)}`); }

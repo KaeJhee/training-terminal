@@ -653,6 +653,39 @@ check: Other files come out right too
       print(len(asks), len(test))
       print(sum(a['ordered'] == 'yes'
                 for a in test))
+known: A loop in `plain` never ends. `replace` gives a new text back, and leaves the old one as it is. Put what it gives into `text`.
+  shows: no end*
+  from:
+    import csv
+
+    def load(name):
+        with open(name) as f:
+            return list(
+                csv.DictReader(f))
+
+    def plain(text):
+        text = text.lower()
+        for sign in '?.':
+            text = text.replace(
+                sign, ' ')
+        while '  ' in text:
+            text.replace('  ', ' ')
+        return text.strip()
+
+    def clean(asks, shown):
+        seen = {plain(s['question'])
+                for s in shown}
+        return [
+            a for a in asks if
+            plain(a['question'])
+            not in seen]
+
+    asks = load('asks.csv')
+    test = clean(asks,
+                 load('shown.csv'))
+    print(len(asks), len(test))
+    print(sum(a['ordered'] == 'yes'
+              for a in test))
 known: `clean` gives nothing back, so there is nothing to count. Does it end with a `return`?
   shows: *'NoneType' has no len()*
   from:
@@ -1695,6 +1728,46 @@ check: Two in one, an endless one, another file, and two that read
               return left[0] < 0
           db.set_progress_handler(
               stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchall()
+          except Error:
+              return None
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
+  known: The endless query was never stopped. The lines with `left` and `stop` were ready for that, and `db.set_progress_handler(stop, 1000)` gives them to SQLite. Put it back, in front of the query.
+    shows: no end*
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
+
+      def castle(which):
+          db = connect(':memory:')
+          db.setlimit(DOOR, 0)
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
           seat_belt = 'query_only=1'
           db.execute(
               'PRAGMA ' + seat_belt)

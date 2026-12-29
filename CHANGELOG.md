@@ -16,12 +16,12 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `967031e6381aceec535feadf8fe72b77` (1,931,330 bytes)
+- **`index.html`** md5: `765d1ba4c743157e0649b8d152f956ad` (1,931,330 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `d478f5113048aaf2b5c3e7dc521ad365` (379,517 bytes)
-- **`book-reader.js`** md5: `60b618ce929c3af409415cc56c72e229` (99,027 bytes)
-- **`book-reader.css`** md5: `137744792aff796de0b1766590970697` (32,271 bytes)
-- **`book-work.js`** md5: `950163ea6223d11340cc988564af74f2` (32,629 bytes)
+- **`book-reader.js`** md5: `ba2e4cf6a9c52dd9385cb29ab6419b7d` (100,637 bytes)
+- **`book-reader.css`** md5: `b2984a4e615ce02a243930211a99cb62` (32,661 bytes)
+- **`book-work.js`** md5: `9cf400e613fb62e78e6df56aebc1c8e2` (33,573 bytes)
 - **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
 - **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
 - **`books/book-python.json`** md5: `0fcf4e871b62f61496dc508e3aa1879a` (514,517 bytes)
@@ -36,9 +36,9 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **`books/glossary-cuda.json`** md5: `c8995a30b8571264051e48bc40d34790` (70,963 bytes)
 - **`books/book-hip.json`** md5: `ff3bdd15224f17a10e15e741ee6ade63` (407,936 bytes)
 - **`books/glossary-hip.json`** md5: `2ef5d767e6ca685de34de21bd8856125` (94,609 bytes)
-- **`books/book-data.json`** md5: `73134073d9f509814712eafe7c63a6db` (716,467 bytes)
+- **`books/book-data.json`** md5: `6e1ab918adf9147a1755bc56fcf2bc06` (716,476 bytes)
 - **`books/glossary-data.json`** md5: `16baef0d786c5f1abd772d843393b5fb` (65,204 bytes)
-- **`books/book-evals.json`** md5: `13d142aa82fb2ebca1864338402f82b8` (647,664 bytes)
+- **`books/book-evals.json`** md5: `247339b2ac614543a44db8861b63a46d` (647,889 bytes)
 - **`books/glossary-evals.json`** md5: `b7fa539e36952c83128c35130caf3623` (70,353 bytes)
 
 ### Added after the release, same version
@@ -50,6 +50,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **`exit()` in a Python cell** ends that run only. Before, the next run could fail.
 - **2026-12-29, room for more courses:** the first screen has a list of the courses, each with one line about it, the greeting names them all in one sentence, and `help` says which languages each has.
 - **2026-12-29, the code you type into a book is kept.** Every cell of all books and courses, in this browser only, under one new key, `ghost.work.v1`. It is there after a reload, a closed page or an update, also when a later release has another start code. (After a crash of the browser the last seconds can be missing, in Firefox more than in Edge.) Reset can be undone, and earlier code stays in a list until you delete it. A passed project step is recorded with its first date, the code and its output. "Download my work", on the contents page of each book and below each project step, makes one readable file with code, steps, place, pages, checkpoints and bookmarks; "Load a file" checks it, shows what differs, in a cell or in a passed step, and asks before it replaces anything; what gives way stays as earlier code. The contents page names the pages with your code and the page you were last on. A private window forgets all of it, and the page says so. Full, forbidden or damaged storage and two open tabs lose nothing without a word. `reset` keeps the code, says so, and names what goes of the books; `yes all` deletes it. The first page of the course says it in one line. New file `book-work.js`, loaded with the reader (`docs/v5/READER.md` 8.4).
+- **2026-12-29, five things in the books and courses:** lines of 34 signs fit on a phone of 360 px. "Copy the output" stands below each program, and "Copy this text" above the coach file. A project step sees a line too many, shows it and says to take the print out. A program that was stopped after 5 seconds, also inside a check of a step, can hear its likely cause. In a course that begins with Python a scene can show a table.
 - **To take the course back:** `"final": false` in `src/content/books/data/book.json`, then `python3 build.py`. Every way in disappears, the seven books stay, and a learner's record waits unread.
 - **Not tested:** a real phone, Safari, a screen reader; no person who is new to SQL has tried it.
 

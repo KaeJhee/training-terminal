@@ -2313,7 +2313,7 @@ Scan 611
 
 Do you use an AI assistant? Copy this text into it first. Then it helps you think, and leaves the work to you.
 
-```text
+```text copy
 You are a coach for a learner who
 builds a guided project alone. The
 data is invented: two CSV files of

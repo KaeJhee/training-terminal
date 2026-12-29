@@ -1012,16 +1012,23 @@ hint: First keep the rows of the guests, with `WHERE`. Then write two more lines
 ```
 
 ```widget scene id=a-grid-of-cases
+lang: sql
 title: A grid shows what is missing
-step: One box for each kind, one line for each topic. First the plain questions of the guests.
-  object plain kind hours=5 prices=5 food=3
+step: One line for each topic, one column for each kind. First the plain questions of the guests.
+  table grid topic plain
+    food 3
+    hours 5
+    prices 5
 step: Then the tricky ones: a wrong idea in the question, a spelling mistake, two things at once.
-  object plain kind hours=5 prices=5 food=3
-  object tricky kind hours=3 prices=1 food=2 new
+  table grid topic plain tricky
+    food 3 2
+    hours 5 3
+    prices 5 1
 step: Last, what the sheet does not hold. A 0 is an empty square: no guest asked. So Yusra makes questions up.
-  object plain kind hours=5 prices=5 food=3
-  object tricky kind hours=3 prices=1 food=2
-  object unknown kind hours=0 prices=1 food=0 new
+  table grid topic plain tricky unknown
+    food 3 2 0
+    hours 5 3 0
+    prices 5 1 1
 ```
 
 # cases.twins Change one thing (280)

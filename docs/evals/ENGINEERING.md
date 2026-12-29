@@ -149,7 +149,7 @@ The numbers are targets for the text of the chapter, raised in job 13 to what wa
 
 **Files:** `00-welcome.md` (150 words: what it is, that all answers are invented and saved, where to start), `book.json`, `terms.json`, links between the chapters, the "Before it" lines, `common_words`.
 
-**Done.** 15,866 words with the welcome (180), so a little over the aim. The trial with `"final": true` built without an error, a warning or a notice for this course, and the gate, `book_set`, `WRITTEN:evals`, `COURSE` and `SHIPPED` were green in it. `SHIPPED` first was red three times: it played a page from before the release, and that page knew the new course. Now it knows only the eight books of its time. Then `final` went back to false. In the same job: the marks of the rule `names` in `raters.csv` (six answers that name a time, a price or a yes had failed); `castle` in 7.2 and 7.4 allows no second file, for `ATTACH` gets past `query_only`; the quote marks in the patterns.
+**Done.** 15,891 words with the welcome (180), so a little over the aim. The trial with `"final": true` built without an error, a warning or a notice for this course, and the gate, `book_set`, `WRITTEN:evals`, `COURSE` and `SHIPPED` were green in it. `SHIPPED` first was red three times: it played a page from before the release, and that page knew the new course. Now it knows only the eight books of its time. Then `final` went back to false. In the same job: the marks of the rule `names` in `raters.csv` (six answers that name a time, a price or a yes had failed); `castle` in 7.2 and 7.4 allows no second file, for `ATTACH` gets past `query_only`; the quote marks in the patterns.
 
 **Proof:** total between 12,500 and 17,000 words, aim 15,700; the build also with `"final": true`, for B2 and B3 are notices in a draft and errors after it; no word explained twice; each word of COURSE.md 8 has its entry; every `<<sec:...>>` leads somewhere; each "What it cannot tell" is there (41 of them).
 
@@ -159,7 +159,7 @@ Somebody who has not seen the keys does steps 7.1 to 7.8 in the page (a draft op
 
 **Also here:** the longest step (`scribe-rows`, 81 lines) on a real phone. It builds a castle 120 times and takes 0.13 s in the page on a computer, and a step runs once more for each check with a `run`. If a phone needs more than 2 s, build each castle once and reset it.
 
-**Optional, only after job 1:** a Copy button beside an output, for the verdict of 7.8. Without it, select and copy works.
+**Done already:** the button "Copy the output" below each program, for the verdict of 7.8, and "Copy this text" above the coach file (R178).
 
 ### Job 15. Release
 
