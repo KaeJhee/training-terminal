@@ -1,6 +1,6 @@
 """The checks of a project step outside the page (docs/data/ENGINEERING.md 11): the same rules as `judged` in book-reader.js.
 
-    judge(d, [output, output of each `run`])   what each check finds
+    judge(d, [output, output of each `run`])   what each check finds; `Stopped(message)` is no output
     report(d, found)                           the same as text, in the format of a checker on the command line
     proofs(widget, run)                        [(name, rule)] for each program of a step; a rule gives its problem or None:
                                                the key and the other right answers pass every check, a planted mistake gets
@@ -9,9 +9,14 @@
 
 `d` is the `d` of a widget in `build.py --dump-book`. `run(code)` returns (what it printed, the message of its error or '').
 """
+import json
 import re
 
 PART = re.compile('\x1e\n?')
+
+
+class Stopped(str):
+    """What stands in place of the output of a check that stopped with an error (its message) or had no turn (''). It never passes."""
 
 
 def tidy(text, ordered=True):
@@ -20,8 +25,8 @@ def tidy(text, ordered=True):
 
 
 def cause(known, text):
-    """What the author says about an output that looks like this, or ''."""
-    fits = lambda when: all(bool(text and re.search(rx, text, re.M)) == bool(yes) for yes, rx in when)
+    """What the author says about an output that looks like this, or ''. A message lacks every line, so there something must be shown."""
+    fits = lambda when: (not isinstance(text, Stopped) or any(yes for yes, _ in when)) and all(bool(text and re.search(rx, text, re.M)) == bool(yes) for yes, rx in when)
     return next((say for when, say in known or [] if fits(when)), '')
 
 
@@ -37,14 +42,15 @@ def judge(d, texts, unit='line'):
         if bad and c.get('last'):
             out.append({'name': c['name'], 'state': 'skip'})
             continue
-        if len(lines) == c['rows'] if 'rows' in c else not miss if 'part' in c else tidy(text, ordered) == tidy('\n'.join(want), ordered):
+        dead = isinstance(text, Stopped)
+        if not dead and (len(lines) == c['rows'] if 'rows' in c else not miss if 'part' in c else tidy(text, ordered) == tidy('\n'.join(want), ordered)):
             out.append({'name': c['name'], 'state': 'pass'})
             continue
         bad, whole = True, 'part' not in c and max(len(lines), len(want)) < 7
         near = [x for x in lines if (head(x) in map(head, miss) if 'part' in c else x not in want)]
         out.append({'name': c['name'], 'state': 'fail', 'cause': cause(c.get('known'), text),
                     'want': [count(c['rows'])] if 'rows' in c else miss if miss and not whole else want,
-                    'got': ['(nothing)'] if not lines else [count(len(lines)), *lines] if 'rows' in c else lines if whole else near or [f'(no such {unit})']})
+                    'got': ['(could not run)' if dead else '(nothing)'] if not lines else lines if dead else [count(len(lines)), *lines] if 'rows' in c else lines if whole else near or [f'(no such {unit})']})
     return out
 
 
@@ -66,26 +72,32 @@ def report(d, found, error='', title=''):
     return '\n'.join([*out, f'RESULT {passed} of {total} checks passed'] + ([] if passed == total else ['NEXT hint 1']))
 
 
-def attempt(d, code, run, unit='line'):
+def attempt(d, code, run, lang):
     """(what each check finds, '') or ([], the error)."""
     text, error = run(code)
     if error:
         return [], error
-    texts = [tidy(text)]
+    texts, own = [tidy(text)], len(PART.split(text))
+    # What a check gave stands behind the last mark, and there is one mark more than the program alone prints. A Python program
+    # that ends itself with `exit()` would end its checks too.
+    left = f'try:\n    exec({json.dumps(code)}, globals())\nexcept SystemExit:\n    pass\n'
     for c in (c for c in d['checks'] if 'run' in c):
-        text, error = run(code + c['run'])
-        texts.append(error or tidy((PART.split(text) + [''])[1]))
-    return judge(d, texts, unit), ''
+        for program in (code, left) if lang == 'python' else (code,):
+            text, error = run(program + c['run'])
+            if error or len(PART.split(text)) > own:
+                break
+        texts.append(Stopped(error) if error or len(PART.split(text)) <= own else tidy(PART.split(text)[-1]))
+    return judge(d, texts, 'row' if lang == 'sql' else 'line'), ''
 
 
 def proofs(w, run):
-    d, unit, at, start = w['d'], 'row' if w['lang'] == 'sql' else 'line', f"{w['section']}/{w['id']}", '\n'.join(w['d']['code'])
+    d, at, start = w['d'], f"{w['section']}/{w['id']}", '\n'.join(w['d']['code'])
     passes = lambda found, error: not error and all(f['state'] == 'pass' for f in found)
 
     def rule(name, code, wrong):
         """`wrong` gets (what each check finds, the error, the causes that the page names) and says what is wrong with them."""
         def look():
-            found, error = attempt(d, code, run, unit)
+            found, error = attempt(d, code, run, w['lang'])
             causes = [('', cause(d.get('known'), error))] if error else [(f['name'], f.get('cause')) for f in found]
             said = wrong(found, error, [(check, text) for check, text in causes if text])
             return said and f'{said}:\n{code}\n{report(d, found, error)}'

@@ -106,7 +106,7 @@ export function bookPieces(E, dump, lang = dump.track) {
     if (w.kind === 'scene') d.steps.forEach((s) => s.parts.filter((p) => p.k === 'screen').forEach((p) => add(at, 'scene', p.text, true, true)));
     if (w.kind === 'cell') [w.key, ...(w.accept || [])].forEach((x) => add(at, 'the key of a cell', x));
     // A step of a project: what its checks run, and its hints, the last of which is the key (docs/data/ENGINEERING.md 11).
-    (d.checks || []).forEach((c) => add(at, 'a check of a step', (c.run || '').split('\n').slice(3).join('\n')));
+    (d.checks || []).forEach((c) => add(at, 'a check of a step', (c.run || '').replace(/^[^]*?(?:char\(30\)|\\x1e'\));?\n/, '')));
     for (const [name, blocks] of d.rungs || []) for (const b of blocks) {
       if (b.t !== 'html') { add({ ...at, lang: b.lang }, `the hint "${name}"`, wordsOf(b.h)); continue; }
       texts.push({ ...at, text: wordsOf(b.h) });

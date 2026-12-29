@@ -6,7 +6,7 @@ How the book reader can carry the course with the smallest sound change. Line nu
 
 - **Make the course one more book with the id `data`**, in a new list beside `TRACKS`. No new page, engine, worker or command word, and one new storage key, `ghost.course.v1` (section 7). `TRACKS`, the question bank, ids, tiers, gates, share codes and `STATE_VERSION` are not touched.
 - **Each block, widget and checkpoint question carries its own language.** A code fence names it already (` ```sql `, ` ```python `); the others get one new line, `lang: python`. The page gets a `lang` field, and only this book has it. The other seven book files must stay byte-identical: that is the first acceptance check.
-- **Workers stay as they are.** Python already accepts a `setup` program and SQL already accepts a `world`. Both were run with files and tables of a course (section 4).
+- **Workers stay as they are**, but for two lines about `exit()` (11.2). Python already accepts a `setup` program and SQL already accepts a `world`. Both were run with files and tables of a course (section 4).
 - **pandas: no.** `sqlite3` and every standard module asked for work today.
 
 ## 2. Where "language = track" is assumed today
@@ -95,7 +95,7 @@ Sources, in `src/content/books/data/`: `world.sql` and `files/*.csv`.
 - `build.py` writes `page.setup`: a short program that removes the files in the current folder, writes each course file as bytes, and deletes its own names. `BookHost.run` passes `{ setup }` for Python where it passes `null` now. The reader hands over `t === 'sql' ? book.world : book.setup`, so `host.run(lang, code, on, world)` keeps its four arguments.
 - Measured with a file that has a BOM, CRLF and `ë`: the cell reads exactly those bytes, and no helper name is left over.
 - **Files outlive a run**: without the setup, the next run still found `till.csv` and a file the learner had written (measured). That is why the setup clears the folder. The Python track could see a leftover file; that cannot forge a pass, because the page grades.
-- The setup must print nothing (its output would count as the cell's) and must not fail: "setup error:" would be shown to a learner.
+- The setup must print nothing (its output would count as the cell's) and must not fail. The Python of the page goes on from cell to cell, and a cell may have changed any module (`os.path = "till.csv"`), locked a folder or renamed the start folder. So the setup uses built-in names, which the worker restores, and a new copy of `posix`, never `os`. If it fails all the same, that is not shown as an error of the program: the page says that Python did not load, and the next run starts a new one.
 
 ### 4.3 Showing and loading a messy CSV
 
@@ -203,7 +203,7 @@ The leak test limits authors too: a course cell may not pass, nearly copy, or us
 1. `build.py`: `COURSES`, `BOOKS`, `chapters_of`, `VERSIONED_TEXTS`, `SIZE_BUDGETS`, `BOOK_WORDS`, `WIDGET_KEYS`, `CHECK_KEYS`, `GLOSSARY_KEYS`, `lint_book`, `BookParser` (`fence`, `uses`, `widget`, `anatomy`, `scene`, `cell`, `question`, `checkpoint`, `results`, `code_width`), `lint_book_sections`, `read_glossary`, `glossary_page`, `read_book`, `lint_world`, new `course_files`, `dump_book`, `build_beginner`, `build`.
 2. `book-reader.js`: `NAMES`, `book`, `codeBlock`, `draw`, `question`, `KINDS.cell`. `book-reader.css`: the caption.
 3. Template: `ASSET_V`, `COURSE_LABELS`, `BookHost` (`which`, `label`, `parse`, `command`, `look`, `elsewhere`, `run`, `host`, `help`, `palette`), the empty question card.
-4. `sw.js`: two lines. **Not** `pyodide-worker.js`, `sql-worker.js`, any engine, `vendor/`.
+4. `sw.js`: two lines. `pyodide-worker.js`: the two handlers of 11.2. **Not** `sql-worker.js`, any engine, `vendor/`.
 5. Content: `src/content/books/data/` (`book.json`, `00-welcome.md`, seven chapters, `world.sql`, `files/`), `src/content/glossary/data/` (`terms.json`, one file for each chapter; an entry `index`, which the help line and `SHIPPED` look up).
 6. Tests of section 8. Documents: `docs/v5/READER.md` (5.1, R12, R85, R107), `docs/ARCHITECTURE.md`, `docs/COMMANDS.md`, `docs/PRODUCT.md`, `README.md`, `CHANGELOG.md`.
 
@@ -278,7 +278,7 @@ reject: ...
 | `row: <line>` | check, many | this line must be there. SQL cells are joined with ` \| `, and NULL is `NULL`, as in `expect` |
 | `rows: <n>` | check | so many lines |
 | `run:` with `gives:` | check | code that runs **behind** the program of the learner, and all that it must give. It can also stand with `row` or `rows`. This is how a check looks at a table, a file or a function. Several rows in SQL need an `ORDER BY` |
-| `known: <likely cause>` | check, many | a mistake that this page knows by its output. `shows` lines must be there, `lacks` lines must not; `*` stands for any text; all of them must hold. `from` is a program that makes the mistake. The page never gets it: it is for the tests |
+| `known: <likely cause>` | check, many | a mistake that this page knows by its output. `shows` lines must be there, `lacks` lines must not; `*` stands for any text; all of them must hold. If the `run` stopped with an error, the message is compared, and a `known` with `lacks` alone does not count. `from` is a program that makes the mistake. The page never gets it: it is for the tests |
 | `known:` | step, many | the same for a program that stops with an error: `shows` is compared with the message, and there is no `lacks` |
 | `ask`, `idea`, `see`, `example` | step, all four; check, any | the hints. `ask` is a question and ends in `?`; `idea` one or two sentences; `see` an earlier section; `example` is `section/block`, a `body` or `program` block with an `output`, also of the same section. A check has its own in place of those of the step |
 | `accept`, `reject` | step | whole programs for the tests: other right answers, and wrong ones that **nobody described**. A `reject` must fail without a cause |
@@ -296,7 +296,8 @@ How to write a `known`:
 ### 11.2 What happens in the page
 
 1. The program runs alone. If it stops with an error or never ends, no check runs. The page says so, shows the message, and gives the cause if a `known` of the step has it.
-2. For each check with a `run`, the program runs once more with a line that prints U+001E and the code of the check behind it. What follows the mark is what the check looks at. Each check has a run of its own, since SQLite gives nothing back when one statement fails. An error there is shown as what the code gave.
+2. For each check with a `run`, the program runs once more with a line that prints U+001E and the code of the check behind it. What follows the mark is what the check looks at. Each check has a run of its own, since SQLite gives nothing back when one statement fails. An error there is shown as what the code gave, and **the check fails, whatever it asks for**: a message is no row. If the mark is missing, the check had no turn. That is not an empty output, so it fails with "(could not run)" and no cause. The mark begins with `/**/` in SQL, which ends a comment that the program left open. A mark that the program prints itself does not count. If the engine is lost or stopped meanwhile, nothing is judged.
+   A Python program that ends itself with `exit()` or `sys.exit(0)` has run well. For its checks it runs inside `exec`, with the exit caught, so that they have their turn. Without the two handlers in `pyodide-worker.js` Pyodide would throw the exit once more, and the page would take it for the end of the next run.
 3. The report: "Step 2 of 7: 3 of 4 checks passed", then each check with "Passed.", "Failed." or "Not checked yet.". A failed one has "Expected:" and "Your code gave:" (six lines at most; words in brackets are no output, such as `(nothing)`) and maybe "Likely cause:". If no cause is known, one line says so. Below stands all that the program gave.
 4. The hints belong to the check that has a cause, or else to the first one that failed. One button opens them one at a time: a question, the idea with its link, a similar example, the answer of this step. They stay open while they are about the same check, and close when it is another one. Reset closes them. Nothing is recorded.
 5. A screen reader hears the report once, and each hint once. The code of an example or of the answer is not read out; the page says that it stands below the button.
@@ -312,7 +313,7 @@ In the book file (`d` of the widget): `form: "run"`, `step: [k, n]`, `task`, `co
 | R173 | a step without a `known`; a `known` without a `shows` or `lacks`; one that the right answer also fits |
 | R174 | an `ask` that is no question; a `see` that is no earlier section; an `example` that does not exist, has no output, comes later or is the answer |
 
-`tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check and gets no other cause, and no `reject` passes or gets a cause. `python tests/book_gate.py --book data` runs every step this way, `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
+`tests/lib/step_checks.py` judges a step outside the page by the same rules. `prove(widget, run)` runs every program of a step: the key and each `accept` pass, the starting code does not, each `known` is recognised at its check and gets no other cause, and no `reject` passes or gets a cause. What stands in place of an output that is none is a `Stopped`, which never passes. `python tests/book_gate.py --book data` runs every step this way, `tests/book_guards.py` uses it on the sample, and the part `PROJECT` of `tests/reader.mjs` does the same in the page. It also takes `src/content/books/data/07-may.md` as soon as that file exists.
 
 ### 11.4 The same report on a command line
 

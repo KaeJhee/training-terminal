@@ -934,20 +934,20 @@
   }
   /* A step of a guided project (R171 to R174): a cell with named checks of what its program gave. */
   const UNKNOWN = 'This page does not know this mistake, so it names no cause.';
-  /** What to say about an output that looks like that of a mistake which the author described. */
-  const knows = (list, text) => ((list || []).find(([when]) => when.every(([yes, re]) => (text !== '' && new RegExp(re, 'm').test(text)) === !!yes)) || [])[1];
-  /** What each check finds in `texts`: the output of the program, then that of each `run`. Words that are no output stand in brackets. */
+  /** What to say about an output that looks like that of a mistake which the author described. If it is `dead`, something must be shown. */
+  const knows = (list, text, dead) => ((list || []).find(([when]) => (!dead || when.some((x) => x[0])) && when.every(([yes, re]) => (text !== '' && new RegExp(re, 'm').test(text)) === !!yes)) || [])[1];
+  /** What each check finds in `texts`: the output of the program, then that of each `run`, as [text, dead]: a dead one never passes. Words in brackets are no output. */
   function judged(d, texts, tidy, unit) {
     const head = (x) => x.split(x.includes(' | ') ? ' | ' : ' ')[0], count = (n) => `(${n} ${unit}${n === 1 ? '' : 's'})`;
     let k = 0, bad = false;
     return d.checks.map((c) => {
-      const text = c.run ? texts[++k] : texts[0], lines = text ? text.split('\n') : [], n = lines.length, miss = c.want.filter((x) => !lines.includes(x)), more = lines.filter((x) => !c.want.includes(x)), number = c.rows !== undefined;
+      const [text, dead] = texts[c.run ? ++k : 0], lines = text ? text.split('\n') : [], n = lines.length, miss = c.want.filter((x) => !lines.includes(x)), more = lines.filter((x) => !c.want.includes(x)), number = c.rows !== undefined;
       if (bad && c.last) return { c };
-      if (number ? n === c.rows : c.part ? !miss.length : tidy(text) === tidy(c.want.join('\n'))) return { c, ok: true };
+      if (!dead && (number ? n === c.rows : c.part ? !miss.length : tidy(text) === tidy(c.want.join('\n')))) return { c, ok: true };
       bad = true;
       const near = c.part ? lines.filter((x) => miss.some((m) => head(m) === head(x))) : more, all = !c.part && Math.max(n, c.want.length) < 7;
-      return { c, cause: knows(c.known, text), want: number ? [count(c.rows)] : miss.length && !all ? miss : c.want,
-        got: !n ? ['(nothing)'] : number ? [count(n), ...lines] : all ? lines : near.length ? near : [`(no such ${unit})`] };
+      return { c, cause: knows(c.known, text, dead), want: number ? [count(c.rows)] : miss.length && !all ? miss : c.want,
+        got: !n ? [dead ? '(could not run)' : '(nothing)'] : dead ? lines : number ? [count(n), ...lines] : all ? lines : near.length ? near : [`(no such ${unit})`] };
     });
   }
   const checked = ({ c, ok, want, got, cause }) => {
@@ -1039,15 +1039,16 @@
       const tidy = (x) => (d.ordered === false ? trim(x).split('\n').sort().join('\n') : trim(x));
       /** The message of an error may have several lines: the one that says it, and all. */
       const message = (error) => { const lines = error.split('\n').map((x) => x.trim()).filter(Boolean); return [(t === 'python' && lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x))) || lines[t === 'python' ? lines.length - 1 : 0] || error, lines]; };
-      const done = (r, ran, all) => {
+      const done = (r, ran, all = [r]) => {
+        r = all.find((x) => x.aborted || x.lost) || r;
         python(ui.page || box);
         idle();
         const error = String(r.error || ''), late = TIMEOUT.exec(error);
         if (r.aborted) { tell(out, '', '', el('p', '', 'Stopped.')); return; }
+        if (r.lost) { ladder(-1); tell(out, 'no', lang + ' did not load.', el('p', '', 'Check the connection, then try again. The rest of the page works without it.')); main.textContent = 'Try again'; delete main.dataset.rLoads; return; }
         if (step && error) ladder(0);
         if (late) { tell(out, 'no', `${stop}It ran for ${late[1]} seconds without finishing.`, el('p', '', t === 'sql' ? 'Does it pair every row with every row, or repeat without an end?' : 'Is there a loop that never ends?')); return; }
         const text = String(r.stdout || ''), before = text ? printed(text) : [];
-        if (/^(Python runtime|SQL engine) unavailable/.test(error)) { tell(out, 'no', lang + ' did not load.', el('p', '', 'Check the connection, then try again. The rest of the page works without it.')); main.textContent = 'Try again'; delete main.dataset.rLoads; return; }
         if (error) {
           const [said, lines] = message(error), cause = step && knows(d.known, said), also = step ? (cause ? 'Likely cause: ' + cause : UNKNOWN) : coached(ran);
           tell(out, 'no', stop + 'It stopped with an error', ...before, el('p', '', coded(said)), also && para('', also), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
@@ -1057,7 +1058,7 @@
         const fits = !d.expect.length || tidy(value(r)) === tidy(d.expect.join('\n'));
         if (!shown.length) shown.push(el('p', '', t === 'sql' ? 'It ran, and gave no rows back.' : 'It ran, and printed nothing.'));
         if (step) {
-          const list = judged(d, all.map((x, i) => (x.error ? message(String(x.error))[0] : trim(i ? value(x).split(/\x1e\n?/)[1] || '' : value(x)))), tidy, t === 'sql' ? 'row' : 'line'), bad = list.filter((x) => x.want), known = bad.some((x) => x.cause);
+          const list = judged(d, all.map((x) => (x.error ? [message(String(x.error))[0], 1] : [trim(value(x)), x.none])), tidy, t === 'sql' ? 'row' : 'line'), bad = list.filter((x) => x.want), known = bad.some((x) => x.cause);
           tell(out, bad.length ? 'no' : 'ok', `${step}: ${list.filter((x) => x.ok).length} of ${list.length} checks passed`, el('ol', 'rd-checks', ...list.map(checked)),
             bad.length && (!known || bad.length > 1) && el('p', '', known ? 'Mend the mistake with a cause first, then run it again. The other checks may change with it.' : UNKNOWN + ' Compare what the step expects with what your code gave.'), changed);
           seen.replaceChildren(el('p', 'rd-k', 'All that your code gave:'), ...shown.filter(Boolean));
@@ -1079,8 +1080,8 @@
         tell(out, '');
         seen.replaceChildren();
         slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still waiting for the program before it.')); }), 1000);
-        // Each check with a `run` has one of its own: the program again, and behind it what looks at its tables or files.
-        const looks = step ? d.checks.filter((c) => c.run) : [], all = [], go = (text) => ctx.host.run(t, text, (what) => {
+        // Each check with a `run` has one of its own: the program again, and what looks at its tables or files.
+        const looks = step ? d.checks.filter((c) => c.run) : [], all = [], go = (run) => ctx.host.run(t, code, (what) => {
           if (job !== mine) return false;
           if (mine.on === what) return true;
           mine.on = what;
@@ -1088,8 +1089,8 @@
           if (what === 'load') tell(out, '', '', el('p', '', t === 'python' ? 'Loading Python. The first time takes a little while.' : 'Getting ready.'));
           else { tell(out, ''); slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still running')); }), 1000); }
           return true;
-        }, own && (t === 'sql' ? own.world : own.setup)), next = (r) => { const c = looks[all.push(r) - 1]; return c && !all[0].error && job === mine ? go(code + c.run).then(next) : all; };
-        go(code).then(next).then(ctx.safe(() => { if (job === mine) done(all[0], code, all); }));
+        }, own && (t === 'sql' ? own.world : own.setup), run, all[0]), next = (r) => { const c = looks[all.push(r) - 1]; return c && !all[0].error && job === mine ? go(c.run).then(next) : all; };
+        go().then(next).then(ctx.safe(() => { if (job === mine) done(all[0], code, all); }));
       };
     }
     const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { area.focus(); put(first); tell(out, ''); seen.replaceChildren(); if (step) ladder(-1); }), true);

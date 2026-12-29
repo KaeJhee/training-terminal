@@ -335,6 +335,15 @@
       const make = priv.get('_ghost_make_reset');
       resetRun = make();
       make.destroy();
+      // A program that ends itself has its answer already. Without these, Pyodide throws the exit once more, outside
+      // of any run, and the page would take that for the end of the next one.
+      await pyodide.runPythonAsync(
+        'import asyncio\n' +
+        'loop = asyncio.get_running_loop()\n' +
+        'loop._system_exit_handler = lambda code: None\n' +
+        'loop._keyboard_interrupt_handler = lambda: None\n',
+        { globals: priv }
+      );
     } finally {
       priv.destroy();
     }

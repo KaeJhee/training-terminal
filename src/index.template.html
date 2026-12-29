@@ -13399,8 +13399,9 @@
       return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
     },
     /** R85: a program of the reader, after the ones before it. `on` hears `load` and `run`; false calls it off.
-     *  `world`: what the book lays out before each run: the tables of SQL, or the program that writes the files of Python. */
-    run(t, code, on, world) {
+     *  `world`: what the book lays out before each run: the tables of SQL, or the program that writes the files of Python.
+     *  `behind`: what a check of a step runs behind the program. `first`: what the program gave alone. */
+    run(t, code, on, world, behind, first) {
       const e = this.app._engineFor(t), el = this.layer;
       return this.runs = Promise.resolve(this.runs).then(async () => {
         const go = (what) => this.layer === el && on(what) !== false;
@@ -13410,11 +13411,33 @@
         // A load that failed before is tried again.
         if (failed && !e.loading && e._kill) { e._kill(); e.failed = false; }
         await e.init();
-        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : t === 'sql' ? world : t === 'python' && world ? { setup: world } : null) : { aborted: true };
+        const r = this.now && go('run') ? await e.preview(behind ? (first.left || code) + behind : code, t === 'javascript' ? {} : t === 'sql' ? world : t === 'python' && world ? { setup: world } : null) : { aborted: true };
         // A load that failed here is no reason for the Python track to give up.
         if (t === 'python' && e.failed && !failed) { Object.assign(e, { failed: false, requested }); e._changed(); }
-        return r;
+        if (/^(Python runtime|SQL engine) unavailable/.test(r.error)) return { lost: true };
+        // Its files could not be laid out, which is no mistake of the program: the next run starts Python anew.
+        if (t === 'python' && /^setup error/.test(r.error)) {
+          e._kill();
+          Object.assign(e, { ready: false, requested: false });
+          e._changed();
+          return { lost: true };
+        }
+        // `exit()` ends a program, as on a computer, and is no error. `left`: the same program, so that a check behind it has its turn.
+        if (t === 'python' && /(^|\n) *SystemExit(: (0|None|False))?$/.test(r.error)) {
+          delete r.error;
+          r.left = `try:\n    exec(${JSON.stringify(code)}, globals())\nexcept SystemExit:\n    pass\n`;
+        }
+        return behind && !r.error ? this.behind(r, first) : r;
       }).catch((x) => ({ error: String(x) })).finally(() => { this.now = null; });
+    },
+    /** What a check gave: all that stands behind the last mark (STEP_MARK in build.py), and that is one mark more than the
+     *  program gives alone. `none`: the check had no turn, which is not the same as an empty output. */
+    behind(r, first) {
+      const marks = (x) => (x.sets ? x.sets.flatMap((s, i) => (s.rows.length === 1 && s.rows[0].length === 1 && s.rows[0][0] === '\x1e' ? [i + 1] : []))
+        : [...String(x.stdout || '').matchAll(/\x1e\n?/g)].map((m) => m.index + m[0].length));
+      const at = marks(r);
+      if (at.length <= marks(first).length) return { none: true };
+      return r.sets ? { sets: r.sets.slice(at.pop()) } : { stdout: r.stdout.slice(at.pop()) };
     },
     abort() { const e = this.now; this.now = null; if (e) e.abort(); },
     /** R166 */

@@ -1929,9 +1929,59 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
   said = await go(w, 'WITH RECURSIVE a(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM a) SELECT COUNT(*) FROM a;');
   check(/^Step 2 of 2: no check could run\. It ran for \d+ seconds without finishing/.test(said) && await hints(w).count() === 1, 'a program without an end says so, and has hints', said);
 
+  // What stands behind the program does not depend on how the program ends, nor on what it left behind.
+  const keys = Object.fromEntries(dumpOf('tests/fixtures/book').map((s) => [s.id, s.key])), key = keys['build-pegs'];
+  for (const end of ['/* pegs is ready', '\n/* pegs is\nready', '-- ready', '/* ready */']) { said = await go(w, key + '\n' + end); check(PASS.test(said), `a right program that ends in ${JSON.stringify(end)} passes`, said); }
+  await p.context().close();
+  [p, w] = await open(at, 'may.count', COUNT);
+  for (const end of ['import sys\nsys.exit(0)', 'import sys\nsys.exit()', 'exit()']) { said = await go(w, keys['count-coats'] + '\n' + end); check(PASS.test(said), `a right program that ends with ${JSON.stringify(end)} passes`, said); }
+  said = await go(w, 'import sys\nsys.exit(3)'); check(/no check could run\. It stopped with an error/.test(said) && /SystemExit: 3/.test(said), 'a program that says it failed has failed', said);
+  // R85: the files are laid out anew whatever the program before did to the modules and to its folder.
+  for (const mess of ['os.path = "coats.csv"', 'os.remove = None', 'os.walk = os.listdir = os.chdir = os.rmdir = os.unlink = None', 'import posix; posix.unlink = posix.remove = posix.listdir = None', 'os = open = None',
+    'import importlib; importlib.reload(os); os.mkdir("a"); os.mkdir("a/b"); open("a/b/c", "w").close(); os.symlink("/lib", "a/link"); os.symlink("nowhere", "gone"); os.chmod("a", 0); os.chmod(".", 0)', 'import posix; posix.chdir("/"); posix.rename("/home/pyodide", "/home/other")']) {
+    await go(w, 'import os\n' + mess + '\nprint(1)'); said = await go(w, keys['count-coats']); check(PASS.test(said), `after \`${mess.slice(0, 60)}\` the next program starts as if nothing had been`, said);
+  }
+  await p.context().close();
+
+  // What is no output is never judged as one: the message of a check that stops, and a check whose code had no turn.
+  const odd = await bookSite({ all: true }), doc = JSON.parse(odd.files.get('/books/book-data.json')), stepOf = (id) => doc.chapters.flatMap((c) => c.sections).flatMap((s) => s.blocks).find((b) => b.id === id).d;
+  const pegs = stepOf('build-pegs'), coats = stepOf('count-coats'), behind = pegs.checks[0].run.split('SELECT ticket')[0], more = { want: [], help: pegs.checks[0].help };
+  pegs.checks = [{ ...more, name: 'One coat', rows: 1, run: behind + 'SELECT ticket FROM pegs;', known: [[[[0, '^031$']], 'Ticket 031 is missing.']] }, { ...more, name: 'No name is empty', rows: 0, run: behind + "SELECT ticket FROM pegs WHERE name = '';" }];
+  Object.assign(coats, { expect: [], known: [], checks: [{ ...more, name: 'Two letters', want: ['2'], run: "\nprint('\\x1e')\nprint(how_many('ab'))", known: [[[[0, '^2$']], 'Two is missing.']] }, { ...more, name: 'One line', rows: 1, run: "\nprint('\\x1e')\nprint(how_many(''))" }] });
+  doc.setup += '\nimport sys\nif hasattr(sys, "worn"):\n    raise OSError("worn out")\ndel sys';
+  odd.files.set('/books/book-data.json', JSON.stringify(doc));
+  const none = (l, got) => l.length === 2 && l.every((x) => x.state === 'Failed.' && x.got === got && !x.cause);
+  [p, w] = await open(odd, 'may.table', PEGS);
+  for (const code of ['', 'SELECT 1;', 'CREATE TABLE coats (ticket TEXT);']) { said = await go(w, code); list = await failedLines(w); check(none(list, 'no such table: pegs') && said.includes(UNKNOWN), `a check that stops with an error does not pass, and its message is not counted as a row: ${code || 'nothing typed'}`, list); }
+  said = await go(w, "CREATE TABLE pegs (ticket TEXT, name TEXT);\nINSERT INTO pegs VALUES ('031', 'Mia');"); check(PASS.test(said), 'the same checks pass when the table is there', said);
+  // The engine is lost, or stopped, between the program and its checks: nothing is judged.
+  for (const [lost, says] of [[{ error: 'SQL engine unavailable: gone. Run the query again to retry.' }, /^SQL did not load\./], [{ aborted: true, error: 'Aborted.' }, /^Stopped\.$/]]) {
+    await button(w, 'Reset').click(); await area(w).fill('SELECT 2;');
+    await p.evaluate((r) => { const e = window.__ghost.app._engineFor('sql'); let n = 0; e.preview = function (...a) { if (++n < 2) return Object.getPrototypeOf(e).preview.apply(e, a); return Promise.resolve(r); }; }, lost);
+    said = await go(w); check(says.test(said) && !await w.locator('.rd-checks').count() && !await words(w.locator('.rd-help')), 'an engine that is gone before the checks: no check is judged, and no hint is offered', [said, await words(w)]);
+    await p.evaluate(() => { delete window.__ghost.app._engineFor('sql').preview; });
+  }
+  await p.context().close();
+  [p, w] = await open(odd, 'may.count', COUNT);
+  await go(w, 'pass'); list = await failedLines(w); check(none(list, "NameError: name 'how_many' is not defined"), 'the same in Python: a function that is not there', list);
+  for (const end of ['', '\nimport sys\nsys.exit(0)', '\nexit()\nprint("late")']) { said = await go(w, 'def how_many(x):\n    return len(x)  # "quoted" \\ \u00eb' + end); check(PASS.test(said), `a check that calls a function of the program, which ends with ${JSON.stringify(end)}`, said); }
+  said = await go(w, 'def how_many(x): return len(x)\nprint = str'); list = await failedLines(w); check(none(list, '(could not run)') && said.includes(UNKNOWN), 'a check without a sign of its output is not an empty output, and no cause is guessed', list);
+  await go(w, 'def how_many(x): return 5\nprint("\\x1e2")'); list = await failedLines(w); check(list[0].state === 'Failed.' && list[0].got === '5', 'what the program prints is not taken for what the check gave', list);
+  // R85: a folder that cannot be laid out is no mistake of the program. The next run starts Python anew.
+  await button(w, 'Reset').click(); await go(w, 'import sys\nsys.worn = 1'); said = await go(w, 'def how_many(x): return len(x)');
+  check(/^Python did not load\./.test(said) && !/setup|OSError|this mistake/.test(said), 'a setup that fails is not shown as an error of the program', said);
+  said = await go(w); check(PASS.test(said), 'and the next run has a new Python', said);
+  await p.context().close(); await odd.close();
+
+  // Python cannot be loaded: nothing ran, so there is nothing to give hints about.
+  p = await visit({ at, hash: '#book/data/may.count' }); await p.context().route(/jsdelivr/, (r) => r.abort()); await shown(p); w = box(p, COUNT);
+  said = await go(w, 'print(1)'); check(/^Python did not load\. Check the connection/.test(said) && !await words(w.locator('.rd-help')), 'Python that did not load: no hints, since no check failed', await words(w));
+  await p.context().close();
+  [p, w] = await open(at, 'may.table', PEGS);
+
   // The hints: one at a time, about the first failed check, the answer last and only on request.
   await go(w, 'CREATE TABLE pegs (ticket TEXT PRIMARY KEY, name TEXT); INSERT INTO pegs SELECT ticket, name FROM raw_coats;');
-  const key = dumpOf('tests/fixtures/book').find((s) => s.id === 'build-pegs').key, help = () => words(w.locator('.rd-help')), names = ['a question', 'the idea', 'a similar example', 'the answer of this step'];
+  const help = () => words(w.locator('.rd-help')), names = ['a question', 'the idea', 'a similar example', 'the answer of this step'];
   check(/They are about this check: No name ends in a blank/.test(await help()) && !await w.locator('.rd-help .rd-hints > *').count(), 'a failed run opens no hint by itself', await help());
   await p.evaluate(() => { window.__said.length = 0; }); await heard(p);
   for (const [k, name] of names.entries()) {

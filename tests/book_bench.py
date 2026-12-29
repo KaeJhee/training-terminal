@@ -104,6 +104,7 @@ class Python(Bench):
     files = {}              # of a course: name -> text. Each run finds them in its folder, as the page's `setup` leaves them.
     # The SQLite inside the Python of the page is 3.39.0, older than the one here (docs/data/ENGINEERING.md 5).
     TOO_NEW = re.compile(r'\b(string_agg|concat|concat_ws|octet_length|timediff|unistr\w*|jsonb\w*|unixepoch(?=\([^)]*subsec))\s*\(', re.I)
+    NAMED = re.compile(r'[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)')
     NOT_THERE = re.compile(r'^\s*(?:import|from)\s+(threading|multiprocessing|subprocess|socket|concurrent|tkinter|curses|signal)\b|\b(asyncio\.run)\s*\(', re.M)
 
     def __init__(self, jobs=4):
@@ -120,6 +121,12 @@ class Python(Bench):
     def cell(self, code):
         m = self.NOT_THERE.search(code)
         return told(False, error=f'{m[1] or m[2]} does not work in the page', ran=False) if m else self.go([], code, 'look')
+
+    def answers(self, code):
+        """The error in the words of the page: of a message over several lines, the one that names the error (`message` in book-reader.js)."""
+        r = self.cell(code)
+        lines = [x.strip() for x in r.get('whole', '').split('\n') if x.strip()][-4:]
+        return (r['stdout'], '') if r['ok'] else ('', next((x for x in lines if self.NAMED.match(x)), r['error'] or 'it stops'))
 
     def meet(self, dump):
         self.files = dump.get('files', {})
@@ -159,13 +166,15 @@ class Python(Bench):
             except subprocess.TimeoutExpired:
                 return told(False, error=f'no end after {book.RUN_SECONDS} s')
         at = [int(x) - before for x in re.findall(r'book\.py", line (\d+)', r.stderr)]
-        said = (r.stderr.strip().split('\n') or [''])[-1]
+        # `sys.exit(3)` and `sys.exit("no")` leave no traceback here; the page says it like this.
+        whole = f'SystemExit: {r.stderr.strip() or r.returncode}' if 0 < r.returncode < 256 and 'File "' not in r.stderr else r.stderr.strip()
+        said = whole.split('\n')[-1]
         warned = [] if r.returncode else [(None, x) for x in r.stderr.split('\n') if 'Warning:' in x]
         if not r.returncode and not warned and said and how in ('run', 'check'):
             return told(False, r.stdout, f'it writes {said!r} to stderr, which the page does not show')
         ok = r.returncode == 0 and not (warned and how == 'run')
         return told(ok, r.stdout, said, next((x for x in reversed(at) if x > 0), at[-1] if at else None),
-                    ran=not re.match(r'(Syntax|Indentation|Tab)Error', said) or 'Traceback (most' in r.stderr, warnings=warned)
+                    ran=not re.match(r'(Syntax|Indentation|Tab)Error', said) or 'Traceback (most' in r.stderr, warnings=warned, whole=whole)
 
 
 class JavaScript(Bench):

@@ -3328,7 +3328,8 @@ KNOWN_KEYS = {"shows": "1*", "lacks": "1*", "from": "c!"}
 PROJECT_STEPS = (5, 8)                                       # docs/data/GUIDED-PROJECTS.md
 WHOLE_CHECK = "Nothing is missing, and nothing is left over"  # the last check of a step with `expect`
 # What a check runs stands behind the program of the reader. The line between them tells the two outputs apart.
-STEP_MARK = {"sql": "\n;\nSELECT char(30);\n", "python": "\nprint('\\x1e')\n", "javascript": "\n;console.log('\\x1e');\n"}
+# `/**/` ends a comment that the program leaves open, which SQLite allows; elsewhere it is an empty one.
+STEP_MARK = {"sql": "\n/**/;\nSELECT char(30);\n", "python": "\nprint('\\x1e')\n", "javascript": "\n;console.log('\\x1e');\n"}
 # B47: what is wrong with a line that no error message names. Each needs the `fixed` line.
 SPOT_BECAUSE = ("warning", "danger", "wrong result", "stops elsewhere", "endless")
 CHECK_KEYS = {
@@ -4946,17 +4947,35 @@ def drop_tables(l: BookLint, schema: str) -> list[str]:
 def python_setup(files: dict[str, str]) -> str:
     """The program that the page runs before a Python cell of a course: the start folder holds the files of the course
     and nothing else, whatever the last cell left there. It names the folder of the page's Python, so that anywhere else
-    it stops at once and removes nothing. It prints nothing and leaves no name behind."""
+    it stops at once and removes nothing. It prints nothing and leaves no name behind.
+    The Python of the page goes on from cell to cell, and a cell may have changed any module, `os.path = "till.csv"`:
+    so the setup makes a new copy of the one that `os` is built on, and uses nothing else but built-in names, which the
+    worker restores."""
     data = {name: text.encode("utf-8") for name, text in files.items()}
     return f"""def _start():
-    import os
-    os.chdir({PYODIDE_HOME!r})
-    for at, folders, names in os.walk('.', topdown=False):
-        for x in names:
-            os.remove(os.path.join(at, x))
-        for x in folders:
-            x = os.path.join(at, x)
-            (os.remove if os.path.islink(x) else os.rmdir)(x)
+    import _imp, sys
+    class spec:
+        name = 'posix'
+    os = _imp.create_builtin(spec)
+    _imp.exec_builtin(os)
+    def clear(at):
+        os.chmod(at, 0o777)
+        for x in os.listdir(at):
+            x = at + '/' + x
+            try:
+                os.unlink(x)
+            except OSError:
+                clear(x)
+                os.rmdir(x)
+    home = {PYODIDE_HOME!r}
+    try:
+        os.chmod(home, 0o777)
+    except FileNotFoundError:
+        if sys.platform != 'emscripten':
+            raise
+        os.mkdir(home)
+    os.chdir(home)
+    clear('.')
     for name, data in {data!r}.items():
         with open(name, 'wb') as f:
             f.write(data)

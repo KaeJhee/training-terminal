@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -1147,15 +1148,20 @@ def world_cases() -> None:
         (home / "old" / "older" / "list.csv").write_text("x")
         away.mkdir()
         (away / "keep.csv").write_text("x")
-        code, said = python_run(page["setup"], "print(1)", away)
+        here = page["setup"].replace("'posix'", repr(os.name))      # on Windows the module has another name
+        code, said = python_run(here, "print(1)", away)
         check(code == 1 and "FileNotFoundError" in said and (away / "keep.csv").is_file(), "setup: outside the page it stops at once and removes nothing", said)
-        setup = page["setup"].replace(repr(b.PYODIDE_HOME), repr(str(home)))
+        setup = here.replace(repr(b.PYODIDE_HOME), repr(str(home)))
         cell = ("import os\nprint(sorted(os.listdir()))\nprint(open('coats.csv', 'rb').read())\nprint([x for x in globals() if x[:2] != '__'])\n"
                 "open('mine.txt', 'w').close()\nos.mkdir('mine')\nopen('mine/a', 'w').close()\nopen('coats.csv', 'a').write('more')\n")
         want = f"['coats.csv']\n{raw.encode('utf-8')!r}\n['os']\n"
         for turn in ("first", "second"):
             code, said = python_run(setup, cell, away)
             check(code == 0 and said == want, f"setup: the {turn} Python cell finds the file byte for byte, and nothing else", said)
+        # The Python of the page goes on from cell to cell, so the setup may not lean on a module that a cell has changed.
+        for mess in ("os.path = 'coats.csv'", "os.remove = None", "os.walk = os.listdir = os.chdir = os.rmdir = None", f"import {os.name} as p; p.unlink = p.remove = p.listdir = None"):
+            code, said = python_run(f"import os\n{mess}\ndel os", f"exec({setup!r}, {{}})\nprint(open('coats.csv', 'rb').read()[:3])", away)
+            check(code == 0 and said == "b'\\xef\\xbb\\xbf'\n", f"setup: it works after a cell that did `{mess}`", said)
     books = {t: json.loads((REPO / "books" / f"book-{t}.json").read_text(encoding="utf-8")) for t in b.TRACKS}
     loose = [t for t, doc in books.items() if "setup" in doc or ("world" in doc) != (t == "sql") or any(
         x["t"] == "text" and set(x) != {"t", "h"} for c in doc["chapters"] for s in c["sections"] for x in s["blocks"])]
@@ -1249,8 +1255,44 @@ def step_cases() -> None:
         wrong = "" if errors else "\n".join(prove(next(w for w in out["dump"]["widgets"] if w["id"] == wid)))
         check(says in wrong, f"steps: {what} is found when the programs run", "\n".join(errors) or wrong or "no problem")
 
+    # What is no output is never judged as one: the message of a check that stops, and a check whose code had no turn.
+    pegs, tried = steps["build-pegs"], lambda w, code: step_checks.attempt(w["d"], code, run[w["lang"]], w["lang"])
+    states = lambda found: [f["state"] for f in found[0]]
+    for end in ("/* pegs is ready", "\n/* pegs is\nready", "-- ready"):
+        check(states(tried(pegs, f"{pegs['key']}\n{end}")) == ["pass"] * 3, f"steps: a right program that ends in {end!r} passes", str(tried(pegs, f"{pegs['key']}\n{end}")))
+    errors, _, out = course_lint({**COURSE, MAY: re.sub(
+        r"check: Every coat is there\n.*?\nknown: The table pegs", "check: One coat\n  run: SELECT ticket FROM pegs;\n  rows: 1\n  known: Ticket 031 is missing.\n    lacks: 031\n"
+        "    from: CREATE TABLE pegs (ticket TEXT, name TEXT);\ncheck: No name is empty\n  run: SELECT ticket FROM pegs WHERE name = '';\n  rows: 0\nknown: The table pegs", COURSE[MAY], count=1, flags=re.S)})
+    check(not errors, "a sample of checks with `run` and `rows` builds", "\n".join(errors))
+    odd = next(w for w in out["dump"]["widgets"] if w["id"] == "build-pegs")
+    for code in ("", "SELECT 1;", "CREATE TABLE coats (ticket TEXT);"):
+        found = tried(odd, code)
+        check(states(found) == ["fail", "fail"] and all(f["got"] == ["no such table: pegs"] and not f["cause"] for f in found[0]),
+              f"steps: a check that stops with an error does not pass, and its message is no row: {code!r}", str(found))
+    check(states(tried(odd, "CREATE TABLE pegs (ticket TEXT, name TEXT); INSERT INTO pegs VALUES ('031', 'Mia');")) == ["pass", "pass"], "steps: the same checks pass when the table is there")
+    mark = b.STEP_MARK["python"]
+    calls = {"lang": "python", "d": {"checks": [{"name": "Two letters", "want": ["2"], "run": mark + "print(how_many('ab'))", "known": [[[[0, "^2$"]], "Two is missing."]]},
+                                                {"name": "One line", "want": [], "rows": 1, "run": mark + "print(how_many(''))"}]}}
+    for what, code, want, got in (("a function that is not there", "pass", ["fail", "fail"], "NameError: name 'how_many' is not defined"),
+                                  ("a function that is right", "def how_many(x): return len(x)", ["pass", "pass"], ""),
+                                  ("a program that ends itself", "def how_many(x): return len(x)  # \"a\" \\\nexit()", ["pass", "pass"], ""),
+                                  ("a program that takes `print` away", "def how_many(x): return len(x)\nprint = str", ["fail", "fail"], "(could not run)"),
+                                  ("a program that prints the sign itself", "def how_many(x): return 5\nprint('\\x1e2')", ["fail", "pass"], "5")):
+        found = tried(calls, code)
+        check(states(found) == want and all(f["got"] == [got] and not (f["cause"] and got != "5") for f in found[0] if f["state"] == "fail"), f"steps: {what}", str(found))
+    code, said = in_tree(sys.executable, "-c", "import sys; sys.path.insert(0, 'tests'); import book_bench as k; p = k.Python(1)\n"
+                         "print([p.answers(x) for x in ('print(1)\\nexit()', 'import sys; sys.exit(3)', 'import sys; sys.exit(\"no\")', 'raise ValueError(\"one\\\\ntwo\")', 'print(x)')])")
+    check(code == 0 and "[('1\\n', ''), ('', 'SystemExit: 3'), ('', 'SystemExit: no'), ('', 'ValueError: one'), ('', \"NameError: name 'x' is not defined\")]" in said,
+          "the gate knows the end of a program by the words that the page shows", said)
+
+    # CLAUDE.md: a key of the page has its reset rule and its import rule in the storage table.
+    table = [[x.strip() for x in line.strip("|").split("|")] for line in (REPO / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8").replace("\\|", "/").split("\n") if line.startswith("| `ghost")]
+    ruled = {k for row in table if len(row) == 4 and all(row) for k in re.findall(r"`([\w.]+)`", row[0])}
+    used = {k for f in ("src/index.template.html", "theme-boot.js", "book-reader.js") for k in re.findall(r"['\"`](ghost\.[\w.]+)['\"`]", (REPO / f).read_text(encoding="utf-8"))}
+    check("ghost.course.v1" in used and not used - ruled, "each storage key of the page has a row in the table of ARCHITECTURE.md", str(sorted(used - ruled)))
+
     # The report of a checker on the command line, word for word (docs/data/ENGINEERING.md 11).
-    whole = lambda w, code: step_checks.report(w["d"], *step_checks.attempt(w["d"], code, run[w["lang"]]), w["title"])
+    whole = lambda w, code: step_checks.report(w["d"], *step_checks.attempt(w["d"], code, run[w["lang"]], w["lang"]), w["title"])
     said = whole(step, step["known"][0]["code"])
     text = re.sub(r"\s+", " ", (REPO / "docs" / "data" / "ENGINEERING.md").read_text(encoding="utf-8"))
     check(re.sub(r"\s+", " ", said) in text, "ENGINEERING.md 11 shows the report that the checker prints", said)
@@ -1314,11 +1356,11 @@ def course_gate_cases() -> None:
     hints = in_tree("node", "--input-type=module", "-e", """
 import { langFor } from './tests/lib/book_langs.mjs';
 import { bookPieces, quotedSql } from './tests/lib/book_leak.mjs';
-const d = { form: 'run', code: [], expect: [], checks: [], known: [], rungs: [['a question', [{ t: 'html', h: '<p>Is &lt;b&gt; <code>x = 1</code> it?</p>' }]], ['the answer of this step', [{ t: 'code', lang: 'python', h: '<span class="a">y</span> = &quot;2&quot;' }]]] };
+const d = { form: 'run', code: [], expect: [], checks: [{ run: "\\nprint('\\\\x1e')\\nz = 3" }, { run: '\\n/**/;\\nSELECT char(30);\\nz = 4' }], known: [], rungs: [['a question', [{ t: 'html', h: '<p>Is &lt;b&gt; <code>x = 1</code> it?</p>' }]], ['the answer of this step', [{ t: 'code', lang: 'python', h: '<span class="a">y</span> = &quot;2&quot;' }]]] };
 const dump = { track: 'data', blocks: [], texts: [], items: [], prose: [], glossary: [], widgets: [{ kind: 'cell', lang: 'python', section: 'a.b', file: 'f', line: 1, title: '', key: '', d }] };
 const p = bookPieces(langFor('python'), dump, 'python');
 console.log(JSON.stringify([p.codes.map((c) => c.code), p.texts.map((t) => t.text), quotedSql('a("SELECT 1 "\\n  "FROM b")\\nc(\\'\\'\\'WITH d\\nAS e\\'\\'\\')\\nf("no")')]));""")[1]
-    check('["x = 1","y = \\"2\\""]' in hints and "Is <b> `x = 1` it?" in hints and '["SELECT 1 FROM b","WITH d\\nAS e"]' in hints,
+    check('["z = 3","z = 4","x = 1","y = \\"2\\""]' in hints and "Is <b> `x = 1` it?" in hints and '["SELECT 1 FROM b","WITH d\\nAS e"]' in hints,
           "the hints of a step are read as words and as code, and SQL in quote marks as one text", hints)
     code, out = in_tree("node", "tests/answer_leak.mjs", "--track", "data", "--book", write_book(COURSE))
     check(code == 0 and out.count("PASS  data book") == 2, "the sample of the course leaks nothing in either language", out[-900:])
