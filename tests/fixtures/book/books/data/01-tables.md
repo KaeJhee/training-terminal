@@ -131,10 +131,12 @@ key:
     ('031', 'blue');
   SELECT ticket, colour FROM coats;
 reject: SELECT '031', 'blue';
+reject: INSERT INTO coats VALUES ('031' 'blue');
 needs: The coat has to hang in the table. Leave the last line as it is, so that it shows the table.
   SELECT ticket, colour FROM coats;
 expect: 031 | blue
 coach: \(\s*0?31\s*, => Without quote marks it is a number, and a number has no zero in front.
+syntax: '\s*' => Between two values goes a comma.
 miss: Look at the ticket. A text stands between quote marks.
 hint: Only the value of the ticket changes.
 ```

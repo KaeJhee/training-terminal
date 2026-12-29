@@ -135,6 +135,12 @@ reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/20
 reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN replace(replace(fee, ',', ''), '.', '') NOT GLOB '*[^0-9]*' THEN replace(replace(fee, ',', ''), '.', '') END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
 reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee GLOB '*[0-9].[0-9][0-9]' THEN CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
 reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'ca. 45.00'); SELECT ref, CASE WHEN fee <> 'n/a' THEN CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+reject: SELECT 'H103', 124000 UNION ALL SELECT 'H105', 8250 UNION ALL SELECT 'H108', NULL UNION ALL SELECT 'H117', NULL;
+reject: INSERT INTO raw_desk VALUES (15, 'H117', '0012', '30/03/2026', '31/03/2026', '1', 'n/a'); SELECT ref, CASE WHEN fee <> 'n/a' THEN CAST(replace(replace(fee, ',', ''), '.', '') AS INTEGER) END AS cents FROM raw_desk WHERE line IN (4, 6, 10, 15) ORDER BY cents DESC, ref;
+needs: The cents are right. Now let the query work them out from raw_desk.
+  FROM raw_desk
+needs: The cents are right. But the late line has to come in as it was, with the fee ca. 45.00: it is there to test your rule.
+  'ca. 45.00'
 expect:
   H103 | 124000
   H105 | 8250
@@ -251,6 +257,9 @@ reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '100
 reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
 reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id <> '' AND length(id) <= 4 THEN substr('0000' || id, -4) END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id <> id;
 reject: WITH typed AS (SELECT line, id FROM raw_cards UNION ALL VALUES (11, '10044'), (12, '')), fixed AS (SELECT line, id, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS new_id FROM typed) SELECT line, id, new_id FROM fixed WHERE new_id IS NOT id;
+reject: SELECT 8, '44', '0044' UNION ALL SELECT 11, '10044', NULL UNION ALL SELECT 12, '', NULL;
+needs: The ids are right. Now let the query mend them, starting from raw_cards.
+  FROM raw_cards
 expect:
   8 | 44 | 0044
   11 | 10044 | NULL
@@ -482,6 +491,32 @@ reject:
   for text in texts:
       print(ascii(text),
             ascii(clean_ref(text)))
+reject:
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  answers = ["'H102'", "'H106'", "'H103'", None, None, None, "'H102'"]
+  for text, answer in zip(texts, answers):
+      print(ascii(text),
+            answer)
+reject:
+  import re
+
+  def clean_ref(text):
+      ref = text.strip().upper()
+      ref = ref[:1] + ref[1:].replace('O', '0')
+      if re.fullmatch('H[0-9]{3}' ref):
+          return ref
+      return None
+
+  texts = ['H102', 'h106 ', 'H1O3',
+           '', 'H1031', 'Horn',
+           'H102\u00a0']
+  for text in texts:
+      print(ascii(text),
+            ascii(clean_ref(text)))
+needs: The output is right. Now let clean_ref make it: put the loop at the end back as it was.
+  ascii(clean_ref(
 expect:
   'H102' 'H102'
   'h106 ' 'H106'
@@ -491,12 +526,12 @@ expect:
   'Horn' None
   'H102\xa0' 'H102'
 coach: [Rr][Ee][Tt][Uu][Rr][Nn]\s+['"]None['"] => In quotes, None is a text of four letters. Without them it is the real nothing.
-coach: match\s*\(\s*r?['"][^'"]*['"]\s+\w => A comma is missing between the pattern and the text.
 coach: ^(?![\s\S]*\bif\s+(not|len|text|ref\s*(:|==|!=)))[\s\S]*\b(ref|text)\[0\] => The empty text has no first sign, so ref[0] stops there. ref[:1] takes one sign if there is one.
 coach: re\.match\s*\(\s*r?['"][^'"$]*['"] => match looks at the start only, so H1031 slips through. fullmatch wants the whole text to fit.
 coach: \[\s*0?\s*:\s*4\s*\] => Cutting H1031 to four signs makes it H103, and that is another hire. That is a guess.
 coach: ^(?![\s\S]*(replace|translate|sub\s*\())[\s\S]*fullmatch => H1O3 is lost. Among the digits, an O can only be a 0.
 coach: ^(?![\s\S]*(upper|IGNORECASE))[\s\S]*fullmatch => h106 is lost. Make capitals of it before you test.
+syntax: match\s*\(\s*r?['"][^'"]*['"]\s+\w => A comma is missing between the pattern and the text.
 miss: Follow one text at a time. What is left of it, and does all of it fit the pattern?
 hint: First tidy the text, then mend what stands behind the first sign. Test at the very end.
 ```
@@ -637,6 +672,11 @@ reject:
       except ValueError:
           print(r['ref'], r['out'])
   print(good, 'good')
+reject:
+  print('H109 31/02/2026')
+  print('12 good')
+needs: The lines are right. Now let the program find them in desk.csv.
+  'desk.csv'
 expect:
   H109 31/02/2026
   12 good
@@ -765,6 +805,9 @@ reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1
 reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1'); SELECT scan, date(left_at), date(left_at, '-2 hours') FROM raw_store_may WHERE date(left_at) <> date(left_at, '-2 hours');
 reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1'); SELECT scan, date(left_at), date(left_at, '+2h') FROM raw_store_may WHERE date(left_at) <> date(left_at, '+2h');
 reject: INSERT INTO raw_store_may VALUES (14, '613', '', '2026-05-29T22:30Z', '1'); SELECT scan, date(left_at), date(left_at, '+2 hours') FROM raw_store_may WHERE scan = '602';
+reject: SELECT '602', '2026-05-04', '2026-05-05' UNION ALL SELECT '613', '2026-05-29', '2026-05-30';
+needs: The rows are right. Now let the query find them in raw_store_may.
+  FROM raw_store_may
 expect:
   602 | 2026-05-04 | 2026-05-05
   613 | 2026-05-29 | 2026-05-30
@@ -874,6 +917,9 @@ key:
 accept: SELECT COUNT(*), COUNT(NULLIF(NULLIF(NULLIF(phone, ''), 'n/a'), '-')) FROM raw_cards;
 reject: SELECT COUNT(*), COUNT(NULLIF(phone, '')) FROM raw_cards;
 reject: SELECT COUNT(*), COUNT(phone) FROM raw_cards WHERE phone NOT IN ('', 'n/a', '-');
+reject: SELECT 9, 5;
+needs: Both numbers are right. Now let the query count them in raw_cards.
+  FROM raw_cards
 expect:
   9 | 5
 coach: [Ww][Hh][Ee][Rr][Ee] => The WHERE drops the cards too. Keep all cards, and count two ways.
@@ -991,6 +1037,18 @@ reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007
 reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards GROUP BY id, changed HAVING COUNT(*) > 1;
 reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards WHERE id = '0103';
 reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (11, '0007', 'Dapplewick School', '555-0101', '2026-03-01'), (12, '0058', 'Pike, Perch and Sons', '555-0115', '2025-12-08'), (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT * FROM raw_cards;
+reject: SELECT '0031', 2 UNION ALL SELECT '0103', 2;
+reject: INSERT INTO raw_cards (line, id, name, phone, changed) VALUES (13, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); SELECT id, COUNT(*) FROM raw_cards GROUP BY id, changed HAVING COUNT(*) > 1;
+needs: Both cards are right. Now let the query find them in raw_cards.
+  FROM raw_cards
+needs: Both cards are right. But the three new ones have to come in as they were: two of them are there to test your rule.
+  (11, '0007',
+   'Dapplewick School',
+   '555-0101', '2026-03-01'),
+  (12, '0058',
+   'Pike, Perch and Sons',
+   '555-0115', '2025-12-08'),
+  (13, '0031',
 expect:
   0031 | 2
   0103 | 2
@@ -1116,6 +1174,12 @@ reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-011
 reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH fixed AS (SELECT line, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
 reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH numbered AS (SELECT line, substr('0000' || id, -4) AS id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM raw_cards) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
 reject: INSERT INTO raw_cards VALUES (11, '58', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH fixed AS (SELECT line, changed, CASE WHEN id = '44' THEN '0044' ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
+reject: SELECT '0007', 2 UNION ALL SELECT '0012', 4 UNION ALL SELECT '0031', 5 UNION ALL SELECT '0044', 6 UNION ALL SELECT '0058', 11 UNION ALL SELECT '0103', 10;
+reject: INSERT INTO raw_cards VALUES (11, '0058', 'Pike, Perch and Sons', '555-0115', '2026-03-03'); WITH fixed AS (SELECT line, changed, CASE WHEN id = '44' THEN '0044' ELSE id END AS id FROM raw_cards), numbered AS (SELECT line, id, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT id, line FROM numbered WHERE n = 1 ORDER BY id;
+needs: The cards are right. Now let the query choose them from raw_cards.
+  FROM raw_cards
+needs: The cards are right. But the late one has to come in as it was, with the id 58: it is there to test your rule.
+  (11, '58',
 expect:
   0007 | 2
   0012 | 4
@@ -1277,6 +1341,12 @@ reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 
 reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN band NOT IN (SELECT band FROM cards) THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
 reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN ref = 'H110' THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
 reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN band = '0999' THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN ( SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+reject: SELECT 10; SELECT 7, 'H105', 'exact copy' UNION ALL SELECT 11, 'H109', 'no such day' UNION ALL SELECT 12, 'H110', 'no such band' UNION ALL SELECT 15, 'H118', 'no such band';
+reject: INSERT INTO desk_staged VALUES (15, 'H118', '0090', '2026-03-31', NULL, 1, 1500); CREATE TABLE judged AS SELECT *, CASE WHEN date(out) IS NOT out THEN 'no such day' WHEN band IN ('0999', '0090') THEN 'no such band' END AS reason FROM desk_staged; CREATE TABLE clean_desk AS SELECT MIN(line) AS line, ref, band, out, back, pieces, cents FROM judged WHERE reason IS NULL GROUP BY ref, band, out, back, pieces, cents; CREATE TABLE put_aside AS SELECT line, ref, COALESCE(reason, 'exact copy') AS reason FROM judged WHERE line NOT IN (SELECT line FROM clean_desk); SELECT COUNT(*) FROM clean_desk; SELECT line, ref, reason FROM put_aside;
+needs: The report is right. Now let the program make it from desk_staged.
+  FROM desk_staged
+needs: The report is right, but only for these lines. Ask the table cards which bands there are, and it will be right next month, too.
+  cards
 expect:
   10
   7 | H105 | exact copy
@@ -1370,6 +1440,12 @@ reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026'
 reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); WITH fixed AS (SELECT *, CASE WHEN piano GLOB 'P[0-9]' THEN 'P0' || substr(piano, 2) ELSE piano END AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c, length(c) FROM fixed WHERE p <> piano AND c <> customer;
 reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); SELECT no, CASE WHEN piano GLOB 'P[0-9]' THEN 'P0' || substr(piano, 2) ELSE piano END, customer, length(customer) FROM raw_ludlam WHERE piano GLOB 'P[0-9]' OR customer <> trim(customer);
 reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P105', 'Edda Voss', '4/2/2026', '38,00'), (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); WITH fixed AS (SELECT *, CASE WHEN piano = 'P1' THEN 'P0' || substr(piano, 2) ELSE piano END AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c, length(c) FROM fixed WHERE p <> piano OR c <> customer;
+reject: SELECT 10, 'P04', 'Edda Voss', 9 UNION ALL SELECT 10, 'P04', 'Edda Voss', 9 UNION ALL SELECT 11, 'P01', 'Dapplewick Baths', 16 UNION ALL SELECT 16, 'P07', 'Rosa Tamm', 9;
+reject: INSERT INTO raw_ludlam VALUES (12, '16', 'P7', 'Rosa Tamm', '4/3/2026', '45,50'); WITH fixed AS (SELECT *, 'P' || substr('00' || substr(piano, 2), -2) AS p, trim(customer) AS c FROM raw_ludlam) SELECT no, p, c, length(c) FROM fixed WHERE p <> piano OR c <> customer;
+needs: The lines are right. Now let the query find them in raw_ludlam.
+  FROM raw_ludlam
+needs: The lines are right. But both late lines have to come in as they were: P105 is there to test your rule.
+  '15', 'P105', 'Edda Voss'
 expect:
   10 | P04 | Edda Voss | 9
   10 | P04 | Edda Voss | 9
@@ -1488,6 +1564,19 @@ reject:
                     day_of(r['start']))
   except ValueError:
       print('no such day')
+reject:
+  for line in ('7 2026-03-02',
+               '8 2026-03-04',
+               '9 2026-03-14',
+               '10 2026-03-16',
+               '10 2026-03-18',
+               '11 2026-03-23',
+               '12 no start',
+               '13 no such day',
+               '14 2026-03-30'):
+      print(line)
+needs: The answers are right. Now let the program work them out from ludlam.csv.
+  'ludlam.csv'
 expect:
   7 2026-03-02
   8 2026-03-04
@@ -1554,6 +1643,14 @@ reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026',
 reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END AS cents FROM raw_ludlam ORDER BY line;
 reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY line DESC) AS n FROM raw_ludlam) SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9]*' THEN CAST(price AS INTEGER) * 100 END AS cents FROM numbered WHERE n = 1 ORDER BY line;
 reject: INSERT INTO raw_ludlam VALUES (11, '15', 'P06', 'Rosa Tamm', '4/2/2026', '41,00'), (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY start DESC) AS n FROM raw_ludlam) SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END AS cents FROM numbered WHERE n = 1 ORDER BY line;
+reject: SELECT 7, '3/2/2026', 4550 UNION ALL SELECT 8, '3/4/2026', 3800 UNION ALL SELECT 9, '3/14/2026', 5200 UNION ALL SELECT 10, '3/18/2026', 3800 UNION ALL SELECT 11, '3/23/2026', 4550 UNION ALL SELECT 12, '', 4100 UNION ALL SELECT 13, '3/32/2026', 6000 UNION ALL SELECT 14, '3/30/2026', 0 UNION ALL SELECT 15, '4/1/2026', NULL;
+reject: INSERT INTO raw_ludlam VALUES (12, '15', 'P06', 'Rosa Tamm', '4/1/2026', 'n/a'); WITH numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY no ORDER BY start DESC) AS n FROM raw_ludlam) SELECT no, start, CASE WHEN price = 'free' THEN 0 WHEN price GLOB '[0-9][0-9],[0-9][0-9]' THEN CAST(replace(price, ',', '') AS INTEGER) END AS cents FROM numbered WHERE n = 1 ORDER BY line;
+needs: The prices are right. Now let the query work them out from raw_ludlam.
+  FROM raw_ludlam
+needs: The prices are right. But both late lines have to come in as they were: they are there to test your rule.
+  '4/2/2026', '41,00'),
+  (12, '15', 'P06', 'Rosa Tamm',
+   '4/1/2026', 'n/a')
 expect:
   7 | 3/2/2026 | 4550
   8 | 3/4/2026 | 3800
@@ -1641,6 +1738,9 @@ reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a',
 reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n, ROW_NUMBER() OVER (PARTITION BY id, name, phone, changed ORDER BY line DESC) AS copy FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' WHEN n > 1 THEN 'older version' ELSE 'exact copy' END AS decision FROM numbered ORDER BY line;
 reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' WHEN EXISTS (SELECT 1 FROM fixed f WHERE f.id = numbered.id AND f.name = numbered.name AND f.phone = numbered.phone AND f.changed = numbered.changed) THEN 'exact copy' ELSE 'older version' END AS decision FROM numbered ORDER BY line;
 reject: INSERT INTO raw_cards VALUES (11, '0031', 'Little Thunder Brass', 'n/a', '2026-01-30'); WITH fixed AS (SELECT line, name, phone, changed, CASE WHEN id GLOB '[0-9][0-9]' THEN '00' || id ELSE id END AS id FROM raw_cards), numbered AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC, line DESC) AS n FROM fixed) SELECT line, CASE WHEN n = 1 THEN 'keep' WHEN line = 9 THEN 'exact copy' ELSE 'older version' END AS decision FROM numbered ORDER BY line;
+reject: SELECT 2, 'keep' UNION ALL SELECT 3, 'older version' UNION ALL SELECT 4, 'keep' UNION ALL SELECT 5, 'exact copy' UNION ALL SELECT 6, 'keep' UNION ALL SELECT 7, 'keep' UNION ALL SELECT 8, 'older version' UNION ALL SELECT 9, 'exact copy' UNION ALL SELECT 10, 'keep' UNION ALL SELECT 11, 'keep';
+needs: The journal is right. Now let the query write it from raw_cards.
+  FROM raw_cards
 expect:
   2 | keep
   3 | older version

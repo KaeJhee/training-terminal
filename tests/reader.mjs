@@ -1797,6 +1797,13 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   for (const n of [1, 2]) { text = await run(free, 'import os\nprint(sorted(os.listdir()), "_start" in globals())\nprint(open("coats.csv", "rb").read())\nopen("mine.txt", "w").write("x")\nopen("coats.csv", "w").write("y")'); check(text === "It prints ['coats.csv'] False b'\\xef\\xbb\\xbfticket;name\\r\\n007;Zo\\xc3\\xab \\r\\n'", `run ${n}: a Python cell finds the files as they were, byte for byte`, text); }
   text = await run(free, 'x = 1\ny = z'); check(/^It stopped with an error NameError: name 'z' is not defined/.test(text) && !/_start/.test(text), 'an error of the reader names no program of the page', text);
   text = await run(sql, 'SELEC 1'); check(/^It stopped with an error .*syntax/i.test(text), 'and SQL goes on after Python', text);
+  // The same for SQL: its reader has three messages, and a coach line is for all the others.
+  const START = "CREATE TABLE coats (ticket TEXT, colour TEXT);\nINSERT INTO coats VALUES (31, 'blue')", POINT = 'SQL cannot read past that point. Look there first, then just in front of it.';
+  for (const [end, says] of [[';\nSELEC ticket FROM coats;', 'near "SELEC": syntax error'], [";\nSELECT 'ticket FROM coats;", 'unrecognized token: "'], [';\nSELECT (ticket', 'incomplete input']]) {
+    text = await run(sql, START + end); check(text.startsWith('It stopped with an error ' + says) && text.endsWith(POINT) && !/quote marks/.test(text), `a coach line about something else is not shown under \`${says}\``, text);
+  }
+  text = await run(sql, "INSERT INTO coats VALUES (31, 'blue' 'red');"); check(/Between two values goes a comma\.$/.test(text) && !/quote marks|past that point/.test(text), 'a `syntax` line is shown instead, in SQL too', text);
+  text = await run(sql, START + ';\nSELECT tickets FROM coats;'); check(/no such column: tickets Without quote marks/.test(text) && !/past that point/.test(text), 'a query that SQL can read keeps its coach line, also when it stops', text);
   // The questions: the words and the engine of the language.
   const guess = async (name, answer) => { const w = box(p, name), again = button(w, 'Try again'); if (await again.count()) await again.click(); await w.locator('input').fill(answer); await button(w, 'Check').click(); return res(w); };
   text = await guess('What comes back?', '3'); check(/^The answer is 2/.test(text), 'a question about SQL', text);
@@ -1988,10 +1995,11 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
   }
   // An engine that does not load is asked for once in a run, not once more for each check: on a stalled line that is a minute each.
   const loads = () => p.evaluate(() => window.__loads);
-  await p.context().route(/sql-(wasm|asm)/, (r) => r.abort());
+  // The server drops the line: in Firefox, Playwright does not stop what a worker asks for.
+  ['sql-wasm.js', 'sql-wasm.wasm'].forEach((x) => odd.fail.add('/vendor/sql.js/' + x));
   await p.evaluate(() => { const e = window.__ghost.app._engineFor('sql'), was = e._spawn; window.__loads = 0; e._spawn = function () { if (!this.worker) window.__loads++; return was.call(this); }; e._kill(); });
   said = await go(w, 'SELECT 1;'); check(/^SQL did not load\./.test(said) && await loads() === 1, 'SQL that does not load: one try for the program and all its checks', [said, await loads()]);
-  await p.context().unroute(/sql-(wasm|asm)/); said = await go(w, "CREATE TABLE pegs (ticket TEXT, name TEXT);\nINSERT INTO pegs VALUES ('031', 'Mia');"); check(PASS.test(said) && await loads() === 2, 'and the next run tries again', [said, await loads()]);
+  odd.fail.clear(); said = await go(w, "CREATE TABLE pegs (ticket TEXT, name TEXT);\nINSERT INTO pegs VALUES ('031', 'Mia');"); check(PASS.test(said) && await loads() === 2, 'and the next run tries again', [said, await loads()]);
   await p.context().close();
   p = await visit({ at: odd, hash: '#book/data/may.count' }); let asked = 0; await p.context().route(/jsdelivr/, (r) => (asked++ ? r.continue() : r.abort())); await shown(p); w = box(p, COUNT);
   const hasPython = () => p.evaluate(() => window.__ghost.app._engineFor('python').ready);
@@ -2098,9 +2106,12 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
   const real = await bookSite({ content: fileURLToPath(new URL('../src/content', import.meta.url)) });
   const some = only.filter((x) => x.startsWith('WRITTEN:')).map((x) => x.slice(8));
   for (const [t, b] of Object.entries(real.books)) {
-  const secs = b.chapters.flatMap((c) => c.sections).filter((s) => s.blocks.length);
+  // A book in progress may have a gap between two written chapters: Next leads through it. A final book has none.
+  const every = b.chapters.flatMap((c) => c.sections), written = every.filter((s) => s.blocks.length), secs = every.slice(every.indexOf(written[0]), every.indexOf(written.at(-1)) + 1);
   if (t === 'cpp') check(secs.length >= 48, 'chapters 1 to 5 are there', secs.length);
-  if (!secs.length || (some.length && !some.includes(t))) continue;
+  if (some.length && !some.includes(t)) continue;
+  if (b.final) check(written.length === every.length, `${t}: a final book has no empty page`, every.filter((s) => !s.blocks.length).map((s) => s.id));
+  if (!written.length) continue;
   for (const [width, theme] of [[1280, 'ghost'], [375, 'paper']]) {
     const p = await visit({ at: real, hash: `#book/${t}/${secs[0].id}`, store: { 'ghost.theme': theme }, viewport: { width, height: 800 } });
     const saved = () => p.evaluate(() => ({ ...localStorage }));
@@ -2110,6 +2121,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
       if (!await title(p, s.title)) { check(false, `${at}: Next leads here`, await shown(p)); break; }
       passed++;
       await p.waitForFunction(() => !document.querySelector('.is-late'));
+      check(/This section is not written yet\./.test(await p.textContent('.rd-page')) === !s.blocks.length, `${at}: an empty page says so, and no other does`);
       const wide = await p.evaluate(() => { const v = document.querySelector('.rd-page'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth, ...[...v.querySelectorAll('pre, .rd-walk')].map((e) => e.scrollWidth - e.clientWidth)]; });
       check(wide.every((x) => x <= 1), `${at}: nothing scrolls sideways, code included`, wide);
       const widgets = s.blocks.filter((b) => b.t === 'w' || b.t === 'check');
