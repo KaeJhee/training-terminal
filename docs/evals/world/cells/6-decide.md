@@ -30,7 +30,7 @@ the cafe.
 ```widget cell id=biggest-heap-first
 lang: python
 title: The biggest heap first
-task: Each bad answer got a word for its fault. For version 3 print the faults with their counts, the most frequent first.
+task: Yusra gave each bad answer a word for its fault. Count the faults of version 3. Print each with its count, the most frequent first.
 code:
   import csv
   from collections import Counter
@@ -39,8 +39,8 @@ code:
   heaps = Counter(
       r['fault'] for r in rows
       if r['version'] == '3')
-  for name, n in heaps.items():
-      print(name, n)
+  for why, n in heaps.items():
+      print(why, n)
 key:
   import csv
   from collections import Counter
@@ -50,8 +50,8 @@ key:
       r['fault'] for r in rows
       if r['version'] == '3'
       and r['fault'])
-  for name, n in heaps.most_common():
-      print(name, n)
+  for why, n in heaps.most_common():
+      print(why, n)
 accept:
   import csv
   from collections import Counter
@@ -63,14 +63,13 @@ accept:
           heaps[r['fault']] += 1
   for name, n in sorted(heaps.items(), key=lambda x: -x[1]):
       print(name, n)
-needs: Those lines were typed by hand. Let the `Counter` make the heaps.
-  with open('answers.csv') as f:
-      rows = list(csv.DictReader(f))
+needs: Those lines were typed by hand. Let the `Counter` make the heaps from the file.
+  'answers.csv'
 reject:
   print('wrong 3')
   print('refused 2')
   print('half 1')
-reply: Those lines were typed by hand. Let the `Counter` make the heaps.
+reply: Those lines were typed by hand. Let the `Counter` make the heaps from the file.
 reject:
   import csv
   from collections import Counter
@@ -78,11 +77,10 @@ reject:
       rows = list(csv.DictReader(f))
   heaps = Counter(
       r['fault'] for r in rows
-      if r['version'] == '3'
-      )
-  for name, n in heaps.most_common():
-      print(name, n)
-reply: One heap has no name: those are the good answers. Leave out what has no fault.
+      if r['version'] == '3')
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: The good answers have an empty text as their fault, and so they make a heap, too. Leave out what has no fault.
 reject:
   import csv
   from collections import Counter
@@ -92,9 +90,58 @@ reject:
       r['fault'] for r in rows
       if r['version'] == '3'
       and r['fault'])
-  for name, n in heaps.items():
-      print(name, n)
-reply: The heaps are right, but not in order. `most_common()` puts the largest first.
+  for why, n in heaps.items():
+      print(why, n)
+reply: Nothing puts the heaps in order yet. `most_common()` hands them over with the largest first.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r["version"] == "3"
+      and r["fault"])
+  for why, n in heaps.items():
+      print(why, n)
+reply: Nothing puts the heaps in order yet. `most_common()` hands them over with the largest first.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and r['fault'])
+  for why, n in sorted(
+          heaps.items()):
+      print(why, n)
+reply: That sorts by the name, from a to z. `most_common()` sorts by the count.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and r['fault'])
+  for why, n in sorted(heaps.items(), key=lambda x: x[1]):
+      print(why, n)
+reply: That puts the smallest first. `most_common()` puts the largest first.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and r['fault'])
+  for why, n in heaps.most_common(1):
+      print(why, n)
+reply: The number in the brackets says how many heaps you want. Leave the brackets empty, and you get them all.
 reject:
   import csv
   from collections import Counter
@@ -104,18 +151,123 @@ reject:
       r['fault'] for r in rows
       if r['version'] == '2'
       and r['fault'])
-  for name, n in heaps.most_common():
-      print(name, n)
-reply: Those are the faults of version 2. The task is about version 3.
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: The task is about version 3. Ask for `'3'`.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == 3
+      and r['fault'])
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: In the file the version is a text. Keep the quote marks: `'3'`.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['fault'])
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: Keep the test for version 3. Here the faults of all four versions fall into the heaps.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      or r['fault'])
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: With `or`, one test is enough. Here both must hold: `and`.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and r['person']
+      == 'pass')
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: That keeps the good answers. Only the bad ones have a fault: `and r['fault']`.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and not r['fault'])
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: That keeps the good answers. Only the bad ones have a fault: `and r['fault']`.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and r['fault']
+      is not None)
+  for why, n in heaps.most_common():
+      print(why, n)
+reply: Where nothing is wrong the file has an empty text, not `None`. An empty text counts as False: `and r['fault']`.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and r['fault'])
+  for why, n in heaps.most_common():
+      print(n, why)
+reply: First the fault, then its count.
+reject:
+  import csv
+  from collections import Counter
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  heaps = Counter(
+      r['fault'] for r in rows
+      if r['version'] == '3'
+      and r['fault'])
+  print(heaps.most_common())
+reply: Keep the loop, so that each heap gets a line of its own: the fault, then its count.
 expect:
   wrong 3
   refused 2
   half 1
-coach: ==\s*'2' => Those are the faults of version 2. The task is about version 3.
-coach: fault'\]\s*(!=|is\s+not)\s*None => Where nothing is wrong the file has an empty text, not `None`. An empty text counts as False: `and r['fault']`.
-coach: ^(?![\s\S]*(and\s+r\['(fault|person)'\]|if\s+r\['fault'\])) => One heap has no name: those are the good answers. Leave out what has no fault.
-coach: ^(?![\s\S]*(most_common|sorted)) => The heaps are right, but not in order. `most_common()` puts the largest first.
-miss: Three lines, the largest number first.
+coach: version['"]\]\s*==\s*['"][124]['"] => The task is about version 3. Ask for `'3'`.
+coach: version['"]\]\s*==\s*\d => In the file the version is a text. Keep the quote marks: `'3'`.
+coach: ^(?![\s\S]*version) => Keep the test for version 3. Here the faults of all four versions fall into the heaps.
+coach: \bor\s+r\[ => With `or`, one test is enough. Here both must hold: `and`.
+coach: person['"]\]\s*==\s*['"]pass|not\s+r\[['"]fault|fault['"]\]\s*==\s*(''|"") => That keeps the good answers. Only the bad ones have a fault: `and r['fault']`.
+coach: fault['"]\]\s*(!=|is\s+not)\s*None => Where nothing is wrong the file has an empty text, not `None`. An empty text counts as False: `and r['fault']`.
+coach: ^(?![\s\S]*(and\s+r\[['"](fault|person)|if\s+r\[['"](fault|person)|if\s+(name|why)|heaps\[['"]{2}|len\()) => The good answers have an empty text as their fault, and so they make a heap, too. Leave out what has no fault.
+coach: print\(\s*(heaps|sorted) => Keep the loop, so that each heap gets a line of its own: the fault, then its count.
+coach: most_common\(\s*\d => The number in the brackets says how many heaps you want. Leave the brackets empty, and you get them all.
+coach: sorted\(\s*heaps(\.items\(\))?\s*\) => That sorts by the name, from a to z. `most_common()` sorts by the count.
+coach: ^(?![\s\S]*(most_common|sorted|\.sort)) => Nothing puts the heaps in order yet. `most_common()` hands them over with the largest first.
+coach: ^(?![\s\S]*(most_common|reverse|-))[\s\S]*sort => That puts the smallest first. `most_common()` puts the largest first.
+coach: print\(\s*n\s*, => First the fault, then its count.
+miss: One line for each kind of fault: its word, then its count. The largest count comes first.
 hint: The first `if` can test two things. An empty text counts as False.
 ```
 
@@ -137,7 +289,7 @@ PPP......F.F.
 ```widget cell id=which-change-helps
 lang: python
 title: Which change helps most?
-task: Yusra took 6 failing questions and 6 good ones, and tried three changes, one at a time. Once she asked again and changed nothing. For each trial print its name, how many failing questions pass now, and how many good ones fail.
+task: Four trials, and each asks the same twelve questions. For each trial print its name, how many of the failing questions pass now, and how many of the good ones fail.
 code:
   before = 'FFFFFF PPPPPP'
   trials = {
@@ -181,7 +333,7 @@ accept:
       broken = pairs.count('PF')
       print(name, mended, broken)
 needs: Those numbers were typed by hand. Compare before and after in the loop.
-  for name, after in trials.items():
+  in trials
 reject:
   print('softer 3 2')
   print('spelling 0 0')
@@ -204,7 +356,7 @@ reject:
           if a == 'P' and b == 'F':
               broken = broken + 1
       print(name, mended, broken)
-reply: That counts all that pass now, also those that passed before. Mended means F before, and P after.
+reply: This `if` asks only about afterwards, so a question that was good all along counts, too. Mended means F before, and P after.
 reject:
   before = 'FFFFFF PPPPPP'
   trials = {
@@ -221,7 +373,24 @@ reject:
           if b == 'F':
               broken = broken + 1
       print(name, mended, broken)
-reply: That counts all that fail now, also those that failed before. Broken means P before, and F after.
+reply: This `if` asks only about afterwards, so a question that was bad all along counts, too. Broken means P before, and F after.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a == "F" and b == "P":
+              mended = mended + 1
+          if b == "F":
+              broken = broken + 1
+      print(name, mended, broken)
+reply: This `if` asks only about afterwards, so a question that was bad all along counts, too. Broken means P before, and F after.
 reject:
   before = 'FFFFFF PPPPPP'
   trials = {
@@ -236,17 +405,158 @@ reject:
           if a == 'F' and b == 'P':
               mended = mended + 1
       print(name, mended, broken)
-reply: `broken` is still 0 everywhere. Without it, two changes look much alike. Count P before, and F after.
+reply: Nothing counts `broken` yet. A cure can also break what was good. Count P before, and F after.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a != b:
+              mended = mended + 1
+      print(name, mended, broken)
+reply: Where the two differ, a P now is mended, and an F now is broken. So each count needs an `if` of its own.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a == 'P' and b == 'F':
+              mended = mended + 1
+          if a == 'F' and b == 'P':
+              broken = broken + 1
+      print(name, mended, broken)
+reply: The two have changed places. Mended goes from F to P, and broken from P to F.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a == 'F' or b == 'P':
+              mended = mended + 1
+          if a == 'P' or b == 'F':
+              broken = broken + 1
+      print(name, mended, broken)
+reply: With `or`, one test is enough. Here both must hold: `and`.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  mended = broken = 0
+  for name, after in trials.items():
+      for a, b in zip(before,
+                      after):
+          if a == 'F' and b == 'P':
+              mended = mended + 1
+          if a == 'P' and b == 'F':
+              broken = broken + 1
+      print(name, mended, broken)
+reply: Each trial starts at 0 again. Put `mended = broken = 0` inside the first loop.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a == 'F' and b == 'P':
+              mended = mended + 1
+          else:
+              broken = broken + 1
+      print(name, mended, broken)
+reply: `else` takes all that is left, also the questions that did not change. Broken means P before, and F after.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a == 'F' and b == 'P':
+              mended = mended + 1
+          if a == 'P' and b == 'F':
+              mended = mended - 1
+      print(name, mended, broken)
+reply: Count the broken ones apart, in `broken`. One number for both would hide what a change costs.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a == 'P' and b == 'P':
+              mended = mended + 1
+          if a == 'P' and b == 'F':
+              broken = broken + 1
+      print(name, mended, broken)
+reply: One of your tests looks for questions that stayed the same. Count only those that changed.
+reject:
+  before = 'FFFFFF PPPPPP'
+  trials = {
+      'softer': 'PPPFFF PPFPFP',
+      'spelling': 'FFFFFF PPPPPP',
+      'examples': 'PPPPFF PPPPPP',
+      'nothing': 'PFFFFF PPPPFP'}
+  for name, after in trials.items():
+      mended = broken = 0
+      for a, b in zip(before,
+                      after):
+          if a == 'F' and b == 'P':
+              mended = mended + 1
+          if a == 'P' and b == 'F':
+              broken = broken + 1
+      print(name, broken, mended)
+reply: First mended, then broken.
 expect:
   softer 3 2
   spelling 0 0
   examples 4 0
   nothing 1 1
-coach: if a != b: => Where the two differ, a P now is mended, and an F now is broken. So each count needs its own `if`.
-coach: \n {8}if b == 'P' => That counts all that pass now, also those that passed before. Mended means F before, and P after.
-coach: \n {8}if b == 'F' => That counts all that fail now, also those that failed before. Broken means P before, and F after.
-coach: ^(?![\s\S]*broken\s*(\+=|=\s*broken)) => `broken` is still 0 everywhere. Without it, two changes look much alike. Count P before, and F after.
-miss: Four lines: the name, mended, broken. Even without a change two questions turn round.
+coach: if\s+a\s*!=\s*b\s*: => Where the two differ, a P now is mended, and an F now is broken. So each count needs an `if` of its own.
+coach: ==\s*['"][FP]['"]\s+or\s+[ab]\b => With `or`, one test is enough. Here both must hold: `and`.
+coach: a\s*==\s*(['"])([FP])\1\s+and\s+b\s*==\s*\1\2\1 => One of your tests looks for questions that stayed the same. Count only those that changed.
+coach: mended\s*(-\s*1|-=) => Count the broken ones apart, in `broken`. One number for both would hide what a change costs.
+coach: a\s*==\s*['"]P['"]\s+and\s+b\s*==\s*['"]F['"]\s*:\s*mended => The two have changed places. Mended goes from F to P, and broken from P to F.
+coach: \n {8}if\s+b\s*==\s*['"]P => This `if` asks only about afterwards, so a question that was good all along counts, too. Mended means F before, and P after.
+coach: \n {8}if\s+b\s*==\s*['"]F => This `if` asks only about afterwards, so a question that was bad all along counts, too. Broken means P before, and F after.
+coach: ^(?![\s\S]*(broken\s*\+=|broken\s*=(?!\s*0\b))) => Nothing counts `broken` yet. A cure can also break what was good. Count P before, and F after.
+coach: else\s*:\s*broken => `else` takes all that is left, also the questions that did not change. Broken means P before, and F after.
+coach: =\s*0\s*\n+for\s+name => Each trial starts at 0 again. Put `mended = broken = 0` inside the first loop.
+coach: print\(\s*name\s*,\s*broken => First mended, then broken.
+miss: Four lines: the name of the trial, then mended, then broken. A question that did not change counts in neither.
 hint: Two tests, each with `and`: one for what got better, one for what got worse.
 ```
 
@@ -258,8 +568,8 @@ with open('answers.csv') as f:
     rows = list(csv.DictReader(f))
 for r in rows:
     if (r['version'] == '1'
-            and r['id'] in
-            'Q43 Q57'):
+            and r['id']
+            in ('Q43', 'Q57')):
         print(r['id'], r['fault'])
         print(' ', r['answer'])
 ```
@@ -324,8 +634,7 @@ accept:
           and (fact[r['id']] == '3' or fact[r['id']] == '11')]
       print(v, *ids)
 needs: Those ids were typed by hand. Let the program look them up.
-  with open('answers.csv') as f:
-      rows = list(csv.DictReader(f))
+  'answers.csv'
 reject:
   print('1 Q08 Q12 Q43')
   print('2 Q08 Q12 Q43')
@@ -349,7 +658,7 @@ reject:
           and fact[r['id']]
           in (3, 11)]
       print(v, *ids)
-reply: Nothing is found, for the file holds texts: `'3'` is not `3`. Write the numbers with quote marks.
+reply: The file holds texts, and `'3'` is not `3`. Write both numbers with quote marks.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -367,7 +676,25 @@ reject:
           and fact[r['id']]
           in '3, 11']
       print(v, *ids)
-reply: `in` a text looks for signs: fact 1 is found in it, too. Use a tuple, `('3', '11')`.
+reply: In a text, `in` looks for signs, and the 1 of fact 1 stands in it, too. Use a tuple: `('3', '11')`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']]
+          in '3 11']
+      print(v, *ids)
+reply: In a text, `in` looks for signs, and the 1 of fact 1 stands in it, too. Use a tuple: `('3', '11')`.
 reject:
   import csv
   with open('cases.csv') as f:
@@ -384,20 +711,244 @@ reject:
           and fact[r['id']]
           in ('3', '11')]
       print(v, *ids)
-reply: Those are all answers about the two facts. Only the bad ones count.
+reply: Nothing asks for the mark. Only the bad answers belong here.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'pass'
+          and fact[r['id']]
+          in ('3', '11')]
+      print(v, *ids)
+reply: Those are the good answers. The bad ones have the mark `fail`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']] == '3'
+          or fact[r['id']] == '11']
+      print(v, *ids)
+reply: `and` binds more tightly than `or`. Put brackets round the two tests for the fact, or use `in ('3', '11')`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']]
+          in ('3' or '11')]
+      print(v, *ids)
+reply: `'3' or '11'` gives only the first of them. Put a comma in place of the `or`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']]
+          == ('3', '11')]
+      print(v, *ids)
+reply: `==` compares with the two together, and no fact is both. Ask with `in`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']]
+          not in ('3', '11')]
+      print(v, *ids)
+reply: `not in` keeps all the other facts. Take the `not` out.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and (fact[r['id']] == '3'
+          or '11')]
+      print(v, *ids)
+reply: `or '11'` is always True, so it keeps each bad answer. Use `in ('3', '11')`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']] == '3'
+          and fact[r['id']] == '11']
+      print(v, *ids)
+reply: No question stands on both facts at once. One of the two is enough: `in ('3', '11')`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']] == '3']
+      print(v, *ids)
+reply: The nuts are missing. They are fact 11.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact[r['id']] == '11']
+      print(v, *ids)
+reply: The drawbridge is missing. It is fact 3.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and r['fact']
+          in ('3', '11')]
+      print(v, *ids)
+reply: The fact stands in the other file. `fact[r['id']]` looks it up.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and r['id']
+          in ('3', '11')]
+      print(v, *ids)
+reply: That asks for the id of the question. The number of its fact is `fact[r['id']]`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  fact = {c['id']: c['fact']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  for v in ('1', '2', '3', '4'):
+      ids = [
+          r['id'] for r in rows
+          if r['version'] == v
+          and r['person'] == 'fail'
+          and fact
+          in ('3', '11')]
+      print(v, *ids)
+reply: `fact` is the whole dict. Look up the fact of this question: `fact[r['id']]`.
 expect:
   1 Q08 Q12 Q43
   2 Q08 Q12 Q43
   3 Q08
   4
-coach: in\s*\(3,\s*11\)|in\s*\[3,\s*11\] => Nothing is found, for the file holds texts: `'3'` is not `3`. Write the numbers with quote marks.
-coach: in\s*'3[^']*11' => `in` a text looks for signs: fact 1 is found in it, too. Use a tuple, `('3', '11')`.
-coach: or\s+'11' => `or '11'` is always True, so each bad answer is in. Use `in ('3', '11')`.
-coach: r\['fact'\] => The fact stands in the other file. `fact[r['id']]` looks it up.
-coach: r\['id'\]\s*in\s*\( => That asks for the id of the question. The number of its fact is `fact[r['id']]`.
-coach: ^(?![\s\S]*'(fail|pass)') => Those are all answers about the two facts. Only the bad ones count.
-coach: ^(?![\s\S]*fact\[) => That lists each bad answer. Keep those whose fact is 3 or 11: `fact[r['id']]` gives the fact.
-miss: Four lines. The first two name three ids each, the third names one, the last none.
+coach: person['"]\]\s*==\s*['"]pass => Those are the good answers. The bad ones have the mark `fail`.
+coach: (?<!int\()fact\[r\[['"]id['"]\]\]\s*(in\s*[(\[{]\s*3\b|==\s*(3|11)\b) => The file holds texts, and `'3'` is not `3`. Write both numbers with quote marks.
+coach: in\s*[(]?\s*['"]3[^'"]*11 => In a text, `in` looks for signs, and the 1 of fact 1 stands in it, too. Use a tuple: `('3', '11')`.
+coach: in\s*[(\[{]\s*['"]3['"]\s*or => `'3' or '11'` gives only the first of them. Put a comma in place of the `or`.
+coach: ==\s*[(\[{] => `==` compares with the two together, and no fact is both. Ask with `in`.
+coach: not\s+in\s*[(\[{] => `not in` keeps all the other facts. Take the `not` out.
+coach: int\(\s*fact\[r\[['"]id['"]\]\]\s*\)\s*(in\s*[(\[{]|==)\s*['"] => `int` makes a number of the fact, and `'3'` is a text. Leave the `int` out.
+coach: \bor\s+['"]?11 => `or '11'` is always True, so it keeps each bad answer. Use `in ('3', '11')`.
+coach: r\[['"]fact['"]\] => The fact stands in the other file. `fact[r['id']]` looks it up.
+coach: r\[['"]id['"]\]\s*in\s*[(\[{'"] => That asks for the id of the question. The number of its fact is `fact[r['id']]`.
+coach: \bfact\s+in\b|\bfact\s*== => `fact` is the whole dict. Look up the fact of this question: `fact[r['id']]`.
+coach: ==\s*['"](3|11)['"]\s+and\s+fact => No question stands on both facts at once. One of the two is enough: `in ('3', '11')`.
+coach: and\s+fact\[r\[['"]id['"]\]\]\s*==\s*['"](3|11)['"]\s+or\b => `and` binds more tightly than `or`. Put brackets round the two tests for the fact, or use `in ('3', '11')`.
+coach: ^(?![\s\S]*(fail|pass)) => Nothing asks for the mark. Only the bad answers belong here.
+coach: ^(?![\s\S]*fact\[r) => Nothing asks for the fact yet. `fact[r['id']]` gives its number, and only 3 and 11 count here.
+coach: ^(?![\s\S]*11) => The nuts are missing. They are fact 11.
+coach: ^(?![\s\S]*(\bin\s*[(\[{]\s*['"](3|11)['"]|\bor\b)) => The drawbridge is missing. It is fact 3.
+miss: Four lines, one for each version. Each begins with the number of the version, also if no id follows.
 hint: One more `and` in the list: the fact of this id is one of the two.
 ```
 
@@ -428,7 +979,7 @@ print(round(low(540, 600), 3))
 ```widget cell id=enough-for-the-mark
 lang: python
 title: How many must be good?
-task: The mark is 0.8, and the low end must reach it. For 30, 60 and 200 questions find the smallest number of good answers that is enough. Print the questions, that number, and its share with two places.
+task: The mark is 0.8, and the low end must reach it. For 30, 60 and 200 questions find the smallest number of good answers that is enough. Print the number of questions, that number, and its share with two places.
 code:
   from math import sqrt
 
@@ -479,7 +1030,7 @@ accept:
       print(n, good,
             round(good / n, 2))
 needs: Those numbers were typed by hand. Let the loop look for them with `low`.
-  for n in (30, 60, 200):
+  low(good
 reject:
   print('30 29 0.97')
   print('60 55 0.92')
@@ -502,7 +1053,97 @@ reject:
           good = good + 1
       print(n, good,
             round(good / n, 2))
-reply: The mark is 0.8. The 95 of 100 belongs to the range, and stands in the 1.96 already.
+reply: The mark is 0.8. The 95 of 100 belongs to the range, and is in the 1.96 already.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while round(low(good, n), 2) < 0.8:
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: Rounding lifts 0.7995 to 0.8, and that lets one good answer too few through. Compare the low end as it is.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while round(low(good, n), 3) < 0.8:
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: Rounding lifts 0.7995 to 0.8, and that lets one good answer too few through. Compare the low end as it is.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while low(good, n) >= 0.8:
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: A `while` goes on as long as its condition is true. Go on while the low end is under the mark: `<`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while low(good / n, n) < 0.8:
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: `low` divides by `n` itself. Give it the number of good answers: `low(good, n)`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while low(n, good) < 0.8:
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: First the good ones, then all of them: `low(good, n)`.
 reject:
   from math import sqrt
 
@@ -520,16 +1161,95 @@ reject:
           good = good + 1
       print(n, good,
             round(good / n, 2))
-reply: The low end depends on `good`, so work it out anew in each round: `low(good, n)`.
+reply: The low end changes with `good`. Work it out in each round, in the condition of the `while`: `low(good, n)`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while good / n < low(54, 60):
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: The low end changes with `good`. Work it out in each round, in the condition of the `while`: `low(good, n)`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while low(good, n) < 0.7:
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: The mark is 0.8, and it was set before. Leave it there.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 0
+      while low(good, n) < 0.8:
+          good = good + 1
+      print(n, good,
+            round(low(good, n), 2))
+reply: The last number is the share of good answers, `good / n`, and not the low end.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  for n in (30, 60, 200):
+      good = 1
+      while low(good + 1, n) < 0.8:
+          good = good + 1
+      print(n, good,
+            round(good / n, 2))
+reply: The loop looks one answer ahead, so it stops one too early. Ask for `low(good, n)`.
 expect:
   30 29 0.97
   60 55 0.92
   200 172 0.86
-coach: while\s+good\s*/\s*n => This takes the share itself. With few questions luck could have made it. Compare the low end with the mark: `low(good, n)`.
-coach: <\s*0\.95 => The mark is 0.8. The 95 of 100 belongs to the range, and stands in the 1.96 already.
+coach: (while|if)\b[^\n]*round\(\s*low => Rounding lifts 0.7995 to 0.8, and that lets one good answer too few through. Compare the low end as it is.
+coach: round\(\s*low => The last number is the share of good answers, `good / n`, and not the low end.
+coach: low\(\s*\d => The low end changes with `good`. Work it out in each round, in the condition of the `while`: `low(good, n)`.
+coach: while\s+good\s*/\s*n => This asks for the share itself, and luck can lift that. Compare the low end with the mark: `low(good, n)`.
+coach: <=?\s*0?\.95 => The mark is 0.8. The 95 of 100 belongs to the range, and is in the 1.96 already.
+coach: <=?\s*(0?\.(?!80?\b)\d+|[1-9]\d*)\s*: => The mark is 0.8, and it was set before. Leave it there.
 coach: low\(\s*good\s*/ => `low` divides by `n` itself. Give it the number of good answers: `low(good, n)`.
-coach: low\(48 => The low end depends on `good`, so work it out anew in each round: `low(good, n)`.
-miss: Three lines. With 30 questions nearly all must be good, with 200 far fewer.
+coach: low\(\s*n\s*, => First the good ones, then all of them: `low(good, n)`.
+coach: low\(\s*good\s*\+\s*1 => The loop looks one answer ahead, so it stops one too early. Ask for `low(good, n)`.
+coach: while\s+low\([^)]*\)\s*> => A `while` goes on as long as its condition is true. Go on while the low end is under the mark: `<`.
+coach: \n(?!\s*(while|def|if|for))[^\n]*=\s*low\([\s\S]*while\s+\w+\s*< => The low end changes with `good`. Work it out in each round, in the condition of the `while`: `low(good, n)`.
+miss: Three lines: how many questions, how many must be good, and their share. The more you ask, the smaller the share that is enough.
 hint: Change the condition of the `while` only.
 ```
 
@@ -594,8 +1314,7 @@ accept:
           print(r['id'])
           print(' ', r['answer'])
 needs: Those lines were typed by hand. Let the program compare the versions.
-  with open('answers.csv') as f:
-      rows = list(csv.DictReader(f))
+  'answers.csv'
 reject:
   print('Q05')
   print('  The castle closes at 18:15.')
@@ -614,7 +1333,7 @@ reject:
               and r['id'] not in good):
           print(r['id'])
           print(' ', r['answer'])
-reply: Those were bad before, and still are. That is no step back. You want the ids that are in `good`.
+reply: `not in good` asks for what version 3 could not do either. That is no step back. Take the `not` out.
 reject:
   import csv
   with open('answers.csv') as f:
@@ -629,14 +1348,170 @@ reject:
               and r['id'] in good):
           print(r['id'])
           print(' ', r['answer'])
-reply: Now `good` holds what version 4 can do, so none of its failures is in there. Fill it from version 3.
+reply: `good` must hold what version 3 could do. Here it is filled from version 4.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '4'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '3'
+              and r['person']
+              == 'fail'
+              and r['id'] in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: `good` must hold what version 3 could do. Here it is filled from version 4.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '3'
+              and r['person']
+              == 'fail'
+              and r['id'] in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: The loop must look at the answers of version 4. The set `good` knows about version 3 already.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'pass'
+              and r['id'] in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: You want what version 4 gets wrong: the mark `fail`.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'fail'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'fail'
+              and r['id'] in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: `good` must hold what version 3 passed. Here it holds what it failed.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'fail'
+              and r['id'] in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: `good` must hold only what version 3 passed. Keep the test for the mark.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'fail'
+              and r['id'] == good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: `good` is a whole set. Ask whether the id stands in it: `r['id'] in good`.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'fail'
+              and r in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: The set holds ids, so ask for the id: `r['id'] in good`.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'fail'
+              and r['answer'] in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: The set holds ids, so ask for the id: `r['id'] in good`.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'fail'
+              or r['id'] in good):
+          print(r['id'])
+          print(' ', r['answer'])
+reply: With `or`, one test is enough. Here all three must hold: `and`.
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  good = {r['id'] for r in rows
+          if r['version'] == '3'
+          and r['person'] == 'pass'}
+  for r in rows:
+      if (r['version'] == '4'
+              and r['person']
+              == 'fail'
+              and r['id'] in good):
+          print(r['id'])
+reply: The answer is missing. Print `r['answer']` below the id.
 expect:
   Q05
     The castle closes at 18:15.
-coach: not\s+in\s+good => Those were bad before, and still are. That is no step back. You want the ids that are in `good`.
-coach: ^(?![\s\S]*==\s*'3') => Now `good` holds what version 4 can do, so none of its failures is in there. Fill it from version 3.
-coach: ^(?![\s\S]*in\s+good) => Those are all that version 4 fails. Which of them stand in `good`?
-miss: One id, and one answer.
+coach: not\s+in\s+good => `not in good` asks for what version 3 could not do either. That is no step back. Take the `not` out.
+coach: good\s*=\s*[^}]*==\s*['"]4['"] => `good` must hold what version 3 could do. Here it is filled from version 4.
+coach: ^(?![\s\S]*==\s*['"]4) => The loop must look at the answers of version 4. The set `good` knows about version 3 already.
+coach: \bor\s+r\[ => With `or`, one test is enough. Here all three must hold: `and`.
+coach: ['"]3['"]\s+and\s+r\[['"]person['"]\]\s*==\s*['"]fail => `good` must hold what version 3 passed. Here it holds what it failed.
+coach: ^(?![\s\S]*pass) => `good` must hold only what version 3 passed. Keep the test for the mark.
+coach: ==\s*good\b => `good` is a whole set. Ask whether the id stands in it: `r['id'] in good`.
+coach: (\br|(and|\()\s*['"]id['"]|(?<!id)['"]\])\s+in\s+good => The set holds ids, so ask for the id: `r['id'] in good`.
+coach: ^(?![\s\S]*(\bin\s+good|good\s*&|&\s*good|==\s*['"]pass['"]\s*:|if\s+was)) => Nothing asks the set `good` yet. It knows which questions version 3 could do.
+coach: ['"]4['"]\s+and\s+r\[['"]person['"]\]\s*==\s*['"]pass => You want what version 4 gets wrong: the mark `fail`.
+coach: ^(?![\s\S]*answer['"]\]) => The answer is missing. Print `r['answer']` below the id.
+miss: Two lines for each such question: its id, and below it what version 4 says now.
 hint: Add to the condition: the id is in the set `good`.
 ```
 
@@ -649,13 +1524,13 @@ step: Version 4 comes. In all it gains two. But one question from the list fails
   tile "version 4" "56 good" new
   tile list "53 of 54"
   tile Q05 fail new
-step: Somebody looks at Q05. The castle closes at 18:00, and 18:15 is the drawbridge. That is mended first.
+step: Q05 mixes up the castle with its drawbridge. That is mended first, and all 60 run again.
   tile "version 4" "57 good"
   tile list "54 of 54"
-step: The 60 were looked at while version 4 was made. So 40 questions that nobody has seen decide.
+step: Yusra saw these 60 before. So the 40 from the drawer decide.
   tile "version 4" "37 of 40" new
   tile "low end" 0.80
-step: Only now does version 4 go out, and the list takes in the new good ones.
+step: Only now does version 4 go out. The list takes in what it can do besides.
   tile "version 4" "37 of 40"
   tile list 57 new
 ```
@@ -681,8 +1556,9 @@ for r in rows:
     else:
         print(r['id'], r['fault'],
               'fact', r['fact'])
-print(good, 'of', len(rows))
-print(round(low(good, 40), 3))
+n = len(rows)
+print(good, 'of', n)
+print(round(low(good, n), 3))
 ```
 
 ```output
@@ -722,20 +1598,22 @@ no: near "SELEC": syntax error
 ```widget cell id=mask-the-guests
 lang: python
 title: Before it goes into the log
-task: Real questions make good new cases, but guests write their addresses and numbers into them. The second pattern takes a digit, and then more digits, each with or without a space before it. It takes too much: the visit is gone. Change the `*`, so that only a number of six digits or more becomes `[phone]`.
+task: The second pattern takes too much: the ticket and the visit are gone. Change its `*`, so that only a number of six digits or more becomes `[phone]`.
 code:
   import re
   log = [
       'Write to ann@post.example',
-      'Call 0700 900 123 today',
-      'My number is 445 566',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
       'We are 12, on 5 June 2027']
 
   def mask(text):
       text = re.sub(r'\S+@\S+',
                     '[mail]', text)
-      return re.sub(r'\d(?: ?\d)*',
-                    '[phone]', text)
+      return re.sub(
+          r'\d(?: ?\d)*',
+          '[phone]', text)
 
   for line in log:
       print(mask(line))
@@ -743,15 +1621,17 @@ key:
   import re
   log = [
       'Write to ann@post.example',
-      'Call 0700 900 123 today',
-      'My number is 445 566',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
       'We are 12, on 5 June 2027']
 
   def mask(text):
       text = re.sub(r'\S+@\S+',
                     '[mail]', text)
-      return re.sub(r'\d(?: ?\d){5,}',
-                    '[phone]', text)
+      return re.sub(
+          r'\d(?: ?\d){5,}',
+          '[phone]', text)
 
   for line in log:
       print(mask(line))
@@ -759,57 +1639,63 @@ accept:
   import re
   log = [
       'Write to ann@post.example',
-      'Call 0700 900 123 today',
-      'My number is 445 566',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
       'We are 12, on 5 June 2027']
 
   def mask(text):
       text = re.sub(r'\S+@\S+',
                     '[mail]', text)
-      return re.sub(r'\d[\d ]{4,}\d',
-                    '[phone]', text)
+      return re.sub(
+          r'(?:\d ?){5,}\d',
+          '[phone]', text)
 
   for line in log:
       print(mask(line))
 needs: Those lines were typed by hand. Mend the pattern, and let the loop print.
-  for line in log:
-      print(mask(line))
+  re.sub(
 reject:
   print('Write to [mail]')
   print('Call [phone] today')
-  print('My number is [phone]')
+  print('Or ring [phone] at night')
+  print('My ticket is 40 312')
   print('We are 12, on 5 June 2027')
 reply: Those lines were typed by hand. Mend the pattern, and let the loop print.
 reject:
   import re
   log = [
       'Write to ann@post.example',
-      'Call 0700 900 123 today',
-      'My number is 445 566',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
       'We are 12, on 5 June 2027']
 
   def mask(text):
       text = re.sub(r'\S+@\S+',
                     '[mail]', text)
-      return re.sub(r'\d{6,}',
-                    '[phone]', text)
+      return re.sub(
+          r'\d{6,}',
+          '[phone]', text)
 
   for line in log:
       print(mask(line))
-reply: The digits stand in groups, with a space between them, and no group has six. The part ` ?` lets one space in.
+reply: Some digits stand in groups, with a space between them. The part ` ?` lets one space in, so keep it.
 reject:
   import re
   log = [
       'Write to ann@post.example',
-      'Call 0700 900 123 today',
-      'My number is 445 566',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
       'We are 12, on 5 June 2027']
 
   def mask(text):
       text = re.sub(r'\S+@\S+',
                     '[mail]', text)
-      return re.sub(r'(?: ?\d){5,}',
-                    '[phone]', text)
+      return re.sub(
+          r'(?: ?\d){5,}',
+          '[phone]', text)
 
   for line in log:
       print(mask(line))
@@ -818,47 +1704,228 @@ reject:
   import re
   log = [
       'Write to ann@post.example',
-      'Call 0700 900 123 today',
-      'My number is 445 566',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
       'We are 12, on 5 June 2027']
 
   def mask(text):
       text = re.sub(r'\S+@\S+',
                     '[mail]', text)
-      return re.sub(r'\d(?: ?\d){3,}',
-                    '[phone]', text)
+      return re.sub(
+          r'(?: ?\d){6,}',
+          '[phone]', text)
 
   for line in log:
       print(mask(line))
-reply: Now the year is gone, too. A number of six digits is one digit, and then five more.
+reply: The pattern takes the space in front of the number, too. Begin with a digit, `\d`, and only then comes the part in brackets.
 reject:
   import re
   log = [
       'Write to ann@post.example',
-      'Call 0700 900 123 today',
-      'My number is 445 566',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
       'We are 12, on 5 June 2027']
 
   def mask(text):
       text = re.sub(r'\S+@\S+',
                     '[mail]', text)
-      return re.sub(r'\d(?: ?\d){6,}',
-                    '[phone]', text)
+      return re.sub(
+          r'\d(?: ?\d){3,}',
+          '[phone]', text)
 
   for line in log:
       print(mask(line))
-reply: `445 566` still stands there. The pattern takes one digit first, so only five more must follow.
+reply: A number of six digits is one digit, and then five more. This count lets shorter numbers go, too.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?: ?\d){4,}',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: A number of six digits is one digit, and then five more. This count lets shorter numbers go, too.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?: ?\d){6,}',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: The pattern takes one digit first. So for a number of six digits, only five more must follow.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?: ?\d)+',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: `*` means any number of times, also none, and `+` means once or more. Both take the 12 as well. `{2,}` would mean twice or more.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?: ?\d){5}',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: Without a comma the count is exact, and the rest of a longer number stays. `{3,}` with a comma means three times or more.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?: ?\d){5,6}',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: The number behind the comma is the most. Leave it out, for a number can be longer.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?: ?\d){,5}',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: The number stands on the wrong side of the comma. `{,5}` means at most five times, and you want at least.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?: ?\d){5, }',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: Take the space out of the curly brackets. With it, Python looks for the brackets themselves.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d(?:\d){5,}',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: Some digits stand in groups, with a space between them. The part ` ?` lets one space in, so keep it.
+reject:
+  import re
+  log = [
+      'Write to ann@post.example',
+      'Call 07 00 90 01 23 today',
+      'Or ring 445566 at night',
+      'My ticket is 40 312',
+      'We are 12, on 5 June 2027']
+
+  def mask(text):
+      text = re.sub(r'\S+@\S+',
+                    '[mail]', text)
+      return re.sub(
+          r'\d[\d ]{4,}\d',
+          '[phone]', text)
+
+  for line in log:
+      print(mask(line))
+reply: `[\d ]` counts a space like a digit. So five digits with a space between them look like six. Keep the pattern of the task, and change only its `*`.
 expect:
   Write to [mail]
   Call [phone] today
-  My number is [phone]
+  Or ring [phone] at night
+  My ticket is 40 312
   We are 12, on 5 June 2027
-coach: r'(\((\?:)?)? \?\\d|r'\[ => The pattern takes the space in front of the number, too. Begin with a digit, `\d`, and only then comes the part in brackets.
-coach: r'\\d\(\?: \?\\d\)[*+]' => The star means any number of times, also none, so 12 and 5 are masked, too. `{2,}` would mean two times or more.
-coach: r'\\d(\{|\+') => The digits stand in groups, with a space between them, and no group has six. The part ` ?` lets one space in.
-coach: \)\{[1-4], => Now the year is gone, too. A number of six digits is one digit, and then five more.
-coach: \)\{([6-9]|1\d), => `445 566` still stands there. The pattern takes one digit first, so only five more must follow.
-miss: Four lines: one with `[mail]`, two with `[phone]`, and one that stays as it is.
+coach: \{\d*\s+,|\{\d*,\s+|\{\s => Take the space out of the curly brackets. With it, Python looks for the brackets themselves.
+coach: \{,\d => The number stands on the wrong side of the comma. `{,5}` means at most five times, and you want at least.
+coach: \[\\d |\[0-9 |\[ \\d => `[\d ]` counts a space like a digit. So five digits with a space between them look like six. Keep the pattern of the task, and change only its `*`.
+coach: ['"](\((\?:)?)? \?\\d => The pattern takes the space in front of the number, too. Begin with a digit, `\d`, and only then comes the part in brackets.
+coach: \\d\((\?:)? \?\\d\)[*+] => `*` means any number of times, also none, and `+` means once or more. Both take the 12 as well. `{2,}` would mean twice or more.
+coach: \)\{\d+,\d+\} => The number behind the comma is the most. Leave it out, for a number can be longer.
+coach: \\d(\{|\+['"])|\(\?:\\d\)|\(\\d\) => Some digits stand in groups, with a space between them. The part ` ?` lets one space in, so keep it.
+coach: \)\{\d+\} => Without a comma the count is exact, and the rest of a longer number stays. `{3,}` with a comma means three times or more.
+coach: \)\{[0-4], => A number of six digits is one digit, and then five more. This count lets shorter numbers go, too.
+coach: \)\{([6-9]|\d\d+), => The pattern takes one digit first. So for a number of six digits, only five more must follow.
+miss: Five lines. Only what has six digits or more becomes `[phone]`. Every other number stays as it is.
 hint: In a pattern `*` means any number of times, and `{3,}` means three times or more.
 ```
 
@@ -889,7 +1956,7 @@ print(round(usual + 3 * step, 3))
 ```widget cell id=ring-the-bell
 lang: python
 title: When does the bell ring?
-task: Each week 100 answers are checked. The first four weeks set the usual share. Print the later weeks whose share is above the line: the usual share plus three steps.
+task: Each week 100 answers are marked, and `bad` holds how many were bad. The first four weeks set the usual share. Print the later weeks whose share is above the line: the usual share plus three steps.
 code:
   from math import sqrt
   bad = [10, 12, 9, 11,
@@ -923,7 +1990,7 @@ accept:
       if n / 100 > usual + step * 3:
           print('week', k, n)
 needs: Those weeks were typed by hand. Let the program find them.
-  for k, n in enumerate(bad, 1):
+  sqrt(usual
 reject:
   print('week 7 22')
   print('week 8 29')
@@ -939,7 +2006,7 @@ reject:
   for k, n in enumerate(bad, 1):
       if k > 4 and n / 100 > line:
           print('week', k, n)
-reply: One step is little: about one calm week in six goes over it by luck. Take three.
+reply: About one calm week in six goes over one step, by luck alone. Take three.
 reject:
   from math import sqrt
   bad = [10, 12, 9, 11,
@@ -951,7 +2018,7 @@ reject:
   for k, n in enumerate(bad, 1):
       if k > 4 and n / 100 > line:
           print('week', k, n)
-reply: Now week 6 rings, too. About one calm week in thirty goes over two steps, so the bell rings once or twice a year for nothing. Take three.
+reply: About one calm week in thirty goes over two steps. So the bell would ring once or twice a year for nothing. Take three.
 reject:
   from math import sqrt
   bad = [10, 12, 9, 11,
@@ -963,7 +2030,67 @@ reject:
   for k, n in enumerate(bad, 1):
       if k > 4 and n / 100 > line:
           print('week', k, n)
-reply: That takes three times the usual share as well. Only the step is taken three times: `usual + 3 * step`.
+reply: That takes the usual share three times as well. Only the step is taken three times: `usual + 3 * step`.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad[:4]) / 400
+  step = sqrt(usual
+              * (1 - usual) / 100)
+  line = 3 * usual + step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 > line:
+          print('week', k, n)
+reply: That takes the usual share three times as well. Only the step is taken three times: `usual + 3 * step`.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad[:4]) / 400
+  step = sqrt(usual
+              * (1 - usual) / 100)
+  line = 3 * step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 > line:
+          print('week', k, n)
+reply: Three steps, but from where? They begin at the usual share, so put `usual +` in front.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad[:4]) / 400
+  step = sqrt(usual
+              * (1 - usual) / 100)
+  line = usual + 4 * step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 > line:
+          print('week', k, n)
+reply: The line stands three steps up. Further up, it would miss more of what is truly wrong.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad[:4]) / 400
+  step = sqrt(usual
+              * (1 - usual) / 400)
+  line = usual + 3 * step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 > line:
+          print('week', k, n)
+reply: A step belongs to one week of 100 answers. Leave the 100 there.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad[:4]) / 400
+  step = sqrt(usual
+              * (1 - usual) / 100)
+  line = usual - 3 * step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 > line:
+          print('week', k, n)
+reply: That line lies below the usual share. Too many bad answers lie above it, so add the steps.
 reject:
   from math import sqrt
   bad = [10, 12, 9, 11,
@@ -975,7 +2102,19 @@ reject:
   for k, n in enumerate(bad, 1):
       if k > 4 and n / 100 > line:
           print('week', k, n)
-reply: Now the bad weeks help to set the line, and it moves up. Take the first four weeks only.
+reply: The weeks that you test must not help to set the line. Take the first four only.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad) / 400
+  step = sqrt(usual
+              * (1 - usual) / 100)
+  line = usual + 3 * step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 > line:
+          print('week', k, n)
+reply: The weeks that you test must not help to set the line. Take the first four only.
 reject:
   from math import sqrt
   bad = [10, 12, 9, 11,
@@ -988,16 +2127,46 @@ reject:
       if k > 4 and n > line:
           print('week', k, n)
 reply: `n` is a number of answers, and `line` is a share. Divide `n` by 100.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad[:4]) / 400
+  step = sqrt(usual
+              * (1 - usual) / 100)
+  line = usual + 3 * step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 < line:
+          print('week', k, n)
+reply: The bell rings for too many bad answers, so for a share above the line: `>`.
+reject:
+  from math import sqrt
+  bad = [10, 12, 9, 11,
+         10, 18, 22, 29]
+  usual = sum(bad[:4]) / 400
+  step = sqrt(usual
+              * (1 - usual) / 100)
+  line = usual + 3 * step
+  for k, n in enumerate(bad, 1):
+      if k > 4 and n / 100 > line:
+          print('week', n, k)
+reply: First the number of the week, then its bad answers.
 expect:
   week 7 22
   week 8 29
-coach: line\s*=\s*usual\s*\n => The bell rings at the usual share, so it rings for luck too. Add three steps.
-coach: 3\s*\*\s*[(]?usual|usual\s*\*\s*3|usual\s*\+\s*step\s*\)\s*\* => That takes three times the usual share as well. Only the step is taken three times: `usual + 3 * step`.
-coach: 1\.5\s*\*|\*\s*1\.5|\b2\s*\*\s*step|step\s*\*\s*2\b => Now week 6 rings, too. About one calm week in thirty goes over two steps, so the bell rings once or twice a year for nothing. Take three.
-coach: usual\s*\+\s*step\s*\n => One step is little: about one calm week in six goes over it by luck. Take three.
-coach: sum\(bad\) => Now the bad weeks help to set the line, and it moves up. Take the first four weeks only.
-coach: \bn\s*>\s*line => `n` is a number of answers, and `line` is a share. Divide `n` by 100.
-miss: Two lines. Week 6 with its 18 is not among them.
+coach: sum\(\s*bad\s*\) => The weeks that you test must not help to set the line. Take the first four only.
+coach: \b3\s*\*\s*[(]?\s*usual|usual\s*\*\s*3|usual\s*\+\s*step\s*\)\s*\* => That takes the usual share three times as well. Only the step is taken three times: `usual + 3 * step`.
+coach: usual\s*-\s*(3|step|\() => That line lies below the usual share. Too many bad answers lie above it, so add the steps.
+coach: line\s*=\s*(3\s*\*\s*step|step\s*\*\s*3)\s*(\n|#) => Three steps, but from where? They begin at the usual share, so put `usual +` in front.
+coach: line\s*=\s*usual\s*(\n|#) => The line is still the usual share, and nearly half of all calm weeks lie above that. Add three steps.
+coach: usual\s*\+\s*(1\s*\*\s*)?step\s*(\n|#) => About one calm week in six goes over one step, by luck alone. Take three.
+coach: \b2\s*\*\s*step|step\s*\*\s*2 => About one calm week in thirty goes over two steps. So the bell would ring once or twice a year for nothing. Take three.
+coach: ([4-9]|\d\d)\s*\*\s*step|step\s*\*\s*[4-9] => The line stands three steps up. Further up, it would miss more of what is truly wrong.
+coach: usual\s*\)\s*/\s*[2-9]00 => A step belongs to one week of 100 answers. Leave the 100 there.
+coach: and\s+n\s*>=?\s*line => `n` is a number of answers, and `line` is a share. Divide `n` by 100.
+coach: 100\s*<=?\s*line => The bell rings for too many bad answers, so for a share above the line: `>`.
+coach: print\(\s*['"]week['"]\s*,\s*n => First the number of the week, then its bad answers.
+miss: One line for each week after the fourth that lies above the line: its number, then its bad answers.
 hint: `step` is there already. The line stands three of them above the usual share.
 ```
 
@@ -1042,7 +2211,7 @@ week | asked | bad
 ```widget cell id=guests-or-tool
 lang: sql
 title: The guests or the tool?
-task: For the weeks 6, 7 and 8 show each kind with its number asked and its share of bad answers, two places. Usual is 0.05 for plain and 0.33 for tricky. In which week is each kind as usual, and only the mixture new?
+task: For the weeks 6, 7 and 8 show each kind with its number asked and its share of bad answers, two places. In which week is each kind as usual, and only the mixture new?
 code:
   SELECT week,
     ROUND(1.0 * SUM(bad)
@@ -1078,12 +2247,53 @@ reject:
 reply: These numbers were typed by hand. Read them from the table `weeks`.
 reject:
   SELECT week, kind, asked,
+    ROUND(1.0 * SUM(bad)
+          / SUM(asked), 2) AS share
+  FROM weeks
+  WHERE week >= 6
+  GROUP BY week
+  ORDER BY week;
+reply: This puts rows together that belong apart. The table has one row for each week and kind already, so you need no `GROUP BY`.
+reject:
+  SELECT week, kind, asked,
     ROUND(bad / asked, 2)
       AS share
   FROM weeks
   WHERE week >= 6
   ORDER BY week, kind;
-reply: A whole number by a whole number gives a whole number, so each share is 0. Write `1.0 *` in front.
+reply: A whole number divided by a whole number drops the rest in SQLite. Write `1.0 *` in front.
+reject:
+  SELECT week, kind, asked,
+    ROUND(bad / asked, 2) * 1.0
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY week, kind;
+reply: The `1.0` comes too late: the division has dropped the rest already. Write `1.0 * bad`.
+reject:
+  SELECT week, kind, asked,
+    ROUND(1.0 * (bad / asked), 2)
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY week, kind;
+reply: The `1.0` comes too late: the division has dropped the rest already. Write `1.0 * bad`.
+reject:
+  SELECT week, kind, asked,
+    ROUND(1.0 * bad / asked, 2)
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY kind, week;
+reply: Order by the week first, then by the kind.
+reject:
+  SELECT *,
+    ROUND(1.0 * bad / asked, 2)
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY week, kind;
+reply: `*` shows all columns, also `bad`. Name the four that the task wants.
 reject:
   SELECT week, kind, asked,
     ROUND(1.0 * bad / 100, 2)
@@ -1093,13 +2303,60 @@ reject:
   ORDER BY week, kind;
 reply: 100 is the number of the whole week. Each kind has its own number, `asked`.
 reject:
+  SELECT week, kind, asked,
+    ROUND(100.0 * bad / asked, 1)
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY week, kind;
+reply: That is in percent. This page shows shares, such as 0.05, so take `1.0 *`.
+reject:
+  SELECT week, kind, asked,
+    ROUND(1.0 * asked / bad, 2)
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY week, kind;
+reply: The share is turned round. The bad ones stand on top, and those that were asked below.
+reject:
+  SELECT week, kind, asked,
+    1.0 * bad / asked
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY week, kind;
+reply: Round the share to two places: `ROUND(..., 2)`.
+reject:
   SELECT week, kind,
     ROUND(1.0 * bad / asked, 2)
       AS share
   FROM weeks
   WHERE week >= 6
   ORDER BY week, kind;
-reply: Your rows lack the number asked. Without it you do not see the mixture.
+reply: The number asked is missing. Without it you do not see the mixture.
+reject:
+  SELECT week, asked,
+    ROUND(1.0 * bad / asked, 2)
+      AS share
+  FROM weeks
+  WHERE week >= 6
+  ORDER BY week, kind;
+reply: Which row is plain, and which is tricky? Show the column `kind`, too.
+reject:
+  SELECT week, kind, asked,
+    ROUND(1.0 * bad / asked, 2)
+      AS share
+  FROM weeks
+  WHERE week > 6
+  ORDER BY week, kind;
+reply: `> 6` leaves week 6 out. Write `>= 6`.
+reject:
+  SELECT week, kind, asked,
+    ROUND(1.0 * bad / asked, 2)
+      AS share
+  FROM weeks
+  ORDER BY week, kind;
+reply: Only the weeks 6, 7 and 8 are asked for. Keep the `WHERE`.
 expect:
   6 | plain | 79 | 0.11
   6 | tricky | 21 | 0.43
@@ -1107,27 +2364,36 @@ expect:
   7 | tricky | 60 | 0.33
   8 | plain | 80 | 0.2
   8 | tricky | 20 | 0.65
-coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+week\s*(ORDER|;|$) => Those are the totals of the weeks. The rows of the table hold each kind already: show them without a group.
+coach: ([Ss][Ee][Ll][Ee][Cc][Tt]\s|,)\s*\* => `*` shows all columns, also `bad`. Name the four that the task wants.
+coach: ^(?![\s\S]*\bkind\b[\s\S]*[Ff][Rr][Oo][Mm]) => Which row is plain, and which is tricky? Show the column `kind`, too.
+coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+(week|kind)\s*([Oo][Rr][Dd]|;|$) => This puts rows together that belong apart. The table has one row for each week and kind already, so you need no `GROUP BY`.
 coach: /\s*100 => 100 is the number of the whole week. Each kind has its own number, `asked`.
-coach: ^(?![\s\S]*1\.0)(?![\s\S]*CAST) => A whole number by a whole number gives a whole number, so each share is 0. Write `1.0 *` in front.
-coach: ^(?![\s\S]*,\s*([Ss][Uu][Mm]\(\s*)?asked\b) => Your rows lack the number asked. Without it you do not see the mixture.
-miss: Six rows, and four columns in this order: week, kind, asked, share.
+coach: \b100(\.0*)?\s*\*|\*\s*100 => That is in percent. This page shows shares, such as 0.05, so take `1.0 *`.
+coach: asked\s*\)?\s*/ => The share is turned round. The bad ones stand on top, and those that were asked below.
+coach: asked\s*\)*\s*(,\s*2\s*\))?\s*\*\s*1\.0|1\.0\s*\*\s*([(]|[Rr][Oo][Uu][Nn][Dd]) => The `1.0` comes too late: the division has dropped the rest already. Write `1.0 * bad`.
+coach: ^(?![\s\S]*(\d\.\d|\.0|[Cc][Aa][Ss][Tt])) => A whole number divided by a whole number drops the rest in SQLite. Write `1.0 *` in front.
+coach: ^(?![\s\S]*,\s*([Ss][Uu][Mm]\(\s*)?asked\b) => The number asked is missing. Without it you do not see the mixture.
+coach: week\s*>\s*6 => `> 6` leaves week 6 out. Write `>= 6`.
+coach: ^(?![\s\S]*([Ww][Hh][Ee][Rr][Ee]|[Hh][Aa][Vv][Ii][Nn][Gg])) => Only the weeks 6, 7 and 8 are asked for. Keep the `WHERE`.
+coach: [Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+kind => Order by the week first, then by the kind.
+coach: ^(?![\s\S]*,\s*2\s*\)) => Round the share to two places: `ROUND(..., 2)`.
+miss: Six rows. The columns in this order: week, kind, asked, share.
 hint: The table has one row for each week and kind, so you need no `GROUP BY`.
 ```
 
 ```widget predict id=p-same-questions-again
 lang: python
 title: The old test, once more
-prompt: In week 8 Yusra asks 60 old test questions again. In spring 54 were good. What is printed, and who has moved?
+prompt: In week 8 Yusra asks 60 old test questions again. In spring 57 were good. What is printed, and who has moved?
 code:
-  spring, now = 54, 45
+  spring, now = 57, 48
   same_questions = True
   if same_questions:
       print('tool', now - spring)
   else:
       print('guests or tool')
 option: tool -9 (x)
-  why: Yes. The questions are the old ones, so the guests play no part. The tool has changed, or its sheet.
+  why: Yes. The questions are the old ones, so the guests play no part. Look at the tool, its sheet, and the marks.
 option: guests or tool
   why: Only with new questions. These are the same 60.
 option: tool 9
@@ -1159,7 +2425,7 @@ print(round(low(24, 24), 2))
 ```widget cell id=ws6-gate
 lang: python
 title: Through the gate
-task: Before the second test Yusra wrote down: low end at least 0.7, and no letter with the wrong day. Finish `gate`, so that it says `go` only if both hold. The first call is Squire, and the other three test your gate.
+task: Before the second try Yusra wrote down: low end at least 0.7, and no letter with the wrong day. Finish `gate`, so that it says `go` only if both hold. The first call is Squire, and the others test your gate.
 code:
   from math import sqrt
 
@@ -1171,7 +2437,7 @@ code:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
       if good / n >= 0.7:
           return 'go'
@@ -1179,8 +2445,8 @@ code:
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
 key:
   from math import sqrt
@@ -1193,16 +2459,16 @@ key:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
-      if end >= 0.7 and not wrong_day:
+      if end >= 0.7 and not bad_day:
           return 'go'
       return 'not yet'
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
 accept:
   from math import sqrt
@@ -1215,19 +2481,19 @@ accept:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
-      if end < 0.7 or len(wrong_day) > 0:
+      if end < 0.7 or len(bad_day) > 0:
           return 'not yet'
       return 'go'
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
 needs: Those lines were typed by hand. Let the gate decide.
-  print(gate(80, 100, ['L04']))
+  gate(79, 100, ['L04'])
 reject:
   print('not yet')
   print('go')
@@ -1245,7 +2511,7 @@ reject:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
       if end >= 0.7:
           return 'go'
@@ -1253,10 +2519,10 @@ reject:
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
-reply: The third line must be `not yet`. One letter with the wrong day is one too many, whatever the share is.
+reply: Nothing asks for the wrong days yet. One letter with the wrong day is one too many, whatever the share is.
 reject:
   from math import sqrt
 
@@ -1268,16 +2534,16 @@ reject:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
-      if good / n >= 0.7 and not wrong_day:
+      if good / n >= 0.7 and not bad_day:
           return 'go'
       return 'not yet'
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
 reply: 78 of 100 is above 0.7, but its low end is not. Ask for `end`.
 reject:
@@ -1291,18 +2557,18 @@ reject:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
-      if end >= 0.7 or not wrong_day:
+      if end >= 0.7 or not bad_day:
           return 'go'
       return 'not yet'
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
-reply: With `or` one half of the rule opens the gate. Both must hold: `and`.
+reply: With `or`, one half of the rule opens the gate. Both must hold: `and`.
 reject:
   from math import sqrt
 
@@ -1314,18 +2580,18 @@ reject:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
-      if end >= 0.7 and wrong_day:
+      if end >= 0.7 and bad_day:
           return 'go'
       return 'not yet'
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
-reply: That opens the gate only if there are wrong days. An empty list counts as False, so write `not wrong_day`.
+reply: That opens the gate only if there are wrong days. An empty list counts as False, so write `not bad_day`.
 reject:
   from math import sqrt
 
@@ -1337,16 +2603,16 @@ reject:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
-      if end >= 0.6 and not wrong_day:
+      if end >= 0.6 and not bad_day:
           return 'go'
       return 'not yet'
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
 reply: The mark was set before the test. Whoever moves it afterwards tests nothing. Leave it at 0.7.
 reject:
@@ -1360,38 +2626,253 @@ reject:
       return ((mid - z * root)
               / (1 + z * z / n))
 
-  def gate(good, n, wrong_day):
+  def gate(good, n, bad_day):
       end = low(good, n)
-      if good == n and not wrong_day:
+      if end >= 0.71 and not bad_day:
           return 'go'
       return 'not yet'
 
   squire = ['L04', 'L08', 'L19']
   print(gate(19, 24, squire))
-  print(gate(80, 100, []))
-  print(gate(80, 100, ['L04']))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: The mark was set before the test. Whoever moves it afterwards tests nothing. Leave it at 0.7.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if end >= 0.8 and not bad_day:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: The mark was set before the test. Whoever moves it afterwards tests nothing. Leave it at 0.7.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if round(end, 1) >= 0.7 and not bad_day:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: Rounding moves the mark: 0.689 would count as 0.7. Compare the low end as it is.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if good == n and not bad_day:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
   print(gate(78, 100, []))
 reply: That asks for a test without a single mistake. The rule asks for a low end of at least 0.7.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if end >= 0.7 and bad_day is None:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: An empty list is not the same as 0 or `None`. But a test takes it as False, so write `not bad_day`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if end >= 0.7 and not squire:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: `squire` is only one of the lists. Inside the function each of them is called `bad_day`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if end < 0.7 and bad_day:
+          return 'not yet'
+      return 'go'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: One half that fails is enough for `not yet`. So here it is `or`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if end >= 0.7 and bad_day == 0:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: An empty list is not the same as 0 or `None`. But a test takes it as False, so write `not bad_day`.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if end >= 0.7 and len(bad_day) <= 1:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: That lets one wrong day through. The rule allows none.
+reject:
+  from math import sqrt
+
+  def low(good, n):
+      p, z = good / n, 1.96
+      mid = p + z * z / (2 * n)
+      root = sqrt(p * (1 - p) / n
+          + z * z / (4 * n * n))
+      return ((mid - z * root)
+              / (1 + z * z / n))
+
+  def gate(good, n, bad_day):
+      end = low(good, n)
+      if not bad_day:
+          return 'go'
+      return 'not yet'
+
+  squire = ['L04', 'L08', 'L19']
+  print(gate(19, 24, squire))
+  print(gate(79, 100, []))
+  print(gate(79, 100, ['L04']))
+  print(gate(78, 100, []))
+reply: Nothing asks for the low end now. Both halves of the rule must hold.
 expect:
   not yet
   go
   not yet
   not yet
-coach: \bor\s+not\s+wrong_day|not\s+wrong_day\s+or\b => With `or` one half of the rule opens the gate. Both must hold: `and`.
-coach: if\s+good\s*/\s*n\s*>=?\s*0\.7\s*: => 78 of 100 is above 0.7, and one of the tests has a wrong day. Ask for the low end, and for no wrong day.
+coach: \bor\s+(not\s+bad_day|len\(\s*bad_day\s*\)\s*(==|<)|bad_day\s*==)|not\s+bad_day\s+or\b => With `or`, one half of the rule opens the gate. Both must hold: `and`.
+coach: if\s+good\s*/\s*n\s*>=?\s*0?\.7\s*: => 78 of 100 is above 0.7, and one of the tests has a wrong day. Ask for the low end, and for no wrong day.
 coach: good\s*/\s*n\s*>=? => 78 of 100 is above 0.7, but its low end is not. Ask for `end`.
+coach: round\( => Rounding moves the mark: 0.689 would count as 0.7. Compare the low end as it is.
 coach: good\s*==\s*n => That asks for a test without a single mistake. The rule asks for a low end of at least 0.7.
-coach: >=?\s*0\.([0-6]|7[1-9]|[89]) => The mark was set before the test. Whoever moves it afterwards tests nothing. Leave it at 0.7.
-coach: and\s+wrong_day => That opens the gate only if there are wrong days. An empty list counts as False, so write `not wrong_day`.
-coach: ^(?![\s\S]*(not\s+wrong_day|len\(wrong_day|wrong_day\s*==)) => The third line must be `not yet`. One letter with the wrong day is one too many, whatever the share is.
-miss: Four lines: `not yet`, `go`, `not yet`, `not yet`.
-hint: Two conditions with `and`. An empty list counts as False, so `not wrong_day` is True without mistakes.
+coach: >=?\s*0?\.([0-6]|7[1-9]|[89]) => The mark was set before the test. Whoever moves it afterwards tests nothing. Leave it at 0.7.
+coach: bad_day\s*(==\s*(0|False|None|''|"")|is\s+(None|False)) => An empty list is not the same as 0 or `None`. But a test takes it as False, so write `not bad_day`.
+coach: \bif\s+low\s*[<>] => `low` is the function. What it found stands in `end`.
+coach: not\s+squire => `squire` is only one of the lists. Inside the function each of them is called `bad_day`.
+coach: end\s*>=?\s*7 => The low end is a share, between 0 and 1. So the mark is `0.7`.
+coach: end\s*<=?\s*0?\.7\s+and\s+(bad_day|len) => One half that fails is enough for `not yet`. So here it is `or`.
+coach: len\(\s*bad_day\s*\)\s*(<=\s*[1-9]|<\s*[2-9]) => That lets one wrong day through. The rule allows none.
+coach: and\s+(bad_day|len\(\s*bad_day\s*\)(\s*>=?\s*\d)?)\s*: => That opens the gate only if there are wrong days. An empty list counts as False, so write `not bad_day`.
+coach: ^(?![\s\S]*(not\s+bad_day|len\(\s*bad_day|bad_day\s*[=!]=)) => Nothing asks for the wrong days yet. One letter with the wrong day is one too many, whatever the share is.
+coach: ^(?![\s\S]*(end\s*[<>]|[<>]=?\s*end|low\(\s*good\s*,\s*n\s*\)\s*[<>])) => Nothing asks for the low end now. Both halves of the rule must hold.
+miss: Four lines, `go` or `not yet`. Read the four calls: which keep both halves of the rule?
+hint: Two conditions with `and`. An empty list counts as False, so `not bad_day` is True without mistakes.
 ```
 
 ```widget cell id=ws6-with-a-person
 lang: python
 title: And with a person beside it?
-task: Out of 1000 letters 208 records are bad. A person can read a record before it counts, and finds 9 of 10 bad ones. Print how many bad ones still get through without a person, with one for every record, and with one only for records of 20 people or more. Of those the tool gets 60 wrong.
+task: Of 1000 records, 208 are bad. A person finds 9 of 10 bad ones. Print how many still get through: if nobody reads, if somebody reads all records, and if somebody reads only those of 20 people or more. Of these large ones, 60 are bad.
 code:
   bad, large = 208, 60
   finds = 0.9
@@ -1422,7 +2903,6 @@ accept:
   print(round(some))
 needs: Those numbers were typed by hand. Mend the two sums.
   bad, large = 208, 60
-  finds = 0.9
 reject:
   print('208')
   print('21')
@@ -1444,11 +2924,21 @@ reject:
   finds = 0.9
   nobody = bad
   all_read = bad * (1 - finds)
+  some = large * finds
+  print(round(nobody))
+  print(round(all_read))
+  print(round(some))
+reply: `large * finds` is what the person finds among the large ones. Start from all the bad ones, and take that away.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad * (1 - finds)
   some = large * (1 - finds)
   print(round(nobody))
   print(round(all_read))
   print(round(some))
-reply: Those are the large ones only. All bad small records get through as well: `bad - large`.
+reply: Nobody reads the small records, so all of their mistakes get through: `bad - large`. They are missing.
 reject:
   bad, large = 208, 60
   finds = 0.9
@@ -1458,14 +2948,95 @@ reject:
   print(round(nobody))
   print(round(all_read))
   print(round(some))
-reply: Those are the large ones only. All bad small records get through as well: `bad - large`.
+reply: Nobody reads the small records, so all of their mistakes get through: `bad - large`. They are missing.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad * 1 - finds
+  some = (bad - large
+          + large * (1 - finds))
+  print(round(nobody))
+  print(round(all_read))
+  print(round(some))
+reply: Put brackets round `1 - finds`. Without them Python multiplies first.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad - finds
+  some = (bad - large
+          + large * (1 - finds))
+  print(round(nobody))
+  print(round(all_read))
+  print(round(some))
+reply: `finds` is a share, not a number of records. Multiply before you take it away.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad * (1 - finds)
+  some = bad - large
+  print(round(nobody))
+  print(round(all_read))
+  print(round(some))
+reply: Those are the small ones. Of the large ones the person misses one in ten, and these get through as well.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad * (1 - finds)
+  some = (bad - large) * (1 - finds)
+  print(round(nobody))
+  print(round(all_read))
+  print(round(some))
+reply: Nobody reads the small records, so all of their mistakes get through. Only the large ones are read.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad * (1 - finds)
+  some = bad - large * (1 - finds)
+  print(round(nobody))
+  print(round(all_read))
+  print(round(some))
+reply: Take away what the person finds. That is `large * finds`.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad * (1 - finds)
+  some = (bad - large
+          + large * finds)
+  print(round(nobody))
+  print(round(all_read))
+  print(round(some))
+reply: `large * finds` is what the person finds. Of the large ones only the rest gets through: `1 - finds`.
+reject:
+  bad, large = 208, 60
+  finds = 0.9
+  nobody = bad
+  all_read = bad * (1 - finds)
+  some = (bad - large
+          + large * (1 - finds))
+  print(round(nobody))
+  print(round(all_read))
+  print(some)
+reply: Keep `round` in all three lines, so that whole records come out.
 expect:
   208
   21
   154
-coach: some\s*=\s*bad\s*-\s*large\s*\*\s*\(\s*1 => What the person finds is taken away, and that is `large * finds`.
-coach: all_read\s*=\s*bad\s*\*\s*finds|\+\s*large\s*\*\s*finds => `bad * finds` is what the person finds. What gets through is the rest: `1 - finds`.
-coach: some\s*=\s*large => Those are the large ones only. All bad small records get through as well: `bad - large`.
-miss: Three numbers: the first is 208, the second is the smallest.
+coach: \*\s*1\s*-\s*finds => Put brackets round `1 - finds`. Without them Python multiplies first.
+coach: bad\s*-\s*(finds|0?\.9) => `finds` is a share, not a number of records. Multiply before you take it away.
+coach: all_read\s*=\s*(bad\s*\*\s*finds|finds\s*\*\s*bad)\s*(\n|#) => `bad * finds` is what the person finds. What gets through is the rest: `1 - finds`.
+coach: some\s*=\s*bad\s*-\s*large\s*\*\s*\(\s*1 => Take away what the person finds. That is `large * finds`.
+coach: \+\s*(large\s*\*\s*finds|finds\s*\*\s*large) => `large * finds` is what the person finds. Of the large ones only the rest gets through: `1 - finds`.
+coach: some\s*=\s*(large\s*\*\s*finds|finds\s*\*\s*large) => `large * finds` is what the person finds among the large ones. Start from all the bad ones, and take that away.
+coach: \(\s*bad\s*-\s*large\s*\)\s*\* => Nobody reads the small records, so all of their mistakes get through. Only the large ones are read.
+coach: some\s*=\s*[(]?\s*bad\s*-\s*large\s*[)]?\s*(print|#|$) => Those are the small ones. Of the large ones the person misses one in ten, and these get through as well.
+coach: some\s*=\s*[(]?\s*large\s*\*[^+]*(\n|#) => Nobody reads the small records, so all of their mistakes get through: `bad - large`. They are missing.
+coach: print\(\s*(nobody|all_read|some) => Keep `round` in all three lines, so that whole records come out.
+miss: Three numbers: nobody reads, somebody reads all, or only the large ones. The fewer are read, the more get through.
 hint: Nobody reads the small records, so all of their mistakes get through. Of the large ones, one in ten does.
 ```
