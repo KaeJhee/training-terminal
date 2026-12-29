@@ -619,7 +619,7 @@ function loadJsBoot() {
                                  'src/js-worker.js');
   if (!/parentPort/.test(boot) || !/kind:\s*'started'/.test(boot)) {
     die('JS: BOOT_SOURCE no longer speaks the private-port protocol ({kind, port, userCode, ' +
-        'setup, read} in, {started}/{result} out); update gradeJs() in tests/answer_leak.mjs.');
+        'setup, read} in, {started} out, an answer in, {result} out); update gradeJs() in tests/answer_leak.mjs.');
   }
   return boot;
 }
@@ -672,6 +672,7 @@ function gradeJs(boot, page, code, q) {
     w.stdout.resume();
     w.stderr.resume();
     ch.port1.on('message', (d) => {
+      if (d && d.kind === 'started') ch.port1.postMessage('go');
       if (!d || d.kind !== 'result') return;
       if (d.engineError !== undefined) { finish({ ok: false, detail: d.engineError }); return; }
       const r = page.gradeJsResult(q.assertion || null, d);

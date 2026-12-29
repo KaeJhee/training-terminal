@@ -26,7 +26,7 @@ export function jsGrader(tpl = readTemplate()) {
     const w = new Worker(boot, { eval: true, stdout: true, stderr: true }), ch = new MessageChannel();
     const done = (r) => { clearTimeout(timer); ch.port1.close(); w.terminate(); resolve(r); };
     const timer = setTimeout(() => done({ ok: false, detail: 'no end' }), 8000);
-    ch.port1.on('message', (d) => { if (d && d.kind === 'result') done(page.gradeJsResult(q.assertion, d)); });
+    ch.port1.on('message', (d) => { if (d && d.kind === 'started') ch.port1.postMessage('go'); if (d && d.kind === 'result') done(page.gradeJsResult(q.assertion, d)); });
     w.on('error', (e) => done({ ok: false, detail: String(e) }));
     w.postMessage({ kind: 'evaluate', port: ch.port2, userCode: code, setup: q.setup || '', read: page.jsReadFor(q.assertion) }, [ch.port2]);
   });

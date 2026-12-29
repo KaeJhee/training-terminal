@@ -225,7 +225,9 @@ async function onFirstMessage(data) {
   const kind = data.kind;
   if (kind !== 'evaluate' && kind !== 'preview') return;
   send({ kind: 'started' });
-  await new Promise((r) => setTimeout(r, 0));   // Firefox delivers it only once this task ends
+  // Learner code comes after the page's answer. Firefox may still hold the message above while the
+  // port opens, and a loop that never ends would keep it there: the page would think nothing started.
+  await new Promise((r) => { port.onmessage = () => { port.onmessage = null; r(); }; });
   let out;
   try {
     out = await runUserCode(StringCtor(data.userCode || ''), StringCtor(data.setup || ''), data.read);
