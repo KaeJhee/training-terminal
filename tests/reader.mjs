@@ -2579,17 +2579,18 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
     check(!(await palette(p, 'open the')).some((x) => x.includes(COURSES[t].label + ' book')), `the draft ${t}: nor does the palette`); await p.keyboard.press('Escape');
     check(!real.asked.slice(from).some((x) => x.includes(t)), `the draft ${t}: no file of it is asked for`, real.asked.slice(from)); await p.context().close();
   }
-  // The page gives the names of the books and languages. A page that was open before the release gives none, and the reader has those of its books.
+  // The page gives the names of the books and languages. A page that was open before the release gives none, and the reader has those of its books:
+  // the seven and `data`, for a later course is in no such page.
   const called = { ...names, cpp: 'C++', ...Object.fromEntries(Object.entries(COURSES).map(([t, c]) => [t, c.label])) };
   for (const old of [false, true]) for (const t of old ? ['cpp', 'javascript', 'data'] : list) {
     const say = called[t], code = COURSES[t] ? COURSES[t].langs[0] : t, lang = called[code];
-    p = await visit({ at: real }); if (old) await app(p, (a, g) => { const h = g.BookHost.host; g.BookHost.host = function () { const { label, ...o } = h.call(this); return o; }; });
+    p = await visit({ at: real }); if (old) await app(p, (a, g) => { const h = g.BookHost.host; g.BookHost.host = function () { const { label, ...o } = h.call(this); return { ...o, glossaries: o.glossaries.filter((x) => x !== 'evals') }; }; });
     const book = JSON.parse(fs.readFileSync(new URL(`../books/book-${t}.json`, import.meta.url), 'utf8')), sec = book.chapters.flatMap((c) => c.sections).find((s) => s.blocks.some((b) => b.t === 'w' && b.kind === 'cell' && (b.lang || t) === code));
     await line(p, `book ${t} ${sec.id}`); await title(p, sec.title);
     check((await p.title()).endsWith(`, ${say} book`) && (await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))).includes(lang), `the names: the ${say} book${old ? ' in an older page' : ''}`, [await p.title(), await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))]);
     await p.evaluate((h) => { location.hash = h; }, '#glossary/' + t); await p.waitForSelector('.rd-toc select');
     check(await p.title() === say + ' glossary' && await p.textContent('.rd-page h1') === say + ' glossary' && await p.$eval('.rd-toc select', (s) => s.selectedOptions[0].textContent) === say, `the names: the ${say} glossary${old ? ' in an older page' : ''}`, await p.title());
-    if (old) check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).sort().join() === list.map((x) => called[x]).sort().join(), `the names: the menu of the glossaries in an older page, from ${say}`, await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
+    if (old) check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).sort().join() === list.filter((x) => x !== 'evals').map((x) => called[x]).sort().join(), `the names: the menu of the glossaries in an older page, from ${say}`, await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
     await p.context().close();
   }
   // A course, with its real files: by the link of the home screen, there again after a reload, and without a connection after this one visit.

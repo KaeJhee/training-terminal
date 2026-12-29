@@ -2,9 +2,9 @@
 
 Castle Drizzle tries out three AI tools. Herald answers guests, from a sheet of 14 facts. Squire turns letters into records, and Scribe turns questions into SQL. Yusra from the ticket desk tests them. Mrs Flagg runs the castle and decides. All their answers are invented and saved here.
 
-Start with <<sec:evals:good.sure>> if `csv.DictReader` is new to you. From other books you need <<sec:python:ama.functions|functions>>, <<sec:python:int.dict-comprehensions|a dict in one line>> and <<sec:python:exp.exceptions|errors that you catch>>. Pages 3.5, 3.6 and 3.9 need <<sec:python:exp.counter|Counter>>; 3.6 and 3.7 a <<sec:sql:beg.where|short query>>, <<sec:data:load.database|SQLite in Python>> and <<sec:data:match.fanout|rows that double>>.
+Before it: <<sec:evals:good.sure>>, if `csv.DictReader` is new to you. In Python <<sec:python:ama.functions|functions>>, <<sec:python:int.dict-comprehensions|a dict in one line>> and <<sec:python:exp.exceptions|errors that you catch>>. Pages 3.5, 3.6 and 3.9 need <<sec:python:exp.counter|Counter>>; 3.6 and 3.7 a <<sec:sql:beg.where|short query>>, and from Databases and Data Cleaning <<sec:data:load.database|SQLite in Python>> and <<sec:data:match.fanout|rows that double>>.
 
-Yusra has read 60 answers, and her tea is cold. Can a program help? Each question has a word that a good answer must hold. Here are two answers of Herald 1, his first version:
+Yusra has read 60 answers, and her tea is cold. Can a program help? Each question has a word that a good answer must hold. Here are two answers of Herald 1, its first version:
 
 ```file name=answers.csv ids=Q01,Q03 version=1 fields=must,answer with=cases.csv
 ```
@@ -34,7 +34,7 @@ print(n, 'of 60 hold the word')
 
 This is a [[code-check|check in code]]. It costs nothing, and says the same each time. But it sees signs only. For Q01 it says no: `10.00` is not `10:00`.
 
-So clean the answer and the word, with the same function. That is called [[normalising]]. As with <<sec:data:clean.numbers|the numbers in the first course>>, do not clean too much: without the colon, 10:00 and 1000 are one.
+So clean the answer and the word, with the same function. That is called [[normalising]]. As with <<sec:data:clean.numbers|the numbers in Databases and Data Cleaning>>, do not clean too much: without the colon, 10:00 and 1000 are one.
 
 ```widget cell id=clean-both
 lang: python
@@ -589,7 +589,7 @@ True
 False
 ```
 
-You know <<sec:data:clean.lookalikes|patterns>> from the first course. This one reads:
+You know <<sec:data:clean.lookalikes|patterns>> from Databases and Data Cleaning. This one reads:
 
 - `\d+` is a digit, once or more often
 - `[:.]` is a colon or a dot
@@ -1433,7 +1433,7 @@ choose: The answer says "Take bus seven". What does the check for 7 say?
 
 ## The right shape {#rules.shape}
 
-Meet Squire. Groups write letters to the castle, and he makes a record of each: the day, the people, and whether they want lunch.
+You know Squire from <<sec:evals:good.workshop|page 1.7>>. Groups write letters to the castle, and it makes a record of each: the day, the people, and whether they want lunch.
 
 ```file name=squire.csv ids=L02 fields=letter,output
 ```
@@ -2584,7 +2584,7 @@ The sheet says nothing about New Year's Day, but it promises one vegan dish a da
 ```file name=answers.csv ids=Q11,Q48 version=1,3 fields=question,answer with=cases.csv
 ```
 
-Herald 1 invents an opening time, and Herald 3 does not. But the five hungry guests get no answer from him, either.
+Herald 1 invents an opening time, and Herald 3 does not. But the five hungry guests get no answer from it, either.
 
 Such an "I do not know" is a [[refusal]]. It is right if the sheet is silent, and wrong if the sheet has the answer. In code, look for the words that Herald always uses:
 
@@ -2603,7 +2603,7 @@ True
 False
 ```
 
-Of the 60 questions, 12 are of the kind `unknown`: the sheet cannot answer them. For the other 48 it can. So you need two numbers, side by side. Watch only the first, and you push the tool towards silence. Watch only the second, and you push it to invent. You know <<sec:data:quality.precision-recall|such a pair>> from the first course.
+Of the 60 questions, 12 are of the kind `unknown`: the sheet cannot answer them. For the other 48 it can. So you need two numbers, side by side. Watch only the first, and you push the tool towards silence. Watch only the second, and you push it to invent. You know <<sec:data:quality.precision-recall|such a pair>> from Databases and Data Cleaning.
 
 In the task, `'12345'` gives the loop one sign after the other.
 
@@ -3154,9 +3154,9 @@ What it cannot tell: a refusal in other words. "Ask Edmund" slips through, so re
 You can now count refusals in both directions.
 
 ```checkpoint
-choose: Herald 6 refuses every question. How many answers does he invent?
-  (x) None, and he is of no use | Yes. One number alone would praise him.
-  ( ) Twelve, one for each unknown question | He refuses those too, so he invents nothing.
+choose: Herald 6 refuses every question. How many answers does it invent?
+  (x) None, and it is of no use | Yes. One number alone would praise it.
+  ( ) Twelve, one for each unknown question | It refuses those too, so it invents nothing.
 choose: Which two numbers belong together?
   ( ) All refusals, and all answers | That does not tell a right refusal from a wrong one.
   (x) The refusals among the 12, and those among the 48 | Yes. The first should be 12, the second 0.
@@ -4585,7 +4585,7 @@ choose: A wrong join gives two rows twice. Which comparison does not see it?
 
 ## Rows that catch a mistake {#rules.rows}
 
-"Which tours had more than 20 guests?" Scribe writes `>=` where `>` belongs, so 20 guests are enough for him. Does the test see it? The part down to `return db` is `castle` from <<sec:evals:rules.result|the last page>>, word for word. New is what stands below:
+"Which tours had more than 20 guests?" Scribe writes `>=` where `>` belongs, so 20 guests are enough for it. Does the test see it? The part down to `return db` is `castle` from <<sec:evals:rules.result|the last page>>, word for word. New is what stands below:
 
 ```python body id=right-by-luck
 from csv import DictReader
@@ -6057,7 +6057,7 @@ Q30 has the word, but it forgets the courtyard, and says nothing about the tower
 - mend the word in `must`: for Q02, allow "half past four" beside 16:30
 - leave the case to a person
 
-After each cure, compare all again, for a cure can open a new hole. You did so with <<sec:data:checks.workshop|a planted row>> in the first course, and in <<sec:evals:good.mend>>.
+After each cure, compare all again, for a cure can open a new hole. You did so with <<sec:data:checks.workshop|a planted row>> in Databases and Data Cleaning, and in <<sec:evals:good.mend>>.
 
 What it cannot tell: more than these 60 answers.
 
@@ -6068,7 +6068,7 @@ choose: The check and the person both pass 70 percent. Is that enough?
   ( ) Yes, they agree | Their totals agree. The answers behind them may be others.
   (x) No, compare answer by answer | Yes. Mistakes in both directions cancel out in a total.
 choose: The check refuses "half past four" for 16:30. What do you mend?
-  ( ) Herald: he must write digits | The guest understood him well.
+  ( ) Herald: it must write digits | The guest understood it well.
   (x) The word in `must`: allow both ways to say it | Yes. Or give such answers to a person.
 ```
 
@@ -6893,7 +6893,7 @@ miss: Five lines. 13 records are ok, and the other numbers add up to 11.
 hint: `want` must hold values of the same kind as the JSON: a text, a whole number, True or False.
 ```
 
-13 of 24 are right. The four wrong numbers have one thing in common: in each, Squire counted the children or the players, and forgot the teachers or the coach. Remember that for chapter 6. A pile of equal mistakes tells you where to look.
+13 of 24 are right. The four wrong numbers have one thing in common: in each, Squire counted the children or the players, and forgot the teachers or the coach. Remember that for chapter 6. A heap of equal mistakes tells you where to look.
 
 ### Faster, and worse
 

@@ -1,4 +1,4 @@
-# compare.one Change one thing (260)
+# compare.one Change one thing (290)
 
 ```python body id=few-and-many
 bare = 'Answer from the sheet.'
@@ -458,7 +458,7 @@ hint: A list like this can end with an `if`.
 hint: The value of a part is `a[part]` in one version, and `b[part]` in the next.
 ```
 
-# compare.pairs Question by question (240)
+# compare.pairs Question by question (220)
 
 ```sql body id=three-scores
 SELECT SUM(v1 = 'pass') AS v1,
@@ -659,21 +659,21 @@ coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy] => GROUP BY makes a row for each group. T
 coach: \bv[34]\b => Only versions 1 and 2 count here. Take the columns `v1` and `v2`.
 coach: \)\s*-\s*[Ss][Uu][Mm] => This takes one total from the other, so better and worse cancel out. Give each direction a sum of its own.
 coach: =\s*(pass|fail)\b => A mark is a text, so it needs quote marks: `'pass'`.
-coach: '(?!(pass|fail)')\w+' => The table knows two marks, `pass` and `fail`, in small letters.
+coach: ['"](?!(pass|fail)['"])\w+['"] => The table knows two marks, `pass` and `fail`, in small letters.
 coach: \b[Oo][Rr]\b => `OR` is content with one of the two. A change needs both marks: `AND`.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*[(]\s*[(]?\s*v[12] => COUNT counts a 0 as well as a 1, so it counts every question. SUM adds up the ones.
 coach: [Ss][Uu][Mm]\(\s*v[12]\s*(<>|!=)\s*v[12]\s*\) => This counts every change, whichever way it went. Better and worse need a sum each.
 coach: ^(?![\s\S]*\(\s*[Ss][Ee][Ll])[\s\S]*[Ww][Hh][Ee][Rr][Ee] => WHERE drops questions, and the third number needs them all. Put the tests into the sums.
-coach: [Ss][Uu][Mm]\(\s*v[12]\s*=\s*'\w+'\s*\) => One mark alone shows no change. Ask for both: the mark in `v1` and the mark in `v2`.
-coach: v1\s*=\s*v2\b[\s\S]*,[\s\S]*v[12]\s*=\s*' => The questions with the same mark come last. The order is: better, worse, the same.
-coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+[Ss][Uu][Mm]\(\s*(v1\s*=\s*'pass'\s+[Aa][Nn][Dd]\s+v2\s*=\s*'fail'|v2\s*=\s*'fail'\s+[Aa][Nn][Dd]\s+v1\s*=\s*'pass') => Your first sum counts a pass that became a fail. That is worse. Better comes first: a fail that became a pass.
-coach: v1\s*=\s*'(\w+)'\s+[Aa][Nn][Dd]\s+v2\s*=\s*'\1' => The same mark can be two passes or two fails. Compare the two columns with each other: `v1 = v2`.
+coach: [Ss][Uu][Mm]\(\s*v[12]\s*=\s*['"]\w+['"]\s*\) => One mark alone shows no change. Ask for both: the mark in `v1` and the mark in `v2`.
+coach: v1\s*=\s*v2\b[\s\S]*,[\s\S]*v[12]\s*=\s*['"] => The questions with the same mark come last. The order is: better, worse, the same.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+[Ss][Uu][Mm]\(\s*(v1\s*=\s*['"]pass['"]\s+[Aa][Nn][Dd]\s+v2\s*=\s*['"]fail['"]|v2\s*=\s*['"]fail['"]\s+[Aa][Nn][Dd]\s+v1\s*=\s*['"]pass['"]) => Your first sum counts a pass that became a fail. That is worse. Better comes first: a fail that became a pass.
+coach: v1\s*=\s*['"](\w+)['"]\s+[Aa][Nn][Dd]\s+v2\s*=\s*['"]\1['"] => The same mark can be two passes or two fails. Compare the two columns with each other: `v1 = v2`.
 coach: ^(?![\s\S]*(v1\s*=\s*v2|v2\s*=\s*v1|v1\s*(<>|!=)\s*v2|60)) => No sum here asks where the two versions have the same mark. That is the third number: `v1 = v2`.
 miss: One row with three numbers, in this order: better, worse, the same. Together they are the 60 questions.
 hint: Better is `v1 = 'fail' AND v2 = 'pass'`. In SQLite, SUM can add up such tests.
 ```
 
-# compare.coin Ask a coin (280)
+# compare.coin Ask a coin (320)
 
 ```python body id=twelve-coins
 from random import random, seed
@@ -1228,7 +1228,7 @@ hint: `comb(12, 7)` is the number of ways to get 7 heads from 12 coins.
 hint: `sum(comb(n, i) for i in range(k, n + 1))` adds up the ways from `k` to `n`.
 ```
 
-# compare.range How big is the gain? (270)
+# compare.range How big is the gain? (310)
 
 ```python body id=from-1-to-3
 import csv
@@ -1828,7 +1828,7 @@ hint: `int(random() * n)` is a random place from 0 to `n - 1`.
 hint: The change at that place is `change[at]`.
 ```
 
-# compare.many Twenty versions, one winner (240)
+# compare.many Twenty versions, one winner (260)
 
 ```python body id=one-of-twenty
 for tries in (5, 20, 100):
@@ -2164,7 +2164,7 @@ miss: Three lines: two names with `passes`, then `4 without it`.
 hint: `len(p)` is the number of tries.
 ```
 
-# compare.again Ask five times (250)
+# compare.again Ask five times (260)
 
 ```python body id=five-tries
 import csv
@@ -2588,7 +2588,7 @@ coach: \n[ ]+print\( => `print` stands in the loop, so there is a line for each 
 coach: \n[ ]*(elif\b[^\n]*|else\s*):\s*once => After an `else` or `elif`, only the questions that failed the test before are left. But a question that passes every time also passes at least once. Give `once` an `if` of its own.
 coach: ^(?=[\s\S]*\bp\s*/\s*5)[\s\S]*\n[ ]+p\s*(\+=|=\s*p\s*\+)[^\n]*/\s*(5|len\() => This divides by 5 twice: in the loop, and in the last line. Once is enough.
 coach: \bp\s*(\+=|=\s*p\s*\+)\s*len\(\s*t\s*\) => `len(t)` counts all five tries, also those that failed. `t.count('P')` counts the passes.
-coach: \b(always|once|p)\s*=\s*(t\b|\'P\') => With `=`, each question pushes the one before out. Add them up with `+=`.
+coach: \b(always|once|p)\s*=\s*(t\b|['"]P['"]) => With `=`, each question pushes the one before out. Add them up with `+=`.
 coach: always\s*\+=\s*['\"]P['\"]\s+in => `always` asks for one `P` here, and that is at least once. Every time means `PPPPP`.
 coach: (always|once)\s*\+=\s*t\s*==\s*['\"]P['\"](?!\s*\*) => `t` holds five signs, so it is never the same as a single `P`.
 coach: always\s*\+=\s*t\.count\(['\"]P['\"]\)\s*>=?\s*[1-4]\b => Most of the time is not every time. That is all five.
@@ -2606,7 +2606,7 @@ hint: `t == 'PPPPP'` is every time. `'P' in t` is at least once.
 hint: `t.count('P')` says how many of the five tries passed.
 ```
 
-# compare.groups A total that lies (260)
+# compare.groups A total that lies (240)
 
 ```sql body id=old-against-new
 SELECT version,
@@ -2853,7 +2853,7 @@ step: Let a coin decide for each guest who answers. Then both versions meet near
   tile old "49 plain, 51 tricky"
 ```
 
-# compare.workshop Squire, second try (290)
+# compare.workshop Squire, second try (300)
 
 ```python body id=thirteen-to-nineteen
 import csv
@@ -3172,7 +3172,7 @@ coach: if r\[['\"]yusra['\"]\] == ['\"]pass['\"]:\s*\n\s*better => A letter with
 coach: \band\b[^\n]*:\s*\n[^\n]*append[^\n]*\n\s*else: => `else` takes all the others, also the letters that did not change. Give the worse ones a test of their own.
 coach: print\(\s*(better|worse)\s*\) => Keep the star in `print(*better)`. It hands over the ids one by one, without brackets.
 coach: ^(?![\s\S]*worse(\.append|\s*=\s*\[\s*r)) => Nothing goes into `worse` yet. A letter belongs there if a pass became a fail.
-coach: r\['yusra'\] == r\['second'\]:(?!\s*\n\s*continue) => This picks the letters whose mark stayed the same. You want those where the two marks differ: `!=`.
+coach: r\[['"]yusra['"]\] == r\[['"]second['"]\]:(?!\s*\n\s*continue) => This picks the letters whose mark stayed the same. You want those where the two marks differ: `!=`.
 coach: print\(\s*len\( => The task wants the ids of the letters, not how many there are.
 coach: \n    if[^\n]*!=[^\n]*:\s*\n\s*if[\s\S]*\n    else: => This `else` belongs to the first `if`, so it takes all letters that did not change. Move it under the second `if`.
 miss: Two lines of ids. In the first stand the eight that got better, in the second the two that got worse.

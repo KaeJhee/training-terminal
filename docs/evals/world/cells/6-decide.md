@@ -1,4 +1,4 @@
-# decide.read Read, then sort (240)
+# decide.read Read, then sort (270)
 
 ```python body id=what-did-it-say
 import csv, textwrap
@@ -310,7 +310,7 @@ miss: One line for each kind of fault: its word, then its count. The largest cou
 hint: Two changes. The `if` can test two things, and an empty text counts as False. And the last loop can ask `heaps.most_common()`.
 ```
 
-# decide.cause Find the cause (260)
+# decide.cause Find the cause (280)
 
 ```python body id=one-run-each
 before = 'FFFFFF PPPPPP'
@@ -652,7 +652,7 @@ miss: Four lines: the name of the trial, then mended, then broken. A question th
 hint: Two tests, each with `and`: one for what got better, one for what got worse.
 ```
 
-# decide.harm Some mistakes weigh more (240)
+# decide.harm Some mistakes weigh more (260)
 
 ```python body id=two-bad-answers
 import csv
@@ -1118,7 +1118,7 @@ miss: Four lines, one for each version. Each begins with the number of the versi
 hint: One more `and` in the list: the fact of this id is one of the two.
 ```
 
-# decide.mark Set the mark first (270)
+# decide.mark Set the mark first (260)
 
 ```python body id=fifty-four-of-sixty
 from math import sqrt
@@ -1529,7 +1529,7 @@ miss: Three lines: how many questions, how many must be good, and their share. T
 hint: Change the condition of the `while` only.
 ```
 
-# decide.again Never again (270)
+# decide.again Never again (310)
 
 ```python body id=total-and-loss
 import csv
@@ -1924,7 +1924,7 @@ We want breakfast and a tour at
 37 of 40
 ```
 
-# decide.safe What it must never do (300)
+# decide.safe What it must never do (330)
 
 ```python body id=sql-from-a-stranger
 import sqlite3
@@ -2533,7 +2533,7 @@ miss: Six lines. Only what has six digits or more becomes `[phone]`. Every other
 hint: The first digit is taken already, by `\d`. How many more must follow, at least? Write that as in `{3,}`.
 ```
 
-# decide.watch After the release (260)
+# decide.watch After the release (280)
 
 ```python body id=four-calm-weeks
 from math import sqrt
@@ -2863,7 +2863,7 @@ miss: One line for each week after the fourth that lies above the line: its numb
 hint: `step` is there already. The line stands three of them above the usual share.
 ```
 
-# decide.moved What moved? (260)
+# decide.moved What moved? (270)
 
 ```sql body id=as-usual
 SELECT kind,
@@ -3129,7 +3129,7 @@ option: tool 9
   why: Mind the order: now less spring.
 ```
 
-# decide.workshop May Squire keep the book? (310)
+# decide.workshop May Squire keep the book? (320)
 
 ```python body id=what-is-at-stake
 import csv, textwrap

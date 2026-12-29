@@ -4,7 +4,7 @@ Version 3 of Herald still gives 6 bad answers. "Mend the shortest one first," sa
 
 Herald, an AI tool at Castle Drizzle, answers visitors from a sheet of 14 facts. Mrs Flagg runs the castle and decides whether it may stay. Edmund is the oldest guide. Yusra from the ticket desk asked four versions of Herald the same 60 questions, and marked each answer pass or fail.
 
-Read first: <<sec:evals:good.sure|1.1>> on files, and <<sec:evals:compare.coin|5.3>> on luck. From the Python book, <<sec:python:int.comprehensions|lists>> and <<sec:python:int.dict-comprehensions|dicts in one line>>, and <<sec:python:exp.counter|Counter>>. From Databases and Data Cleaning, <<sec:data:match.reasons|one reason each>>, <<sec:data:checks.stop|a gate that stops>> and <<sec:data:quality.range|the range of a share>>.
+Before it: <<sec:evals:good.sure|1.1>> on files, and <<sec:evals:compare.coin|5.3>> on luck. From the Python book, <<sec:python:int.comprehensions|lists>> and <<sec:python:int.dict-comprehensions|dicts in one line>>, and <<sec:python:exp.counter|Counter>>. From Databases and Data Cleaning, <<sec:data:match.reasons|one reason each>>, <<sec:data:checks.stop|a gate that stops>> and <<sec:data:quality.range|the range of a share>>.
 
 ### Read all six
 

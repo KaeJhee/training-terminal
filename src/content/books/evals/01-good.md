@@ -2323,7 +2323,7 @@ hint: A list in one line can test two things: `if r['rule'] == rule and ...`.
 
 From nine down to two. Read those two as well. Q26 asks for a lift, and Herald says: "No, there are only stairs." By the new rule that passes, so one of the marks is a slip. Q30 asks "What can I see?" That is no time, no price, and no yes or no. Here the rule needs one more sentence.
 
-Read some where they agree, too. "A soup costs 5 shillings," says Herald. Both said fail, for the sheet names no such price. But the answer names one, so by `names` it passes. Whether it is so is the business of `true`. Q08, Q11, Q23, Q38 and Q43 are of the same kind. Two people can slip alike, and no count of differences shows it.
+The new words also changed marks on which the two had agreed. Q08 lets a guest stay until 18:30. By the old rule both said fail. Now both say pass, for the answer names a time. It is still wrong, but that is the business of `true`. One rule asks one thing.
 
 What it cannot tell: whether new answers will bring new doubts.
 

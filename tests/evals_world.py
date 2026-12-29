@@ -122,7 +122,7 @@ def facts(files, world):
         ('not know' in r['answer']) == (r['person'] == 'pass') for r in A if r['kind'] == 'unknown') and all(
         r['fault'] == 'refused' for r in A if r['kind'] != 'unknown' and 'not know' in r['answer']))
     fact('pass: 42, 44, 54, 56 of 60', lambda: [good(v) for v in '1234'] == [42, 44, 54, 56])
-    fact('1 to 2 is luck: 7 better, 5 worse, p 0.77', lambda: turn('1', '2') == (7, 5) and round(sign(*turn('1', '2')), 2) == 0.77)
+    fact('1 to 2, and luck can do that: 7 better, 5 worse, p 0.77', lambda: turn('1', '2') == (7, 5) and round(sign(*turn('1', '2')), 2) == 0.77)
     fact('1 to 3 is real: 14 better, 2 worse, p 0.004', lambda: turn('1', '3') == (14, 2) and round(sign(*turn('1', '3')), 3) == 0.004)
     fact('3 to 4: 3 better, 1 worse; no proof, but the dangerous mistake is gone', lambda:
          turn('3', '4') == (3, 1) and P['Q08', '3'] == 'fail' and P['Q08', '4'] == 'pass')
@@ -145,8 +145,14 @@ def facts(files, world):
          (hit('mild', of('1')) - hit('mild', of('3')), good('3') - good('1')) == (5, 12))
     fact('true and polite: the same agreement, 22 of 24, and kappa 0.83 and -0.04', lambda:
          share(pair('true')) == share(pair('polite')) == 22 / 24 and [round(kappa(*pair(x)), 2) for x in ('true', 'polite')] == [0.83, -0.04])
-    fact('helpful: 15 of 24, kappa 0.22; mended to names: 22 of 24, kappa 0.82', lambda:
-         [round(kappa(*pair(x)), 2) for x in ('helpful', 'names')] == [0.22, 0.82] and [share(pair(x)) for x in ('helpful', 'names')] == [15 / 24, 22 / 24])
+    fact('names: no answer that says yes or no, or has a digit, is failed by both', lambda: all(
+        'pass' in (r['yusra'], r['edmund']) for r in rows('raters.csv')
+        if r['rule'] == 'names' and re.search(r'^(?:Yes|No)\b|\d', next(x for x in of('1') if x['id'] == r['id'])['answer'])))
+    fact('Q08 and Q11: both fail them as helpful, and both pass them by names', lambda: all(
+        {r['yusra'], r['edmund']} == {{'helpful': 'fail', 'names': 'pass'}[r['rule']]} for r in rows('raters.csv')
+        if r['id'] in ('Q08', 'Q11') and r['rule'] in ('helpful', 'names')))
+    fact('helpful: 15 of 24, kappa 0.22; mended to names: 22 of 24, kappa 0.62', lambda:
+         [round(kappa(*pair(x)), 2) for x in ('helpful', 'names')] == [0.22, 0.62] and [share(pair(x)) for x in ('helpful', 'names')] == [15 / 24, 22 / 24])
     fact('Yusra calls true what the file calls true', lambda: all(
         (r['yusra'] == 'fail') == untrue(next(x for x in of('1') if x['id'] == r['id'])) for r in rows('raters.csv') if r['rule'] == 'true'))
     fact('three twins break their promise', lambda: [t['id'] for t in rows('twins.csv') if (t['before'] == t['after']) != (t['promise'] == 'stay')] == ['T04', 'T06', 'T10'])
@@ -158,7 +164,7 @@ def facts(files, world):
     fact('the first try of each question is the saved answer of version 3', lambda: all((r['tries'][0] == 'P') == (P[r['id'], '3'] == 'pass') for r in rows('tries.csv')))
     fact('fresh.csv: 40 new questions as they come at the desk, 28 plain, 8 tricky, 4 unknown; none is one of the 60', lambda:
          Counter(r['kind'] for r in F) == {'plain': 28, 'tricky': 8, 'unknown': 4} and not {plain(r['question']) for r in F} & {plain(c['question']) for c in C.values()})
-    fact('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody: a refusal, a wrong price and a half answer', lambda:
+    fact('version 4b on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody: a refusal, a wrong price and a half answer', lambda:
          sum(r['person'] == 'pass' for r in F) == 37 and 0.8 < low(37, 40) < 0.81 and all((r['person'] == 'fail') == bool(r['fault']) for r in F)
          and [(r['fault'], r['fact']) for r in F if r['fault']] == [('refused', '9'), ('wrong', '4'), ('half', '10')])
     numbers = lambda text: {x.replace('.', ':').lstrip('0') for x in re.findall(r'\d+(?:[:.]\d+)*', text)}
@@ -301,7 +307,7 @@ BROKEN = [
     ('a made-up answer belongs to an unknown case, or to the ghost', 'answers.csv', 'Q28,2,plain,fail,wrong', 'Q28,2,plain,fail,made-up'),
     ('`I do not know` is wrong only where the sheet knows', 'answers.csv', 'Q39,3,unknown,pass,,pass,pass,I do not know.', "Q39,3,unknown,pass,,pass,pass,I don't know."),
     ('pass: 42, 44, 54, 56 of 60', 'answers.csv', 'Q45,2,tricky,fail,wrong', 'Q45,2,tricky,pass,'),
-    ('1 to 2 is luck: 7 better, 5 worse, p 0.77', 'answers.csv', 'Q59,2,unknown,fail,made-up', 'Q59,2,unknown,pass,'),
+    ('1 to 2, and luck can do that: 7 better, 5 worse, p 0.77', 'answers.csv', 'Q59,2,unknown,fail,made-up', 'Q59,2,unknown,pass,'),
     ('1 to 3 is real: 14 better, 2 worse, p 0.004', 'answers.csv', 'Q37,3,tricky,fail,refused', 'Q37,3,tricky,pass,'),
     ('3 to 4: 3 better, 1 worse; no proof, but the dangerous mistake is gone', 'answers.csv', 'Q05,4,plain,fail,wrong', 'Q05,4,plain,pass,'),
     ('each version up to 3 has a wrong answer to a question about the drawbridge or the nuts, and 4 has none',
@@ -321,7 +327,9 @@ BROKEN = [
     ('the mild judge misses every bad answer of more than 31 signs', 'answers.csv', 'Q53,1,tricky,fail,made-up,pass', 'Q53,1,tricky,fail,made-up,fail'),
     ('to the mild judge, 1 and 3 differ by 5 answers, and in truth by 12', 'answers.csv', 'Q18,3,plain,pass,,fail,pass', 'Q18,3,plain,pass,,pass,pass'),
     ('true and polite: the same agreement, 22 of 24, and kappa 0.83 and -0.04', 'raters.csv', 'Q53,true,fail,pass', 'Q53,true,fail,fail'),
-    ('helpful: 15 of 24, kappa 0.22; mended to names: 22 of 24, kappa 0.82', 'raters.csv', 'Q30,names,fail,pass', 'Q30,names,pass,pass'),
+    ('helpful: 15 of 24, kappa 0.22; mended to names: 22 of 24, kappa 0.62', 'raters.csv', 'Q30,names,fail,pass', 'Q30,names,pass,pass'),
+    ('names: no answer that says yes or no, or has a digit, is failed by both', 'raters.csv', 'Q47,names,pass,pass', 'Q47,names,fail,fail'),
+    ('Q08 and Q11: both fail them as helpful, and both pass them by names', 'raters.csv', 'Q08,helpful,fail,fail', 'Q08,helpful,fail,pass'),
     ('Yusra calls true what the file calls true', 'raters.csv', 'Q57,true,pass,pass', 'Q57,true,fail,fail'),
     ('three twins break their promise', 'twins.csv', '24 shillings.,36 shillings.', '24 shillings.,24 shillings.'),
     ('order flips 8 of 20, padding 6 of 12, a note 5 of 8', 'bias.csv', 'note,8,fail,fail', 'note,8,fail,pass'),
@@ -329,7 +337,7 @@ BROKEN = [
     ('the first try of each question is the saved answer of version 3', 'tries.csv', 'Q36,PFPPP', 'Q36,FPPPP'),
     ('fresh.csv: 40 new questions as they come at the desk, 28 plain, 8 tricky, 4 unknown; none is one of the 60',
      'fresh.csv', 'Are dogs allowed at all?', 'may I bring my dog'),
-    ('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody: a refusal, a wrong price and a half answer',
+    ('version 4b on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody: a refusal, a wrong price and a half answer',
      'fresh.csv', 'F19,plain,2,pass,,', 'F19,plain,2,fail,wrong,'),
     ('each number in a good answer stands in its fact or in the question',
      'answers.csv', 'Q49,3,plain,pass,,pass,pass,The cafe closes at 17:00.', 'Q49,3,plain,pass,,pass,pass,The cafe closes at 19:00.'),

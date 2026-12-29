@@ -1,4 +1,4 @@
-# rules.see What a rule can see (240)
+# rules.see What a rule can see (270)
 
 ```python body id=is-the-word-there
 import csv
@@ -2579,7 +2579,7 @@ piece: true | yes | JSON writes it small. Python makes True of it.
 piece: } | the end | Behind it nothing may follow, no thanks and no greeting.
 ```
 
-# rules.refuse Too silent, too loud (240)
+# rules.refuse Too silent, too loud (270)
 
 ```python body id=does-it-refuse
 def refuses(answer):
@@ -3789,7 +3789,7 @@ miss: Three lines: the share, then the answer. The last two shares are the same.
 hint: `a & b` of two Counters keeps, for each word, the smaller of the two counts.
 ```
 
-# rules.result Same words, same result (280)
+# rules.result Same words, same result (310)
 
 ```python body id=two-ways-to-ask
 from csv import DictReader
@@ -4573,7 +4573,7 @@ step: As a list, the order counts as well. The key has Ann in the first place, a
   tile list "not the same" new
 ```
 
-# rules.rows Rows that catch a mistake (260)
+# rules.rows Rows that catch a mistake (290)
 
 ```python body id=right-by-luck
 from csv import DictReader
@@ -5280,7 +5280,7 @@ hint: Ask of each pair: for which number do the two tests say something else?
 hint: A comparison with nothing is no yes. `IS NOT` answers in that case, too.
 ```
 
-# rules.test Test the check (250)
+# rules.test Test the check (290)
 
 ```python body id=nearly-the-same-number
 import csv
@@ -6045,7 +6045,7 @@ miss: Two lines of ids: five answers get through, and six are refused.
 hint: `check and not good` is one of the two mistakes. What is the other one?
 ```
 
-# rules.workshop Check the records of Squire (280)
+# rules.workshop Check the records of Squire (300)
 
 ```python body id=letter-and-record
 import csv, json

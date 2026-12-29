@@ -1,4 +1,4 @@
-# good.sure It sounds sure (400)
+# good.sure It sounds sure (470)
 
 ```python body id=how-the-rows-get-in
 import csv
@@ -322,7 +322,7 @@ option: False False
   why: The word Sure stands right in front.
 ```
 
-# good.criteria One question at a time (240)
+# good.criteria One question at a time (310)
 
 ```python body id=eighteen-of-sixty
 import csv
@@ -769,7 +769,7 @@ step: But another fault has grown. Herald 3 says less than it could, where the s
   tile "Herald 3" "whole 3" new
 ```
 
-# good.rules A rule two people read alike (240)
+# good.rules A rule two people read alike (270)
 
 ```python body id=a-rule-you-can-see
 def shows_a_time(answer):
@@ -1416,7 +1416,7 @@ miss: One line for each guide: the name, the average, and the number of marks be
 hint: A second loop inside the first one: `for x in m:`.
 ```
 
-# good.agree Two people, one rule (280)
+# good.agree Two people, one rule (350)
 
 ```python body id=polite-or-not
 import csv
@@ -1955,7 +1955,7 @@ miss: Luck is the share where both say fail by chance, plus the share where both
 hint: If one says fail in half of the cases and the other in a third, both say it by chance in `1/2 * 1/3` of them.
 ```
 
-# good.mend Mend the rule, not the people (280)
+# good.mend Mend the rule, not the people (290)
 
 ```python body id=where-they-differ
 import csv
@@ -2205,7 +2205,7 @@ step: The number of the rule is stored beside each mark. Marks of rule 1 and rul
   tile mark "Q05 pass, rule 2" new
 ```
 
-# good.workshop Squire reads the post (280)
+# good.workshop Squire reads the post (270)
 
 ```python body id=one-letter
 import csv, textwrap

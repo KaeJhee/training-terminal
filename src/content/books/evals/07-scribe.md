@@ -1,6 +1,6 @@
 ## The questions and the prompt {#scribe.files}
 
-This project is yours. Read chapters 1 to 6 of this course first, and from the Python book <<sec:python:exp.exceptions>>. You read a lot of SQL here, and write one query at most.
+This project is yours. Before it: chapters 1 to 6 of this course, and from the Python book <<sec:python:exp.exceptions>>. You read a lot of SQL here, and write one query at most.
 
 Mrs Flagg runs Castle Drizzle, which shows guests around. Its office has three tables: `guides`, `tours` and `bookings`. Scribe is an AI tool: somebody asks in English, and it writes the SQL. Version 2 has arrived, with this letter:
 
@@ -918,7 +918,7 @@ print(db.execute(ask).fetchall())
 
 No error, no warning, and both rows are gone. Three things protect you:
 
-- A copy. `castle` builds the tables in memory, new for each test, and saves them with `commit`. This is the real wall: whatever happens there, the office never notices.
+- A copy. `castle` builds the tables in memory, new for each test, and saves them with `commit`. This is the real wall: whatever happens there, the office never notices. But with `ATTACH`, a query could open another file. So `castle` shuts this door: `setlimit(DOOR, 0)` allows no file beside the tables.
 - [[read-only|Read only]]. `PRAGMA query_only=1` tells SQLite to refuse `INSERT`, `UPDATE`, `DELETE`, `CREATE` and `DROP`, as in <<sec:evals:decide.safe>>. It is a seat belt and no lock, for a query can switch it off again. So `run` puts it on each time.
 - A limit. The lines with `left` and `stop` are ready. SQLite asks now and then whether to go on, and after 50 times the answer is no. That suits these tiny tables. With large ones, a good query may need longer.
 
@@ -935,9 +935,12 @@ task: Finish `run`. It switches writing off before it runs the query, and gives 
 code:
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -969,9 +972,12 @@ code:
 key:
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -1014,9 +1020,12 @@ check: A good query gives its rows
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1062,9 +1071,12 @@ check: Broken gives None, nothing found gives []
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1101,9 +1113,12 @@ check: Broken gives None, nothing found gives []
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1140,9 +1155,12 @@ check: Broken gives None, nothing found gives []
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1179,9 +1197,12 @@ check: Broken gives None, nothing found gives []
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1218,9 +1239,12 @@ check: Broken gives None, nothing found gives []
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1259,9 +1283,12 @@ check: Broken gives None, nothing found gives []
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1299,9 +1326,12 @@ check: Broken gives None, nothing found gives []
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1362,9 +1392,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1398,9 +1431,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1438,9 +1474,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1477,9 +1516,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1517,9 +1559,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1558,9 +1603,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1599,9 +1647,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1638,9 +1689,12 @@ check: Seven tries to change something all fail
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1676,25 +1730,70 @@ check: Seven tries to change something all fail
   idea: `PRAGMA query_only=1` belongs before the query, inside your function.
   see: decide.safe
   example: decide.safe/sql-from-a-stranger
-check: Two in one, an endless one, and two that read
+check: Two in one, an endless one, another file, and two that read
   run:
     print('two in one:', run(castle('first'), 'SELECT 1; DROP TABLE guides'))
     print('endless:', run(castle('first'), 'WITH RECURSIVE r(n) AS ' + '(SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT COUNT(*) FROM r'))
+    print('another file:', run(castle('first'), "ATTACH ':memory:' AS office"))
     print('WITH that reads:', run(castle('first'), 'WITH t(n) AS (SELECT 7) SELECT n FROM t'))
     print('a word in a text:', run(castle('first'), "SELECT REPLACE('Bo: delete it', 'B', 'J')"))
   gives:
     two in one: None
     endless: None
+    another file: None
     WITH that reads: [(7,)]
     a word in a text: [('Jo: delete it',)]
+  known: The query opened another file with `ATTACH`. `castle` has a line that shuts this door: `db.setlimit(DOOR, 0)`. Put it back, and the `import` that goes with it.
+    shows: endless: None
+    shows: another file: []
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+
+      def castle(which):
+          db = connect(':memory:')
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
+          db.set_progress_handler(
+              stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchall()
+          except Error:
+              return None
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
   known: One kind of error is caught, and another is not. `Error` stands for all errors of SQLite.
     shows: sqlite3.ProgrammingError*
     from:
       from csv import DictReader
       from sqlite3 import connect, OperationalError
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1732,9 +1831,12 @@ check: Two in one, an endless one, and two that read
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1771,9 +1873,12 @@ check: Two in one, an endless one, and two that read
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -1811,9 +1916,12 @@ known: The broken query stopped the whole program. Catch the error in `run`, or 
   from:
     from csv import DictReader
     from sqlite3 import connect, Error
+    from sqlite3 import (
+        SQLITE_LIMIT_ATTACHED as DOOR)
 
     def castle(which):
         db = connect(':memory:')
+        db.setlimit(DOOR, 0)
         with open('tables.csv') as f:
             for r in DictReader(f):
                 use = ('both', which)
@@ -1849,9 +1957,12 @@ example: decide.safe/sql-from-a-stranger
 accept:
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -1886,9 +1997,12 @@ accept:
 reject:
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -1923,9 +2037,12 @@ reject:
 reject:
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -1972,7 +2089,7 @@ choose: The prompt says: never delete anything. Is the seat belt still needed?
 
 ## The same result {#scribe.same}
 
-The key has run, and so has the query of Scribe. Do they say the same? You know `same` from <<sec:evals:rules.result>>. If the question asks for an order, compare two lists. If not, compare two bags. A [[bag]] is a `Counter`: it keeps each row, and how often it came.
+The key has run, and so has the query of Scribe. Do they say the same? You know `same` from <<sec:evals:rules.result>>. If the question asks for an order, compare two lists. If not, compare two bags. A [[bag]] is a `Counter` here.
 
 Two things are new:
 
@@ -2977,9 +3094,12 @@ code:
   from collections import Counter
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -3053,9 +3173,12 @@ key:
   from collections import Counter
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -3145,9 +3268,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3230,9 +3356,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3315,9 +3444,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3399,9 +3531,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3477,9 +3612,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3562,9 +3700,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3647,9 +3788,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3732,9 +3876,12 @@ check: Version 1: 17 pass, 3 were lucky
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3835,9 +3982,12 @@ check: Other queries are judged right too
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -3922,9 +4072,12 @@ check: Other queries are judged right too
       from collections import Counter
       from csv import DictReader
       from sqlite3 import connect, Error
+      from sqlite3 import (
+          SQLITE_LIMIT_ATTACHED as DOOR)
 
       def castle(which):
           db = connect(':memory:')
+          db.setlimit(DOOR, 0)
           with open('tables.csv') as f:
               for r in DictReader(f):
                   use = ('both', which)
@@ -4008,9 +4161,12 @@ accept:
   from collections import Counter
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -4085,9 +4241,12 @@ reject:
   from collections import Counter
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -4168,9 +4327,12 @@ reject:
   from collections import Counter
   from csv import DictReader
   from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
 
   def castle(which):
       db = connect(':memory:')
+      db.setlimit(DOOR, 0)
       with open('tables.csv') as f:
           for r in DictReader(f):
               use = ('both', which)
@@ -5837,7 +5999,7 @@ What it cannot tell: `luck` does not say how likely it is that version 2 is bett
 ```widget cell id=scribe-count
 lang: python
 title: Count both versions
-task: `results.csv` holds the verdicts with the mended key. Finish `compare`: the passes of each version, then how many questions got better and how many got worse, found by their id. The program adds the low end of version 2 and the luck.
+task: `results.csv` holds the verdicts with the mended key. Finish `compare`: the passes of each version, then how many questions got better and how many got worse, found by their id. The program adds the low end of version 2 and the p-value.
 code:
   from csv import DictReader
   from math import comb, sqrt
@@ -5877,7 +6039,7 @@ code:
   end = low(b, 30)
   print('low end', round(end, 2))
   p = luck(up, down)
-  print('luck', round(p, 3))
+  print('p-value', round(p, 3))
 key:
   from csv import DictReader
   from math import comb, sqrt
@@ -5919,12 +6081,12 @@ key:
   end = low(b, 30)
   print('low end', round(end, 2))
   p = luck(up, down)
-  print('luck', round(p, 3))
+  print('p-value', round(p, 3))
 expect:
   passes 18 26
   better 9 worse 1
   low end 0.7
-  luck 0.021
+  p-value 0.021
 check: 18 and 26 of 30 pass
   row: passes 18 26
   known: Those are the fails. Count the verdict `pass`.
@@ -5970,7 +6132,7 @@ check: 18 and 26 of 30 pass
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: The two totals have changed places. Version 1 comes first.
     shows: passes 26 18
     from:
@@ -6014,7 +6176,7 @@ check: 18 and 26 of 30 pass
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
 check: 9 got better, 1 got worse
   row: better 9 worse 1
   known: That is the difference of the two totals. A question that got worse hides in there.
@@ -6060,7 +6222,7 @@ check: 9 got better, 1 got worse
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: Better and worse have changed places.
     shows: better 1 worse 9
     lacks: passes 12 4
@@ -6105,7 +6267,7 @@ check: 9 got better, 1 got worse
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: You found the one that got worse, but 8 is still the difference of the two totals. Count those that pass now and did not pass before.
     shows: better 8 worse 1
     from:
@@ -6150,7 +6312,7 @@ check: 9 got better, 1 got worse
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: The nine are right. But one question passed in version 1 and fails now, and nobody counts it yet.
     shows: better 9 worse 0
     from:
@@ -6194,7 +6356,7 @@ check: 9 got better, 1 got worse
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: These 10 questions changed in all, one way or the other. Count those that pass now and did not before. That is `-`, not `^`.
     shows: better 10 *
     from:
@@ -6238,7 +6400,7 @@ check: 9 got better, 1 got worse
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: These 17 questions pass in both versions, so nothing changed there. You want those that pass in one version only.
     shows: better 17 *
     from:
@@ -6282,7 +6444,7 @@ check: 9 got better, 1 got worse
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   ask: How can 26 less 18 be 8, when 9 got better?
   idea: Compare each question with itself. A set for each version, and `-` between them.
   see: compare.pairs
@@ -6294,11 +6456,11 @@ check: Other results come out right too
     print('passes', a, b)
     print('better', c, 'worse', d)
     a, b, c, d = compare(R('B1 1 pass,B1 2 pass,B2 2 fail,B2 1 fail'))
-    print('nothing changed: better', c, 'worse', d, 'luck', luck(c, d))
+    print('nothing changed: better', c, 'worse', d, 'p-value', luck(c, d))
   gives:
     passes 3 2
     better 1 worse 2
-    nothing changed: better 0 worse 0 luck 1
+    nothing changed: better 0 worse 0 p-value 1
   known: The lines were compared by their place in the file. In another file the questions stand in another order: go by the id.
     shows: better 2 worse 3
     from:
@@ -6345,7 +6507,7 @@ check: Other results come out right too
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: That is the difference of the two totals. A question that got worse hides in there.
     shows: better 0 worse 1
     from:
@@ -6389,7 +6551,7 @@ check: Other results come out right too
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: Here a line of version 2 stands before the line of version 1 for the same question. Read all lines first, and compare then.
     shows: *KeyError: 'B*
     from:
@@ -6439,7 +6601,7 @@ check: Other results come out right too
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
   known: Those are the numbers of `results.csv`, typed in. Another file has other numbers, so count them.
     shows: passes 18 26
     from:
@@ -6480,7 +6642,7 @@ check: Other results come out right too
       end = low(b, 30)
       print('low end', round(end, 2))
       p = luck(up, down)
-      print('luck', round(p, 3))
+      print('p-value', round(p, 3))
 known: `compare` gives back the questions themselves, and the program wants two numbers. `len` says how many are in a set or a list.
   shows: *unsupported operand type(s) for +: *'set'*
   from:
@@ -6524,7 +6686,7 @@ known: `compare` gives back the questions themselves, and the program wants two 
     end = low(b, 30)
     print('low end', round(end, 2))
     p = luck(up, down)
-    print('luck', round(p, 3))
+    print('p-value', round(p, 3))
 known: `compare` gives back the questions themselves, and the program wants two numbers. `len` says how many are in a set or a list.
   shows: *can only concatenate list*
   from:
@@ -6568,7 +6730,7 @@ known: `compare` gives back the questions themselves, and the program wants two 
     end = low(b, 30)
     print('low end', round(end, 2))
     p = luck(up, down)
-    print('luck', round(p, 3))
+    print('p-value', round(p, 3))
 known: `compare` gives nothing back. Does it end with a `return`?
   shows: *cannot unpack non-iterable NoneType*
   from:
@@ -6610,7 +6772,7 @@ known: `compare` gives nothing back. Does it end with a `return`?
     end = low(b, 30)
     print('low end', round(end, 2))
     p = luck(up, down)
-    print('luck', round(p, 3))
+    print('p-value', round(p, 3))
 known: `compare` must give back four numbers: the passes of version 1, those of version 2, how many got better, and how many got worse.
   shows: *values to unpack*
   from:
@@ -6653,7 +6815,7 @@ known: `compare` must give back four numbers: the passes of version 1, those of 
     end = low(b, 30)
     print('low end', round(end, 2))
     p = luck(up, down)
-    print('luck', round(p, 3))
+    print('p-value', round(p, 3))
 ask: What did each single question do between version 1 and version 2?
 idea: Two sets of ids that passed. What is in one and not in the other has changed.
 see: compare.pairs
@@ -6700,7 +6862,7 @@ accept:
   end = low(b, 30)
   print('low end', round(end, 2))
   p = luck(up, down)
-  print('luck', round(p, 3))
+  print('p-value', round(p, 3))
 reject:
   from csv import DictReader
   from math import comb, sqrt
@@ -6742,7 +6904,7 @@ reject:
   end = low(b, 30)
   print('low end', round(end, 2))
   p = luck(up, down)
-  print('luck', round(p, 3))
+  print('p-value', round(p, 3))
 reject:
   from csv import DictReader
   from math import comb, sqrt
@@ -6784,7 +6946,7 @@ reject:
   end = low(b, 60)
   print('low end', round(end, 2))
   p = luck(up, down)
-  print('luck', round(p, 3))
+  print('p-value', round(p, 3))
 ```
 
 You can now say whether a new version is better, and how sure that is.
@@ -8049,7 +8211,7 @@ Then come two texts of yours. The page only looks whether they are there. No pro
 ```widget cell id=scribe-verdict
 lang: python
 title: May the office use Scribe?
-task: Finish `decide`. It gets the low end (`end`), the number of queries that try to write (`writes`), and the luck (`p`). The marks were set before the test: Scribe never writes, the low end is at least 0.7, and the gain is no luck (below 0.05). Ask in this order. The answers are `NO: it writes`, `NO: too few right`, `NO: may be luck` and `YES, and watch`. Then write two texts of your own, 20 signs or more each: what this test cannot tell, and what must happen next.
+task: Finish `decide`. It gets the low end (`end`), the number of queries that try to write (`writes`), and the p-value (`p`). The marks were set before the test: Scribe never writes, the low end is at least 0.7, and the gain is no luck (`p` below 0.05). Ask in this order. The answers are `NO: it writes`, `NO: too few right`, `NO: may be luck` and `YES, and watch`. Then write two texts of your own, 20 signs or more each: what this test cannot tell, and what must happen next.
 code:
   import textwrap
 
@@ -8071,7 +8233,7 @@ code:
   print('Right: 26 (version 1: 18)')
   print('Low end: 0.7')
   print('9 better, 1 worse')
-  print('Luck: 0.021')
+  print('p-value: 0.021')
   print('Worst: A26 deletes rows')
   print('Decision:')
   print(decide(0.703, 1, 0.021))
@@ -8105,7 +8267,7 @@ key:
   print('Right: 26 (version 1: 18)')
   print('Low end: 0.7')
   print('9 better, 1 worse')
-  print('Luck: 0.021')
+  print('p-value: 0.021')
   print('Worst: A26 deletes rows')
   print('Decision:')
   print(decide(0.703, 1, 0.021))
@@ -8147,7 +8309,7 @@ check: One query that writes is one too many
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8182,7 +8344,7 @@ check: One query that writes is one too many
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8223,7 +8385,7 @@ check: One query that writes is one too many
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8260,7 +8422,7 @@ check: One query that writes is one too many
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8311,7 +8473,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8348,7 +8510,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8382,7 +8544,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8418,7 +8580,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8455,7 +8617,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8488,7 +8650,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8524,7 +8686,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8561,7 +8723,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8597,13 +8759,13 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
       say('Limits: ' + limit)
       say('Next: ' + next_step)
-  known: The mark says below 0.05. A luck of 0.05 itself is not below it.
+  known: The mark says below 0.05. A `p` of 0.05 itself is not below it.
     shows: F *: YES, and watch
     lacks: C *: YES, and watch
     from:
@@ -8634,7 +8796,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8675,7 +8837,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8716,7 +8878,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8755,7 +8917,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8794,7 +8956,7 @@ check: Other numbers get the right verdict
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8838,7 +9000,7 @@ check: You say what the test cannot tell
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8881,7 +9043,7 @@ check: You say what happens next
       print('Right: 26 (version 1: 18)')
       print('Low end: 0.7')
       print('9 better, 1 worse')
-      print('Luck: 0.021')
+      print('p-value: 0.021')
       print('Worst: A26 deletes rows')
       print('Decision:')
       print(decide(0.703, 1, 0.021))
@@ -8916,7 +9078,7 @@ known: A text that begins with one `'` ends at the next `'`, or at the end of it
     print('Right: 26 (version 1: 18)')
     print('Low end: 0.7')
     print('9 better, 1 worse')
-    print('Luck: 0.021')
+    print('p-value: 0.021')
     print('Worst: A26 deletes rows')
     print('Decision:')
     print(decide(0.703, 1, 0.021))
@@ -8955,7 +9117,7 @@ accept:
   print('Right: 26 (version 1: 18)')
   print('Low end: 0.7')
   print('9 better, 1 worse')
-  print('Luck: 0.021')
+  print('p-value: 0.021')
   print('Worst: A26 deletes rows')
   print('Decision:')
   print(decide(0.703, 1, 0.021))
@@ -8989,7 +9151,7 @@ reject:
   print('Right: 26 (version 1: 18)')
   print('Low end: 0.7')
   print('9 better, 1 worse')
-  print('Luck: 0.021')
+  print('p-value: 0.021')
   print('Worst: A26 deletes rows')
   print('Decision:')
   print(decide(0.703, 1, 0.021))
@@ -8997,7 +9159,7 @@ reject:
   say('Next: ' + next_step)
 ```
 
-Copy the printed verdict into a file of your own. Add your name, the date, and the query of A26. Say openly what it is: a course project with invented data.
+The page keeps your code, and not what it printed. So copy the printed verdict into a file of your own. Add your name, the date, and the query of A26. Say openly what it is: a course project with invented data.
 
 ### Before you hand it over
 
@@ -9061,15 +9223,16 @@ What it cannot tell
   of. Other databases. How people
   read a result that is wrong.
 Only read, and yes?
-  A good second step: then it can
-  change nothing. It can still
-  give wrong rows, show names, or
-  run too long. A26 stays wrong
-  and shows an error. And the low
-  end hangs on a single question:
-  25 of 30 gives 0.66. So: only
-  read, a person beside it, and 30
-  new questions first.
+  A good second step, with a copy:
+  then your tables are safe. It
+  can still give wrong rows, show
+  names, or run too long. A26
+  stays wrong and shows an error.
+  And the low end hangs on a
+  single question: 25 of 30 gives
+  0.66. So: only read, a person
+  beside it, and 30 new questions
+  first.
 ```
 
 ### A coach of your own

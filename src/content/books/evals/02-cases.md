@@ -977,30 +977,30 @@ expect:
 syntax: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy][\s\S]*[Ww][Hh][Ee][Rr][Ee] => `WHERE` stands in front of `GROUP BY`: first choose the rows, then make the groups.
 syntax: ,\s*[Ff][Rr][Oo][Mm]\b => No comma goes behind the last column, in front of `FROM`.
 syntax: [\w)]\s+[Ss][Uu][Mm]\s*\( => Between two columns goes a comma.
-syntax: [Ss][Oo][Uu][Rr][Cc][Ee]\s+' => Between `source` and `'desk'` goes a `=`.
+syntax: [Ss][Oo][Uu][Rr][Cc][Ee]\s+['"] => Between `source` and `'desk'` goes a `=`.
 coach: \b(sources|kinds|topics)\b => The columns are called `topic`, `kind` and `source`, without an `s` at the end.
 coach: \bsource\s*=+\s*[A-Za-z] => A source is a text, so it needs quote marks, as `'desk'` has.
-coach: (topic|kind)\s*=\s*'desk' => The word `desk` stands in the column `source`, and in no other.
-coach: [Ww][Hh][Ee][Rr][Ee]\s+' => A word alone is no question. `WHERE` has to ask for the source: `source = 'desk'`.
-coach: source\s*(!=|<>)\s*'desk' => This keeps what is not from the desk. You want what is.
-coach: [Ss][Uu][Mm]\s*\(\s*'?(plain|tricky|unknown)'?\s*\) => `SUM` adds up a test, so the whole test goes into its brackets, as in `SUM(kind = 'plain')`.
+coach: (topic|kind)\s*=\s*['"]desk['"] => The word `desk` stands in the column `source`, and in no other.
+coach: [Ww][Hh][Ee][Rr][Ee]\s+['"] => A word alone is no question. `WHERE` has to ask for the source: `source = 'desk'`.
+coach: source\s*(!=|<>)\s*['"]desk['"] => This keeps what is not from the desk. You want what is.
+coach: [Ss][Uu][Mm]\s*\(\s*['"]?(plain|tricky|unknown)['"]?\s*\) => `SUM` adds up a test, so the whole test goes into its brackets, as in `SUM(kind = 'plain')`.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*(kind|[Cc][Aa][Ss][Ee][^)]*[Ee][Ll][Ss][Ee]) => `COUNT` counts a 0 as well as a 1, so it counts every question of the topic. `SUM` adds the ones.
 coach: kind\s*=\s*[A-Za-z] => A kind is a text, so it needs quote marks, as `'plain'` has.
-coach: kind\s*=\s*'(?!(plain|tricky|unknown)') => The three kinds are written in small letters: plain, tricky, unknown.
+coach: kind\s*=\s*['"](?!(plain|tricky|unknown)['"]) => The three kinds are written in small letters: plain, tricky, unknown.
 coach: ^(?![\s\S]*tricky)[\s\S]*[Bb][Yy]\s+topic\s*,\s*kind => In this form a square with nothing in it has no row at all, so nobody sees the hole. Make three columns.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+(topic\s*,|kind|source) => The task wants one row for each topic, so group by `topic` alone.
-coach: source\s*=\s*'made' => Those are the questions that Yusra made up. The guests' own have the source `desk`.
-coach: source\s*=\s*'(?!desk') => No case has that source. In the table the word is `desk`, in small letters.
+coach: source\s*=\s*['"]made['"] => Those are the questions that Yusra made up. The guests' own have the source `desk`.
+coach: source\s*=\s*['"](?!desk['"]) => No case has that source. In the table the word is `desk`, in small letters.
 coach: ^(?![\s\S]*[^(\s]\s+[Ww][Hh][Ee][Rr][Ee])(?![\s\S]*[Ss][Uu][Mm]\s*\([^)]*source) => All 60 cases count here. Keep the rows of the guests with `WHERE`.
 coach: ^(?![\s\S]*[^(\s]\s+[Ww][Hh][Ee][Rr][Ee]) => Ask for the source once, for all three columns: `WHERE source = 'desk'`, behind `FROM cases`.
 coach: cases\s+[Ww][Hh][Ee][Rr][Ee][^;]*\bkind\s*= => This `WHERE` throws out whole kinds before anything is counted. Ask it about the source only.
 coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without `GROUP BY topic`, all questions of the guests land in one row.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*\*\s*\)(?!\s*[Ff][Ii][Ll]) => `COUNT(*)` counts all questions of a topic. For one kind, add up its ones with `SUM`.
-coach: ('plain'|'tricky'|'unknown')[\s\S]*\1 => One kind stands in more than one test. Each column asks for another kind.
+coach: ['"](plain|tricky|unknown)['"][\s\S]*['"]\1['"] => One kind stands in more than one test. Each column asks for another kind.
 coach: ^(?![\s\S]*['"]tricky)(?![\s\S]*['"]unknown) => Two of the three columns are missing. Each has a `SUM` of its own.
 coach: ^(?![\s\S]*['"]tricky)|^(?![\s\S]*['"]unknown)|^(?![\s\S]*['"]plain) => One of the three columns is missing. Each kind has a `SUM` of its own.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?!topic) => The name of the topic goes in front of the three numbers.
-coach: '(tricky|unknown)'[\s\S]*'plain'|'unknown'[\s\S]*'tricky' => The three numbers have an order: plain, tricky, unknown.
+coach: ['"](tricky|unknown)['"][\s\S]*['"]plain['"]|['"]unknown['"][\s\S]*['"]tricky['"] => The three numbers have an order: plain, tricky, unknown.
 coach: [Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+(?!(topic|1)\s*;?\s*$) => The topics go in the order of the alphabet, so sort by `topic`.
 miss: Six rows, one for each topic, with four columns each. The holes show as 0.
 hint: First keep the rows of the guests, with `WHERE`. Then write two more lines like the one with `SUM`.
@@ -1673,7 +1673,7 @@ choose: Twelve pairs with other names gave the same answers. Is it shown that na
 
 The Professor, a raven, would pass any quiz of the castle. He has carried off the answers.
 
-A tool can have seen them, too. Before each question, Herald gets a [[prompt]], the text that says what it has to do. In version 3 it also shows four questions with good answers. In the first draft, three of them came from the test set. That is a [[leak]]: the test asks what the tool was shown a moment ago, and the score looks too good.
+A tool can have seen them, too. Before each question, Herald gets a [[prompt]]. In version 3 it also shows four questions with good answers. In the first draft, three of them came from the test set. That is a [[leak]]: the test asks what the tool was shown a moment ago, and the score looks too good.
 
 ```widget predict id=p-one-is-in-both
 lang: python

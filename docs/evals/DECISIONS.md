@@ -23,7 +23,7 @@ Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEE
 | 6 | 60 questions, not 200 | a reader can look at all of them, and the page stays fast. The price: only large differences can be shown. So 1 to 3 is a gain of 12, and 3 to 4 honestly cannot be proved |
 | 7 | The **truth** about each answer is a column set by a person, and everything else is worked out | the check script never repeats a claim from the text; it calculates it |
 | 8 | The mild judge misses **long** bad answers | so its weakness has a pattern that one can find by reading, and it prepares 4.5. Its agreement (0.80 against 0.78 for a lazy judge) looks good until one asks |
-| 9 | Version 3 is the better one and still not fit for release; version 4 is not provably better and is | this is the point of chapter 6: a decision is no sum. The yes for version 4 rests on 40 new questions (37 good, low end 0.801), not on the 60 it was mended on |
+| 9 | Version 3 is the better one and still not fit for release; version 4b is not provably better and is | this is the point of chapter 6: a decision is no sum. Version 4 lost Q05, so its prompt was mended, and a mended prompt is a new version: 4b. The yes for it rests on 40 new questions (37 good, low end 0.801), not on the 60 it was mended on |
 | 10 | The exact sign test, and no other test | it can be explained with coins, it is a sum of ten lines, and it is right for small numbers. Its usual name (McNemar) stands once |
 | 11 | Bootstrap for the size of a gain | the same lines work for any measure, and the reader sees where the range comes from. 2,000 rounds, for phones |
 | 12 | Rogan and Gladen for a score read through a judge | a formula of one line, with its conditions. The range of the mended value is named, not calculated: that sum is too long for this reader |
@@ -32,12 +32,12 @@ Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEE
 | 15 | Two sets of rows in the project, and neither is enough | three answers are right by luck on the first set, and two mistakes are hidden by the second |
 | 16 | One key is wrong, and the learner has to find it: the step names neither the case nor who is wrong | in published test sets of this kind many keys are wrong. A tester who trusts every key blames the tool |
 | 17 | One query deletes | a tool that writes is the clearest case for a gate, and a reason to run foreign SQL safely, by limits and not by a prompt |
-| 18 | The final verdict is "not yet", though 26 of 30 are right and the gain is no luck | an exercise that ends in "yes" teaches to look for a yes |
+| 18 | The final verdict is "no: it writes", though 26 of 30 are right and the gain is no luck | an exercise that ends in "yes" teaches to look for a yes |
 | 19 | Steps 6 to 8 read the results of the earlier steps from a list or a file | each step can be done alone and in any order, and 80 lines of repeated code teach nothing. (When this was decided the page kept no typed code. It does now, but no step reads what was typed in another) |
 | 20 | In 7.8 only two sentences are free text, and the program asks no more than that they exist | no program can judge them, and it should not look as if it did. The checklist and the seven questions do that work |
 | 21 | Hidden rows, questions and marks in almost every check | an answer fitted to what is visible fails. All of it stands in the book file and can be read there: it is for practice, not for a certificate |
 | 22 | A workshop on Squire's letters ends chapters 1 to 6 | the same method on another kind of output shows that it was understood |
-| 23 | Target 14,450 words with the welcome, not 15,700 | the first course grew by nine percent while it was written |
+| 23 | Target 14,450 words with the welcome, not 15,700 | the first course grew by nine percent while it was written. So did this one: with the last chapter the targets were raised to 15,690, what was written, and 7.1, 7.2 and 7.8 got a little air |
 | 24 | Snippets in the grammar of the final book, judged by the repository's own benches | the first course had a checker of its own, and the cells had to be rewritten. Here a writer copies them |
 | 25 | `reply:` under each wrong answer | the plan shows what the reader is told, and the gate gets the same list as a file |
 | 26 | CSV, not JSON files | the build refuses a backslash in a course's file, and a sheet can be opened by everybody. JSON appears where it belongs: as Squire's output |
@@ -85,12 +85,13 @@ Three reviewers (a learner, an expert, a builder) read the first draft and ran i
 
 ## 5. Checked, and how
 
-- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 76 known mistakes, 251 wrong answers, 1,298 rules, 66 facts. All of it green.
-- `python docs/evals/world/leak.py`: 247 pieces of code against the graded questions of SQL and Python, 0 findings.
+- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 154 known mistakes, 1,333 wrong answers, 4,709 rules, 68 facts. All of it green, with the seven chapters written.
+- `python docs/evals/world/leak.py`: the cells against the graded questions of SQL and Python, 0 findings. `node tests/answer_leak.mjs --track evals` says the same of the chapters.
 - About 320 programs that a beginner would type, most of them written by a reviewer, were judged again after the change. None of the wrong replies, silent starts and wrong programs that got through, as the reviewers reported them, is left.
 - Each known mistake of a step has a program that makes it, and gets its own cause and no other. Wrong answers that nobody described get none.
-- `node docs/evals/world/page.mjs`: the 1,135 programs that `check.py` runs gave the same in the page's own Python and SQLite, in Edge.
+- `node docs/evals/world/page.mjs`: the 2,558 programs that `check.py` runs gave the same in the page's own Python and SQLite, in Edge.
+- **Quote marks.** Each recorded answer was typed once more with the other kind, `"` for `'`: 1,500 answers. Before job 13, 71 of them heard another reply, for a pattern knew one kind only. Now 5 do, and there the quotes are part of the JSON in the data.
 - Each number in COURSE.md 3.1 comes from a fact in the script.
-- The word targets: 55 sections, 14,300. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
+- The word targets: 55 sections, 15,540. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
 
 Not checked: a phone, and a reader (ENGINEERING.md 4).

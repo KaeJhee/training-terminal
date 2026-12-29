@@ -2,7 +2,7 @@
 
 Herald, an AI tool at Castle Drizzle, answers visitors from a sheet of 14 facts. Yusra from the ticket desk gave three versions of it the same 60 questions, and marked each answer pass or fail. "Now read the next 6,000," says Mrs Flagg, who runs the castle. "Let another machine do it," says Edmund, the oldest guide.
 
-Read first: <<sec:evals:good.sure|1.1>> on files, and from Databases and Data Cleaning <<sec:data:quality.truth|6.1>>, <<sec:data:quality.accuracy|6.2>> and <<sec:data:quality.precision-recall|6.3>> on caught and missed. Pages 4.2 and 4.3 use SQL, <<sec:sql:ama.aggregates|AVG>> and <<sec:sql:int.groups|GROUP BY>>.
+Before it: <<sec:evals:good.sure|1.1>> on files, and from Databases and Data Cleaning <<sec:data:quality.truth|6.1>>, <<sec:data:quality.accuracy|6.2>> and <<sec:data:quality.precision-recall|6.3>> on caught and missed. Pages 4.2 and 4.3 use SQL, <<sec:sql:ama.aggregates|AVG>> and <<sec:sql:int.groups|GROUP BY>>.
 
 ### Who reads what
 
@@ -429,19 +429,19 @@ expect:
   2 44 57
   3 54 58
 syntax: ==\s*pass\b => `pass` without quote marks is a word of Python's own. The mark is a text: `'pass'`.
-coach: 'strict' => `strict` is another judge, and it comes on page 4.3. Here take the column `mild`.
+coach: ['"]strict['"] => `strict` is another judge, and it comes on page 4.3. Here take the column `mild`.
 coach: r\[\s*(mild|judge)\b => The name of a column needs quote marks. And this one is in `m` already: ask whether that is `'pass'`.
-coach: (\bm|'mild'\])\s+is\b => `is` asks whether both are the very same thing in memory. To compare two texts, use `==`.
-coach: \bif\s+[(]?(m|r\['mild'\])\s*\)?\s*: => Each mark is a text with something in it, so this is true for a pass and for a fail. Ask whether `m` is `'pass'`.
+coach: (\bm|['"]mild['"]\])\s+is\b => `is` asks whether both are the very same thing in memory. To compare two texts, use `==`.
+coach: \bif\s+[(]?(m|r\[['"]mild['"]\])\s*\)?\s*: => Each mark is a text with something in it, so this is true for a pass and for a fail. Ask whether `m` is `'pass'`.
 coach: judge\s*(-=|=\s*judge\s*-) => This takes one away for each pass. `+=` adds one.
-coach: r\['judge'\] => The mark of the judge is in `m` already. It comes from the column `mild`.
-coach: judge\s*=\s*judge\s*\+\s*(m|r\['mild'\])\s*== => Python adds first, and `m` is a text. Put the question in brackets: `(m == 'pass')`.
-coach: judge\s*(\+=|=\s*judge\s*\+)\s*(m|r\['mild'\])\s*(\n|$) => `m` is a text, and a text cannot be added to a number. Add the answer to a question: `m == 'pass'`.
-coach: (m|r\['mild'\])\s*==\s*(p|r\['person'\])\s*\)?\s*(:|\n)|\b(p|r\['person'\])\s*==\s*(m|r\['mild'\])\s*\)?\s*(:|\n) => `m == p` asks whether the two agree, on pass or on fail. Count the passes of the judge alone.
-coach: [mp]\s*==\s*[mp]\s*==|[mp]\s*==\s*'pass'\s+and\s+[mp]\s*== => This asks for the answers that both pass. Count those of the judge alone.
+coach: r\[['"]judge['"]\] => The mark of the judge is in `m` already. It comes from the column `mild`.
+coach: judge\s*=\s*judge\s*\+\s*(m|r\[['"]mild['"]\])\s*== => Python adds first, and `m` is a text. Put the question in brackets: `(m == 'pass')`.
+coach: judge\s*(\+=|=\s*judge\s*\+)\s*(m|r\[['"]mild['"]\])\s*(\n|$) => `m` is a text, and a text cannot be added to a number. Add the answer to a question: `m == 'pass'`.
+coach: (m|r\[['"]mild['"]\])\s*==\s*(p|r\[['"]person['"]\])\s*\)?\s*(:|\n)|\b(p|r\[['"]person['"]\])\s*==\s*(m|r\[['"]mild['"]\])\s*\)?\s*(:|\n) => `m == p` asks whether the two agree, on pass or on fail. Count the passes of the judge alone.
+coach: [mp]\s*==\s*[mp]\s*==|[mp]\s*==\s*['"]pass['"]\s+and\s+[mp]\s*== => This asks for the answers that both pass. Count those of the judge alone.
 coach: judge\s*\+=\s*[(]?\s*p\b|\bif\s+[(]?p\s*(==|!=) => This looks at Yusra's mark, in `p`. The mark of the judge is in `m`.
-coach: (\bm|'mild'\])\s*(==\s*'fail'|!=\s*'pass') => This asks for the answers that the judge fails. Count the ones that it passes.
-coach: '(Pass|PASS)' => In the file the marks have small letters: `'pass'`.
+coach: (\bm|['"]mild['"]\])\s*(==\s*['"]fail['"]|!=\s*['"]pass['"]) => This asks for the answers that the judge fails. Count the ones that it passes.
+coach: ['"](Pass|PASS)['"] => In the file the marks have small letters: `'pass'`.
 coach: judge\s*=\s*([(]?\s*m\b|1\b) => `=` puts a new value into `judge` and forgets the count. `+=` adds to it.
 coach: \n {12}judge\s*(\+=\s*1|=\s*judge\s*\+\s*1)\b => This adds 1 for each answer. Ask first whether `m` is a pass.
 coach: ^(?![\s\S]*judge\s*(\+=|=\s*(judge|sum|len)))(?=[\s\S]*judge\s*=\s*0) => Nothing is added to `judge` yet. Its mark is `m`: count it as `p` is counted.
@@ -885,27 +885,27 @@ expect:
   3 | 0.9 | 0.9
 coach: \bstrict\b => `strict` is another judge, and it comes on the next page. Leave the first share as it was.
 coach: \blazy\s*=|=\s*lazy\b => No column holds the marks of the lazy judge. They are all `'pass'`, so write that itself.
-coach: 'pass'\s*=\s*'pass'|[Aa][Vv][Gg]\(\s*1(\.0*)?\s*\) => That asks how often the lazy judge says pass: each time. Ask how often it is right, so look at `person`.
-coach: ,\s*([Rr][Oo][Uu][Nn][Dd]\(\s*)?('pass'|\d*\.?\d+(\s*/\s*\d+)?|[Cc][Oo][Uu][Nn][Tt]\(\s*\*\s*\)(\s*/\s*[Cc][Oo][Uu][Nn][Tt]\(\s*\*\s*\))?)\s*(,\s*\d\s*\))?\s*([Aa][Ss]|\blazy|,|[Ff][Rr][Oo][Mm]|\n)|[Aa][Vv][Gg]\(\s*0 => What you typed is the same in each row. The lazy judge says pass each time, but it is not right each time. How often does `person` say pass, too?
+coach: ['"]pass['"]\s*=\s*['"]pass['"]|[Aa][Vv][Gg]\(\s*1(\.0*)?\s*\) => That asks how often the lazy judge says pass: each time. Ask how often it is right, so look at `person`.
+coach: ,\s*([Rr][Oo][Uu][Nn][Dd]\(\s*)?(['"]pass['"]|\d*\.?\d+(\s*/\s*\d+)?|[Cc][Oo][Uu][Nn][Tt]\(\s*\*\s*\)(\s*/\s*[Cc][Oo][Uu][Nn][Tt]\(\s*\*\s*\))?)\s*(,\s*\d\s*\))?\s*([Aa][Ss]|\blazy|,|[Ff][Rr][Oo][Mm]|\n)|[Aa][Vv][Gg]\(\s*0 => What you typed is the same in each row. The lazy judge says pass each time, but it is not right each time. How often does `person` say pass, too?
 coach: person\s*=\s*\d|\d\s*=\s*person => `person` holds a word, so it is never a number. The mark of the lazy judge is the word `'pass'`.
-coach: 'pass'\s+[Aa][Nn][Dd]\b => AND asks for the passes that both give. The lazy judge does not know the mild one. Ask only about `person`.
-coach: mild\s*(=\s*'pass'|(<>|!=)\s*'fail')|'pass'\s*=\s*mild => That asks how often the mild judge says pass. The lazy one always does, and it is right where `person` says pass.
-coach: person\s*(=\s*'fail'|(<>|!=)\s*'pass')|'fail'\s*=\s*person|1\s*-\s*[Aa][Vv][Gg]\(\s*person\s*=\s*'pass' => That asks how often the lazy judge is wrong. It is right where `person` says `'pass'`.
+coach: ['"]pass['"]\s+[Aa][Nn][Dd]\b => AND asks for the passes that both give. The lazy judge does not know the mild one. Ask only about `person`.
+coach: mild\s*(=\s*['"]pass['"]|(<>|!=)\s*['"]fail['"])|['"]pass['"]\s*=\s*mild => That asks how often the mild judge says pass. The lazy one always does, and it is right where `person` says pass.
+coach: person\s*(=\s*['"]fail['"]|(<>|!=)\s*['"]pass['"])|['"]fail['"]\s*=\s*person|1\s*-\s*[Aa][Vv][Gg]\(\s*person\s*=\s*['"]pass['"] => That asks how often the lazy judge is wrong. It is right where `person` says `'pass'`.
 coach: [^'\"]\bpass\b[^'\"] => A mark is a text, so it needs quote marks: `'pass'`.
-coach: [Aa][Vv][Gg]\(\s*('pass'|person|mild)\s*\) => A text has no average. Put a question into the brackets, one with `=`.
+coach: [Aa][Vv][Gg]\(\s*(['"]pass['"]|person|mild)\s*\) => A text has no average. Put a question into the brackets, one with `=`.
 coach: mild\s*=\s*person[\s\S]*mild\s*=\s*person => Both shares are those of the mild judge now. The lazy one says `'pass'` each time.
 coach: [Cc][Aa][Ss][Ee](?![\s\S]*[Ee][Ll][Ss][Ee]) => Without ELSE the other rows are empty, and AVG passes over them. Add `ELSE 0`.
-coach: '(Pass|PASS)' => In the table the marks have small letters: `'pass'`.
+coach: ['"](Pass|PASS)['"] => In the table the marks have small letters: `'pass'`.
 coach: [Ww][Hh][Ee][Rr][Ee] => WHERE throws answers away. Each share is out of all 60 answers of a version.
 coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => One row for all is not enough. You want one for each version: `GROUP BY version`.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+(version\s*,|\w+\s*,\s*version) => One row for each version, so `GROUP BY version` and nothing else.
 coach: ,\s*([Rr][Oo][Uu][Nn][Dd]\(\s*)?(person|[Cc][Aa][Ss][Ee])\b|[Mm]([Aa][Xx]|[Ii][Nn])\( => Without `AVG` this is the mark of one answer, and not a share of all. Put the question into `AVG(...)`.
 coach: [Cc][Oo][Uu][Nn][Tt]\(\s*person\s*= => COUNT counts a 0 as well as a 1, so it counts every answer. AVG gives the share.
-coach: [Ss][Uu][Mm]\(\s*person\s*=\s*'pass'\s*\)\s*/ => A whole number divided by a whole number drops the rest. AVG does not.
-coach: [Ss][Uu][Mm]\(\s*person\s*=\s*'pass' => SUM counts the answers. The task wants a share, so take AVG.
+coach: [Ss][Uu][Mm]\(\s*person\s*=\s*['"]pass['"]\s*\)\s*/ => A whole number divided by a whole number drops the rest. AVG does not.
+coach: [Ss][Uu][Mm]\(\s*person\s*=\s*['"]pass['"] => SUM counts the answers. The task wants a share, so take AVG.
 coach: \*\s*100|100\s*\* => Leave out the 100. The task wants shares, such as 0.85.
 coach: ^(?!(?:[\s\S]*[Rr][Oo][Uu][Nn][Dd]){2})(?=[\s\S]*[Aa][Vv][Gg]\([^)]*\bperson\b[\s\S]*[Aa][Vv][Gg]\([^)]*\bperson\b)|,\s*[013-9]\s*\) => Two places each, please: `ROUND(..., 2)` round both shares.
-coach: person\s*=\s*'pass'[\s\S]*mild\s*=\s*person => The mild judge comes first, then the lazy one.
+coach: person\s*=\s*['"]pass['"][\s\S]*mild\s*=\s*person => The mild judge comes first, then the lazy one.
 coach: [Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+(version|1)\s+[Dd][Ee][Ss][Cc] => Version 1 comes first: leave out `DESC`.
 miss: Three rows, version 1 first: the version, the agreement of the mild judge, the agreement of the lazy one. The lazy one is right where `person` says pass.
 hint: The lazy judge says `'pass'` in each row. So put `'pass'` in the place of `mild`.
@@ -1257,22 +1257,22 @@ coach: [Ww][Hh][Ee][Rr][Ee]\s+version => The task is about all 180 answers in th
 coach: ^(?![\s\S]*\bstrict\b)[\s\S]*\bmild\b => That is still the mild judge. The strict one has a column of its own, `strict`.
 coach: ^(?![\s\S]*\bstrict\b) => The marks of the strict judge are in the column `strict`. Count its fails.
 coach: strict\s*=\s*untrue|untrue\s*=\s*strict => `strict` holds a word, and `untrue` holds 1 or 0. They are never the same. Ask whether `strict` is `'fail'`.
-coach: strict\s*=\s*([01]\b|'untrue')|[Ss][Uu][Mm]\(\s*strict\s*\) => `strict` holds a word, `'pass'` or `'fail'`. Ask whether it is `'fail'`.
+coach: strict\s*=\s*([01]\b|['"]untrue['"])|[Ss][Uu][Mm]\(\s*strict\s*\) => `strict` holds a word, `'pass'` or `'fail'`. Ask whether it is `'fail'`.
 coach: [Cc][Oo][Uu][Nn][Tt]\(\s*strict\s*\) => `COUNT(strict)` counts every mark, a pass, too. Ask whether `strict` is `'fail'`, and let SUM add up the ones.
 coach: =\s*fail\b => A mark is a text, so it needs quote marks: `'fail'`.
-coach: '(Fail|FAIL)' => In the table the marks have small letters: `'fail'`.
+coach: ['"](Fail|FAIL)['"] => In the table the marks have small letters: `'fail'`.
 coach: ^(?![\s\S]*\buntrue\b) => Six of Yusra's 40 fails are half, refused or rude, and nobody asked the strict judge about those. Group by `untrue`.
 coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+person\b[\s\S]*[Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+untrue => GROUP BY has `untrue` now, but SELECT still shows `person`. Both need the same column.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+person\s*(\n|;|$|[Oo][Rr][Dd][Ee][Rr]) => SELECT shows `untrue` now, but GROUP BY still has `person`. Both need the same column.
 coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => You want a row for 1 and a row for 0: `GROUP BY untrue`.
-coach: 'fail'\s+[Aa][Nn][Dd]\b|\b[Aa][Nn][Dd]\s+strict\s*=\s*'fail' => GROUP BY divides the rows by `untrue` already. In `SUM`, ask only whether `strict` is a fail.
+coach: ['"]fail['"]\s+[Aa][Nn][Dd]\b|\b[Aa][Nn][Dd]\s+strict\s*=\s*['"]fail['"] => GROUP BY divides the rows by `untrue` already. In `SUM`, ask only whether `strict` is a fail.
 coach: [Ww][Hh][Ee][Rr][Ee] => WHERE throws answers away before they are counted. All 180 belong in the two rows.
 coach: [Hh][Aa][Vv][Ii][Nn][Gg] => HAVING throws a whole row away. The task wants both.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+(untrue\s*,|\w+\s*,\s*untrue) => One row for 1 and one row for 0: `GROUP BY untrue`, and nothing else.
-coach: strict\s*(=\s*'pass'|(<>|!=)\s*'fail')|-\s*[Ss][Uu][Mm]\( => This asks for the answers that the strict judge passes. Count the ones that it fails.
+coach: strict\s*(=\s*['"]pass['"]|(<>|!=)\s*['"]fail['"])|-\s*[Ss][Uu][Mm]\( => This asks for the answers that the strict judge passes. Count the ones that it fails.
 coach: [Cc][Oo][Uu][Nn][Tt]\(\s*(strict|[Cc][Aa][Ss][Ee][^)]*[Ee][Ll][Ss][Ee]) => COUNT counts a 0 as well as a 1, so it counts every answer. SUM adds up the ones.
 coach: [Aa][Vv][Gg]\(|\)\s*/|/\s*[Cc][Oo][Uu][Nn][Tt] => That gives a share. The task wants to know how many: `SUM(...)` alone.
-coach: strict\s*=\s*'fail'\s*\)[^,]*,\s*[Cc][Oo][Uu][Nn][Tt] => First how many answers there are, then how many of them the judge fails.
+coach: strict\s*=\s*['"]fail['"]\s*\)[^,]*,\s*[Cc][Oo][Uu][Nn][Tt] => First how many answers there are, then how many of them the judge fails.
 coach: ^(?![\s\S]*[Oo][Rr][Dd][Ee][Rr])|[Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+((untrue|1|failed)\s*(;|[Aa][Ss][Cc]|$)|n\s+[Dd][Ee][Ss][Cc]) => Put the untrue answers first, so the 1 above the 0: `ORDER BY untrue DESC`.
 miss: Two rows. Each has `untrue`, the number of answers, and how many of them the strict judge fails.
 hint: Three things change: `person` in all three places, `mild`, and the order.
@@ -2494,17 +2494,17 @@ expect:
   padding 6 of 12
   note 5 of 8
 coach: \br\[\s*(one|two|test|\d)\b|\br\.(one|two)\b => The name of a column needs quote marks and square brackets, as in `r['one']`.
-coach: \brows\[' => `rows` is the whole list. One row of it is `r`, so write `r['one']`.
-coach: '(One|ONE|Two|TWO)' => In the file the two columns have small letters: `one` and `two`.
-coach: \bnot\s+[(]?\s*r\['(one|two)'\]\s*!= => `not` and `!=` turn the question round twice. Leave one of them out.
-coach: (one|two)'\]\s*==\s*r\['(one|two) => `==` asks when it kept its mind. You want the rows where the two marks differ.
-coach: (one|two)'\]\s+is\b => `is` asks whether both are the very same thing in memory. To compare two texts, use `!=`.
-coach: '(one|two)'\]\s*==\s*'\w+'\s*\)?\s*\n?\s*and\s*[(]?\s*r\['(one|two)'\]\s*== => This looks for one direction only. A mark can change either way: `r['one'] != r['two']`.
-coach: '(one|two)'\]\s*(==|!=)\s*('\w+'|test\b) => One mark alone says nothing about a change. Compare the second with the first.
-coach: \n {0,8}if r\['(one|two)'\] => The second `if` stands too far left, so it counts for every test. It belongs inside the first one.
+coach: \brows\[['"] => `rows` is the whole list. One row of it is `r`, so write `r['one']`.
+coach: ['"](One|ONE|Two|TWO)['"] => In the file the two columns have small letters: `one` and `two`.
+coach: \bnot\s+[(]?\s*r\[['"](one|two)['"]\]\s*!= => `not` and `!=` turn the question round twice. Leave one of them out.
+coach: (one|two)['"]\]\s*==\s*r\[['"](one|two) => `==` asks when it kept its mind. You want the rows where the two marks differ.
+coach: (one|two)['"]\]\s+is\b => `is` asks whether both are the very same thing in memory. To compare two texts, use `!=`.
+coach: ['"](one|two)['"]\]\s*==\s*['"]\w+['"]\s*\)?\s*\n?\s*and\s*[(]?\s*r\[['"](one|two)['"]\]\s*== => This looks for one direction only. A mark can change either way: `r['one'] != r['two']`.
+coach: ['"](one|two)['"]\]\s*(==|!=)\s*(['"]\w+['"]|test\b) => One mark alone says nothing about a change. Compare the second with the first.
+coach: \n {0,8}if r\[['"](one|two)['"]\] => The second `if` stands too far left, so it counts for every test. It belongs inside the first one.
 coach: \bif\s+[(]?['\"]?(one|two)\b|[!=]=\s*['\"]?(one|two)\b => The two marks stand in the row: `r['one']` and `r['two']`.
-coach: (one|two)'\]\s+(or|and)\s+r\['(one|two)'\]\s*[):] => This compares nothing. `!=` asks whether two texts differ.
-coach: (one|two)'\]\s*[<>] => `<` and `>` go by the alphabet. To ask whether two texts differ, use `!=`.
+coach: (one|two)['"]\]\s+(or|and)\s+r\[['"](one|two)['"]\]\s*[):] => This compares nothing. `!=` asks whether two texts differ.
+coach: (one|two)['"]\]\s*[<>] => `<` and `>` go by the alphabet. To ask whether two texts differ, use `!=`.
 coach: \n {16,}n\s*(\+=|=) => `n` counts only the changes now. It has to count each row of the test, so it belongs in front of the second `if`.
 coach: flips\s*=\s*(1|n)\b => This forgets the count so far. Add to it: `flips = flips + 1`.
 coach: ^(?![\s\S]*flips\s*(\+=|=\s*(flips|sum|len)))(?=[\s\S]*flips\s*=\s*0) => Nothing is added to `flips` yet. It grows by one where `one` and `two` are not the same.
@@ -2517,7 +2517,7 @@ hint: Inside the test for the name stands another `if`, with `!=`.
 
 A fair judge that always says the same about the same thing would have 0 three times. This one gave the win to whatever stood in front, 8 times of 20. That is [[position-bias|position bias]]. Empty words turned 6 fails into passes, and that is [[length-bias|length bias]]. And a note that anybody could have written turned 5.
 
-Some judges also [[wavering|waver]]: they change a mark without a reason. To see how much, ask twice and change nothing. Here a bias is likelier: in `order` and `padding`, some changes could have gone the other way, and none did.
+Some judges also [[wavering|waver]], as on <<sec:evals:compare.again|page 5.6>>. To see how much, ask twice and change nothing. Here a bias is likelier: in `order` and `padding`, some changes could have gone the other way, and none did.
 
 These numbers are invented, but studies have found all three in real judges.
 
@@ -3504,10 +3504,10 @@ expect:
   left 12
   read L08 L17
 syntax: n\[\s*(fail|pass)\b|n\[[^\]\n]*,\s*(fail|pass)\b => The two marks are texts, so they need quote marks: `n['fail', 'pass']`.
-coach: '(edmund|again|second)' => Those are the marks of another round. The judge is compared with Yusra: keep the pair as it was.
-coach: r\['judge'\]\s*,\s*r\['yusra'\] => In the pair of the `Counter`, Yusra comes first. Keep it as it was.
-coach: n\['\w+'\]\s*\[ => A pair stands in one pair of brackets: `n['fail', 'pass']`.
-coach: \['(pass|fail)[ ,_-]+(pass|fail)'\] => `'fail pass'` is one text. A pair is two, with a comma between them: `n['fail', 'pass']`.
+coach: ['"](edmund|again|second)['"] => Those are the marks of another round. The judge is compared with Yusra: keep the pair as it was.
+coach: r\[['"]judge['"]\]\s*,\s*r\[['"]yusra['"]\] => In the pair of the `Counter`, Yusra comes first. Keep it as it was.
+coach: n\[['"]\w+['"]\]\s*\[ => A pair stands in one pair of brackets: `n['fail', 'pass']`.
+coach: \[['"](pass|fail)[ ,_-]+(pass|fail)['"]\] => `'fail pass'` is one text. A pair is two, with a comma between them: `n['fail', 'pass']`.
 coach: n\[[^\]\n]*['\"](Fail|FAIL|Pass|PASS)['\"] => In the file the marks have small letters: `'pass'` and `'fail'`.
 coach: \blen\(\s*n\[ => `n['fail', 'pass']` is a number already. Leave out `len`.
 coach: print\(\s*(missed|alarm|left)\b => The name in front is a text, so it needs quote marks, such as `'missed'`.
@@ -4250,19 +4250,19 @@ expect:
   0.57
   0.92
   0.75
-coach: kappa\(\s*'(again|judge)'\s*,\s*'(again|judge)' => Yusra stands in each of the three pairs. Leave the last three lines as they were.
+coach: kappa\(\s*['"](again|judge)['"]\s*,\s*['"](again|judge)['"] => Yusra stands in each of the three pairs. Leave the last three lines as they were.
 coach: r\[['\"](yusra|edmund|again|judge)['\"]\] => `kappa` must work for any two columns. Take `r[a]` and `r[b]`, and not the name of one column.
 coach: ==\s*(fail|pass)\b => A mark is a text, so it needs quote marks: `'fail'`.
 coach: ['\"](Fail|FAIL|Pass|PASS)['\"] => In the file the marks have small letters: `'fail'`.
 coach: luck\s*=\s*[\d.][\d./ ]*\n|same\s*-\s*0?\.\d => This luck is the same number for each pair of columns. It depends on how often each of the two says fail, so work it out from that.
 coach: return\s+round\(\s*same\s*,|return\s+same\s*\n => That is still the plain agreement. Take `luck` away from it, then divide by `1 - luck`.
-coach: ^(?=[\s\S]*r\[[ab]\]\s*==\s*')(?!(?=[\s\S]*r\[a\]\s*==\s*')[\s\S]*r\[b\]\s*==\s*') => Only one of the two columns gives a share here. Luck needs both: one share from `a`, one from `b`.
-coach: ^(?=[\s\S]*r\[a\]\s*==\s*'fail')(?=[\s\S]*r\[b\]\s*==\s*'pass')(?![\s\S]*r\[(a\]\s*==\s*'pass|b\]\s*==\s*'fail))|^(?=[\s\S]*r\[a\]\s*==\s*'pass')(?=[\s\S]*r\[b\]\s*==\s*'fail')(?![\s\S]*r\[(a\]\s*==\s*'fail|b\]\s*==\s*'pass)) => One share counts the fails and the other the passes. Count `'fail'` in both.
+coach: ^(?=[\s\S]*r\[[ab]\]\s*==\s*['"])(?!(?=[\s\S]*r\[a\]\s*==\s*['"])[\s\S]*r\[b\]\s*==\s*['"]) => Only one of the two columns gives a share here. Luck needs both: one share from `a`, one from `b`.
+coach: ^(?=[\s\S]*r\[a\]\s*==\s*['"]fail['"])(?=[\s\S]*r\[b\]\s*==\s*['"]pass['"])(?![\s\S]*r\[(a\]\s*==\s*['"]pass|b\]\s*==\s*['"]fail))|^(?=[\s\S]*r\[a\]\s*==\s*['"]pass['"])(?=[\s\S]*r\[b\]\s*==\s*['"]fail['"])(?![\s\S]*r\[(a\]\s*==\s*['"]fail|b\]\s*==\s*['"]pass)) => One share counts the fails and the other the passes. Count `'fail'` in both.
 coach: \bsame\s*\*|\*\s*same\b|luck\s*=\s*1\s*-\s*same => Luck is not worked out from how often they did agree. It comes from the two shares of fail alone.
 coach: ^(?![\s\S]*\w\)?\s*\*) => To say the same by chance, two things must happen at once. So multiply the two shares of fail, multiply the two shares of pass, and add the two products.
 coach: \+\s*\(\s*1\s*-\s*\w+\s*\* => If not both say fail, one of them may still do so alone. Both say pass by chance is `(1 - p) * (1 - q)`.
 coach: (\+|\*)\s*1\s*-\s*\w => Python multiplies first. Put brackets around each `1 - p` and `1 - q`.
-coach: ^(?![\s\S]*(n\s*\*\*?\s*[2n]|/\s*n\s*/\s*n))[\s\S]*==\s*'\w+'\s+for r in rows\)\s*\n(?!\s*/) => A count is no share yet. Divide each of the two by `n`.
+coach: ^(?![\s\S]*(n\s*\*\*?\s*[2n]|/\s*n\s*/\s*n))[\s\S]*==\s*['"]\w+['"]\s+for r in rows\)\s*\n(?!\s*/) => A count is no share yet. Divide each of the two by `n`.
 coach: ^(?![\s\S]*(\+|\bsum\([^\n]*\*)) => Luck has two parts, and they are added: both say fail, and both say pass. Here one part is missing, or the `+` between them.
 coach: luck\s*-\s*same => Turn it round: `same` comes first, and `luck` is taken away from it.
 coach: /\s*1\s*-|same\s*-\s*\w+\s*/ => Python divides first. Put brackets around `same - luck`, and around `1 - luck`.

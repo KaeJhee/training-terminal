@@ -296,7 +296,7 @@ OperationalError: near "SELEC": syntax error
 OperationalError: interrupted
 ```
 
-`query_only` is a seat belt, not a wall: the SQL itself could switch it off with a `PRAGMA` [S35], though not in the same statement. A copy that may break is the real protection. A list of forbidden words is none: in SQLite `WITH` can stand before `DELETE`, `INSERT` and `UPDATE`, so the first word does not say whether a query reads. The words are good enough to *sort* failures.
+`query_only` is a seat belt, not a wall: the SQL itself could switch it off with a `PRAGMA` [S35], though not in the same statement. `ATTACH` still opens other files under it, to read them, and `VACUUM INTO` is refused and still leaves a new, empty file (tried in the page, SQLite 3.39.0); with a database opened as `mode=ro`, `ATTACH` opens another file for writing. `setlimit(SQLITE_LIMIT_ATTACHED, 0)` refuses both `ATTACH` and `VACUUM INTO`, in the page's Python, too. A copy that may break is the real protection. A list of forbidden words is none: in SQLite `WITH` can stand before `DELETE`, `INSERT` and `UPDATE`, so the first word does not say whether a query reads. The words are good enough to *sort* failures.
 
 ## 5. An AI as judge
 
