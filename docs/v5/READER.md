@@ -156,7 +156,7 @@ key:
 | R70 | unknown kind, unknown or repeated key, missing required key, tab characters, a line that is neither a key nor indented, a link inside a widget |
 | R71 | `id` not `[a-z0-9-]{2,40}`, used twice in one section, or `check-1` and the like, which belong to the checkpoint |
 | R72 | every kind has a `title:` or a default title: anatomy "Tap a piece to see what it does", scene (required), predict "What does this print?", spot "Find the mistake", cell "Your turn" |
-| R73 | code line over 60 characters is an error (blocks, widget code, `given`, `start`, `key`; not `accept` and `reject`, which nobody reads), over 34 a notice that never fails the build (E85; 360 px shows 34 at 15 px without scrolling, in a widget, a report and a hint too, and at 16 px in the editor). Tier and exam items are stricter: E 4.1 |
+| R73 | code line over 60 characters is an error (blocks, widget code, `given`, `start`, `key`; not `accept` and `reject`, which nobody reads), over 34 a notice that never fails the build (E85; 360 px shows 34 at 15 px without scrolling, in a widget, a report and a hint too, and at 16 px in the editor; a block of code or an output has room for one more, such as `from collections import defaultdict`). Tier and exam items are stricter: E 4.1 |
 | R74 | text in a widget obeys the voice lints B10, B11 and B13; for `coach` and `wrong` replies B11 does not count, since the reader has typed the word they explain |
 
 Common behaviour of all kinds:
