@@ -36,7 +36,7 @@ id: anti-join
 term: anti-join
 section: match.missing
 lang: sql
-def: A query for the rows that have no partner in another table. `NOT EXISTS` does it. So does a `LEFT JOIN` that keeps the rows where the other side is NULL.
+def: A query for the rows that have no partner in another table. `NOT EXISTS` does it. So does a `LEFT JOIN` that keeps the rows where the key of the other table is NULL.
 example:
   SELECT ref, day FROM store_april a
   WHERE NOT EXISTS (

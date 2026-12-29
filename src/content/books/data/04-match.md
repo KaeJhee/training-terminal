@@ -1,16 +1,16 @@
 ## Is the key a key? {#match.keys}
 
-Winnie Wimpernel hires out musical instruments. She writes every hire into her system, the Desk. Her father Cuthbert runs the storeroom. His system is the Store, a scanner that beeps when a case leaves. The two have never agreed on a month.
+Winnie Wimpernel hires out musical instruments. Her system is the Desk. Her father Cuthbert has the Store, a scanner that beeps when a case leaves. The two have never agreed on a month.
 
-To compare two systems until every difference has a reason is called [[reconciliation]]. This chapter does it for March, with clean data:
+To compare two systems until every difference has a reason is called [[reconciliation]]. The tables for March:
 
-- `desk`: one row is one hire. 13 lines came in, 10 are clean, and 1 was a copy.
-- `aside`: the other 2 hires. They wait here, because something is wrong with them.
-- `store`: one row is one trip of the van.
+- `desk`: 10 hires. `ref` is the number of the hire, `band` the customer, `out` and `back` the planned days, `pieces` the number of things. The fee is in `cents`: 100 make a florin.
+- `aside`: 2 more, with a fault. (The Desk sent 13 lines. One was a copy.)
+- `store`: one row is one trip of the van. `scan` is its number, `day` the day it left.
 
-From the SQL book you need <<sec:sql:int.join|JOIN>>, <<sec:sql:int.left-join|LEFT JOIN>>, <<sec:sql:exp.exists|EXISTS>>, <<sec:sql:exp.coalesce|COALESCE>>, <<sec:sql:exp.union|UNION ALL>>, <<sec:sql:exp.windows|OVER>>, <<sec:sql:exp.partitions|PARTITION BY>> and <<sec:sql:mas.cte|WITH>>.
+From the SQL book you need <<sec:sql:ama.case|CASE>>, <<sec:sql:int.having|HAVING>>, <<sec:sql:int.join|JOIN>>, <<sec:sql:int.left-join|LEFT JOIN>>, <<sec:sql:exp.exists|EXISTS>>, <<sec:sql:exp.coalesce|COALESCE>>, <<sec:sql:exp.union|UNION ALL>>, <<sec:sql:exp.windows|OVER>>, <<sec:sql:exp.partitions|PARTITION BY>> and <<sec:sql:mas.cte|WITH>>. Chapters 1 to 3 can wait.
 
-Both tables have a column `ref`, the number of a hire. You will join them on it, so it is the [[join-key|join key]]. On the desk each ref names one row, for it is the <<sec:data:tables.keys|primary key>>. In the store, nobody promised that:
+You will join `desk` and `store` on `ref`, the [[join-key|join key]]. In `desk` it is the <<sec:data:tables.keys|primary key>>, so it names one row. In `store`, nobody promised that:
 
 ```sql body id=twice-in-store
 SELECT ref, COUNT(*) AS trips
@@ -25,7 +25,7 @@ ref  | trips
 H105 | 2
 ```
 
-H105 left in two trips. That is no mistake. But every join will feel it, as the next page shows.
+H105 left in two trips. That is no mistake, but every join will feel it.
 
 ```widget scene id=how-many-partners
 title: How many partners?
@@ -60,11 +60,11 @@ step: Scan 509 has no ref. It finds nobody.
 
 ### Test both sides
 
-Count the rows, the different refs, and the rows without a ref. `COUNT(DISTINCT ref)` steps over NULL. `ref IS NULL` is 1 or 0, so `SUM` can count the gaps.
+`COUNT(DISTINCT ref)` counts each ref once, and steps over NULL. In SQLite, `ref IS NULL` is 1 or 0, so `SUM` can count the gaps. `COUNT(*) - COUNT(ref)` works elsewhere too.
 
-A row without a ref finds no partner, because `NULL = NULL` is not a yes. An empty text is another matter: it is equal to every other empty text. So <<sec:data:clean.blanks|turn blanks into NULL>> first.
+A row without a ref finds no partner, because `NULL = NULL` is not a yes. An empty text does: it is equal to every other empty text. So <<sec:data:clean.blanks|turn blanks into NULL>> first.
 
-A task may add a few late rows. They are there for one Run only.
+Some tasks add late rows. They are there for one Run only.
 
 ```widget cell id=is-it-a-key
 lang: sql
@@ -93,10 +93,16 @@ reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*), 
 reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*), COUNT(DISTINCT ref), SUM(ref IS NULL) FROM store WHERE ref IS NULL;
 reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(DISTINCT ref), COUNT(*), SUM(ref IS NULL) FROM store;
 reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*), COUNT(DISTINCT ref), COUNT(ref) - COUNT(DISTINCT ref) FROM store;
+reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*), COUNT(DISTINCT ref), SUM(ref IS NOT NULL) FROM store;
+reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*), COUNT(DISTINCT ref), SUM(ref = '') FROM store;
+reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*) FROM store; SELECT COUNT(DISTINCT ref) FROM store; SELECT SUM(ref IS NULL) FROM store;
 expect:
   13 | 10 | 2
+coach: [Ff][Rr][Oo][Mm]\s+store\s*;[\s\S]*[Ff][Rr][Oo][Mm]\s+store => One line, so put all three behind one SELECT, with commas between them.
+coach: [Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll] => The last number counts the rows that do have a ref. You want the others.
+coach: =\s*'' => The ref is NULL there, and that is no empty text. Ask with IS NULL.
 coach: [Ff][Rr][Oo][Mm]\s+store\s+[Ww][Hh][Ee][Rr][Ee] => WHERE drops all other rows before anything is counted. Put the test behind SELECT.
-coach: =\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL, so there is nothing to add up. Ask with IS.
+coach: [=>]\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL, so there is nothing to add up. Ask with IS.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*[(]?\s*ref\s+[Ii][Ss] => That test gives a 1 or a 0, and COUNT counts both. SUM adds up the ones.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*\*\s*\)\s*-\s*[Cc][Oo][Uu][Nn][Tt]\s*\(\s*[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt] => The last number mixes two things: a row without a ref, and a ref that comes twice.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*ref\s*\)\s*-\s*[Cc][Oo][Uu][Nn][Tt]\s*\(\s*[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt] => The last number shows how often a ref is repeated. You want the rows that have none.
@@ -107,6 +113,10 @@ hint: COUNT(DISTINCT pieces) would count how many different sizes of load there 
 ```
 
 You can now test a join key before you trust it.
+
+### In Snowflake
+
+A standard table does not enforce its primary key there, so test both sides.
 
 ```checkpoint
 choose: You join desk and store to add up the fees. In which table must each ref stand only once?
@@ -119,7 +129,7 @@ choose: A trip has NULL as its ref. Which hire does `s.ref = d.ref` find for it?
 
 ## The sum that grew {#match.fanout}
 
-How much money do the hires with a trip bring in? Winnie joins the two tables, adds up the fees, and is pleased. Then she does it again on paper.
+How much money do the hires on the desk bring in, if their ref stands in the store? Winnie joins the two tables, adds up the fees, and is pleased. Then she does it again on paper.
 
 ```sql body id=sum-that-grew
 SELECT SUM(d.cents) AS after_join
@@ -136,13 +146,13 @@ WHERE ref IN (
 153450
 ```
 
-The join says 1617.00 florins. The paper says 1534.50, and the paper is right. The difference is 82.50 florins, exactly the fee of H105. That hire left in two trips. So the join makes two rows of it, one for each trip, and the fee stands in both. This is called [[fan-out|fan-out]].
+The join says 161700 cents, or 1617.00 florins. The paper says 1534.50, and the paper is right. (The two hires in `aside` are not in this sum.) The difference is 82.50 florins, exactly the fee of H105. The join makes two rows of that hire, one for each trip, and the fee stands in both. This is called [[fan-out|fan-out]].
 
-SQL gives you no error and no warning, only a sum that is too good. And H105 is one hire in ten. With a year of trips, nobody would find the mistake by looking.
+SQL gives you no error and no warning, only a sum that is too good. With a year of trips, nobody would find the mistake by looking.
 
-A count suffers in the same way. Seven hires have a trip, and `COUNT(*)` behind this join says 8.
+A count suffers in the same way. Seven refs of the desk stand in the store, and `COUNT(*)` behind this join says 8.
 
-The second query is safe. `IN` only asks whether there is a trip, so each hire counts once, whatever the number of its trips.
+The second query is safe. `IN` only asks whether there is a trip, so each hire counts once.
 
 ```widget scene id=two-fees
 title: One hire, two fees
@@ -187,7 +197,7 @@ why: Each of the 2 rows finds 3 partners. 2 times 3 is 6.
 
 Bring the side with many rows down to one row for each ref, before you join. `GROUP BY ref` does that, and `SUM(pieces)` keeps what all the trips carried together. A step with `WITH` holds the result. Then each hire meets one row at most, and nothing can multiply.
 
-The order matters. If you join first and add up later, the fee has already been copied, and the sum is too high again. After the join, nobody can tell a copied fee from a true one.
+The order matters. If you join first and add up later, the fee has already been copied, and the sum is too high again. In the column `cents` alone, nobody can tell a copied fee from a true one.
 
 `SUM(DISTINCT cents)` looks like a short cure, and it is none. Two hires may cost the same, and then `DISTINCT` throws one of the two fees away.
 
@@ -234,10 +244,17 @@ reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); I
 reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); SELECT DISTINCT d.ref, d.pieces, s.pieces FROM desk d JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H105', 'H106', 'H120');
 reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); SELECT d.ref, d.pieces, s.pieces FROM desk d JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H105', 'H106', 'H120');
 reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); SELECT d.ref, d.pieces, SUM(s.pieces) FROM desk d JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H105', 'H106', 'H120');
+reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); SELECT d.ref, d.pieces, SUM(pieces) FROM desk d JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H105', 'H106', 'H120') GROUP BY d.ref;
+reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); WITH trips AS ( SELECT ref, SUM(pieces) FROM store GROUP BY ref) SELECT d.ref, d.pieces, t.pieces FROM desk d JOIN trips t ON t.ref = d.ref WHERE d.ref IN ('H105', 'H106', 'H120');
+reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); WITH trips AS ( SELECT ref, SUM(pieces) AS sent FROM store GROUP BY ref, scan) SELECT d.ref, d.pieces, t.sent FROM desk d JOIN trips t ON t.ref = d.ref WHERE d.ref IN ('H105', 'H106', 'H120');
+reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); WITH trips AS ( SELECT ref, SUM(pieces) AS sent FROM store GROUP BY ref) SELECT d.ref, d.pieces, t.sent FROM desk d JOIN trips t ON t.ref = d.ref ;
 expect:
   H105 | 5 | 5
   H106 | 1 | 2
   H120 | 2 | 2
+coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn]\s+store)[\s\S]*([Ss][Uu][Mm]\s*\(\s*pieces|[Ss][Ee][Ll][Ee][Cc][Tt]\s+(d\.)?ref\s*,\s*pieces) => Both tables have a column pieces. Say which one you mean: d.pieces or s.pieces.
+coach: ^(?=[\s\S]*[Ss][Uu][Mm]\s*\(\s*pieces\s*\)\s*([Ff][Rr][Oo][Mm]|,|[Aa][Ss]\s+(?!pieces)))[\s\S]*\bt\.pieces => Give the sum in the step trips a name, such as sent. Then ask for that name: t.sent.
+coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+((\w+\.)?ref\s*,\s*)?(\w+\.)?scan => Now each scan is a group of its own, so H105 still has two rows. Group by the ref alone.
 coach: [Ss][Uu][Mm]\s*\(\s*([Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+)?d\.pieces => The booked pieces count once for each trip now. That is the fan-out again, so do not add them up.
 coach: [Ss][Uu][Mm]\s*\(\s*[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt] => H120 sent one piece on each trip. DISTINCT takes the second 1 for a double, and a piece is gone.
 coach: [Mm][Aa][Xx]\s*\(\s*(\w+\.)?pieces => One row each, good. But H105 left in two trips, so add its pieces up.
@@ -246,6 +263,7 @@ coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s+d\.ref => D
 coach: ^(?=[\s\S]*[Ss][Uu][Mm])(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*([Gg][Rr][Oo][Uu][Pp]|[Ww][Hh][Ee][Rr][Ee]\s+(\w+\.)?ref\s*=)) => Without GROUP BY, SUM makes one row of everything.
 coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn]\s+store)(?![\s\S]*([Gg][Rr][Oo][Uu][Pp]|[Ss][Uu][Mm]|[Ss][Ee][Ll][Ee][Cc][Tt][\s\S]*[Ss][Ee][Ll][Ee][Cc][Tt])) => H105 and H120 still have a row for each trip. Make one row for each ref first.
 coach: ^(?=[\s\S]*[Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy])(?![\s\S]*([Ss][Uu][Mm]|[Mm][Ii][Nn]|[Mm][Aa][Xx]|[Tt][Oo][Tt][Aa][Ll])) => One row each, but SQLite took the pieces of one trip and dropped the other. Add them up.
+coach: ^(?![\s\S]*H106) => The task asks for three hires only: H105, H106 and H120.
 miss: One row for each hire: ref, booked pieces, and all pieces that left.
 hint: Two steps. The first looks at the store alone.
 ```
@@ -287,7 +305,7 @@ scan | ref  | day
 
 Each trip asks the desk for a hire with its ref, and `NOT EXISTS` keeps the trips that find none. A search for rows without a partner is called an [[anti-join|anti-join]].
 
-Four trips, and three stories. Scan 509 has no ref at all. H110 and H109 were booked, but they wait in `aside`. And H150 is in neither table: Winnie knows nothing of it. So this is a list of questions, not of mistakes. The last pages of this chapter answer them, one by one.
+Four trips, and three stories. Scan 509 has no ref at all. H110 and H109 were booked, but they wait in `aside`. And H150 is in neither table: Winnie knows nothing of it. So this is a list of questions, not of mistakes.
 
 ### Both directions
 
@@ -316,7 +334,9 @@ step: Neither list shows you both.
 
 ### The list with a hole
 
-`NOT IN` is shorter, and people like it. But look at its list here: it holds the NULL of scan 509. Is H111 not in the list? SQL cannot say, for the missing ref might be H111. So no hire gets a yes, and the answer is empty. Without a NULL in the list, `NOT IN` is fine. `NOT EXISTS` works either way.
+`NOT IN` is shorter, and people like it. But its list here holds the NULL of scan 509. Is H111 not in the list? SQL cannot say, for the missing ref might be H111. So no hire gets a yes, and the answer is empty.
+
+A NULL in front of `NOT IN` does harm too. Ask the trips this way, and scan 509 is missing from the answer. So `NOT IN` is fine only without a NULL on either side. `NOT EXISTS` works either way.
 
 ```widget cell id=no-trip
 lang: sql
@@ -346,20 +366,32 @@ reject: SELECT ref, out FROM desk WHERE ref IN (SELECT ref FROM store);
 reject: SELECT ref, out FROM desk WHERE NOT EXISTS (SELECT 1 FROM store WHERE ref = ref);
 reject: SELECT d.ref, d.out FROM desk d WHERE NOT EXISTS (SELECT 1 FROM store s);
 reject: SELECT d.ref FROM desk d WHERE NOT EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref);
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref AND s.ref IS NULL;
+reject: SELECT * FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NULL;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IS NULL;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NOT NULL;
+reject: SELECT d.ref, d.day FROM desk d WHERE NOT EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref);
 expect:
   H108 | 2026-03-19
   H111 | 2026-03-26
   H112 | 2026-03-31
 coach: ^(?![\s\S]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll])[\s\S]*[Nn][Oo][Tt]\s+[Ii][Nn]\s*\(\s*[Ss][Ee][Ll][Ee][Cc][Tt] => Not one? Scan 509 has no ref, and one NULL in the list silences NOT IN.
-coach: =\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
+coach: [=>]\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
 coach: (<>|!=) => A hire without a trip has NULL there, and NULL is not unequal to anything either.
 coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*([Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Ff][Uu][Ll][Ll])) => A plain JOIN has already dropped the hires without a trip.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s((?![Ff][Rr][Oo][Mm])[^;(])*[Ff][Rr][Oo][Mm]\s+store\b => Those are the trips without a hire, as in the example. Start from the desk this time.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt][^(]*\bday\b[^(]*[Ff][Rr][Oo][Mm]\s+desk => desk has no day. There, the planned day is called out.
+coach: d\.ref\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => A hire always has its ref. The NULL is on the other side, in the columns of store.
+coach: ^(?=[\s\S]*[Ll][Ee][Ff][Tt])[\s\S]*[Ii][Ss]\s+[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll] => Those are the hires that do have a trip. The task wants the others.
+coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee])[\s\S]*[Ll][Ee][Ff][Tt][\s\S]*[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => Behind ON, the test for NULL drops no hire. Put it behind WHERE.
+coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee])[\s\S]*[Ll][Ee][Ff][Tt][\s\S]*ref\s*=\s*\w+\.ref => The LEFT JOIN is a good start: a hire without a trip has NULL beside it. Now keep only those rows.
 coach: ^(?![\s\S]*[Nn][Oo][Tt]\s+[Ee][Xx][Ii][Ss][Tt][Ss])[\s\S]*[Ee][Xx][Ii][Ss][Tt][Ss] => Those are the hires that do have a trip. The task wants the others.
 coach: ^(?![\s\S]*[Nn][Oo][Tt])[\s\S]*\bref\s+[Ii][Nn]\s*\(\s*[Ss][Ee][Ll][Ee][Cc][Tt] => Those are the hires that do have a trip. The task wants the others.
 coach: [Ww][Hh][Ee][Rr][Ee]\s+ref\s*=\s*ref\b => Here ref = ref compares each trip with itself. Give the tables short names, d and s.
 coach: [Ee][Xx][Ii][Ss][Tt][Ss]\s*\((?![\s\S]*=) => That asks whether there is any trip at all. Ask for a trip with the ref of this hire.
-miss: Each hire asks for a trip with its ref. Show ref and out of those that hear a no.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(\w\.)?\* => The task asks for two columns only: ref and out.
+miss: Each hire looks for a trip with its ref. Show ref and out of the hires that find none.
 hint: In the example, each trip looked for a hire. Give the two tables each other's part.
 ```
 
@@ -398,7 +430,7 @@ ref  | out        | pieces
 H108 | 2026-03-19 | 6
 ```
 
-Only one, on the same day, with the same 6 pieces. And no other trip carries the ref H108. That is good evidence. It is still no proof, and you should be able to say why you believe it.
+Only one, on the same day, with the same 6 pieces. And no other trip carries the ref H108. That is good evidence, and still no proof.
 
 ### Limits first
 
@@ -436,7 +468,7 @@ step: Write down the match, and how it was found.
     509 H108 "day and pieces" new
 ```
 
-The table `found` keeps that last row. If somebody doubts the match later, the column `how` tells them where to look.
+The table `found` keeps such rows, and you can join it like any other. It has scan 509, H108, and `day and pieces` in the column `how`. If somebody doubts the match later, they know where to look.
 
 ```widget cell id=second-pass
 lang: sql
@@ -444,7 +476,7 @@ title: Who sent them?
 task: Late paper comes in first: four hires and two trips. Then find the hire behind each trip without a ref. Only hires without a trip may take part. The pieces are the same, and the days are at most one apart. Show scan and ref.
 code:
   INSERT INTO desk VALUES
-    ('H117', '0103', '2026-03-29',
+    ('H117', '0103', '2026-03-28',
      NULL, 4, 6000),
     ('H118', '0012', '2026-03-09',
      NULL, 6, 9000),
@@ -463,7 +495,7 @@ code:
   WHERE s.ref IS NULL;
 key:
   INSERT INTO desk VALUES
-    ('H117', '0103', '2026-03-29',
+    ('H117', '0103', '2026-03-28',
      NULL, 4, 6000),
     ('H118', '0012', '2026-03-09',
      NULL, 6, 9000),
@@ -484,37 +516,47 @@ key:
     AND NOT EXISTS (
       SELECT 1 FROM store x
       WHERE x.ref = d.ref);
-accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store WHERE ref IS NOT NULL);
-accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) BETWEEN -1 AND 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(s.day) - julianday(d.out) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out = s.day WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out - s.day <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE d.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = s.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-29', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store WHERE ref IS NOT NULL);
+accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) BETWEEN -1 AND 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(s.day) - julianday(d.out) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out = s.day WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out - s.day <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE d.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = s.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 2 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.day) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON pieces = pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT * FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
 expect:
   509 | H108
   514 | H120
+coach: \bd\.day\b|\bs\.out\b => In desk the day is called out, in store it is called day. So say d.out and s.day.
+coach: [Aa][Nn][Dd]\s+[Ww][Hh][Ee][Rr][Ee]|[Aa][Nn][Dd]\s*;?\s*$|[Ww][Hh][Ee][Rr][Ee][^()]*\s[Ww][Hh][Ee][Rr][Ee] => A query has one WHERE, and an AND must stand between two tests.
+coach: [^.\w]pieces\s*=|=\s*pieces\b|[^.\w]ref\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]|[Ss][Ee][Ll][Ee][Cc][Tt]\s+(s\.)?scan\s*,\s*ref\b => Both tables have the columns ref and pieces. Say which one you mean, as in s.ref and d.pieces.
 coach: ^(?![\s\S]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll])[\s\S]*[Nn][Oo][Tt]\s+[Ii][Nn]\s*\(\s*[Ss][Ee][Ll][Ee][Cc][Tt] => No hire at all? The list behind NOT IN holds a NULL again. See 4.3, Only on one side.
 coach: ^(?![\s\S]*pieces\s*(=|-|[Ii][Ss]))[\s\S]*<=?\s*1\d => Two weeks is a wide window, so many hires fit. One day is the limit, and the pieces must be the same.
 coach: [Ww][Hh][Ee][Rr][Ee]\s+d\.ref\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => A hire always has its ref. The gap is in the store, so ask for s.ref.
 coach: \bout\s*-\s*(\w+\.)?day\b|\bday\s*-\s*(\w+\.)?out\b => The days are texts, and a minus between texts takes only the year in front. julianday makes a number of the whole day.
-coach: ^(?![\s\S]*pieces\s*(=|-|[Ii][Ss])) => H111 is only a day away from scan 514. But it was booked with 2 pieces, and 4 left. Compare the pieces too.
+coach: ^(?![\s\S]*pieces\s*(=|-|[Ii][Ss])) => H111 was due out on the very day of scan 514. But it was booked with 2 pieces, and 4 left. Compare the pieces too.
 coach: ^(?![\s\S]*([Jj]ulianday|JULIANDAY|[Dd][Aa][Tt][Ee]\s*\(|\bout\s*(=|[Bb][Ee][Tt][Ww][Ee][Ee][Nn])|\bday\s*(=|[Bb][Ee][Tt][Ww][Ee][Ee][Nn]))) => H118 has 6 pieces like scan 509, and it was booked ten days before. Compare the days as well.
 coach: <=?\s*1\d => H118 has 6 pieces like scan 509, but it was booked ten days before. The limit is one day.
-coach: \bout\s*=\s*(\w+\.)?day\b|\bday\s*=\s*(\w+\.)?out\b|<\s*1\b => Scan 514 finds nobody. Its hire was booked for the day before, and one day apart is allowed.
-coach: ^(?![\s\S]*([Aa][Bb][Ss]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn]|>=))[\s\S]*<=\s*1\b => Ten days too far on one side gives minus 10, and that is less than 1. Use abs to drop the minus.
+coach: \bout\s*=\s*(\w+\.)?day\b|\bday\s*=\s*(\w+\.)?out\b|<\s*1\b|<=\s*0 => Scan 514 finds nobody. Its hire was booked for the day before, and one day apart is allowed.
+coach: <=\s*[2-9]|<\s*[3-9] => H117 has 4 pieces like scan 514, but it was booked for two days later. The limit is one day.
+coach: ^(?![\s\S]*([Aa][Bb][Ss]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn]|>=))[\s\S]*<=\s*1\b => Too far on one side gives a number below zero, and that is less than 1 as well. Use abs to drop the minus.
 coach: ^(?![\s\S]*\bs\.ref\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]) => Scan 513 has a ref already, H119. Only trips without a ref are still looking.
 coach: ^(?![\s\S]*([Nn][Oo][Tt]\s+[Ee][Xx][Ii][Ss][Tt][Ss]|[Nn][Oo][Tt]\s+[Ii][Nn]|[Ll][Ee][Ff][Tt]|[Ee][Xx][Cc][Ee][Pp][Tt])) => H119 fits scan 509 by day and pieces, but its trip is known: scan 513. Leave out the hires that have a trip.
 coach: [Ee][Xx][Ii][Ss][Tt][Ss]\s*\([^)]*(=\s*s\.ref\s*\)|x\.ref\s*=\s*s\.ref|s\.ref\s*=\s*x\.ref) => H119 fits scan 509 by day and pieces, but its trip is known: scan 513. Leave out the hires that have a trip.
+coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+\*\s+[Ff][Rr][Oo][Mm]\s+store => The task asks for two columns only: scan and ref.
 miss: Four limits: no ref on the trip, no trip for the hire, the same pieces, at most one day.
 hint: Whether a hire has a trip is a question for NOT EXISTS, with a second name for store.
 ```
@@ -539,7 +581,7 @@ choose: Who takes part in the second pass?
 
 ## Two trips, two hires, four pairs {#match.pairs}
 
-Scan 509 was lucky, because only one hire fitted. Now take two hires and two trips, all with 5 pieces and at most a day apart. To keep it short, the days are plain numbers here, and `WITH` holds two tiny tables.
+Scan 509 was lucky, because only one hire fitted. Now take two hires and two trips, all with 5 pieces and at most a day apart. The days are plain numbers here, in two tiny tables.
 
 ```sql body id=four-pairs
 WITH hires(ref, day, n) AS (
@@ -655,10 +697,18 @@ reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 2
 reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan, h.ref) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
 reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, ROW_NUMBER() OVER (PARTITION BY t.scan ORDER BY h.ref) AS hires, ROW_NUMBER() OVER (PARTITION BY h.ref ORDER BY t.scan) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
 reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT ref, scan FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY h.ref) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY h.ref) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER () AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
 expect:
   1 | H1
 coach: [Rr][Oo][Ww]_[Nn][Uu][Mm][Bb][Ee][Rr]|[Rr][Aa][Nn][Kk]\s*\( => A number 1 is only the first of several. Count the partners, do not number them.
 coach: [Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn]\s+[Bb][Yy]\s+(\w+\.)?\w+\s*,\s*(\w+\.)?\w+ => With both columns, every pair is counted alone, so you always get a 1. Make two counts, one for each side.
+coach: [Oo][Vv][Ee][Rr]\s*\(\s*\) => An empty OVER counts all pairs together. PARTITION BY says what to count for.
+coach: ^(?![\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn][\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn])[\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn]\s+[Bb][Yy]\s+(h\.)?ref => Now you count only the trips for each hire. But trip 4 has two hires to choose from. Keep the first count, and add this one.
+coach: ^(?![\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn][\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn])[\s\S]*\btrips\s*= => There is no count called trips yet. Make it in the step fits, beside the first one.
+coach: ^(?![\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn]\s+[Bb][Yy]\s+(t\.)?scan)[\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn][\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn] => Both counts look at the hire now. One of them has to look at the trip.
 coach: =\s*1\s+[Oo][Rr]\s => One sure side is not enough. Both conditions must hold.
 coach: [Ww][Hh][Ee][Rr][Ee]\s+hires\s*=\s*[a-z] => Two and two are equal as well, and nobody is sure there. Both numbers must be 1.
 coach: ^(?![\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn]\s+[Bb][Yy]\s+(h\.)?ref)[\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn][\s\S]*[Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn] => Both counts look at the trip now. One of them has to look at the hire.
@@ -685,7 +735,15 @@ choose: One hire fits a trip, but two trips fit that hire. Is the pair sure?
 
 ## One reason each {#match.reasons}
 
-So who is right, the Desk or the Store? To answer that, every hire and every trip gets a [[reason-code|reason]]: a short text from a fixed list. One each, never two, and never none. The list has no reason called "other", because in time everything would end up there.
+So who is right, the Desk or the Store? Every hire and every trip gets a [[reason-code|reason]]: a short text from a fixed list. One each, never two, and never none. The list has no reason called "other", because in time everything would end up there.
+
+The query for it is long, and it has three parts:
+
+- `trips` brings the store down to one row for each ref, so nothing can multiply. Scan 509 takes its ref from `found`, or else its name would be `scan 509`. `GLOB` <<sec:data:clean.numbers|looks for such a name>>.
+- `booked` puts `desk` and `aside` into one list. The hires from `aside` get NULL as their day.
+- Then [[full-join|FULL JOIN]] keeps all rows of both sides, and the `CASE` finds the reason.
+
+`GROUP BY 1` and `ORDER BY 1` mean the first column.
 
 ```sql body id=one-reason-each
 WITH trips AS (
@@ -752,15 +810,7 @@ H112 | 1     | 0     | 5400   | look next month
 H150 | 0     | 1     | NULL   | never booked
 ```
 
-The answer is longer than its frame, so scroll down in it to H112 and H150. On a phone, swipe it to the left to read the reasons.
-
-That is a long query. Read it in three steps.
-
-- `trips` brings the store down to one row for each ref, so nothing can multiply. Scan 509 takes its ref from `found`, where we wrote down the match. A trip that still has none is called by its scan number.
-- `booked` puts `desk` and `aside` into one list, because both were booked. The hires from `aside` get NULL as their day.
-- [[full-join|FULL JOIN]] keeps the rows of both sides, with a partner or without. Then the `CASE` finds the reason.
-
-`GROUP BY 1` and `ORDER BY 1` mean the first column.
+Scroll down in the answer to see H112 and H150. On a phone, swipe it to the left to read the reasons.
 
 ```widget anatomy id=first-yes
 lang: sql
@@ -785,11 +835,15 @@ piece: END | end | It closes the list.
 
 ### The order is a decision
 
-H150 has no booking, so all its columns from the desk are NULL. If you asked for `put aside` first, H150 would get that reason, for that test looks for a NULL too. So ask first what makes the other questions useless. A hire may also have two faults, such as other pieces and another day. Then the order decides which one you hear about. Neither order is wrong. But write down why you chose yours, or somebody will change it one day.
+H150 has no booking, so all its columns from the desk are NULL. If you asked for `put aside` first, H150 would get that reason, for that test looks for a NULL too. So ask first what makes the other questions useless. A hire may also have two faults, such as other pieces and another day. Then the order decides which one you hear about. So write down why you chose yours.
+
+### What it does not see
+
+`ELSE` also takes a row whose question got no answer, because a value was NULL. Here `put aside` has caught those. Elsewhere, ask for the gap first. And `MIN(s.day)` keeps the first day only. If a second trip comes a week late, this query does not notice.
 
 ### The end of the month
 
-H112 was due out on 31 March, and it has no trip. But we allow one day, and the day after stands in April's file. That border is called a [[cut-off|cut-off]]. `look next month` names a place to look. It is not an answer yet, and somebody has to go and look.
+H112 was due out on 31 March, and it has no trip. But we allow one day, and the day after stands in April's file. That border is called a [[cut-off|cut-off]]. `look next month` names a place to look. It is not an answer yet.
 
 ```widget cell id=order-of-reasons
 lang: sql
@@ -850,17 +904,19 @@ reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), (
 reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN s.ref = NULL AND d.out > '2026-03-30' THEN 'look next month' WHEN s.ref IS NULL THEN 'never left' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
 reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN s.ref IS NULL AND d.out > 2026-03-30 THEN 'look next month' WHEN s.ref IS NULL THEN 'never left' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
 reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN s.ref IS NULL AND d.out > '2026-03-30' THEN 'look next month' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
-reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN s.ref IS NULL AND d.out > '2026-03-30' THEN 'next month' WHEN s.ref IS NULL THEN 'never left' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
+reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN s.ref IS NULL AND d.out > '2026-03-30' THEN 'Look next month' WHEN s.ref IS NULL THEN 'never left' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
+reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN s.ref IS NULL OR d.out > '2026-03-30' THEN 'look next month' WHEN s.ref IS NULL THEN 'never left' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
 expect:
   H107 | has a trip
   H111 | never left
   H112 | look next month
   H117 | has a trip
   H118 | never left
-coach: =\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
+coach: [=>]\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
 coach: [<>=]\s*2026\s*- => A day needs its quote marks. Without them, it is a number: 2026 minus 3 minus 30.
+coach: ^(?![\s\S]*'look next month') => The reason must be written letter for letter, all in small letters: look next month.
 coach: [Ww][Hh][Ee][Nn]\s+(s\.)?(ref|scan)\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]\s+[Tt][Hh][Ee][Nn]\s+'look => H111 was due on 26 March. It cannot hide behind the end of the month.
-coach: ^(?![\s\S]*never left)|^(?![\s\S]*has a trip) => There are three answers: look next month, never left, has a trip. Keep a place in the CASE for each.
+coach: ^(?![\s\S]*'never left')|^(?![\s\S]*'has a trip') => There are three answers: look next month, never left, has a trip. Each needs its place in the CASE, written letter for letter.
 coach: [Nn][Uu][Ll][Ll]\s+[Tt][Hh][Ee][Nn]\s+'never left'[\s\S]*look next month => CASE stops at the first test that fits, and for H112 that is never left. The test with two conditions has to come first.
 coach: ^(?![\s\S]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll])[\s\S]*[Ww][Hh][Ee][Nn]\s+(d\.)?out\s*[<>=]+\s*'[\d-]+'\s+[Tt][Hh][Ee][Nn]\s+'look => H117 left on the 31st, and its scan is here. Only a hire without a trip has to be looked for.
 coach: >\s*'2026-03-31' => H112 was due on the 31st, and that is not after the 31st. The task says: after the 30th.
@@ -870,7 +926,7 @@ miss: Two things must hold for look next month: no trip, and a day after 30 Marc
 hint: A test may ask two things, with AND between.
 ```
 
-April's file has arrived in the meantime. So go and look. The answer of the long query is stored in the table `explained`, one row for each ref, with its reason.
+April's file has arrived, so go and look. The answer of the long query is stored in the table `explained`, one row for each ref, with its reason.
 
 ```widget cell id=close-april
 lang: sql
@@ -898,9 +954,11 @@ reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.
 reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.ref, a.day, a.pieces FROM explained e JOIN store_april a ON a.ref = e.ref WHERE e.reason = 'never left';
 reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.ref, a.day, a.pieces FROM explained e JOIN store a ON a.ref = e.ref WHERE e.reason = 'look next month';
 reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.ref, a.day FROM explained e JOIN store_april a ON a.ref = e.ref WHERE e.reason = 'look next month';
+reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.ref, a.day, a.pieces FROM explained e JOIN store_april a ON a.ref = e.ref WHERE e.reason = 'Look next month';
 expect:
   H112 | 2026-04-01 | 3
-coach: ^(?![\s\S]*look next month)[\s\S]*'never left' => No row. H111 is not in April's file either, so it stays open. Ask for the other reason.
+coach: reason\s*(=|[Ii][Nn]\s*\()\s*'(?!look next month'|never left') => Take the reason look next month, and write it letter for letter, all in small letters.
+coach: ^(?![\s\S]*look next month)[\s\S]*'never left' => H111 never left, and April's file does not know it either. So it stays open. Ask for the other reason.
 coach: ([Jj][Oo][Ii][Nn]|[Ff][Rr][Oo][Mm])\s+store\b => store holds March, and H112 is not in it. April's file is store_april.
 coach: ^(?![\s\S]*explained) => Those are all scans of April. Take only the hires that March still looks for.
 coach: ^(?=[\s\S]*([Jj][Oo][Ii][Nn]|[Ii][Nn]\s*\())(?![\s\S]*(look next month|[Ll][Ii][Kk][Ee])) => H107 has its trip in March, and this one is a second. Take only the hires whose reason is look next month.
@@ -908,7 +966,7 @@ miss: The ref stands in both tables, so join on it. Then show ref, day and piece
 hint: The reason stands in one table, the trip in the other.
 ```
 
-H112 left on 1 April with all its 3 pieces. Write the scan beside it. In the report for March its reason stays, because it was true in March.
+H112 left on 1 April with all its 3 pieces. In the report for March its reason stays, because it was true then.
 
 You can now give every record one reason, and say why you ask in this order.
 
@@ -946,7 +1004,9 @@ hires | trips | cents
 12    | 12    | 166450
 ```
 
-The first line adds up the explanations. The second one asks the tables themselves, with <<sec:sql:exp.subqueries|queries in brackets>>. Both say 12 hires, 12 trips and 1664.50 florins. If the lines differ, a record was lost, or one was counted twice. Then look for it before you go on, because it may be the one that matters.
+The first line adds up the explanations. The second one asks the tables themselves, with <<sec:sql:exp.subqueries|queries in brackets>>. Both say 12 hires, 12 trips and 1664.50 florins. If the lines differ, something is wrong: a record was lost, one was counted twice, or a number was changed. Look for it before you go on.
+
+If they agree, that is a good sign and no proof. One record lost and one counted twice can cancel each other. So also ask which refs are missing in `explained`, and which stand there twice.
 
 ```widget scene id=two-short
 title: Who forgot two hires?
@@ -964,9 +1024,9 @@ step: With desk and aside in one list, nobody is missing.
 
 ### Money beside each reason
 
-Reasons say what to do. Money says what to do first. So the report shows the hires, the trips and the cents of each reason.
+Reasons say what to do. Money says what to do first.
 
-The money of the hires in `aside` stays in the report. Without it, the month would look better than it was. And a fee that nobody knows is not 0. `SUM` steps over it without a word, so give it a column of its own. The test `hires = 1 AND cents IS NULL` is 1 or 0, and `SUM` can count that.
+The money of the hires in `aside` stays in the report. Without it, the month would look better than it was. And a fee that nobody knows is not 0. `SUM` steps over it without a word, so give it a column of its own. In SQLite, the test `hires = 1 AND cents IS NULL` is 1 or 0, and `SUM` can count that.
 
 ```widget cell id=by-reason
 lang: sql
@@ -1000,6 +1060,14 @@ reject: SELECT reason, hires, trips, cents FROM explained GROUP BY reason;
 reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, SUM(hires = 1 AND cents IS NULL) AS open FROM explained GROUP BY reason ;
 reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, SUM(hires = 1 AND cents IS NULL) AS open FROM explained GROUP BY reason ORDER BY cents;
 reject: SELECT reason, SUM(trips), SUM(hires), SUM(cents) AS cents, SUM(hires = 1 AND cents IS NULL) AS open FROM explained GROUP BY reason ORDER BY cents DESC;
+reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, SUM(cents IS NULL) AS open FROM explained WHERE hires = 1 GROUP BY reason ORDER BY cents DESC;
+reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, SUM(hires = 1 AND cents IS NULL) AS open FROM explained WHERE hires = 1 GROUP BY reason ORDER BY cents DESC;
+reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, COUNT(*) AS open FROM explained WHERE cents IS NULL GROUP BY reason ORDER BY cents DESC;
+reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, SUM(hires = 1 AND cents IS NULL) AS open FROM explained GROUP BY reason HAVING SUM(hires) > 0 ORDER BY cents DESC;
+reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, COUNT(*) - COUNT(cents) AS open FROM explained GROUP BY reason ORDER BY cents DESC;
+reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, SUM(hires = 1 AND cents = 0) AS open FROM explained GROUP BY reason ORDER BY cents DESC;
+reject: SELECT reason, SUM(hire), SUM(trips), SUM(cents) AS cents FROM explained GROUP BY reason ORDER BY cents DESC;
+reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, FROM explained GROUP BY reason ORDER BY cents DESC;
 expect:
   match | 6 | 7 | 146150 | 1
   look next month | 1 | 0 | 5400 | 0
@@ -1008,13 +1076,20 @@ expect:
   never left | 1 | 0 | 3600 | 0
   pieces differ | 1 | 1 | 2500 | 0
   never booked | 0 | 1 | NULL | 0
-coach: =\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
+coach: [=>]\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
+coach: \(\s*(hire|trip|cent|fees?)\s*\) => The columns are called reason, hires, trips and cents.
+coach: ,\s*[Ff][Rr][Oo][Mm] => There is a comma too many in front of FROM.
+coach: explained\s+[Ww][Hh][Ee][Rr][Ee]\s+hires => WHERE drops the line never booked, and its trip is lost. Put the test hires = 1 inside SUM instead.
+coach: explained\s+[Ww][Hh][Ee][Rr][Ee] => WHERE drops rows before anything is added up. But every row belongs in this report.
+coach: [Hh][Aa][Vv][Ii][Nn][Gg] => HAVING drops whole lines. But every reason belongs in this report, never booked too.
+coach: cents\s*=\s*0 => A fee of 0 means free. A fee that nobody knows is NULL, so ask with IS NULL.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+reason\s*,\s*[Cc][Oo][Uu][Nn][Tt]\s*\(\s*(\*|\w*reason|\w*ref)\s*\) => Under never booked stands a trip and no hire, and COUNT(*) counts it all the same. Add up the column hires.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*(hires|trips)\s*\) => COUNT counts every row, also one with a 0 in it. Add the numbers up.
 coach: [Cc][Oo][Aa][Ll][Ee][Ss][Cc][Ee]|[Ii][Ff][Nn][Uu][Ll][Ll]|[Tt][Oo][Tt][Aa][Ll]\s*\( => H150 was never booked, so nobody knows its fee. 0 says that it is free. Leave the NULL.
 coach: ^(?![\s\S]*[Ss][Uu][Mm]) => Under match there are 6 hires, and you see one of them. Add the numbers up with SUM.
 coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without GROUP BY, everything lands in one line. You want a line for each reason.
-coach: [Ss][Uu][Mm]\s*\(\s*cents\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]\s*\)|[Cc][Oo][Uu][Nn][Tt]\s*\(\s*\*\s*\)\s*-\s*[Cc][Oo][Uu][Nn][Tt]\s*\(\s*cents => H150 is a trip and no hire, so it has no fee to look for. Count only the rows with a hire.
+coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*\*\s*\)\s*-\s*[Cc][Oo][Uu][Nn][Tt]\s*\(\s*cents => COUNT(*) also counts H150, a trip without a hire and so without a fee. Start from the number of hires.
+coach: ([Ss][Uu][Mm]\s*\(\s*|[Ww][Hh][Ee][Rr][Ee]\s+|[Ww][Hh][Ee][Nn]\s+)cents\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]\s*(\)|[Tt][Hh][Ee][Nn]) => H150 is a trip and no hire, so it has no fee to look for. Ask for hires = 1 in the same test.
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*(hires|cents)\s*(=|[Ii][Ss]) => That test gives a 1 or a 0, and COUNT counts both. SUM adds up the ones.
 coach: ^(?![\s\S]*(cents\s+[Ii][Ss]\s|[Cc][Oo][Uu][Nn][Tt]\s*\(\s*cents)) => Not all columns are there yet. The last one is the number of hires whose fee nobody knows.
 coach: ^(?![\s\S]*[Aa][Ss]\s+cents)[\s\S]*[Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+cents => Here ORDER BY cents looks at the fee of one single row. Give the sum a name: AS cents.
@@ -1025,11 +1100,11 @@ hint: The columns hires and trips hold numbers already. For each reason, add the
 
 So who is right? Mostly both. 6 of 12 hires match, with 1461.50 florins and one fee that nobody knows. Another 203.00 florins need a look. Winnie nods, and prints it twice. Fermata, their goat, is fond of reports.
 
-You can now prove that your report is complete, and say how much money hangs on each reason.
+You can now check that your report adds up, and say how much money hangs on each reason.
 
 ### In Snowflake
 
-If you sort downwards, NULL comes first there, and here it comes last. Write `ORDER BY cents DESC NULLS LAST`, and both do the same.
+If you sort downwards, NULL comes first there, unless somebody has changed the setting `DEFAULT_NULL_ORDERING`. Here it comes last. Write `ORDER BY cents DESC NULLS LAST`, and both do the same.
 
 ```checkpoint
 choose: Your reasons add up to 11 hires, and 12 were booked. What now?
@@ -1042,7 +1117,7 @@ choose: Both sides say 1664.50 florins. Does that prove that each hire has the r
 
 ## The book and the movers {#match.workshop}
 
-Old Mr Ludlam has rented out pianos all his life, and now the Wimpernels take over. His book is clean by now: 6 rentals in `ludlam`, and 2 in `ludlam_aside` that still wait for an answer. The movers, who carried the pianos, have sent a list of their own:
+Old Mr Ludlam has rented out pianos all his life, and now the Wimpernels take over. His book is clean by now. `ludlam` holds 6 rentals, with `no`, `piano`, `customer`, `start` (the first day) and `cents`. 2 more wait in `ludlam_aside`, without a start. The movers, who carried the pianos, have sent a list of their own:
 
 ```sql body id=the-movers
 SELECT job, no, day, piano
@@ -1062,11 +1137,11 @@ J7  | 21   | 2026-03-26 | P05
 J8  | 19   | 2026-03-28 | P09
 ```
 
-One row is one job. `no` is the number of the rental, as the movers wrote it down. There is no new idea on this page.
+One row is one job. `no` is the number of the rental, as the movers wrote it down.
 
 ### Is the number a key?
 
-You will join on `no`, so test it first, as in <<sec:data:match.keys>>. In `ludlam` it is the primary key. In `movers` it need not be. The first and the last day show whether two vans came for one move, or whether a piano was moved twice.
+You will join on `no`, so test it first, as in <<sec:data:match.keys>>. In `ludlam` it is the primary key. In `movers` it need not be. The two days show whether two vans came for one move, or whether a piano was moved twice.
 
 ```widget cell id=ws4-keys
 lang: sql
@@ -1086,10 +1161,16 @@ reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers WHERE COUNT(*) > 1 G
 reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no, day HAVING COUNT(*) > 1;
 reject: SELECT no, COUNT(*) FROM movers GROUP BY no HAVING COUNT(*) > 1;
 reject: SELECT no, day FROM movers WHERE no = 8;
+reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no HAVING no > 1;
+reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers HAVING COUNT(*) > 1;
+reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY job HAVING COUNT(*) > 1;
 expect:
   8 | 2 | 2026-03-04 | 2026-03-27
 coach: [Ww][Hh][Ee][Rr][Ee]\s+[Cc][Oo][Uu][Nn][Tt] => WHERE looks at single rows, before there are any groups. A test for a group stands in HAVING.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+(\w+\s*,|\d\s*,) => Now each day is a group of its own, and none has two jobs. Group by the number alone.
+coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+job => Each job stands there once. Group by the number, no.
+coach: [Hh][Aa][Vv][Ii][Nn][Gg]\s+no\b => That tests the number itself. Test how many jobs it has.
+coach: ^(?=[\s\S]*[Cc][Oo][Uu][Nn][Tt])(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without GROUP BY, all jobs make one line. Make a group for each number.
 coach: ^(?=[\s\S]*[Gg][Rr][Oo][Uu][Pp])(?![\s\S]*[Hh][Aa][Vv][Ii][Nn][Gg]) => Most numbers come once, and those are no trouble. Keep the groups with more than one job.
 coach: ^(?=[\s\S]*[Hh][Aa][Vv][Ii][Nn][Gg])(?![\s\S]*([Mm][Ii][Nn]|[Mm][Aa][Xx])) => That is the number and its jobs. Add the first and the last day.
 miss: One group for each number, then a count, and the smallest and largest day.
@@ -1098,20 +1179,36 @@ hint: The first example of this chapter does this for the store.
 
 ### Jobs without a rental
 
-Which jobs have a number that the book does not know? <<sec:data:match.missing>> has the tool. This time the NULL stands on the other side: J6 has no number. `NULL NOT IN (...)` gives no clear yes either, so J6 would vanish without a word.
+Which jobs have a number that the book does not know? <<sec:data:match.missing>> has the tool. This time the NULL stands on the other side: J6 has no number. `NULL NOT IN (...)` gives no clear yes, so J6 would vanish.
 
-Then look for a rental by another road, as in <<sec:data:match.nokey>>. The movers come when they can, so the window is 3 days here. A job for which nothing fits stays in the list. For that you need a `LEFT JOIN`, with all the limits behind `ON`. In `WHERE`, they would throw the empty rows out again.
+Then look for a rental by another road, as in <<sec:data:match.nokey>>. The movers come when they can, so the window is 3 days here. A job for which nothing fits stays in the list. So take a `LEFT JOIN`, with all the limits behind `ON`. In `WHERE`, they would throw the empty rows out again.
 
 ```widget cell id=ws4-propose
 lang: sql
-title: Three jobs look for a home
-task: Three jobs have no partner in ludlam. For each, show the job, its number, and the rental with the same piano that starts within 3 days, or NULL when there is none.
+title: Jobs that look for a home
+task: Two late jobs and a rental come in first. Show each job without a partner in ludlam, and its number. Beside it, show the rental with the same piano that starts within 3 days, or NULL.
 code:
+  INSERT INTO ludlam VALUES
+    (15, 'P04', 'Edda Voss',
+     '2026-03-27', 3800);
+  INSERT INTO movers VALUES
+    ('J9', 22, '2026-03-10',
+     'P03'),
+    ('J10', NULL, '2026-03-24',
+     'P04');
   SELECT m.job, m.no
   FROM movers m
   WHERE m.no NOT IN (
     SELECT no FROM ludlam);
 key:
+  INSERT INTO ludlam VALUES
+    (15, 'P04', 'Edda Voss',
+     '2026-03-27', 3800);
+  INSERT INTO movers VALUES
+    ('J9', 22, '2026-03-10',
+     'P03'),
+    ('J10', NULL, '2026-03-24',
+     'P04');
   SELECT m.job, m.no, l.no AS maybe
   FROM movers m
   LEFT JOIN ludlam l
@@ -1121,33 +1218,53 @@ key:
   WHERE NOT EXISTS (
     SELECT 1 FROM ludlam x
     WHERE x.no = m.no);
-accept: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE (m.no IS NULL OR m.no NOT IN (SELECT no FROM ludlam));
-accept: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam x ON x.no = m.no LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE x.no IS NULL;
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE m.no NOT IN (SELECT no FROM ludlam);
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no) AND abs(julianday(l.start) - julianday(m.day)) <= 3;
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND julianday(l.start) - julianday(m.day) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 ;
-reject: SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE l.no IS NULL;
-reject: SELECT m.job, m.no FROM movers m WHERE NOT EXISTS (SELECT 1 FROM ludlam x WHERE x.no = m.no);
-reject: SELECT m.job, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+accept: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE (m.no IS NULL OR m.no NOT IN (SELECT no FROM ludlam));
+accept: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam x ON x.no = m.no LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE x.no IS NULL;
+accept: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND julianday(m.day) - julianday(l.start) BETWEEN -3 AND 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE m.no NOT IN (SELECT no FROM ludlam);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no) AND abs(julianday(l.start) - julianday(m.day)) <= 3;
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND julianday(l.start) - julianday(m.day) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 ;
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE l.no IS NULL;
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no FROM movers m WHERE NOT EXISTS (SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 1 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) < 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND l.start = m.day WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 4 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 14 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND julianday(m.day) - julianday(l.start) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(l.start - m.day) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.day) - julianday(m.day)) <= 3 WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 WHERE EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no FROM movers m WHERE m.no IS NULL;
+reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 AND WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
 expect:
   J6 | NULL | 14
   J7 | 21 | NULL
   J8 | 19 | NULL
-coach: ^(?![\s\S]*[Nn][Uu][Ll][Ll]\s+[Oo][Rr])[\s\S]*\bno\s+[Nn][Oo][Tt]\s+[Ii][Nn] => J6 is missing. It has no number, so NOT IN gives no answer for it.
-coach: ^(?![\s\S]*(piano\s*=|[Jj]ulianday))[\s\S]*([Nn][Oo][Tt]\s+[Ee][Xx][Ii][Ss][Tt][Ss]|\bno\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]) => Three jobs, good. Now the last column: a rental by piano and day, or NULL.
-coach: [Ww][Hh][Ee][Rr][Ee]\s+l\.\w+\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => That asks whether a piano fits. But J5 has a good number, and J6 found a rental. Ask whether the number is in ludlam.
-coach: ^(?![\s\S]*([Ee][Xx][Ii][Ss][Tt][Ss]|[Nn][Oo][Tt]\s+[Ii][Nn]|[Ii][Ss]\s+[Nn][Uu][Ll][Ll])) => These are all eight jobs. Keep only those whose number is not in ludlam.
-coach: [Ww][Hh][Ee][Rr][Ee][\s\S]*[Jj]ulianday => Two jobs have dropped out. Behind WHERE, the test for the days gets no yes from them. It belongs behind ON.
-coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*[Ll][Ee][Ff][Tt]) => Two jobs have dropped out. No partner is an answer too, so keep them.
+  J9 | 22 | NULL
+  J10 | NULL | 15
+coach: \bl\.day\b|\bm\.start\b => In ludlam the day is called start, in movers it is called day. So say l.start and m.day.
+coach: [Aa][Nn][Dd]\s+[Ww][Hh][Ee][Rr][Ee]|[Aa][Nn][Dd]\s*;?\s*$|[Ww][Hh][Ee][Rr][Ee][^()]*\s[Ww][Hh][Ee][Rr][Ee] => A query has one WHERE, and an AND must stand between two tests.
+coach: ^(?![\s\S]*([Nn][Uu][Ll][Ll]\s+[Oo][Rr]|[Oo][Rr]\s+(\w+\.)?no\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]))[\s\S]*\bno\s+[Nn][Oo][Tt]\s+[Ii][Nn] => J6 and J10 are missing. They have no number, so NOT IN gives no answer for them.
+coach: ^(?![\s\S]*[Nn][Oo][Tt]\s+[Ee][Xx][Ii][Ss][Tt][Ss])[\s\S]*[Ee][Xx][Ii][Ss][Tt][Ss] => Those are the jobs whose number is in ludlam. The task wants the others.
+coach: ^(?![\s\S]*([Jj][Oo][Ii][Nn]|[Ee][Xx][Ii][Ss][Tt][Ss]|[Nn][Oo][Tt]\s+[Ii][Nn]))[\s\S]*\bno\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => Those two have no number. But J7 has one, 21, and ludlam does not know it.
+coach: ^(?![\s\S]*(piano\s*=|[Jj]ulianday))[\s\S]*([Nn][Oo][Tt]\s+[Ee][Xx][Ii][Ss][Tt][Ss]|\bno\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]) => First come the jobs J6 to J10. Beside them belongs the last column: a rental by piano and day, or NULL.
+coach: [Ww][Hh][Ee][Rr][Ee]\s+l\.\w+\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => That asks whether a piano fits. But J5 has a good number. Ask whether the number is in ludlam.
+coach: ^(?![\s\S]*([Ee][Xx][Ii][Ss][Tt][Ss]|[Nn][Oo][Tt]\s+[Ii][Nn]|[Ii][Ss]\s+[Nn][Uu][Ll][Ll])) => This asks for all ten jobs. Keep only those whose number is not in ludlam.
+coach: [Ww][Hh][Ee][Rr][Ee][\s\S]*[Jj]ulianday => Behind WHERE, the test for the days throws out the jobs without a rental. It belongs behind ON.
+coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*[Ll][Ee][Ff][Tt]) => The jobs without a rental have dropped out. No partner is an answer too, so keep them.
 coach: ^(?![\s\S]*piano\s*=) => J7 brought piano P05, and rental 11 is for P01. Compare the pianos too.
-coach: ^(?![\s\S]*([Jj]ulianday|JULIANDAY))|<=?\s*\d\d => J6 gets rental 8 as well, and that one began weeks before. The limit is 3 days.
-coach: ^(?![\s\S]*([Aa][Bb][Ss]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn])) => Rental 8 began 26 days before job J6. That gives minus 26, and it is less than 3. Use abs.
-miss: Three rows, for J6, J7 and J8. Each shows the job, its number, and a rental or NULL.
-hint: Find the three jobs first. Then join ludlam once more, by piano and day.
+coach: \bstart\s*-\s*(\w+\.)?day\b|\bday\s*-\s*(\w+\.)?start\b => A minus between two texts takes only the year in front. julianday makes a number of the whole day.
+coach: \bstart\s*=\s*(\w+\.)?day\b|\bday\s*=\s*(\w+\.)?start\b|<=\s*[0-2]\b|<\s*[1-3]\b => J10 came 3 days before rental 15 began, and 3 days are still allowed. This window is too narrow.
+coach: ^(?![\s\S]*([Jj]ulianday|JULIANDAY))|<=?\s*\d\d|<=\s*[4-9]|<\s*[5-9] => J9 came four days before rental 9 began, and that is too far apart. The limit is 3 days.
+coach: ^(?![\s\S]*([Aa][Bb][Ss]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn])) => Too far on one side gives a number below zero, and that is less than 3 as well. Use abs to drop the minus.
+miss: Five rows, for J6 to J10. Each shows the job, its number, and a rental or NULL.
+hint: Find the jobs first. Then join ludlam once more, by piano and day.
 ```
 
 ### A number with its digits swapped
@@ -1172,26 +1289,52 @@ reject: SELECT no, piano, customer FROM raw_ludlam WHERE no LIKE '%2%' OR no LIK
 reject: SELECT no, piano, customer FROM ludlam WHERE no = 12;
 reject: SELECT no, piano, customer FROM raw_ludlam WHERE substr(no, 1, 1) || substr(no, 2, 1) = '21';
 reject: SELECT no, piano, customer FROM raw_ludlam WHERE no = '21';
+reject: SELECT * FROM raw_ludlam WHERE no = '12';
+reject: SELECT no, piano, customer FROM raw_ludlam WHERE substr(no, 2, 1) || substr(no, 1, 1) = 21;
+reject: SELECT no, piano, customer FROM raw_ludlam WHERE substr(no, 2, 1) + substr(no, 1, 1) = '21';
 expect:
   12 | P05 | Tin Gate Choir
 coach: [Ll][Ii][Kk][Ee] => That is every number with a 1 or a 2 in it. You know both digits, and their places.
-coach: [Ff][Rr][Oo][Mm]\s+ludlam => ludlam holds only the clean rentals. Every line of the file stands in raw_ludlam.
+coach: [Ff][Rr][Oo][Mm]\s+ludlam => ludlam holds only the clean rentals, and ludlam_aside has no customer. Every line of the file stands in raw_ludlam.
 coach: 1\s*,\s*1\s*\)\s*\|\|\s*[Ss][Uu][Bb][Ss][Tt][Rr]\w*\s*\(\s*no\s*,\s*2 => That puts the digits together as they were. Take the second one first.
-miss: There is no line with 21, and that is the trouble. Swap the digits, then compare.
+coach: \)\s*\+\s*[Ss][Uu][Bb][Ss][Tt][Rr] => A plus adds the two digits up. To join them, write || between them.
+coach: \)\s*=\s*21\b => A text that you put together is never equal to the number 21. Put quote marks around 21.
+coach: ^(?![\s\S]*,\s*[Ff][Rr][Oo][Mm])[\s\S]*[Ww][Hh][Ee][Rr][Ee][\s\S]*(=\s*'?12\b|2\s*,\s*1\s*\)\s*\|\|) => Line 12 is the right one. Show three columns only: no, piano and customer.
+miss: There is no line with 21. Swap the digits, then compare.
 hint: substr(no, 1, 1) is the first digit, and || joins two texts.
 ```
 
-### Eight and eight
+### All in one report
 
-What you found stands in `found_jobs`: the job, the number, and in `sure` a 1 or a 0. J6 surely belongs to rental 14. The 12 for J7 is only a proposal, so it has a 0. The first step of the query, `moves`, takes a found number only if it is sure.
+What you found for J6 and J7 stands in `found_jobs`: the job, the number, and in `sure` a 1 or a 0. J6 surely belongs to rental 14. The 12 for J7 is only a proposal, so it has a 0. The first step of the query, `moves`, takes a found number only if it is sure.
 
-The rest you know from <<sec:data:match.reasons>>: one row for each number, both lists of rentals in one, a `FULL JOIN`, and a `CASE`. Mind the order. Without a start day, nobody could plan a van, so `put aside` comes before the questions about jobs. At the end add up, as in <<sec:data:match.report>>.
+The rest you know from <<sec:data:match.reasons>>: one row for each number, both lists of rentals in one, a `FULL JOIN`, and a `CASE`. Mind the order. Without a start day, no job can be judged, so `put aside` comes before the questions about jobs. At the end add up, as in <<sec:data:match.report>>.
 
 ```widget cell id=ws4-report
 lang: sql
 title: Every piano, one reason
-task: Explain every rental and every job. The first two reasons are there. Add five more, in this order: put aside (no start), never moved (no job), moved twice (more than one job), other piano, day differs (more than 1 day apart). Show reason, rentals and jobs.
+task: Late papers come in first. Then give every rental and job a reason. Five are still missing, in this order: put aside (no start), never moved (no job), moved twice, other piano, day differs (more than 1 day apart). Show reason, rentals and jobs.
 code:
+  INSERT INTO ludlam VALUES
+    (16, 'P04', 'Edda Voss',
+     '2026-03-09', 3800),
+    (17, 'P05', 'Rosa Tamm',
+     '2026-03-11', 4100),
+    (18, 'P06', 'Edda Voss',
+     '2026-03-16', 5200);
+  INSERT INTO movers VALUES
+    ('J11', 11, '2026-03-19',
+     'P07'),
+    ('J12', 13, '2026-03-20',
+     'P07'),
+    ('J13', 13, '2026-03-21',
+     'P07'),
+    ('J14', 16, '2026-03-12',
+     'P03'),
+    ('J15', 17, '2026-03-12',
+     'P05'),
+    ('J16', 18, '2026-03-14',
+     'P06');
   WITH moves AS (
     SELECT
       CASE WHEN f.sure
@@ -1232,6 +1375,26 @@ code:
   GROUP BY reason
   ORDER BY reason;
 key:
+  INSERT INTO ludlam VALUES
+    (16, 'P04', 'Edda Voss',
+     '2026-03-09', 3800),
+    (17, 'P05', 'Rosa Tamm',
+     '2026-03-11', 4100),
+    (18, 'P06', 'Edda Voss',
+     '2026-03-16', 5200);
+  INSERT INTO movers VALUES
+    ('J11', 11, '2026-03-19',
+     'P07'),
+    ('J12', 13, '2026-03-20',
+     'P07'),
+    ('J13', 13, '2026-03-21',
+     'P07'),
+    ('J14', 16, '2026-03-12',
+     'P03'),
+    ('J15', 17, '2026-03-12',
+     'P05'),
+    ('J16', 18, '2026-03-14',
+     'P06');
   WITH moves AS (
     SELECT
       CASE WHEN f.sure
@@ -1282,34 +1445,72 @@ key:
   FROM judged
   GROUP BY reason
   ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN m.no IS NULL THEN 'never moved' WHEN b.start IS NULL THEN 'put aside' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b LEFT JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 3 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
-reject: WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start = NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+accept: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.n IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+accept: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' WHEN m.no IS NULL THEN 'never moved' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+accept: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN julianday(m.day) - julianday(b.start) NOT BETWEEN -1 AND 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN m.no IS NULL THEN 'never moved' WHEN b.start IS NULL THEN 'put aside' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b LEFT JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'fine' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start = NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.n > 1 THEN 'moved twice' WHEN m.no IS NULL THEN 'never moved' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' WHEN m.piano <> b.piano THEN 'other piano' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.piano <> b.piano THEN 'other piano' WHEN m.n > 1 THEN 'moved twice' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' WHEN m.piano <> b.piano THEN 'other piano' WHEN m.n > 1 THEN 'moved twice' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN m.n > 1 THEN 'moved twice' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) >= 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN b.start <> m.day THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 2 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 3 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN julianday(m.day) - julianday(b.start) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN julianday(b.start) - julianday(m.day) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(m.day - b.start) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.n = 0 THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start = '' THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN drives > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n >= 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 2 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.day)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.job IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'Put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano <> b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
+reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano = b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
 expect:
-  day differs | 1 | 1
-  match | 2 | 2
-  moved twice | 1 | 2
+  day differs | 2 | 2
+  match | 3 | 3
+  moved twice | 2 | 4
   never booked | 0 | 1
   never moved | 1 | 0
   number to check | 0 | 1
   other piano | 1 | 1
-  put aside | 2 | 0
-coach: =\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
+  put aside | 2 | 2
+coach: [=>]\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
+coach: start\s*(=|[Ii][Ss])\s*'' => The start is NULL there, and that is no empty text. Ask with IS NULL.
+coach: \bb\.day\b|\bm\.start\b => A rental has a start, and a job has a day. So say b.start and m.day.
+coach: [Ww][Hh][Ee][Nn]\s+m\.job\b => The step moves keeps no job. Its columns are no, n, day, piano and sure.
+coach: [Ww][Hh][Ee][Nn]\s+(drives|rentals)\b => The same SELECT makes rentals and drives, so the CASE cannot see them yet. Take m.n, the number of jobs.
+coach: '(Put|Never|Moved|Other|Day|Match)\b => The reasons must be written letter for letter, all in small letters.
 coach: ^(?![\s\S]*(put aside|never moved|moved twice|other piano|day differs)) => Five reasons are still missing. Begin with put aside: the rental has no start.
-coach: ^(?![\s\S]*put aside) => The line of rental 12 has no start, so nobody could plan a van. Put aside comes before the questions about jobs.
-coach: never moved[\s\S]*put aside => The line of rental 12 has no start, so nobody could plan a van. Put aside comes before the questions about jobs.
-coach: ^(?![\s\S]*[Nn]ever moved) => Rental 10 has no job at all, and it passes as a match. Ask for never moved.
-coach: ^(?![\s\S]*[Mm]oved twice) => Rental 8 has two jobs, 23 days apart, and it passes as a match. The first day hides the second one.
-coach: ^(?![\s\S]*[Oo]ther piano) => Rental 11 is for piano P01, and the movers brought P07. That needs a reason of its own.
-coach: ^(?![\s\S]*[Dd]ay differs) => Rental 9 was moved three days late, and it passes as a match. Compare the days.
+coach: ^(?![\s\S]*put aside)|(never moved|moved twice|other piano|day differs)[\s\S]*put aside => Rentals 12 and 13 have no start, so no job can be judged. Put aside comes first of the five.
+coach: ^(?![\s\S]*never moved) => Rental 10 has no job at all. Ask for never moved, or it passes as a match.
+coach: \bm\.n\s*(=|<=?)\s*[01]\b => Without a job, m.n is NULL and not 0. Only the column drives makes a 0 of it. Ask with IS NULL.
+coach: ^(?![\s\S]*moved twice) => Rental 8 has two jobs, 23 days apart, and the first day hides the second one. Ask for moved twice.
+coach: \bm\.n\s*(>=\s*1|>\s*0)\b => One job is as it should be. Moved twice means more than one.
+coach: \bm\.n\s*(>\s*[2-9]|>=\s*[3-9]) => Rental 8 has two jobs, and two is already more than one.
+coach: ^(?![\s\S]*other piano) => Rental 16 is for piano P04, and the movers brought P03. That needs a reason of its own: other piano.
+coach: [Ww][Hh][Ee][Nn]\s+[bm]\.piano\s*(=|[Ii][Ss]\s+[bm]) => That gives other piano to the rentals where both pianos are the same. Turn the test round.
+coach: ^(?![\s\S]*day differs) => Rental 9 was moved three days late. Ask for day differs, or it passes as a match.
+coach: (other piano|day differs)[\s\S]*moved twice => Rental 11 has two jobs, another piano and another day. The task asks for moved twice before those two.
+coach: day differs[\s\S]*other piano => Rental 16 has another piano and another day. The task puts other piano first.
 coach: ^(?![\s\S]*[Ff][Uu][Ll][Ll]) => The jobs without a rental are missing. LEFT JOIN keeps one side only.
+coach: \bday\s*-\s*b\.start\b|\bstart\s*-\s*m\.day\b => A minus between two texts takes only the year in front. julianday makes a number of the whole day.
+coach: \bstart\s*(<>|!=)\s*(\w+\.)?day\b|\bday\s*(<>|!=)\s*(\w+\.)?start\b|\)\s*>=\s*1\b|\)\s*>\s*0\b => Rental 17 was moved one day late, and one day is allowed. Only more than 1 day is a difference.
+coach: \)\s*>\s*[2-9]|\)\s*>=\s*[3-9] => Rental 18 was moved 2 days early, and that is more than 1 day.
+coach: ^(?![\s\S]*([Aa][Bb][Ss]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn])) => Too far on one side gives a number below zero, and that is never more than 1. Use abs to drop the minus.
 miss: Check the words, the order and the limits. The days may be 1 apart, not more.
 hint: b is the rental, m is the job, and m.n counts the jobs.
 ```
@@ -1317,10 +1518,10 @@ hint: b is the rental, m is the job, and m.n counts the jobs.
 You can now compare two lists that nobody made for each other, and give every record its reason.
 
 ```checkpoint
-choose: J7 has "number to check", and not "put aside" like rental 12. Why?
+choose: Rental 12 may well fit job J7. Why does J7 still say "number to check"?
   ( ) Nobody saw that 21 may be 12 | We did, and we proposed it.
   (x) Nobody has said yes to the 12 | Yes. A proposal is no match.
-choose: All 8 rentals and all 8 jobs have a reason. Is the work done?
-  ( ) Yes, it adds up | Only 2 of the rentals match.
+choose: Every rental and every job has a reason now. Is the work done?
+  ( ) Yes, it adds up | Only 3 of the 11 rentals match.
   (x) No, now somebody has to ask | Yes. The report says about what.
 ```
