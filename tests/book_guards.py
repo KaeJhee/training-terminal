@@ -1054,7 +1054,7 @@ def course_cases() -> None:
     index = json.loads(bg.read("beginner-bundle.js").partition(" = ")[2].rstrip().rstrip(";"))
     check([*index["books"]][-1] == "data" and len(index["books"]) > 1 and index["books"]["data"]["of"] == {} and "data" not in index["tracks"],
           "E84: a course stands behind the tracks in the index, with no question and no tier", str([*index["books"]]))
-    bg.write("build.py", keep["build.py"].replace('f"books/book-{t}.json": (620, 180)', 'f"books/book-{t}.json": (1, 180)'))
+    bg.write("build.py", re.sub(r'("books/book-data\.json": \()\d+', r'\g<1>1', keep["build.py"]))
     code, out = bg.build("--check")
     check(code == 1 and "books/book-data.json: [E83]" in out, "E83: a course over its budget is red", out[-600:])
     bg.write("build.py", keep["build.py"])

@@ -192,11 +192,11 @@ output:
 # tables.types
 ```sql body id=lost-zeros
 CREATE TABLE try (
-  band INTEGER, fee REAL);
+  band INTEGER);
 INSERT INTO try VALUES
-  ('0007', 0.1), ('0012', 0.2);
+  ('0007'), ('0012');
 SELECT band FROM try;
-SELECT SUM(fee) = 0.3 FROM try;
+SELECT 0.1 + 0.2 = 0.3;
 ```
 ```output
 7

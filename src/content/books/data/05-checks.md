@@ -30,7 +30,7 @@ One row comes back, so somebody has hired nothing. If all is well, a check shows
 
 ```widget scene id=six-questions
 title: What can you ask of a load?
-step: All there? The file for March has 13 hires below its header. Did 13 arrive?
+step: All there? The file for March has 13 lines below its header. Did 13 arrive?
   tile "all there" new
 step: Once? In March, hire H105 came twice.
   tile "all there"
@@ -175,13 +175,15 @@ naive | careful
 1     | 2
 ```
 
-In SQLite a test gives 1 for yes and 0 for no, so `SUM` counts the yeses. But is NULL less than 1? <<sec:data:tables.rules|Nobody can say>>. The test gives NULL, and `SUM` steps over the bad row. And if there are no rows, `SUM` gives NULL and not 0. `COUNT(*)` with a `WHERE` gives 0.
+In SQLite a test gives 1 for yes and 0 for no, so `SUM` counts the yeses. But is NULL less than 1? <<sec:data:tables.rules|Nobody can say>>. The test gives NULL, and `SUM` steps over the bad row. Without any rows, `SUM` gives NULL, and `COUNT(*)` gives 0.
 
 ### Ask for a clear yes
 
 "At least 1" holds a second rule: there must be a number at all. So do not ask whether a row is bad. Ask whether it is surely good, and take all the others. Put the rule for a good row in brackets, and write [[is-not-true|IS NOT TRUE]] behind it. That catches the no and the missing answer alike.
 
-SQLite and PostgreSQL know `IS NOT TRUE`. Not every database does. This says the same everywhere: `CASE WHEN pieces >= 1 THEN 0 ELSE 1 END = 1`.
+Not every database knows `IS NOT TRUE`. This says the same everywhere: `CASE WHEN pieces >= 1 THEN 0 ELSE 1 END = 1`.
+
+In [[snowflake|Snowflake]], a yes is no number. Count with `COUNT_IF(test)` there, not with `SUM(test)`: see <<sec:data:quality.accuracy>>. The `CASE` above works too.
 
 ```widget predict id=p-not-of-null
 lang: sql
@@ -293,7 +295,7 @@ hint: Write the rule for a good hire in brackets. Which three words stand behind
 
 ### The empty table
 
-On Tuesday Fermata eats the file, and nothing is loaded. What does the check say? `1 = 2` is never true, so `no_rows` has no rows:
+One morning Fermata eats the file, and nothing is loaded. What does the check say? `1 = 2` is never true, so `no_rows` has no rows:
 
 ```sql body id=empty-passes
 WITH no_rows AS (
@@ -312,7 +314,7 @@ bad_rows | is_empty
 0        | 1
 ```
 
-No bad rows! Nobody can break a rule if nobody is there. So the first check of every load asks whether [[not-empty-check|anything came at all]]. Even better, compare the number of rows with the one you expect.
+No bad rows! So the first check of every load asks whether [[not-empty-check|anything came at all]]. Even better, compare the number of rows with the one you expect.
 
 You can now catch the rows that give no answer, and the load that never came.
 
@@ -1574,6 +1576,7 @@ coach: ^(?![\s\S]*\braise\b) => print only talks. The next line runs as if nothi
 coach: try\s*:[^e]*check\(day\)\s*\n\s*raise => That stops every load, good or bad. The raise belongs into the function, below if bad.
 coach: \bnot\s+bad\b|\bbad\s*==\s*\[\s*\] => That stops the good day and lets the bad one in. An empty list counts as a no, so ask: if bad.
 coach: \bbad\s+is\b|^(?![\s\S]*\bif\s+(bad\b|len)) => Tuesday has no bad rows, and it was stopped as well. Raise only if there is something in the list.
+coach: print\([^)]*bad[^)]*\)\s*\n\s*raise\s+ValueError\s*(\(\s*\))?\s*\n => print shows the words, and the error itself says nothing. Put them into the brackets of the error, and leave out the print.
 coach: print\([^)]*bad[^)]*\)\s*\n\s*raise => The words come twice now, once from print and once from the error. The raise is enough.
 coach: \bjoin\s*\( => The hires are all there, only in another dress. Show the list as Python writes it, with its brackets: {bad}.
 coach: ValueError\s*\([^()]*['"]\s*\+\s*bad\b => A plus cannot join a text and a list. Put {bad} into an f-text.
@@ -1641,7 +1644,7 @@ came_in | clean | put_aside
 
 This program knows one rule only. H125 with its 0 pieces is among the clean ones, and so is H124 with its unknown band. So a count does not show whether each row lies in the right place.
 
-If the numbers do not add up, something is wrong. If they do, that is a good sign and no proof: one row may lie in both tables, and another in none. Here `judged` gives each row one verdict, so it can go one way only.
+If the numbers do not add up, something is wrong. If they do, one row may still lie in both tables, and another in none.
 
 ### Two halves of one question
 
@@ -1774,7 +1777,7 @@ hint: The second WHERE must take all that the first one leaves, the no and the m
 
 A quarantine needs an owner: a person with a name, who looks at the rows and empties it. It also needs a limit, such as "more than 2 rows in 100, and the load stops". Without the two, it becomes a drawer that nobody opens. Fermata has opened one. She says it was delicious.
 
-A table can do the stopping, too. Make one with `CREATE TABLE gate (bad INTEGER NOT NULL CHECK (bad = 0))`, and put the number of bad rows in. Anything but 0 is an error, and so is a NULL. Whatever runs your SQL must then stop at the first error, so test that too.
+A table can do the stopping, too: as a [[gate]], where a load passes or stops. Make one with `CREATE TABLE gate (bad INTEGER NOT NULL CHECK (bad = 0))`, and put the number of bad rows in. Anything but 0 is an error, and so is a NULL. Whatever runs your SQL must then stop at the first error, so test that too.
 
 The owner also needs a reason for each row. "Bad" is no reason. `no such band` is one, for then the owner knows whom to ask. Some rows have two faults. The first yes of a <<sec:data:match.reasons|CASE>> wins, so put the reasons in the order in which somebody should deal with them.
 
@@ -1913,6 +1916,7 @@ coach: \bc(ards)?\.band\b|\bband\s*=\s*band\b => cards has no column band. The n
 coach: c\.id\s*=\s*(\w+\.)?ref\b => A ref is the number of a hire. Compare the band with the card.
 coach: ^(?![\s\S]*(no such band|no real pieces)) => The CASE still knows two reasons only. Put the two new questions between them, each with WHEN and THEN.
 coach: ^(?![\s\S]*'no such band')[\s\S]*'[Nn]o such|^(?![\s\S]*'no real pieces')[\s\S]*'[Nn]o (real )?pieces|'No  => The reasons must be written letter for letter, all in small letters.
+coach: [Tt][Hh][Ee][Nn]\s+'(?!(back before out|no such band|no real pieces|ref twice)')[^']*' => Write the reasons letter for letter, as they stand in the task: `no such band`, `no real pieces`.
 coach: ^(?![\s\S]*'no such band') => H124 has only one hire and good days, and still its band 0999 has no card. Ask for the band too: see 5.3, Once, and known.
 coach: ^(?![\s\S]*'no real pieces') => The reason no real pieces never comes. Give the pieces a question of their own, behind the one for the band.
 coach: \bband\s*(=|[Ii][Nn]\s*\()\s*' => That names one band by hand. The table cards knows which bands there are.
@@ -1998,7 +2002,7 @@ step: Now add them up, column by column.
 
 These are [[cancelling-errors|cancelling errors]]: one hides the other. They hide best in a big sum. So compare smaller groups, such as each day, and always both count and sum. Even then, two errors on the same day can cancel.
 
-The step `days` makes one row for each day. With `SUM` or `COUNT`, a column that is not in `GROUP BY` comes from some row, and nobody knows which. Most databases refuse that. SQLite does not even warn you.
+The step `days` makes one row for each day. With `SUM` or `COUNT`, a column that is not in `GROUP BY` comes from some row, and nobody knows which. Most databases, Snowflake too, refuse that. SQLite says nothing.
 
 `FULL JOIN` keeps the rows of both sides, as in <<sec:data:match.reasons>>. In SQLite, `a IS NOT b` is a yes when the two differ, also when only one of them is NULL. Most other databases, Snowflake too, write it `a IS DISTINCT FROM b`. SQLite knows that form as well.
 
@@ -2161,7 +2165,7 @@ choose: The van drives every day. The load ran an hour ago, and its newest trip 
 
 ## New pianos {#checks.workshop}
 
-The Wimpernels also rent out pianos, since old Mr Ludlam has retired. For April there are six new rentals. Winnie typed them between two phone calls:
+The Wimpernels rent out pianos now, too. For April there are six new rentals. Winnie typed them between two phone calls:
 
 ```sql body id=six-new
 SELECT no, piano, months, cents
@@ -2294,6 +2298,7 @@ reject: CREATE VIEW report AS SELECT 'number once' AS rule, COUNT(*) AS bad FROM
 reject: CREATE VIEW report AS SELECT 'number once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'not empty' COUNT(*) = 0 FROM pianos_new; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report ORDER BY rule; DELETE FROM pianos_new; SELECT * FROM report ORDER BY rule;
 reject: CREATE VIEW report AS SELECT 'number once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'not empty', SUM(no) = 0 FROM pianos_new; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report ORDER BY rule; DELETE FROM pianos_new; SELECT * FROM report ORDER BY rule;
 reject: CREATE VIEW report AS SELECT 'number once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'not empty', COUNT(*) = 0 FROM pianos_new; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report ORDER BY rule; SELECT * FROM report ORDER BY rule;
+reject: CREATE VIEW report AS SELECT 'number once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE n.piano IN ('P09', 'P12') OR n.piano IS NULL UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'not empty', COUNT(*) = 0 FROM pianos_new; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report ORDER BY rule; DELETE FROM pianos_new; SELECT * FROM report ORDER BY rule;
 reject: SELECT 'months at least 1', 3 UNION ALL SELECT 'not empty', 0 UNION ALL SELECT 'number once', 2 UNION ALL SELECT 'piano known', 3; SELECT 'months at least 1', 0 UNION ALL SELECT 'not empty', 1 UNION ALL SELECT 'number once', 0 UNION ALL SELECT 'piano known', 0;
 expect:
   months at least 1 | 3
@@ -2316,6 +2321,8 @@ needs: The report must come out of the view, both times. Leave the lines below i
   DELETE FROM pianos_new;
   SELECT * FROM report
   ORDER BY rule;
+needs: The report is right. But do not name the pianos by hand: the table pianos knows which ones there are.
+  pianos
 syntax: ;\s*[Uu][Nn][Ii][Oo][Nn] => The view ends at its semicolon. All four rules stand in front of it.
 syntax: 'not empty'\s*[^,\s] => Between the name and the number stands a comma.
 syntax: [Ss][Ee][Ll][Ee][Cc][Tt][^;]*[Tt][Rr][Uu][Ee]\s*[Ss][Ee][Ll][Ee][Cc][Tt] => Between two rules stands UNION ALL.
@@ -2325,7 +2332,7 @@ coach: ^(?![\s\S]*[Ii][Nn][Ss][Ee][Rr][Tt][\s\S]*[Ff][Rr][Oo][Mm]\s+report[\s\S]
 coach: (=|<>|!=)\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
 coach: ^(?![^;]*'[^']*month[^']*')(?![\s\S]*;[\s\S]*'[^']*month) => The view still knows no rule for the months. Add `months at least 1`, and then `not empty`.
 coach: ^(?![^;]*([Uu][Nn][Ii][Oo][Nn][^;]*){3}) => All four rules belong inside the view, before its semicolon, with UNION ALL between them.
-coach: ^(?![\s\S]*'months at least 1')|^(?![\s\S]*'not empty') => The names must be written letter for letter: `months at least 1`, `not empty`.
+coach: ^(?![\s\S]*'months at least 1')|^(?![\s\S]*'not empty') => The names must be written letter for letter, in quote marks: `months at least 1`, `not empty`.
 coach: 'not empty'\s*,\s*[^;]*,\s*\d+\s*[Ff][Rr][Oo][Mm] => All rules need the same two columns: the name, and a number.
 coach: \bp(ianos)?\.piano\b|\bn\.id\b|\bpiano\s*=\s*piano\b => In pianos the number is called id, in pianos_new it is called piano. Compare those two.
 coach: [Jj][Oo][Ii][Nn][^;]*(<>|!=) => Each piano is different from some other piano. You want those that are not in the list at all.
@@ -2452,7 +2459,7 @@ hint: date(start) = start says yes for a real day. How do you count all the rest
 
 ### One verdict for each
 
-The report does not say which rentals are bad, and Winnie wants to call somebody. So each rental gets its verdict, as in <<sec:data:checks.aside>>. Some have two faults, so the order decides. Without a piano there is nothing to deliver, so that comes first. The good ones get a verdict too: `fine`. Then all rows are in the list, and you can add them up. A good sum does not prove that each verdict is right.
+The report does not say which rentals are bad, and Winnie wants to call somebody. So each rental gets its verdict, as in <<sec:data:checks.aside>>. Some have two faults, so the order decides. Without a piano there is nothing to deliver, so that comes first. The good ones get a verdict too: `fine`. Then all rows are in the list, and you can add them up.
 
 ```widget cell id=ws5-aside
 lang: sql
@@ -3969,15 +3976,15 @@ coach: \{name\}\{ => Name and number stick together. Put a space between them, a
 coach: \{len\(bad\)\}\s*\w => The number is the last thing in the text, as in `number once 2`. Take away what stands behind it.
 coach: print\(\s*name => The warning begins with the word warn. Then comes the name, then the number.
 coach: ^(?![\s\S]*\n\s+print\(do) => Now a warning says nothing at all. If the rule only warns, print the word, the name and the number.
-miss: The first load warns, then stops at number once. The second warns, and is loaded.
-hint: Two things must hold before you raise: the word is stop, and bad is not empty.
+miss: The first load warns, then stops. The second only warns.
+hint: Raise only if the word is stop and bad is not empty.
 ```
 
 You can now guard a load: with checks that you have tested, a place for the bad rows, and a gate.
 
 ```checkpoint
 choose: A check has said 0 for a year. What do you do?
-  ( ) Take it out | Perhaps it cannot find anything.
+  ( ) Take it out | Perhaps it finds nothing.
   (x) Plant a bad row on a copy, and see | Yes. Then you know what the 0 is worth.
 choose: A price is missing. Stop the load, or warn?
   ( ) Always stop | One gap holds up all the good rows.

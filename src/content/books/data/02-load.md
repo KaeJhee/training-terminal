@@ -424,7 +424,7 @@ You can now read a CSV file record by record, with every comma where it belongs.
 
 ### In Snowflake
 
-When Snowflake loads a CSV file, quote marks only count if you say so: `FIELD_OPTIONALLY_ENCLOSED_BY = '"'`. And spaces around a value stay, unless you set `TRIM_SPACE = TRUE`.
+When [[snowflake|Snowflake]] loads a CSV file, quote marks only count if you say so: `FIELD_OPTIONALLY_ENCLOSED_BY = '"'`. And spaces around a value stay, unless you set `TRIM_SPACE = TRUE`.
 
 ```checkpoint
 choose: How many values does the record `a,"b,c",d` have?
@@ -2985,7 +2985,7 @@ choose: Why do the DELETE and the INSERT belong in one transaction?
 
 ## The nephew's file {#load.workshop}
 
-Old Mr Ludlam has rented out pianos for forty years. Now he retires, and the Wimpernels take over. His nephew has typed the rentals into a file. The movers, who carried the pianos, sent a list of their jobs as well.
+The Wimpernels take over old Mr Ludlam's pianos. His nephew has typed the rentals into a file. The movers, who carried the pianos, sent a list of their jobs as well.
 
 ```python body id=nephews-file
 with open('ludlam.csv',
@@ -3000,7 +3000,7 @@ no;piano;customer;start;price
 8;P02;Rosa Tamm;3/4/2026;38,00
 ```
 
-You see the header and rental 8. The file is new, but its faults are not. There are three jobs on this page. Try each one first, before you follow a link.
+You see the header and rental 8. The file is new, but its faults are not. There are three tasks on this page. Try each one before you follow a link.
 
 ### Another sign between the values
 
@@ -4676,7 +4676,7 @@ coach: [Dd][Ee][Ll][Ee][Tt][Ee]\s+[Ff][Rr][Oo][Mm]\s+raw_moves\s*['";] => April 
 coach: ^(?![\s\S]*([Dd][Ee][Ll][Ee][Tt][Ee]|[Pp][Rr][Ii][Mm][Aa][Rr][Yy])) => Both versions are in the table now. Take the old rows of this file out first.
 coach: ^(?![\s\S]*([Dd][Ee][Ll][Ee][Tt][Ee]|[Cc][Oo][Nn][Ff][Ll][Ii][Cc][Tt]|raw_moves\s+[Ww]\w+\s+file)) => The key refuses the new version, because the old one is still there. Take the old rows of this file out first.
 coach: ^(?![\s\S]*([Dd][Ee][Ll][Ee][Tt][Ee]|raw_moves\s+[Ww]\w+\s+file)) => The new version changed nothing: its lines were all taken, and skipped. Take the old rows of this file out first.
-miss: In the end the table has 8 jobs. The first day is 1 March, and the last job is J7.
+miss: In the end the table has 8 jobs, from 1 March on.
 hint: Delete what this file has put into the table, and only then insert.
 ```
 
@@ -4689,6 +4689,6 @@ choose: The new file has no J8. You load it and replace row by row. What is wron
   (x) J8 is still in the table | Yes. Nothing in the new file touches it.
 choose: The gate found 2 bad records. Your report says only "8 loaded". What is missing?
   lang: python
-  ( ) Nothing, 8 is right | It is right, and it hides something.
+  ( ) Nothing, 8 is right | It hides something.
   (x) The 2, and which they are | Yes. Or nobody will mend them.
 ```

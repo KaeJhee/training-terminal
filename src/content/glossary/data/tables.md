@@ -69,6 +69,19 @@ example:
   ON store (day);
 see: primary-key
 
+id: snowflake
+term: Snowflake
+also: standard table
+section: tables.keys
+def: A database that many companies use over the network. Its SQL is close to the SQL here, and this book says where the two differ. A standard table is its normal kind. It takes a primary key and does not enforce it.
+lang: sql
+example:
+  SELECT ref, COUNT(*) AS n
+  FROM store
+  GROUP BY ref
+  HAVING COUNT(*) > 1;
+see: primary-key
+
 id: smallest-unit
 term: smallest unit
 also: whole cents

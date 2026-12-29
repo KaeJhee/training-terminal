@@ -1,6 +1,6 @@
 ## Compared with what? {#quality.truth}
 
-Winnie Wimpernel hires out musical instruments. Every hire has a slip: who, what, and for how long. Customers fill it in on the web, or ring up, and then Winnie types it. Some slips are wrong.
+Winnie Wimpernel hires out musical instruments. Every hire has a slip of its own: who, what, and for how long. Customers fill it in on the web, or ring up, and then Winnie types it. Some slips are wrong.
 
 So a program reads each slip, and puts a flag on it if it looks wrong. Such a program is a <<sec:data:checks.query|check>>. How good is it?
 
@@ -10,9 +10,10 @@ Read these SQL pages first: <<sec:sql:intro.calculating|sums>>, <<sec:sql:ama.ag
 
 Compared with what? Somebody must know which slips really are wrong. So Winnie drew 20 old slips out of a hat, and compared each with the signed paper. What she found is the [[truth]]. The table `audit` has a row for each slip:
 
+- `id`: the number of the slip, `B01` to `B20`
 - `flagged`: 1 if the check put a flag on it, else 0
 - `wrong`: 1 if the slip differs from the paper, else 0
-- `score`, and `father` for what her father Cuthbert said: both come later
+- `score` and `father`: both come later
 
 ```sql body id=four-kinds
 SELECT flagged, wrong,
@@ -30,7 +31,7 @@ flagged | wrong | n
 1       | 1     | 3
 ```
 
-Four rows, so four kinds of slip. Each has a short name and a long one. The long one starts from what you look for: the [[positive]], here a wrong slip. No praise is meant.
+Four rows, so four kinds of slip. Each has a short name and a long one. The long one starts from what you look for: the [[positive]], here a wrong slip.
 
 - caught, or [[true-positive|true positive]]: flagged, and wrong
 - false alarm, or [[false-positive|false positive]]: flagged, but right
@@ -280,7 +281,7 @@ You can now work out accuracy, and say when it flatters.
 
 ### In Snowflake
 
-`COUNT_IF(flagged = wrong)` counts the rows for which a test is true. Use it there in place of `SUM(flagged = wrong)`. If no row fits, its documentation promises `NULL`, and not 0. So write `COALESCE(COUNT_IF(...), 0)`, with <<sec:sql:exp.coalesce|COALESCE>>.
+In [[snowflake|Snowflake]], `COUNT_IF(flagged = wrong)` counts the rows for which a test is true. Use it there in place of `SUM(flagged = wrong)`. If no row fits, its documentation promises `NULL`, and not 0. So write `COALESCE(COUNT_IF(...), 0)`, with <<sec:sql:exp.coalesce|COALESCE>>.
 
 ```checkpoint
 choose: Why does accuracy flatter a check for wrong slips?
@@ -367,7 +368,7 @@ In the task, `* 1.0` is there because SQLite divides <<sec:sql:intro.calculating
 ```widget cell id=both-measures
 lang: sql
 title: Precision and recall
-task: Work out precision and recall of the check, in one row. Change only what you divide by.
+task: Work out precision and recall of the check, in one row. Change only what you divide by, and count it with SUM.
 code:
   SELECT
     SUM(flagged AND wrong) * 1.0
@@ -383,9 +384,9 @@ key:
       / SUM(wrong) AS recall
   FROM audit;
 accept: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged = 1) AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong = 1) AS recall FROM audit;
-needs: The numbers are right. But let SUM work out what stands behind the first / sign.
+needs: The numbers are right. Now keep the part before the first / sign, and let SUM work out what comes after.
   SUM(flagged AND wrong) * 1.0 / SUM(flagged
-needs: The numbers are right. But let SUM work out what stands behind the second / sign.
+needs: The numbers are right. Now keep the part before the second / sign, and let SUM work out what comes after.
   AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong
 reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS prec, SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS recall FROM audit;
 reject: SELECT SUM(flagged AND wrong) / SUM(flagged) AS prec, SUM(flagged AND wrong) / SUM(wrong) AS recall FROM audit;
@@ -433,7 +434,7 @@ choose: The check starts to raise many more false alarms. Which number falls?
   (x) Precision | Yes. More flags, but no more caught slips.
   ( ) Recall | It looks at the wrong slips only, and they do not change.
 choose: The check misses more wrong slips. Which number surely falls?
-  ( ) Precision | It may fall, but it need not. That depends on how many false alarms are left.
+  ( ) Precision | It may fall, but it need not.
   (x) Recall | Yes. Fewer of the wrong slips are caught.
 choose: A check flags every slip. What do you know?
   ( ) Its precision is 1 | Every good slip is a false alarm now.
@@ -1834,13 +1835,13 @@ hint: Each web slip that Winnie checked stands for 18 slips. How many does a pho
 
 About 7 slips in 100, then, or 27 if the web is the bad pile. Without the weights, both came out as 17.
 
-One warning. If you check only slips with a flag, you learn the precision, and nothing about what was missed. For recall, also look at slips without a flag.
+One warning. If you check only slips with a flag, you learn the precision, and nothing about what was missed.
 
 You can now draw a sample that speaks for the whole.
 
 ### In Snowflake
 
-`SAMPLE (10)` behind a table takes about 10 percent of the rows. `SAMPLE (10 ROWS)` takes 10 rows.
+`SAMPLE (10)` behind a table takes about 10 percent of the rows. `SAMPLE (10 ROWS)` takes 10 rows. Neither takes a seed, so write down the ids.
 
 ```checkpoint
 choose: You check the first 50 slips of the file. Is that a fair sample?
@@ -1908,7 +1909,7 @@ Say 9 of 10 slips were wrong. Then the true share probably lies between 0.6 and 
 
 Look at the last line too. 10 of 10 looks perfect, and still the true share may be 0.72. A clean handful is no proof of a clean drawer.
 
-The `z=1.96` makes it a 95 percent range, and you need not give it. That means: draw many samples, and make such a range from each. About 95 in 100 of the ranges will hold the true share. In a small sample, with a share close to 0 or 1, it can be only 84. Yours may be one that does not.
+The `z=1.96` makes it a 95 percent range, and you need not give it. That means: draw many samples, and make such a range from each. About 95 in 100 of the ranges will hold the true share, and yours may be one that does not. If the true share is very close to 0 or 1, it can be only about 83 or 84 in 100, for a large sample too.
 
 ```widget cell id=how-sure
 lang: python
@@ -1979,7 +1980,7 @@ accept:
 
   found = wilson(3, 5)
   print(found)
-needs: That range is right, but typed by hand. Let the function work it out: wilson(), with the two numbers in the brackets.
+needs: The range is right. Now let the function work it out, and put the two numbers straight into its brackets, in the last line.
   wilson(3
 reject:
   from math import sqrt
@@ -2779,6 +2780,8 @@ coach: (luck|both_\w+|w|c)\s*=[^\n]*\b(same|agree)\b => That comes from how ofte
 coach: \bwinnie\s*(/\s*n\s*)?\*\s*winnie|\bcuthbert\s*(/\s*n\s*)?\*\s*cuthbert|\bw\s*\*\s*w\b|\bc\s*\*\s*c\b => That takes the same reader twice. Take one number from each of the two.
 coach: \b(w|winnie)\s*(/\s*n\s*)?\*\s*\(\s*(1|n)\s*- => That is the luck of saying different things. They agree if both say wrong, or if both say right.
 coach: winnie\s*(/\s*n\s*)?\+\s*cuthbert|\bw\s*\+\s*c\b => Both must say wrong for the same slip. So take the share of a share, with *, as in the example.
+coach: both_right\s*=\s*1\s*-\s*both_wrong => What is left there also holds the slips on which they differ. Take what is left for each reader alone, then a share of a share.
+coach: 1\s*-\s*w\s*\*\s*1\s*-\s*c => The * goes first, before the minus. So 1 - w needs brackets of its own, and 1 - c too.
 coach: both_wrong\s*\*\s*both_right => A slip cannot be called wrong by both and right by both. Those are two ways to agree, so add them.
 coach: /\s*n\s*\*\s*n\b(?!\s*-) => That divides by n and then takes it times n again. For a share of a share, divide twice.
 coach: [^(\s]\s*n\s*-\s*\w+\s*/\s*n|[+*]\s*n\s*-\s*\w+\s*/\s*n => The division goes first, before the minus. So n - winnie needs brackets of its own, and n - cuthbert too.
@@ -2833,7 +2836,7 @@ choose: Two people agree on every slip. Are their answers true?
 
 ## Judge the judge {#quality.workshop}
 
-Old Mr Ludlam, who rented out pianos, has retired. The Wimpernels have taken over his customers, and now some people stand in the list twice. A new program looks for them. It takes two customers at a time. `said` is 1 if it calls them the same person. Winnie has rung them up, and `truth` is what she found.
+The Wimpernels have taken over the customers of old Mr Ludlam, and now some people stand in the list twice. A new program looks for them. It takes two customers at a time. `said` is 1 if it calls them the same person. Winnie has rung them up, and `truth` is what she found.
 
 ```sql body id=twelve-pairs
 WITH pairs(said, truth) AS (
@@ -2919,7 +2922,7 @@ coach: /\s*[Ss][Uu][Mm]\s*\(\s*\w+\s*\)\s*\*\s*1\.0 => The 1.0 comes too late: t
 coach: ^(?![\s\S]*(\d\.\d|[Cc][Aa][Ss][Tt]|[Aa][Vv][Gg]|[Tt][Oo][Tt][Aa][Ll]))[\s\S]*/ => Whole number by whole number gives a whole number. Put 1.0 * in front.
 coach: /\s*[Ss][Uu][Mm]\s*\(\s*truth\s*\)[\s\S]*/\s*[Ss][Uu][Mm]\s*\(\s*said\s*\) => Precision first: of the pairs it named, how many were real?
 coach: \*\s*100|100(\.0)?\s*\* => Leave out the 100. This book writes shares, such as 0.85.
-coach: /\s*[Cc][Oo][Uu][Nn][Tt] => That divides by all 12 pairs. Precision is out of the named ones only.
+coach: /\s*[Cc][Oo][Uu][Nn][Tt] => That divides by all 12 pairs. Precision is out of the named ones, and recall out of the real ones.
 coach: ^(?![\s\S]*[Rr][Oo][Uu][Nn][Dd]) => The task wants 2 digits. Put ROUND around each share.
 coach: \)\s*,\s*[013-9]\s*\) => The task wants 2 digits, so ROUND gets a 2.
 coach: [Ss][Ee][Ll][Ee][Cc][Tt](?![\s\S]*,\s*\d\s*\)\s*([Aa][Ss]|,|[Ff][Rr][Oo][Mm])) => ROUND without a 2 gives whole numbers. Tell it how many digits.
@@ -3886,7 +3889,7 @@ coach: bad_quiet\s*=\s*[(]?(quiet|4800)\s*(\*\s*2\s*/\s*100|\*\s*0?\.0\d+|/\s*50
 coach: bad_quiet\s*=\s*(quiet|4800)\s*/\s*share => A share of a pile is smaller than the pile. So take it times the share.
 coach: bad_quiet\s*=\s*(share|quiet|2\s*\*\s*share)\s*\n => You need a number of rows: a share, and the size of the pile it was found in.
 syntax: \b(quiet|share|4800)\s+(quiet|share|4800)\b => Python does not take two names side by side. Put the sign for times between them.
-miss: Only bad_quiet needs a change. How many rows are in the quiet pile, and what share of them is bad?
+miss: How many rows are in the quiet pile, and what share of them is bad?
 hint: bad_flagged does the same for the other pile.
 ```
 
@@ -4428,6 +4431,6 @@ choose: The recall lies between 0.33 and 0.86. What helps?
 choose: Agreement is 0.9, and kappa is 0.23. What do you report?
   lang: python
   ( ) Only 0.9 | It hides how much was luck.
-  ( ) Only 0.23 | It hides that they agree on 90 rows of 100.
+  ( ) Only 0.23 | It hides that they mostly agree.
   (x) Both, and the four counts | Yes. Then everybody can judge.
 ```

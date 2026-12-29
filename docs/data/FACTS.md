@@ -442,7 +442,7 @@ for k, n in [(46, 50), (50, 50), (460, 500), (0, 50)]: print(k, n, k / n, wilson
 0 50 0.0 (0.0, 0.071)
 ```
 
-50 right out of 50 does not prove 100 %. Ten times the sample makes the range about a third as wide. "95 %" means: ranges built this way hold the true value about 95 times in 100. It needs a simple random sample; it repairs no biased one and does not fit a weighted number.
+50 right out of 50 does not prove 100 %. Ten times the sample makes the range about a third as wide. "95 %" means: ranges built this way hold the true value about 95 times in 100 for most shares. If the true share is very close to 0 or 1 it can be only about 83 or 84 times, for a large sample too (worked out from the binomial: at worst 0.836 for n = 10, 0.839 for n = 100, 0.839 for n = 1000). It needs a simple random sample; it repairs no biased one and does not fit a weighted number.
 
 **Do reviewers agree?** Percent agreement is the share of equal answers. **Cohen's kappa** takes out what chance would give: (po - pe) / (1 - pe), where pe comes from how often each reviewer uses each label: two people who answer without looking and say "wrong" for 4 and 5 of 10 slips agree on 0.4 x 0.5 + 0.6 x 0.5 = 0.5 of them. It is for *two* reviewers who judge the *same* items ([doc](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html)).
 
@@ -467,28 +467,30 @@ Kappa is 1 for full agreement, 0 for chance level, can be negative, and is undef
 
 ## 7. Where Snowflake differs
 
-Read on docs.snowflake.com on 2026-12-28 (page = address after `https://docs.snowflake.com/en/sql-reference/`). Nothing was run in Snowflake; the pages were read through a summarising tool, so check before quoting.
+Read on docs.snowflake.com on 2026-12-28 (page = address after `https://docs.snowflake.com/en/sql-reference/`). Nothing was run in Snowflake. A second reader (job F2) compared every sentence of the course with these pages on the same day: 21 places, 17 as they stood; four were changed, and two sentences were added.
 
 | Topic | SQLite in this course | Snowflake [doc] | Page |
 |---|---|---|---|
-| **Constraints** | All enforced; `REFERENCES` only with the pragma | Standard tables enforce only `NOT NULL` and `CHECK`. `PRIMARY KEY`, `UNIQUE`, `FOREIGN KEY` can be declared but are **not enforced**, so duplicates get in. *Hybrid* tables enforce them | `constraints-overview`, `sql/create-table-constraint` |
+| **Constraints** | All enforced; `REFERENCES` only with the pragma | Standard tables enforce only `NOT NULL` and `CHECK`. A row passes a `CHECK` when the answer is TRUE or NULL, as in SQLite, and is refused only on FALSE. `PRIMARY KEY`, `UNIQUE`, `FOREIGN KEY` can be declared but are **not enforced**, so duplicates get in. *Hybrid* tables enforce them | `constraints-overview`, `sql/create-table-constraint` |
 | **QUALIFY** | None: window function in a CTE, then `WHERE n = 1` | `QUALIFY ROW_NUMBER() OVER (PARTITION BY code ORDER BY changed DESC, line DESC) = 1` | `constructs/qualify` |
 | **MERGE** | None: `INSERT ... ON CONFLICT DO UPDATE`, needs a unique key | `INSERT` has no `ON CONFLICT` (`sql/insert`). `MERGE INTO t USING s ON ... WHEN MATCHED THEN UPDATE ... WHEN NOT MATCHED THEN INSERT ...`. Several source rows for one updated row: an error by default. Two equal *new* source rows are **both inserted**: remove duplicates first | `sql/merge` |
 | **COPY INTO, ON_ERROR** | None: load with Python | `CONTINUE`, `SKIP_FILE`, `SKIP_FILE_<n>`, `'SKIP_FILE_<n>%'`, `ABORT_STATEMENT` (default for bulk loads; Snowpipe: `SKIP_FILE`). `CONTINUE` leaves bad rows out: compare counts | `sql/copy-into-table` |
-| CSV options | Python `csv` | Defaults: `FIELD_OPTIONALLY_ENCLOSED_BY = NONE` (set `'"'` for quoted fields), `TRIM_SPACE = FALSE`, `EMPTY_FIELD_AS_NULL = TRUE`, `ERROR_ON_COLUMN_COUNT_MISMATCH = TRUE` | same |
+| CSV options | Python `csv` | Defaults: `FIELD_OPTIONALLY_ENCLOSED_BY = NONE` (set `'"'` for quoted fields), `TRIM_SPACE = FALSE`, `EMPTY_FIELD_AS_NULL = TRUE` (nothing at all between two delimiters; a quoted `""` is an empty text), `ERROR_ON_COLUMN_COUNT_MISMATCH = TRUE` | same |
 | Same file twice | Own key | `COPY` remembers loaded files for 64 days and skips them, as long as they have **not changed**. A file that was changed and staged again has a new checksum and is loaded again, on top of the old rows. `FORCE = TRUE` loads every file again and can double rows | `../user-guide/data-load-considerations-load`, `sql/copy-into-table` |
 | **TRY_CAST** | `CAST` never fails: 0, or part of the number | NULL instead of an error; input must be text | `functions/try_cast` |
 | **TRY_TO_NUMBER** | `GLOB` test, then `CAST` | NULL if it cannot. Default scale is **0**, and the value is *rounded* to it: `98.76546` gives 99; write `TRY_TO_NUMBER(x, 10, 2)`. `'$7,543.21'` needs a format | `functions/try_to_decimal` |
 | **TRY_TO_DATE** | `date(x) IS x` | NULL if it cannot. Without a format it guesses, and slashes are read **month first**. A whole number is read as time since 1970. Give the format: `TRY_TO_DATE(x, 'DD/MM/YYYY')`. `YY` starts at 1970 by default, so `69` is 2069 (Python: 1969) | `functions/try_to_date`, `date-time-input-output`, `parameters` |
 | **LISTAGG** | `group_concat(x, ', ')`; default separator comma; NULL if nothing | `LISTAGG(x, ', ') WITHIN GROUP (ORDER BY x)`; default separator **empty**; `''` if nothing; no `WITHIN GROUP`, no fixed order | `functions/listagg` |
 | **Time zone types** | None: text, by agreement in UTC | `TIMESTAMP_NTZ`: clock time, no zone (what `TIMESTAMP` means by default). `_LTZ`: UTC, shown in the session's zone. `_TZ`: UTC plus an **offset**, not the zone, so adding six months keeps the winter offset | `data-types-datetime` |
-| Converting | Offsets: `date(t, '-4 hours')` | `CONVERT_TIMEZONE('UTC', 'America/New_York', ntz)::DATE`. With two arguments, NTZ is taken as the *session's* zone, by default `America/Los_Angeles` | `functions/convert_timezone`, `parameters` |
+| Converting | Offsets: `date(t, '-4 hours')` | `CONVERT_TIMEZONE('UTC', 'America/New_York', ntz)::DATE`. The zone is the name of a place; then summer time is known. With two arguments, NTZ is taken as the *session's* zone, by default `America/Los_Angeles` | `functions/convert_timezone`, `parameters` |
 | **Comparing text** | Case and end spaces count; `COLLATE NOCASE` for a-z | The same by default. `COLLATE(x, 'en-ci')` ignores case, `'en-ai'` accents, `'en-trim'` outer spaces; can be slower | `collation` |
 | **NULL-safe equality** | `a IS b`, `a IS NOT DISTINCT FROM b` | `a IS NOT DISTINCT FROM b`, `EQUAL_NULL(a, b)` | `functions/is-distinct-from`, `functions/equal_null` |
 | **LPAD** | `substr('0000' \|\| x, -4)` cuts a longer text at the left | `LPAD(x, 4, '0')` pads, and cuts a longer text to 4: test the length first | `functions/lpad` |
 | **Order of NULL** | NULL counts as the smallest: last when sorted downwards | NULL counts as the largest: first in `DESC`, unless `NULLS LAST` or the setting `DEFAULT_NULL_ORDERING = 'FIRST'` | `constructs/order-by` |
 | **Days between** | `julianday(b) - julianday(a)` | `DATEDIFF(day, a, b)` = b minus a, counted in calendar days | `functions/datediff` |
-| **Counting a test** | `SUM(a = b)`: a test is 0 or 1 | `COUNT_IF(a = b)` | `functions/count_if` |
-| **SAMPLE** | `ORDER BY random() LIMIT n` | `SAMPLE (10)` is about 10 **percent**; `SAMPLE (10 ROWS)` is 10 rows. `BERNOULLI` (default) goes by row, `SYSTEM` by block: faster, can be biased. `SEED` only with `SYSTEM`/`BLOCK`, not with fixed rows, views or subqueries | `constructs/sample` |
+| **Counting a test** | `SUM(a = b)`: a test is 0 or 1 | A boolean does not become a number by itself inside `SUM`: `COUNT_IF(a = b)`. It gives NULL when no row fits | `functions/count_if`, `data-type-conversion` |
+| **Bare column beside `SUM`** | SQLite takes it from some row | An error: neither grouped nor aggregated (001104) | `sql/select` |
+| **Whole numbers divided** | `2 / 7` is 0 | `2 / 7` is 0.285714 (not in the course: no room) | `operators-arithmetic` |
+| **SAMPLE** | `ORDER BY random() LIMIT n` | `SAMPLE (10)` is about 10 **percent**; `SAMPLE (10 ROWS)` is 10 rows. `BERNOULLI` (default) goes by row, `SYSTEM` by block: faster, can be biased. `SEED` only with `SYSTEM`/`BLOCK`, not with fixed rows, views or subqueries: so in the course neither form takes a seed, and the ids are written down | `constructs/sample` |
 
-**Not verified for Snowflake:** that a column which is neither grouped nor aggregated is an error (general knowledge, no page read); what `CHECK` does when its answer is NULL (the page is silent); whether `TRY_TO_DATE('2026-02-31', 'YYYY-MM-DD')` gives NULL (expected, not stated); the largest `LISTAGG` result.
+**Not verified for Snowflake, so not in the course:** `IS TRUE` and `IS NOT TRUE` (no page found); whether `TRY_TO_DATE('2026-02-31', 'YYYY-MM-DD')` gives NULL (expected, not stated); the largest `LISTAGG` result.

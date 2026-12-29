@@ -914,23 +914,23 @@
     const box = attrs(el('div', 'rd-table', t), { translate: 'no', tabindex: '0', role: 'group', 'aria-label': 'The rows' });
     return [el('p', 'rd-small', `${rows} row${rows === 1 ? '' : 's'}`), box, rows > 50 || cut ? el('p', 'rd-small', rows > 50 ? `and ${rows - 50} more rows` : 'and more text') : null];
   }
-  /* A step of a guided project (R171 to R174): a cell with named checks of what its program gave. */
+  /* A step of a guided project (R171 to R174). */
   const UNKNOWN = 'This page does not know this mistake, so it names no cause.';
-  /** What to say about an output that looks like that of a mistake which the author described. If it is `dead`, something must be shown. */
+  /** What the author says about an output like this. If it is `dead`, something must be shown. */
   const knows = (list, text, dead) => ((list || []).find(([when]) => (!dead || when.some((x) => x[0])) && when.every(([yes, re]) => (text !== '' && new RegExp(re, 'm').test(text)) === !!yes)) || [])[1];
-  /** What each check finds in `texts`: the output of the program, then that of each `run`, as [text, dead]: a dead one never passes. Words in brackets are no output. */
+  /** What each check finds in `texts`: the output of the program, then that of each `run`, as [text, dead]. */
   function judged(d, texts, tidy, unit, lack) {
-    const head = (x) => x.split(x.includes(' | ') ? ' | ' : ' ')[0], count = (n) => `(${n} ${unit}${n === 1 ? '' : 's'})`;
+    const cells = (x) => x.split(' | ').length, head = (x) => x.split(cells(x) > 1 ? ' | ' : ' ')[0], count = (n, more) => `(${n} ${unit}${n === 1 ? '' : 's'}${more || ''})`;
     let k = 0, bad = false;
     return d.checks.map((c) => {
-      const [text, dead] = texts[c.run ? ++k : 0], lines = text ? text.split('\n') : [], n = lines.length, miss = c.want.filter((x) => !lines.includes(x)), more = lines.filter((x) => !c.want.includes(x)), number = c.rows !== undefined;
+      const [text, dead] = texts[c.run ? ++k : 0], lines = text ? text.split('\n') : [], n = lines.length, miss = c.want.filter((x) => !lines.includes(x)), more = lines.filter((x) => !c.want.includes(x)), number = c.rows !== undefined, w = number ? c.rows : c.want.length;
       if (bad && c.last) return { c };
       if (c.needs) return lack ? { c, cause: lack, want: [], got: [] } : { c, ok: true };
-      if (!dead && (number ? n === c.rows : c.part ? !miss.length : tidy(text) === tidy(c.want.join('\n')))) return { c, ok: true };
+      if (!dead && (number ? n === w : c.part ? !miss.length : tidy(text) === tidy(c.want.join('\n')))) return { c, ok: true };
       bad = true;
-      const near = c.part ? lines.filter((x) => miss.some((m) => head(m) === head(x))) : more, all = !c.part && Math.max(n, c.want.length) < 7;
-      return { c, cause: knows(c.known, text, dead), want: number ? [count(c.rows)] : miss.length && !all ? miss : c.want,
-        got: !n ? [dead ? '(could not run)' : '(nothing)'] : dead ? lines : number ? [count(n), ...lines] : all ? lines : near.length ? near : [`(no such ${unit})`] };
+      const long = number || !c.part && Math.max(n, w) > 6 && n && !dead, near = more.filter((x) => miss.some((m) => cells(m) === cells(x) && (head(m) === head(x) || unit === 'row' && cells(x) < 2)));
+      return { c, cause: knows(c.known, text, dead), want: long ? [count(w, miss[0] && ', and these are missing:'), ...miss] : c.part && miss[0] ? miss : c.want,
+        got: !n ? [dead ? '(could not run)' : '(nothing)'] : dead ? lines : long ? [count(n, !number && (more[0] ? ', and these are wrong:' : !miss[0] && ', twice or in another order')), ...more] : !c.part ? lines : near[0] ? near : [`(no such ${unit})`] };
     });
   }
   const checked = ({ c, ok, want, got, cause }) => {
@@ -958,7 +958,7 @@
       if (area.value !== text) area.value = text;
       edited();
     };
-    /** The code as it will be read: curly quotes made straight, and a line that says so. */
+    /** The code as it will be read: curly quotes made straight. */
     let changed = null;
     const typed = () => {
       const [s, said] = straight(area.value, t);
@@ -966,7 +966,7 @@
       if (changed) put(s);
       return s;
     };
-    /** What to do next after a failed run: the hints for the check with a known cause, or else for the first that failed, opened one at a time. The answer is the last. */
+    /** The hints for the check with a known cause, or else for the first that failed. */
     const help = el('div', 'rd-help'), seen = el('div', 'rd-seen');
     let at = -1;
     const ladder = (i) => {
@@ -989,7 +989,7 @@
     let act, job = null, slow = 0;
     /** What to say about a wrong answer: the first `coach` that fits, or `miss`. In a course a marked one, and no other, is for code that cannot be read. */
     const coached = (code, slip) => ((d.coach || []).find(([re, , marked]) => (ctx.track === t || !marked === !slip) && new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
-    /** What to say about code without a piece that it `needs` (R175). The pattern finds its words and signs, and what does not count. */
+    /** What to say about code without a piece that it `needs` (R175). */
     const lacking = (code) => {
       const [re, needs] = d.needs || ['', []], all = ' ' + [...code.matchAll(new RegExp(re, 'gu'))].map(([m, skip, quote, text]) => (skip ? '' : (quote ? text : m) + ' ')).join('') + '; ';
       return (needs.find(([x]) => !(t === 'sql' ? all.toLowerCase() : all).includes(x)) || [])[1];
@@ -1067,7 +1067,7 @@
         tell(out, '');
         seen.replaceChildren();
         slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still waiting for the program before it.')); }), 1000);
-        // Each `run` of a check: the program again, and that code behind it. A lost one is the last.
+        // Each `run` of a check: the program again, and that code behind it.
         const looks = step ? d.checks.filter((c) => c.run) : [], all = [], go = (run) => ctx.host.run(t, code, (what) => {
           if (job !== mine) return false;
           if (mine.on === what) return true;

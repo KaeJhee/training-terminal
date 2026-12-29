@@ -698,7 +698,7 @@ def cell_rules(bench, w):
     """B48, R81, R83. (name, rule) for each program of one cell."""
     d, name = w['d'], f"{w['section']}/{w['id']}"
     if 'checks' in d:           # a step of a guided project: its checks judge what it gives (docs/data/ENGINEERING.md 11)
-        yield from step_checks.proofs(w, bench.answers)
+        yield from step_checks.proofs(w, bench.answers, typed_by_readers(bench.book).get(name, {}))
     elif d['form'] == 'vary':
         for r in w['runs']:
             yield f'{name} at {r["code"].split(";")[0]!r}', lambda r=r: prints(bench, [], r['code'], r['output'])

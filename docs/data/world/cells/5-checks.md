@@ -2024,6 +2024,8 @@ reject: CREATE VIEW report AS SELECT 'number once' AS rule, COUNT(*) AS bad FROM
 reply: The report must run twice, after the late rentals and without rows. Leave the lines below the view as they were.
 reject: SELECT 'months at least 1', 3 UNION ALL SELECT 'not empty', 0 UNION ALL SELECT 'number once', 2 UNION ALL SELECT 'piano known', 3; SELECT 'months at least 1', 0 UNION ALL SELECT 'not empty', 1 UNION ALL SELECT 'number once', 0 UNION ALL SELECT 'piano known', 0;
 reply: The report must come out of the view, both times. Leave the lines below it as they were.
+reject: CREATE VIEW report AS SELECT 'number once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE n.piano IN ('P09', 'P12') OR n.piano IS NULL UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'not empty', COUNT(*) = 0 FROM pianos_new; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report ORDER BY rule; DELETE FROM pianos_new; SELECT * FROM report ORDER BY rule;
+reply: The report is right. But do not name the pianos by hand: the table pianos knows which ones there are.
 needs: The report must come out of the view, both times. Leave the lines below it as they were.
   INSERT INTO pianos_new VALUES
     (36, 'P01', '2026-04-14', 1, 0),
@@ -2036,6 +2038,8 @@ needs: The report must come out of the view, both times. Leave the lines below i
   DELETE FROM pianos_new;
   SELECT * FROM report
   ORDER BY rule;
+needs: The report is right. But do not name the pianos by hand: the table pianos knows which ones there are.
+  pianos
 expect:
   months at least 1 | 3
   not empty | 0

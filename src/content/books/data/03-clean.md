@@ -1,8 +1,8 @@
 ## Test first, then convert {#clean.numbers}
 
-Winnie hires out instruments, and she wants to add up the fees of March. Her system is the Desk. Her father Cuthbert has the Store, a scanner that beeps when a case leaves. Their files lie here as they came, all text, in tables that begin with `raw_`.
+Winnie hires out instruments, and she wants to add up the fees of March. Her system is the Desk. Her father Cuthbert has the Store, a scanner that beeps when a case leaves. Their files lie here as they came, all text, in tables that begin with `raw_`. The column `line`, the place in the file, is ours.
 
-From the SQL book you need chapter 3, from <<sec:sql:ama.and-or|AND and OR>> on. Then <<sec:sql:int.groups|GROUP BY>>, <<sec:sql:int.having|HAVING>>, <<sec:sql:exp.exists|EXISTS>>, <<sec:sql:exp.union|UNION ALL>>, <<sec:sql:exp.ranking|ROW_NUMBER>>, <<sec:sql:exp.partitions|PARTITION BY>> and <<sec:sql:mas.cte|WITH>>. The Python pages need chapter 2 here.
+From the SQL book you need chapter 3, from <<sec:sql:ama.and-or|AND and OR>> on. Then <<sec:sql:int.groups|GROUP BY>>, <<sec:sql:int.having|HAVING>>, <<sec:sql:exp.exists|EXISTS>>, <<sec:sql:exp.union|UNION ALL>>, <<sec:sql:exp.windows|OVER>>, <<sec:sql:exp.ranking|ROW_NUMBER>>, <<sec:sql:exp.partitions|PARTITION BY>> and <<sec:sql:mas.cte|WITH>>. The Python pages need chapter 2 here.
 
 `CAST` makes a number of a text. In SQLite, the database of this book, it never complains, and that is the trouble.
 
@@ -86,7 +86,7 @@ The Desk puts a comma between the thousands, always. So `replace(fee, ',', '')` 
 
 An amount ends in a point and two digits. For `GLOB`, that is `'*[0-9].[0-9][0-9]'`. But the star lets `ca. 45.00` pass, so test the front, too. `substr(fee, 1, length(fee) - 3)` is the fee without its last three signs.
 
-Then take out the point, and you have <<sec:data:tables.types|cents>>. The task adds a late line to try your rule.
+Then take out the point, and you have <<sec:data:tables.types|cents>>.
 
 ```widget cell id=fee-to-cents
 lang: sql
@@ -162,7 +162,7 @@ You can now turn a text into a number, and only when it is one.
 
 ### In Snowflake
 
-Snowflake stops when a `CAST` cannot work. `TRY_CAST` gives NULL instead. For a fee, take the comma out first: `TRY_TO_NUMBER(REPLACE(x, ',', ''), 10, 2)`. That allows ten digits, two of them behind the point. Without the 2, 98.77 becomes 99.
+[[snowflake|Snowflake]] stops when a `CAST` cannot work. `TRY_CAST` gives NULL instead. For a fee, take the comma out first: `TRY_TO_NUMBER(REPLACE(x, ',', ''), 10, 2)`. That keeps two digits behind the point. Without the 2, 98.77 becomes 99.
 
 ```checkpoint
 choose: What does `CAST('n/a' AS INTEGER)` give in SQLite?
@@ -739,7 +739,7 @@ hint: Which line can stop? It goes into the try, and the counting with it.
 
 ### SQLite rolls on
 
-No Python? Go on from here. SQLite has no such error. It rolls a day 29, 30 or 31 on into the next month. A day 32 or a month 13 gives NULL. No message comes either way.
+No Python? Go on from here. SQLite does not stop at a day that never was. It rolls a day 29, 30 or 31 on into the next month. A day 32 or a month 13 gives NULL. No error comes either way.
 
 ```sql body id=sqlite-rolls
 WITH iso AS (
@@ -891,7 +891,7 @@ You can now turn a moment into the day that it was here.
 
 ### In Snowflake
 
-`CONVERT_TIMEZONE('UTC', zone, t)::DATE` does both steps. You name the time zone, and it knows about summer time. Here `t` is a timestamp without a zone, in UTC. If it carries a zone, leave out `'UTC'`.
+`CONVERT_TIMEZONE('UTC', zone, t)::DATE` does both steps. You name the time zone by a place, such as `'Europe/Paris'`, and it knows about summer time. Here `t` is a timestamp without a zone, in UTC. If it carries a zone, leave out `'UTC'`.
 
 ```checkpoint
 choose: A trip leaves at 23:20 UTC, and our clock is one hour ahead. Which day do we write?
@@ -924,7 +924,7 @@ known | with_zeros
 15    | 7.5
 ```
 
-Two of the four fees are not known. The average of the others is 15. With <<sec:sql:exp.coalesce|COALESCE>> the empty places became 0, and now the average is 7.5. Two fees that nobody knows count as free, and they pull the average down. Nobody has said that they were free.
+Two of the four fees are not known. The average of the others is 15. With <<sec:sql:exp.coalesce|COALESCE>> the empty places became 0, and now the average is 7.5. Two fees that nobody knows count as free, and they pull the average down.
 
 So turn every name for nothing into <<sec:sql:ama.null|NULL>>, and leave it there. Write the names down first, in a [[blank-list|blank list]]. Make one list for each column. A dash is nothing in `phone`, but it may mean something elsewhere. `NA` looks like nothing too, and it is the country code of Namibia.
 
@@ -981,7 +981,7 @@ You can now give nothing one name, column by column, and keep zero apart from it
 
 ### In Snowflake
 
-When Snowflake loads a CSV file, an empty field becomes NULL, unless you say otherwise. The setting is `EMPTY_FIELD_AS_NULL`. Here it came in as an empty text.
+When Snowflake loads a CSV file, a field with nothing at all between two commas becomes NULL, unless you say otherwise. The setting is `EMPTY_FIELD_AS_NULL`. Here it came in as an empty text.
 
 ```checkpoint
 choose: Is one blank list enough for all columns?
@@ -1014,9 +1014,9 @@ H105 | 6          | 2
 
 <<sec:sql:int.groups|GROUP BY>> makes a pile of all rows that agree in every column named. <<sec:sql:int.having|HAVING>> keeps the piles with more than one row. The column `line` is not in the list, because each line has a number of its own. What is left is an [[exact-copy|exact copy]]: two rows that say the same thing from end to end.
 
-`MIN(line)` tells you which one came first. Keep that one, and the other may go. `SELECT DISTINCT` without the column `line` does it in one stroke, but then nobody can tell which line went.
+`MIN(line)` tells you which one came first. The two are equal, so either may go. We always keep the first, so that every run does the same. `SELECT DISTINCT` without the column `line` does it in one stroke, but then nobody can tell which line went.
 
-Do this after the repairs of the last pages, not before. For SQLite, `H105` and `h105 ` are two different refs, so a space can hide a copy. Some other databases do not look at capitals. And write down which line went, and why. Sooner or later Winnie will count the lines.
+Do this after the repairs of the last pages, not before. For SQLite, `H105` and `h105 ` are two different refs, so a space can hide a copy. Some other databases do not look at capitals. And write down which line went, and why.
 
 ### Not every double is a copy
 
@@ -1151,7 +1151,7 @@ line | id   | phone    | changed    | n
 
 <<sec:sql:exp.ranking|ROW_NUMBER>> counts the cards, and <<sec:sql:exp.partitions|PARTITION BY>> starts again for each band. The newest day comes first, so the card to keep is always number 1.
 
-Why does `line` stand in the order as well? The two cards of 0103 are from the same day. That is a tie. With the day alone, the database may put either of them first, and tomorrow the other one. No two rows have the same `line`, so it settles every tie. Always end such an order with a column like that.
+Why does `line` stand in the order as well? The two cards of 0103 are from the same day. That is a tie. With the day alone, the database may put either of them first, and tomorrow the other one. No two rows have the same `line`, so it settles every tie. Here the later line wins, for it was written later. Always end such an order with a column like that.
 
 Do not take the `MAX()` of each column. It could give you the phone of one card and the day of another.
 
@@ -1267,7 +1267,7 @@ choose: Why not take the `MAX()` of every column?
 
 ## From raw to clean {#clean.layers}
 
-You have a box full of repairs by now. Winnie has no wish to open it every month. She wants to press one button, and to know what became of each line.
+Winnie has no wish to do all these repairs by hand every month. She wants to press one button, and to know what became of each line.
 
 So the repairs go in a row. The start is the <<sec:data:load.raw|raw table>>, which nobody ever changes. From it you make a second table, where every line is repaired:
 
@@ -1428,7 +1428,7 @@ choose: Next week Winnie gives you a new rule. What do you do?
 
 ## Mr Ludlam, tidied {#clean.workshop}
 
-Old Mr Ludlam has rented out pianos for forty years. Now he retires, and the Wimpernels take over. His nephew has typed the notebook into a file. He typed fast.
+The Wimpernels take over old Mr Ludlam's pianos. His nephew has typed the notebook into a file, and he typed fast.
 
 ```sql body id=nephews-lines
 SELECT line, no, piano,
@@ -1448,11 +1448,11 @@ line | no | piano | start     | price
 10   | 14 | P02   | 3/30/2026 | free
 ```
 
-There is hardly a new idea on this page. There are four small jobs, and each of them needs something from this chapter. Try first, and follow the link only if you are stuck.
+There are four small tasks, and hardly a new idea. Follow a link only if you are stuck.
 
 ### The texts
 
-One piano is called `P1`, and one name has a space behind it that <<sec:data:clean.lookalikes|nobody sees>>. The pianos have a P and two digits, always, because Mr Ludlam painted the numbers on them. So `P1` has lost a zero, and <<sec:data:clean.ids>> says when you may put it back. A piano `P105` has a digit too many. Nobody can say which, so it stays. In SQL, `trim` cuts the normal spaces at both ends. A no-break space stays, unless you name it: `trim(customer, ' ' || char(160))`. `length` shows whether the space is gone.
+One piano is called `P1`, and one name has a space behind it that <<sec:data:clean.lookalikes|nobody sees>>. The pianos have a P and two digits, always, because Mr Ludlam painted the numbers on them. So `P1` has lost a zero, and <<sec:data:clean.ids>> says when you may put it back. A piano `P105` has a digit too many. Nobody can say which, so it stays. In SQL, `trim` cuts the normal spaces at both ends. A no-break space looks the same, but it is another sign, `char(160)`. It stays, unless you name it: `trim(customer, ' ' || char(160))`. `length` shows whether the space is gone.
 
 ```widget cell id=ws3-tidy
 lang: sql
@@ -1511,7 +1511,7 @@ hint: Mend in one step. Compare in the next.
 
 ### The days
 
-The nephew writes the month first, and `3/16/2026` proves it. One person typed the file, so that holds for all of it. Two lines need more care. One has no day at all, and one has a day that never was. These are two different problems. Mr Ludlam may remember the first, and only the nephew can explain the second. <<sec:data:clean.dates>> has the tools. The numbers may stand without a zero, `strptime` takes them.
+The nephew writes the month first, and `3/16/2026` proves it. One person typed the file, so that holds for all of it. Two lines need more care: one has no day at all, and one has a day that never was. Mr Ludlam may remember the first, and only the nephew can explain the second. <<sec:data:clean.dates>> has the tools. The numbers may stand without a zero, `strptime` takes them.
 
 ```widget cell id=ws3-days
 lang: python

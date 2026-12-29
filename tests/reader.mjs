@@ -1799,10 +1799,10 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   text = await run(sql, 'SELEC 1'); check(/^It stopped with an error .*syntax/i.test(text), 'and SQL goes on after Python', text);
 
   // An answer higher than its frame: a sign at the lower edge says so, until the last row is there. `glow`: how far the colour there is from the
-  // colour in the middle of the frame, on the bare ground right of the rows.
+  // colour in the middle of the frame, on the bare ground right of the rows. The focus moves the page in Firefox, so the frame comes into view first.
   const colour = async (up) => { const b = await sql.locator('.rd-res .rd-table').boundingBox(), shot = await p.screenshot({ clip: { x: b.x + b.width - 100, y: b.y + b.height - up, width: 60, height: 6 } });
     return p.evaluate(async (text) => { const bits = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))])), c = new OffscreenCanvas(60, 6).getContext('2d'); c.drawImage(bits, 0, 0); const d = c.getImageData(0, 0, 60, 6).data; return [0, 1, 2].map((k) => d.filter((_, i) => i % 4 === k).reduce((x, y) => x + y, 0) / 360); }, shot.toString('base64')); };
-  const glow = async () => { const [low, mid] = [await colour(7), await colour(80)]; return Math.max(...low.map((x, i) => Math.abs(x - mid[i]))); };
+  const glow = async () => { await frame.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); const [low, mid] = [await colour(7), await colour(80)]; return Math.max(...low.map((x, i) => Math.abs(x - mid[i]))); };
   const many = (n) => `WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < ${n}) SELECT n FROM t;`, frame = sql.locator('.rd-res .rd-table');
   await run(sql, many(30)); await frame.scrollIntoViewIfNeeded();
   check(await frame.evaluate((e) => e.scrollHeight > e.clientHeight + 300) && await glow() > 40, 'more rows below: the lower edge of the answer shows it');

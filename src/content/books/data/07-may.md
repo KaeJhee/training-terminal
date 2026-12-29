@@ -20,7 +20,7 @@ What I need:   clean tables,
 I am on the phone.          Winnie
 ```
 
-You work alone, in seven steps, and on the last page you hand over. The checks look at what your program gives, not at how you wrote it. Stuck? Open one hint at a time. The data of each step is ready, even if the step before did not work out.
+Seven steps, and on the last page you hand over. The checks look at what your program gives, not at how you wrote it. Stuck? Open one hint at a time. The data of each step is ready, even if the step before did not work out.
 
 First look, as in <<sec:data:load.raw>>:
 
@@ -28,15 +28,18 @@ First look, as in <<sec:data:load.raw>>:
 with open('desk_may.csv',
           encoding='utf-8') as f:
     lines = f.read().splitlines()
-for line in lines[:4]:
-    print(line)
+print(lines[0])
+for line in lines[1:3]:
+    print(line[:21])
+    print('    ', line[21:])
 ```
 
 ```output
 ref,band,out,back,pieces,fee
-H301,0007,04/05/2026,07/05/2026,3,54.00
-H302,0058,05/05/2026,08/05/2026,2,36.00
-H303,44,06/05/2026,09/05/2026,1,25.00
+H301,0007,04/05/2026,
+     07/05/2026,3,54.00
+H302,0058,05/05/2026,
+     08/05/2026,2,36.00
 ```
 
 Then count. The page also tries your `look` on a small file of its own, with two records. The first holds a note that runs over three lines.
@@ -86,7 +89,7 @@ expect:
   store_may.csv True 12
 check: The file of the Desk
   row: desk_may.csv True 12
-  known: The number is one too high. The first line holds the names of the columns, and it is no record.
+  known: The number is one too high. Something was counted that is no record: the line with the names at the top, or the empty piece after the last line end.
     shows: desk_may.csv * 13
     from:
       import csv
@@ -108,10 +111,25 @@ check: The file of the Desk
            ['scan', 'ref', 'left_at',
             'pieces'])
 check: The file of the Store
+  run:
+    import contextlib, io
+    names = ['scan', 'ref', 'left_at',
+             'pieces']
+    look('store_may.csv', names)
+    for first, last, note in (
+            ('\ufeff', '', 'in front'),
+            ('', '\r', 'behind')):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            look('store_may.csv',
+                 [first + 'scan', 'ref',
+                  'left_at',
+                  'pieces' + last])
+        if ' True ' in said.getvalue():
+            print('hidden sign', note)
   row: store_may.csv True 12
   known: The Store's header looks right, and is not. A hidden mark still stands in front of its first name.
-    shows: store_may.csv False *
-    shows: desk_may.csv True *
+    shows: hidden sign in front
     from:
       import csv
 
@@ -131,8 +149,30 @@ check: The file of the Store
       look('store_may.csv',
            ['scan', 'ref', 'left_at',
             'pieces'])
-  known: The number is one too high. The first line holds the names of the columns, and it is no record.
-    shows: store_may.csv True 13
+  known: The Store's header looks right, and is not. Behind its last name still stands a hidden sign: this file ends each line with two signs, and only one was taken away.
+    shows: hidden sign behind
+    from:
+      import csv
+
+      def look(name, wanted):
+          with open(name, newline='',
+                    encoding='utf-8-sig'
+                    ) as f:
+              first = f.readline()[:-1]
+              header = first.split(',')
+              records = list(
+                  csv.reader(f))
+          print(name, header == wanted,
+                len(records))
+
+      look('desk_may.csv',
+           ['ref', 'band', 'out',
+            'back', 'pieces', 'fee'])
+      look('store_may.csv',
+           ['scan', 'ref', 'left_at',
+            'pieces'])
+  known: The number is one too high. Something was counted that is no record: the line with the names at the top, or the empty piece after the last line end.
+    shows: store_may.csv * 13
     from:
       import csv
 
@@ -152,7 +192,7 @@ check: The file of the Store
       look('store_may.csv',
            ['scan', 'ref', 'left_at',
             'pieces'])
-  ask: What may stand in front of the first name, where nobody sees it?
+  ask: What may stand in front of the first name, or behind the last one, where nobody sees it?
   see: load.encoding
 check: The small file: a long note, and names in another order
   run:
@@ -187,7 +227,7 @@ check: The small file: a long note, and names in another order
       look('store_may.csv',
            ['scan', 'ref', 'left_at',
             'pieces'])
-  known: The number is one too high. The first line holds the names of the columns, and it is no record.
+  known: The number is one too high. Something was counted that is no record: the line with the names at the top, or the empty piece after the last line end.
     shows: note.csv * 3
     from:
       import csv
@@ -351,14 +391,15 @@ Two of them are fine. Which two?
 
 Give every line a verdict, as in <<sec:data:checks.aside>>. This time, make it a <<sec:data:checks.report|view>>. The Desk writes <<sec:data:clean.dates|the day first>>. A hire that is still out is no fault. Out and back on the same day is none either.
 
-The page then sends 14 late lines through your view:
+The page then sends 17 late lines through your view:
 
 - H321 has 0 pieces, and it comes back a day too early.
 - H322 stands there six times, each time with one thing changed. The first comes back the same day.
-- H323 has 0 pieces, and the whole line stands there twice.
+- H323 has 0 pieces, and the whole line stands there three times.
 - H324 goes out on 02/06/2026 and is back on 30/05/2026.
-- H325 is still out, and the whole line stands there twice.
-- H326 has nothing in `pieces`, and H327 has 2.5.
+- H325 has 10 pieces and is still out, and the whole line stands there twice.
+- H326 has nothing in `pieces`, H327 has 2.5, and H328 has a typing mistake of its own.
+- H301 comes once more, far below its first line.
 
 ```widget cell id=may-judge
 lang: sql
@@ -433,8 +474,12 @@ check: H306 and H308 have their reasons
   known: H308 has the word two for its pieces, and it has no reason yet.
     shows: H306 | back before out
     lacks: H308 | *
-    from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) > 1 THEN 'exact copy' WHEN pieces GLOB '*.*' OR pieces < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
-check: No good line is refused
+    from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) > 1 THEN 'exact copy' WHEN pieces GLOB '[0-9]*[^0-9]*' OR pieces IN ('', '0') THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
+  ask: What is wrong with H306, and what with H308?
+  idea: For the one, compare two days. For the other, ask whether a text is all digits.
+  see: clean.numbers
+  example: clean.numbers/only-digits
+check: Three lines are refused, and no more
   rows: 3
   known: H301 comes back three days after it goes out, and it was refused. Are both days written in the same way, the year first?
     shows: H301 | back before out
@@ -478,7 +523,13 @@ check: The late lines have their reasons too
       (26, 'H322', '0058', '27/05/2026',
        '28/05/2026', '1', '20.00'),
       (27, 'H322', '0044', '28/05/2026',
-       '28/05/2026', '1', '20.00');
+       '28/05/2026', '1', '20.00'),
+      (28, 'H301', '0007', '04/05/2026',
+       '07/05/2026', '3', '54.00'),
+      (29, 'H328', '0103', '30/05/2026',
+       '01/06/2026', '3x', '20.00'),
+      (30, 'H323', '0007', '29/05/2026',
+       '30/05/2026', '0', '20.00');
     SELECT line, ref, reason
     FROM verdicts
     WHERE line > 13
@@ -492,7 +543,10 @@ check: The late lines have their reasons too
     21 | H325 | exact copy
     22 | H326 | no real pieces
     23 | H327 | no real pieces
-  known: Line 17 is the first of two equal lines, so it is the hire itself. Only line 18 is a copy.
+    28 | H301 | exact copy
+    29 | H328 | no real pieces
+    30 | H323 | exact copy
+  known: Line 17 is the first of its equal lines, so it is the hire itself. Only the later ones are copies.
     shows: 17 | H323 | exact copy
     from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN COUNT(*) OVER (PARTITION BY ref, band, out, back, pieces, fee) > 1 THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
   known: Line 18 is a copy, and it has 0 pieces. Two reasons fit, and the later one of the list has won.
@@ -525,10 +579,24 @@ check: The late lines have their reasons too
     shows: 18 | H323 | exact copy
     lacks: 21 | *
     from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN EXISTS (SELECT 1 FROM fixed x WHERE x.line < f.line AND x.ref = f.ref AND x.band = f.band AND x.out = f.out AND x.back = f.back AND x.pieces = f.pieces AND x.fee = f.fee) THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed f; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
+  known: H328 has 3x in pieces, and that is no whole number. It got no reason.
+    shows: 23 | H327 | no real pieces
+    lacks: 29 | *
+    from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) > 1 THEN 'exact copy' WHEN pieces IN ('', '0', 'two', '2.5') THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
+  known: Line 28 is an exact copy of line 2, the hire H301, and it was not found. A copy may stand far below its first line.
+    shows: 21 | H325 | exact copy
+    lacks: 28 | *
+    from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN line = 1 + LAG(line) OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
+  known: Line 30 is the third of three equal lines, so it is a copy like line 18. It was not found.
+    shows: 18 | H323 | exact copy
+    shows: 28 | H301 | exact copy
+    lacks: 30 | H323 | exact copy
+    from: CREATE VIEW verdicts AS WITH fixed AS ( SELECT line, trim(ref) AS ref, band, pieces, fee, substr(out, 7) || '-' || substr(out, 4, 2) || '-' || substr(out, 1, 2) AS out, CASE WHEN back <> '' THEN substr(back, 7) || '-' || substr(back, 4, 2) || '-' || substr(back, 1, 2) END AS back FROM raw_desk_may) SELECT line, ref, CASE WHEN ROW_NUMBER() OVER ( PARTITION BY ref, band, out, back, pieces, fee ORDER BY line) = 2 THEN 'exact copy' WHEN pieces GLOB '*[^0-9]*' OR CAST(pieces AS INTEGER) < 1 THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM fixed; SELECT ref, reason FROM verdicts WHERE reason IS NOT NULL ORDER BY line;
   ask: Which late line surprises you, and what stands in it?
-  see: checks.aside
-  example: clean.versions/newest-first
-ask: Which of two equal lines is the copy?
+  idea: Ask what a whole number looks like, not which wrong words you have met. And look for a first line anywhere above, not only next door.
+  see: clean.numbers
+  example: clean.numbers/only-digits
+ask: Which of two equal lines is the copy, and how do you find it?
 idea: Number the equal lines from the top. Make both days comparable, and leave a missing one empty.
 see: checks.aside
 example: clean.doubles/same-twice
@@ -619,10 +687,12 @@ check: Scan 603 has a ref with a zero
     shows: 603 | H3O3 | *
     from: CREATE VIEW trips_may AS SELECT scan, CASE WHEN ref <> '' THEN substr(ref, 1, 1) || substr(ref, 2) END AS ref, date(left_at, '+2 hours') AS day, CAST(pieces AS INTEGER) AS pieces FROM raw_store_may; SELECT scan, ref, day, pieces FROM trips_may WHERE scan IN ('602', '603', '608');
   ask: Which two signs look alike in H3O3?
-  see: clean.lookalikes
+  idea: That is a repair, for a rule stands behind it. `replace` puts one sign in place of another, everywhere in a text.
+  see: clean.numbers
+  example: clean.layers/staged-lines
 check: Scan 602 left after midnight
   row: 602 | H302 | 2026-05-05 | 2
-  known: The day of a late scan is wrong. The clock was not moved far enough: in May ours is two hours ahead of UTC.
+  known: A scan from late in the evening still has its day in UTC. In May, 22:00 there is midnight here, so from then on it is the next day.
     shows: 602 | * | 2026-05-04 | 2
     from: CREATE VIEW trips_may AS SELECT scan, CASE WHEN ref <> '' THEN substr(ref, 1, 1) || replace( substr(ref, 2), 'O', '0') END AS ref, date(left_at, '+1 hour') AS day, CAST(pieces AS INTEGER) AS pieces FROM raw_store_may; SELECT scan, ref, day, pieces FROM trips_may WHERE scan IN ('602', '603', '608');
 check: Scan 608 has no ref, so NULL
@@ -631,6 +701,7 @@ check: Scan 608 has no ref, so NULL
     shows: 608 |  | *
     from: CREATE VIEW trips_may AS SELECT scan, replace(ref, 'O', '0') AS ref, date(left_at, '+2 hours') AS day, CAST(pieces AS INTEGER) AS pieces FROM raw_store_may; SELECT scan, ref, day, pieces FROM trips_may WHERE scan IN ('602', '603', '608');
   ask: Is an empty text the same as nothing?
+  idea: A `CASE` without `ELSE` gives NULL to every row that fits no line of it.
   see: clean.blanks
   example: clean.blanks/what-is-nothing
 check: The late scans come out right too
@@ -654,7 +725,7 @@ check: The late scans come out right too
   known: A letter O still stands in a ref. Behind the H there are only digits.
     shows: 613 | H*O* | *
     from: CREATE VIEW trips_may AS SELECT scan, CASE WHEN ref <> '' THEN substr(ref, 1, 1) || substr(ref, 2) END AS ref, date(left_at, '+2 hours') AS day, CAST(pieces AS INTEGER) AS pieces FROM raw_store_may; SELECT scan, ref, day, pieces FROM trips_may WHERE scan IN ('602', '603', '608');
-  known: The day of a late scan is wrong. The clock was not moved far enough: in May ours is two hours ahead of UTC.
+  known: A scan from late in the evening still has its day in UTC. In May, 22:00 there is midnight here, so from then on it is the next day.
     shows: 613 | * | 2026-05-31
     from: CREATE VIEW trips_may AS SELECT scan, CASE WHEN ref <> '' THEN substr(ref, 1, 1) || replace( substr(ref, 2), 'O', '0') END AS ref, date(left_at, '+1 hour') AS day, CAST(pieces AS INTEGER) AS pieces FROM raw_store_may; SELECT scan, ref, day, pieces FROM trips_may WHERE scan IN ('602', '603', '608');
   known: Scan 614 left one minute before our midnight, and it got the next day. The clock was moved too far.
@@ -706,18 +777,35 @@ line | ref  | band | back       | pieces
 13   | H311 | 0103 | NULL       | 1
 ```
 
-This is what must be true of a good hire. Turn each sentence into a rule:
+Turn each sentence into a rule:
 
-- It has a ref, and no ref stands there twice.
+- It has a ref, and no ref is there twice.
 - It has a band, and the band has a card in `cards`, under its `id`.
 - It has a day out, and the calendar knows that day.
-- The day back may be missing. If it is there, the calendar knows it, and it is not before the day out.
+- The day back may be missing. If not, the calendar knows it, and it is not before the day out.
 - It has a whole number of pieces, at least 1.
 - The fee may be missing.
 
-The rules are from <<sec:data:tables.rules>>, <<sec:data:tables.links>> and <<sec:data:clean.dates>>. `INSERT OR IGNORE` skips a bad row without a word, so the program lists what stayed outside. Only a broken link stops it.
+Read again <<sec:data:tables.rules>>, <<sec:data:tables.links>> and <<sec:data:clean.dates>>. `INSERT OR IGNORE` skips a bad row without a word. So the program lists each line whose ref did not get in. Line 7 is not on that list: it is the copy of H305, and its ref is in. Only a broken link stops the program.
 
-The program adds a line with 32 May, as a test. Then twelve more rows knock at the door, and two of them are good.
+It adds a line with 32 May, as a test. Then come thirteen more rows, and three of them are good. Last, SQLite says where your table points, as here for concerts:
+
+```sql body id=may-who-points
+CREATE TABLE halls (
+  id TEXT PRIMARY KEY);
+CREATE TABLE concerts (
+  day TEXT,
+  hall TEXT REFERENCES halls(id));
+SELECT "table", "from"
+FROM pragma_foreign_key_list(
+  'concerts');
+```
+
+```output
+table | from
+------+-----
+halls | hall
+```
 
 ```widget cell id=may-tables
 lang: sql
@@ -817,7 +905,7 @@ check: The lines 8 and 10 are refused
   ask: What is wrong with H306, and what with H308?
 check: The 32nd of May is refused
   row: 99 | H398
-  known: A day that does not exist got in. For such a day date() gives NULL, and a CHECK that gives NULL refuses nobody.
+  known: Line 99 goes out on the 32nd of May, and it got in. No rule said a clear no. Mind that a CHECK that answers NULL refuses nobody.
     shows: 10 | H308
     lacks: 99 | H398
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) = out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
@@ -831,7 +919,8 @@ check: A band leads to a card
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL, out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
   ask: How does a table know that a band exists?
   see: tables.links
-check: Of twelve more rows, the two good ones get in
+  example: may.tables/may-who-points
+check: Of thirteen more rows, the three good ones get in
   run:
     INSERT OR IGNORE INTO may_hires
       (ref, band, out, back,
@@ -860,7 +949,9 @@ check: Of twelve more rows, the two good ones get in
       ('H337', '0012', '2026-05-28',
        NULL, NULL, 900),
       ('H338', '0012', '2026-05-28',
-       NULL, 2.5, 900);
+       NULL, 2.5, 900),
+      ('H342', '0007', '2026-04-28',
+       '2026-05-28', 12, 250000);
     SELECT COALESCE(ref, 'no ref')
     FROM may_hires
     WHERE ref IS NULL OR ref > 'H330'
@@ -868,6 +959,7 @@ check: Of twelve more rows, the two good ones get in
   gives:
     H331
     H332
+    H342
   known: A hire without a ref got in. In SQLite, a key of texts may be missing, unless you forbid it.
     shows: no ref
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
@@ -877,13 +969,13 @@ check: Of twelve more rows, the two good ones get in
   known: H334 got in without a day out. A CHECK that answers NULL refuses nobody.
     shows: H334
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
-  known: A day that does not exist got in. For such a day date() gives NULL, and a CHECK that gives NULL refuses nobody.
+  known: H335 comes back on the 32nd of June, and it got in. No rule said a clear no. Mind that a CHECK that answers NULL refuses nobody.
     shows: H335
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) = back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
-  known: The 31st of June got in. For that day date() gives 1 July, and the rule has to notice the difference.
+  known: The 31st of June got in, and June has 30 days. For SQLite that day is 1 July, and the rule has to notice the difference.
     shows: H339
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (back IS NULL OR date(back) IS NOT NULL), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
-  known: The 31st of June got in. For that day date() gives 1 July, and the rule has to notice the difference.
+  known: The 31st of June got in, and June has 30 days. For SQLite that day is 1 July, and the rule has to notice the difference.
     shows: H340
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS NOT NULL), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
   known: H336 got in with 0 pieces.
@@ -891,7 +983,7 @@ check: Of twelve more rows, the two good ones get in
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer'), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
   known: H337 got in without its pieces. A CHECK that answers NULL refuses nobody.
     shows: H337
-    from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER CHECK (pieces IN (1, 2, 3, 4, 5, 6)), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
+    from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER CHECK (pieces = CAST(pieces AS INTEGER)) CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
   known: Pieces that are no whole number got in. In SQLite, INTEGER is only a wish, and a word counts as more than 0.
     shows: H338
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
@@ -899,7 +991,12 @@ check: Of twelve more rows, the two good ones get in
     shows: H332
     lacks: H331
     from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back > out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
-  ask: Read the list of sentences again. Which one does your table not know yet?
+  known: H342 breaks no sentence of the list, and your table refused it. It went out in April, has 12 pieces and costs 2,500.00.
+    shows: H331
+    shows: H332
+    lacks: H342
+    from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces BETWEEN 1 AND 6), cents INTEGER, CHECK (back >= out)); INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
+  ask: Read the list of sentences again. Which one does your table not know yet, and which rule is not in the list?
 known: STRICT stops the whole INSERT at the word two. The task wants the bad line skipped, and the others in.
   shows: *cannot store TEXT value in INTEGER column*
   from: PRAGMA foreign_keys = ON; CREATE TABLE may_hires ( ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id), out TEXT NOT NULL CHECK (date(out) IS out), back TEXT CHECK (date(back) IS back), pieces INTEGER NOT NULL CHECK ( typeof(pieces) = 'integer') CHECK (pieces > 0), cents INTEGER, CHECK (back >= out)) STRICT; INSERT INTO may_staged VALUES (99, 'H398', '0007', '2026-05-32', NULL, '1', 1000); INSERT OR IGNORE INTO may_hires SELECT ref, band, out, back, pieces, cents FROM may_staged; SELECT COUNT(*) FROM may_hires; SELECT line, ref FROM may_staged s WHERE NOT EXISTS ( SELECT 1 FROM may_hires h WHERE h.ref = s.ref); SELECT "table", "from" FROM pragma_foreign_key_list( 'may_hires');
@@ -948,13 +1045,32 @@ scan | day        | pieces
 611  | 2026-05-27 | 3
 ```
 
-"The scanner is never wrong," says Cuthbert. It only forgot to say for whom.
+Look for the hire by another road, as in <<sec:data:match.nokey>>. The limits were written down before anybody looked. Keep them, even if wider ones would find more.
 
-So look for the hire by another road, as in <<sec:data:match.nokey>>. The limits were written down before anybody looked. Keep them, even if wider ones would find more.
+A trip that finds no hire stays in the list, as a question for somebody. Here the same is done for bands and their big hires:
 
-A trip that finds no hire stays in the list, as a question for somebody. <<sec:data:match.workshop>> shows where the limits must stand for that.
+```sql body id=may-big-hires
+SELECT c.id, h.ref
+FROM cards c
+LEFT JOIN desk_may h
+  ON h.band = c.id
+  AND h.pieces > 3;
+```
 
-May alone would not test all your limits. So late papers come in first, for this one Run: hires that nearly fit, and one more trip without a ref. H315, for example, is close by day and has one piece too many.
+```output
+id   | ref
+-----+-----
+0007 | H307
+0012 | H305
+0031 | H304
+0044 | NULL
+0058 | NULL
+0103 | NULL
+```
+
+The limit stands behind `ON`, so no band is lost.
+
+May alone would not test all your limits. So late papers come in first, for this one Run: hires that nearly fit, and two more trips without a ref. H315, for example, is close by day and has one piece too many.
 
 ```widget cell id=may-no-ref
 lang: sql
@@ -969,10 +1085,13 @@ code:
     ('H314', '0007', '2026-05-28',
      NULL, 2, 3600),
     ('H315', '0031', '2026-05-26',
-     NULL, 4, 7200);
+     NULL, 4, 7200),
+    ('H316', '0044', '2026-05-21',
+     NULL, 7, 900);
   INSERT INTO store_may VALUES
     (613, 'H313', '2026-05-27', 3),
-    (614, NULL, '2026-05-29', 2);
+    (614, NULL, '2026-05-29', 2),
+    (615, NULL, '2026-05-20', 7);
   SELECT s.scan, d.ref
   FROM store_may s
   JOIN desk_may d
@@ -987,10 +1106,13 @@ key:
     ('H314', '0007', '2026-05-28',
      NULL, 2, 3600),
     ('H315', '0031', '2026-05-26',
-     NULL, 4, 7200);
+     NULL, 4, 7200),
+    ('H316', '0044', '2026-05-21',
+     NULL, 7, 900);
   INSERT INTO store_may VALUES
     (613, 'H313', '2026-05-27', 3),
-    (614, NULL, '2026-05-29', 2);
+    (614, NULL, '2026-05-29', 2),
+    (615, NULL, '2026-05-20', 7);
   SELECT s.scan, d.ref
   FROM store_may s
   LEFT JOIN desk_may d
@@ -1005,56 +1127,63 @@ expect:
   608 | H307
   611 | NULL
   614 | H314
+  615 | H316
 check: Scan 608 has its hire
   row: 608 | H307
-  known: No scan has found a hire. Do you use NOT IN? One NULL in its list, and it says yes to nobody.
+  known: No scan has found a hire. One of your conditions says yes to nobody. Could a NULL stand in it?
     shows: 608 | NULL
     shows: 611 | NULL
     shows: 614 | NULL
-    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND d.ref NOT IN (SELECT ref FROM store_may) WHERE s.ref IS NULL;
+    shows: 615 | NULL
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND d.ref NOT IN (SELECT ref FROM store_may) WHERE s.ref IS NULL;
 check: Scan 611 is there, with NULL
   row: 611 | NULL
-  known: Scan 611 has dropped out. No hire fits it, and that is an answer too: somebody has to ask Cuthbert.
+  known: Scan 611 has dropped out. No hire fits it, and that is an answer too.
     shows: 608 | *
     lacks: 611 | *
-    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
-  known: H312 went out 17 days before scan 611, and only one day is allowed. Mind that minus 17 is less than 1, too.
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+  known: H312 went out 17 days before scan 611, and only one day is allowed. A day too early counts like a day too late.
     shows: 611 | H312
-    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
   known: H313 fits by day and pieces, but it has a trip of its own, scan 613.
     shows: 611 | H313
     lacks: 611 | H312
-    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL;
-  known: H315 is only a day away from scan 611, but it has 4 pieces and the trip has 3.
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL;
+  known: H315 is only a day away from scan 611, but it has 4 pieces, not 3.
     shows: 611 | H315
-    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces >= s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces >= s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
   ask: What is the answer when nobody fits?
   see: match.missing
-  example: clean.layers/staged-lines
-check: Scan 614 has its hire
+  example: may.nokey/may-big-hires
+check: Scans 614 and 615 have their hires
   row: 614 | H314
+  row: 615 | H316
   known: H314 is one day away from scan 614, and one day is still allowed.
     shows: 614 | NULL
     shows: 608 | H307
-    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) < 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
-  ask: Which hire is one day away?
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) < 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+  known: H316 is one day after scan 615. That is allowed, as one day before is.
+    shows: 614 | H314
+    shows: 615 | NULL
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND julianday(s.day) - julianday(d.out) BETWEEN 0 AND 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+  ask: Which hires are one day away, and on which side?
 check: Each trip once
-  rows: 3
+  rows: 4
   known: H310 goes out two days after scan 614. The limit is one day.
     shows: 614 | H310
     shows: 614 | H314
     lacks: 611 | H312
-    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 2 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+    from: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 2 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
 ask: What do a trip and its hire have in common, besides the ref?
 idea: Keep every trip without a ref. Put a hire beside it only if all limits hold.
 see: match.nokey
 example: match.nokey/who-is-509
-accept: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, (SELECT d.ref FROM desk_may d WHERE d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) BETWEEN -1 AND 1 AND d.ref NOT IN (SELECT ref FROM store_may WHERE ref IS NOT NULL)) FROM store_may s WHERE s.ref IS NULL;
-accept: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND d.ref NOT IN (SELECT ref FROM store_may WHERE ref IS NOT NULL) WHERE s.ref IS NULL;
-reject: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces < s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
-reject: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2); SELECT d.ref, s.scan FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
-reject: SELECT 608, 'H307' UNION ALL SELECT 611, NULL UNION ALL SELECT 614, 'H314';
-needs: The rows are right, but typed by hand. Let the query find them.
+accept: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, (SELECT d.ref FROM desk_may d WHERE d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) BETWEEN -1 AND 1 AND d.ref NOT IN (SELECT ref FROM store_may WHERE ref IS NOT NULL)) FROM store_may s WHERE s.ref IS NULL;
+accept: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND d.ref NOT IN (SELECT ref FROM store_may WHERE ref IS NOT NULL) WHERE s.ref IS NULL;
+reject: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT s.scan, d.ref FROM store_may s LEFT JOIN desk_may d ON d.pieces < s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+reject: INSERT INTO desk_may VALUES ('H312', '0012', '2026-05-10', NULL, 3, 5400), ('H313', '0058', '2026-05-27', NULL, 3, 5400), ('H314', '0007', '2026-05-28', NULL, 2, 3600), ('H315', '0031', '2026-05-26', NULL, 4, 7200), ('H316', '0044', '2026-05-21', NULL, 7, 900); INSERT INTO store_may VALUES (613, 'H313', '2026-05-27', 3), (614, NULL, '2026-05-29', 2), (615, NULL, '2026-05-20', 7); SELECT d.ref, s.scan FROM store_may s LEFT JOIN desk_may d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND NOT EXISTS ( SELECT 1 FROM store_may x WHERE x.ref = d.ref) WHERE s.ref IS NULL;
+reject: SELECT 608, 'H307' UNION ALL SELECT 611, NULL UNION ALL SELECT 614, 'H314' UNION ALL SELECT 615, 'H316';
+needs: The rows are right. This page looks for a query that reads the trips with FROM store_may.
   FROM store_may
 ```
 
@@ -1065,10 +1194,10 @@ You can now find a hire without its number, and say so when there is none.
 ```checkpoint
 choose: Scan 611 found no hire. Has your program failed?
   ( ) Yes, every trip has a hire | Not if nobody booked it.
-  (x) No, nothing fits | Yes. That is an answer. Now a person asks Cuthbert.
+  (x) No, nothing fits | Yes. Now a person asks Cuthbert.
 choose: With a limit of 20 days, scan 611 might find a hire. Is that better?
   ( ) Yes, one question less | And one wrong answer more, perhaps.
-  (x) No, that is a guess | Yes. A wide limit finds more pairs, also false ones.
+  (x) No, that is a guess | Yes. A wide limit also finds false pairs.
 ```
 
 ## Every hire, one reason {#may.explain}
@@ -1088,14 +1217,39 @@ scan | ref  | how
 
 So there are 11 hires and 12 trips, and each gets one reason. You know the long query from <<sec:data:match.reasons>>. Here it is a view, and only its `CASE` is not finished.
 
-Mind the order. H308 has no trip, and it waits in `aside_may` as well. So ask for the deeper reason first.
+The first yes in a `CASE` wins:
 
-Then four late hires try your limits:
+```sql body id=may-first-yes
+SELECT ref, pieces, CASE
+    WHEN cents IS NULL
+      THEN 'fee not known'
+    WHEN pieces > 3
+      THEN 'many pieces'
+    ELSE 'fine'
+  END AS says
+FROM desk_may
+WHERE ref IN
+  ('H303', 'H305', 'H307');
+```
+
+```output
+ref  | pieces | says
+-----+--------+--------------
+H303 | 1      | fine
+H305 | 4      | fee not known
+H307 | 5      | many pieces
+```
+
+H305 has many pieces too, and nobody hears of it. So mind the order. H308 has no trip, and it waits in `aside_may` as well: ask for the deeper reason first.
+
+Then six late hires try your limits:
 
 - H341 was due out on 30 May, and it has no trip.
 - H342 left one day late.
 - H343 was sent with other pieces, and eight days late.
 - H344 left two days early.
+- H345 left with one piece too few.
+- H346 waits in `aside_may`.
 
 ```widget cell id=may-explain
 lang: sql
@@ -1233,24 +1387,33 @@ check: The late papers get the right reasons too
       ('H343', '0007', '2026-05-12',
        NULL, 2, 900),
       ('H344', '0031', '2026-05-17',
-       NULL, 1, 900);
+       NULL, 1, 900),
+      ('H345', '0012', '2026-05-20',
+       NULL, 4, 900);
+    INSERT INTO aside_may VALUES
+      ('H346', 'no such day', 900);
     INSERT INTO store_may VALUES
       (641, 'H342', '2026-05-11', 2),
       (642, 'H343', '2026-05-20', 3),
-      (643, 'H344', '2026-05-15', 1);
+      (643, 'H344', '2026-05-15', 1),
+      (644, 'H345', '2026-05-20', 3);
     SELECT ref, reason
     FROM explained_may
-    WHERE ref IN ('H305', 'H309',
-      'H341', 'H342', 'H343', 'H344')
+    WHERE ref IN
+        ('H305', 'H308', 'H309')
+      OR ref BETWEEN 'H341' AND 'H346'
     ORDER BY ref;
   gives:
     H305 | day differs
+    H308 | put aside
     H309 | pieces differ
     H341 | never left
     H342 | match
     H343 | pieces differ
     H344 | day differs
-  known: H341 goes out on 30 May. A trip one day later would still stand in this file, so it never left.
+    H345 | pieces differ
+    H346 | put aside
+  known: H341 goes out on 30 May. Even one day late, its trip would stand in this file. So its reason is never left.
     shows: H341 | look next month
     from: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.out IS NULL THEN 'put aside' WHEN t.ref IS NULL AND b.out >= '2026-05-30' THEN 'look next month' WHEN t.ref IS NULL THEN 'never left' WHEN b.pieces <> t.pieces THEN 'pieces differ' WHEN abs(julianday(b.out) - julianday(t.day)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
   known: H342 left one day late, and one day is allowed.
@@ -1264,11 +1427,19 @@ check: The late papers get the right reasons too
     shows: H344 | match
     shows: H305 | day differs
     from: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.out IS NULL THEN 'put aside' WHEN t.ref IS NULL AND b.out > '2026-05-30' THEN 'look next month' WHEN t.ref IS NULL THEN 'never left' WHEN b.pieces <> t.pieces THEN 'pieces differ' WHEN abs(julianday(b.out) - julianday(t.day)) > 2 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
+  known: H345 has fewer pieces on the trip than in the booking, and it was called a match. Too few differs as much as too many.
+    shows: H345 | match
+    shows: H309 | pieces differ
+    from: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.out IS NULL THEN 'put aside' WHEN t.ref IS NULL AND b.out > '2026-05-30' THEN 'look next month' WHEN t.ref IS NULL THEN 'never left' WHEN b.pieces < t.pieces THEN 'pieces differ' WHEN abs(julianday(b.out) - julianday(t.day)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
+  known: H346 waits in aside_may, like H306 and H308, and it was not put aside. What those rows have in common is that they have no day out.
+    shows: H308 | put aside
+    lacks: H346 | put aside
+    from: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.ref IN ('H306', 'H308') THEN 'put aside' WHEN t.ref IS NULL AND b.out > '2026-05-30' THEN 'look next month' WHEN t.ref IS NULL THEN 'never left' WHEN b.pieces <> t.pieces THEN 'pieces differ' WHEN abs(julianday(b.out) - julianday(t.day)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
   ask: Which of the late hires lies exactly on a limit, and which one has two faults?
 ask: Two reasons fit one hire. Which of them goes deeper?
 idea: The first yes wins. So ask first what makes the other questions useless.
 see: match.reasons
-example: match.reasons/one-reason-each
+example: may.explain/may-first-yes
 accept: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.out IS NULL THEN 'put aside' WHEN t.ref IS NULL AND b.out >= '2026-05-31' THEN 'look next month' WHEN t.ref IS NULL THEN 'never left' WHEN b.pieces <> t.pieces THEN 'pieces differ' WHEN abs(julianday(b.out) - julianday(t.day)) >= 2 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
 accept: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.out IS NULL THEN 'put aside' WHEN t.ref IS NULL THEN '' || CASE WHEN b.out > '2026-05-30' THEN 'look next month' ELSE 'never left' END || '' WHEN b.pieces <> t.pieces THEN 'pieces differ' WHEN abs(julianday(b.out) - julianday(t.day)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
 reject: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.out IS NULL THEN 'put aside' WHEN t.ref IS NULL AND b.out > '2026-05-30' THEN 'look next month' WHEN t.ref IS NULL THEN 'never left' WHEN b.pieces <> t.pieces THEN 'pieces' WHEN abs(julianday(b.out) - julianday(t.day)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
@@ -1277,7 +1448,7 @@ reject: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.re
 reject: CREATE VIEW explained_may AS WITH trips AS ( SELECT COALESCE(s.ref, f.ref, 'scan ' || s.scan) AS ref, COUNT(*) AS n, MIN(s.day) AS day, SUM(s.pieces) AS pieces FROM store_may s LEFT JOIN found_may f ON f.scan = s.scan GROUP BY 1), booked AS ( SELECT ref, out, pieces FROM desk_may UNION ALL SELECT ref, NULL, NULL FROM aside_may) SELECT COALESCE(b.ref, t.ref) AS ref, b.ref IS NOT NULL AS hires, COALESCE(t.n, 0) AS trips, CASE WHEN t.ref GLOB 'scan *' THEN 'no ref' WHEN b.ref IS NULL THEN 'never booked' WHEN b.out IS NULL THEN 'put aside' WHEN t.ref IS NULL AND b.out > '2026-05-30' THEN 'look next month' WHEN t.ref IS NULL THEN 'never left' WHEN b.pieces <> t.pieces THEN 'pieces differ' WHEN abs(julianday(b.out) - julianday(t.day)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b LEFT JOIN trips t ON t.ref = b.ref; SELECT reason, SUM(hires), SUM(trips) FROM explained_may GROUP BY reason;
 ```
 
-Add up the lines: 11 hires and 12 trips. That is a good sign, and no proof that each reason is right.
+Add up the lines: 11 hires and 12 trips. So nobody is lost, but a reason may still be wrong.
 
 6 of 11 hires match. For the others you have a reason, and somebody to ask.
 
@@ -1313,7 +1484,7 @@ Two kinds of mistake, so two numbers, as in <<sec:data:quality.precision-recall>
 
 Forty hires are not many. So give each number its range, with `wilson` from <<sec:data:quality.range>>. It takes the same two numbers as the share.
 
-Next year Winnie checks again. So `report` must work with other counts too, and the page tries it with 8, 10 and 16.
+Next year Winnie checks again. So `report` must work with other counts too, and the page tries it with 7, 9 and 16.
 
 ```widget cell id=may-report
 lang: python
@@ -1638,10 +1809,10 @@ check: Recall and its range
   ask: Of the hires that really had a trip, how many did the program find?
 check: It works for other numbers too
   run:
-    report(8, 10, 16)
+    report(7, 9, 16)
   gives:
-    precision 0.8 (0.49, 0.94)
-    recall 0.5 (0.28, 0.72)
+    precision 0.78 (0.45, 0.94)
+    recall 0.44 (0.23, 0.67)
   known: An old number came out again, although report got new ones. Something in it does not use what it is given.
     shows: precision 0.94 *
     from:
@@ -1671,6 +1842,32 @@ ask: A share of what: of the matched ones, or of those with a trip?
 idea: Both shares have the same number on top. The number below changes, in the share and in its range.
 see: quality.precision-recall
 example: quality.range/wilson
+accept:
+  from math import sqrt
+
+  def wilson(k, n, z=1.96):
+      p = k / n
+      d = 1 + z * z / n
+      mid = p + z * z / (2 * n)
+      half = z * sqrt(
+          p * (1 - p) / n
+          + z * z / (4 * n * n))
+      low = (mid - half) / d
+      high = (mid + half) / d
+      return (round(low, 2),
+              round(high, 2))
+
+  def report(right, matched, real):
+      share = right / matched
+      print('precision',
+            f'{share:.2f}',
+            wilson(right, matched))
+      share = right / real
+      print('recall',
+            f'{share:.2f}',
+            wilson(right, real))
+
+  report(30, 32, 34)
 accept:
   from math import sqrt
 
@@ -1910,7 +2107,15 @@ code:
           return 'back before out'
 
   # --- three tables with rules ---
+  # ':memory:' keeps nothing. To keep
+  # May, write 'may.db' here, and
+  # db.commit() as the last line.
   db = sqlite3.connect(':memory:')
+  # A second run starts afresh.
+  for t in ['hires', 'put_aside',
+            'trips']:
+      db.execute('DROP TABLE '
+                 f'IF EXISTS {t}')
   db.execute('''
     CREATE TABLE hires (
     ref TEXT NOT NULL PRIMARY KEY,
@@ -1971,11 +2176,16 @@ code:
         r['left_at'],
         '%Y-%m-%dT%H:%MZ')
       left += timedelta(hours=HOURS)
+      ref = ref_of(r['ref'])
+      # No ref is one thing, a ref that
+      # nobody can read is another.
+      if r['ref'].strip() and not ref:
+          print('ref not read: scan',
+                r['scan'], r['ref'])
       db.execute(
         '''INSERT INTO trips
            VALUES (?, ?, ?, ?)''',
-        (int(r['scan']),
-         ref_of(r['ref']),
+        (int(r['scan']), ref,
          left.date().isoformat(),
          int(r['pieces'])))
 
@@ -2016,7 +2226,7 @@ code:
 
 Now change it. Write `price` for `fee` in the part "the Desk", and it stops before it loads anything. Put that back, and send March through: `desk.csv`, `store.csv`, and 1 hour. You should see 10 clean hires.
 
-The matching is not in it. With your steps 5 to 7 you have all that the report needs:
+The matching is not in it. With your steps 5 to 7 you have all that the report needs. Write your own first. Then compare:
 
 ```text
 The Desk sent 12 lines: 9 clean
@@ -2056,12 +2266,37 @@ No program can check these for you:
 
 ### If somebody asks
 
-Answer aloud, as in an interview:
+Answer aloud, as if Winnie asked you:
 
 - Why does a hire without a day back pass the rule `back >= out`?
-- How did you notice that May needs two hours?
+- How would you notice that May needs two hours?
 - What do you do with scan 611?
 - The precision is 0.94. What do you ask before you trust it?
+
+A good answer says:
+
+```text
+No day back
+  The rule gives NULL, and that is
+  neither yes nor no. A CHECK
+  refuses only a clear no. We want
+  that here: the hire is still out.
+Two hours
+  Test a late scan whose day you
+  know. With one hour, the number
+  of trips is the same, and the
+  limit of one day hides the rest.
+Scan 611
+  Leave it open. Ask Cuthbert, with
+  its day and its 3 pieces. Do not
+  widen the limits until something
+  fits.
+0.94
+  Of how many? 30 of 32, so the
+  range is 0.8 to 0.98. How were the
+  40 drawn, and who said what is
+  true? And what is the recall?
+```
 
 ### A coach of your own
 
@@ -2073,6 +2308,7 @@ builds a guided project alone. The
 data is invented: two CSV files of
 a small firm that hires out
 musical instruments, May 2026.
+The SQL is SQLite.
 
 RULES
 1. Ask first: which step, which
@@ -2095,60 +2331,69 @@ STEP 1, 7.1 Open both files.
 Python
 Checks: the file of the Desk; the
 file of the Store; a small file.
-Known mistakes: the header counted
-as a record; a hidden mark in
-front of the first name; lines
-counted in place of records; names
-in another order pass.
+Known mistakes: the header, or an
+empty last piece, counted as a
+record; a hidden sign in front of
+the first name or behind the last
+one; lines counted in place of
+records; names in another order
+pass.
 Read again: 2.2, 2.3, 2.4, 2.5
 
 STEP 2, 7.2 Judge each line. SQL
 Checks: the copy of H305; reasons
-of H306 and H308; no good line
-refused; the late lines.
+of H306 and H308; three lines
+refused, and no more; the late
+lines.
 Known mistakes: days compared with
 the day first; an empty day back
 compared as a text; the first of
 two equal lines called the copy;
-reasons in another order; 0, 2.5
-or nothing let through as pieces;
-lines that differ called copies;
-the same day refused; a copy
-missed because of NULL.
-Read again: 3.4, 3.6, 3.7, 5.6
+reasons in another order; 0, 2.5,
+3x or nothing let through as
+pieces; lines that differ called
+copies; the same day refused; a
+copy missed because of NULL,
+because it stands far below, or
+because it is the third.
+Read again: 3.1, 3.4, 3.6, 3.7,
+5.6
 
 STEP 3, 7.3 Whose day was it? SQL
 Checks: scans 603, 602 and 608;
 the late scans.
 Known mistakes: the letter O still
-there; the clock moved by one
-hour, or by three; an empty text
-in place of NULL.
-Read again: 3.3, 3.5, 3.6
+there; a late scan with its day in
+UTC; the clock moved too far; an
+empty text in place of NULL.
+Read again: 3.1, 3.3, 3.5, 3.6
 
 STEP 4, 7.4 A table that guards
 itself. SQL
 Checks: nine hires stay; lines 8
 and 10; 32 May; the link to cards;
-twelve more rows.
+thirteen more rows.
 Known mistakes: a rule is missing;
 a rule answers NULL and lets the
 row in; 31 June let in; a rule
 refuses what is allowed (no day
-back, no fee, the same day);
+back, no fee, the same day, 12
+pieces);
 STRICT stops all of it; a link to
 the wrong place.
 Read again: 1.3, 1.5, 1.6, 3.4
 
 STEP 5, 7.5 Two trips without a
 name. SQL
-Checks: scans 608, 611 and 614;
-each trip once.
+Checks: scans 608, 611, 614 and
+615; each trip once.
 Known mistakes: a trip without a
 hire drops out; days or pieces not
-compared; a limit too wide or too
-strict; a hire that has its own
-trip; NOT IN with a NULL.
+compared; a limit too wide, too
+strict, or on one side only; a
+hire that has its own trip; a
+condition that a NULL makes
+useless, as NOT IN does.
 Read again: 4.3, 4.4, 4.8
 
 STEP 6, 7.6 Every hire, one
@@ -2159,7 +2404,10 @@ Known mistakes: NULL falls through
 to ELSE; reasons in another order;
 a hire with a trip sent to June;
 30 May sent to June; one day late
-refused; two days early accepted.
+refused; two days early accepted;
+fewer pieces called a match; a
+rule for two refs in place of one
+for every hire that waits.
 Read again: 4.6, 4.7
 
 STEP 7, 7.7 How good is it? Python

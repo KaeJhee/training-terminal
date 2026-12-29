@@ -200,7 +200,7 @@ of the flagged | 3      | 4
 of the wrong   | 3      | 5
 ```
 ```cell sql id=both-measures
-task: Work out precision and recall of the check, in one row. Change only what you divide by.
+task: Work out precision and recall of the check, in one row. Change only what you divide by, and count it with SUM.
 code:
   SELECT
     SUM(flagged AND wrong) * 1.0
@@ -216,25 +216,25 @@ key:
       / SUM(wrong) AS recall
   FROM audit;
 accept: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged = 1) AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong = 1) AS recall FROM audit;
-needs: The numbers are right. But let SUM work out what stands behind the first / sign.
+needs: The numbers are right. Now keep the part before the first / sign, and let SUM work out what comes after.
   SUM(flagged AND wrong) * 1.0 / SUM(flagged
-needs: The numbers are right. But let SUM work out what stands behind the second / sign.
+needs: The numbers are right. Now keep the part before the second / sign, and let SUM work out what comes after.
   AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong
 reject:
   SELECT 0.75, 0.6;
-reply: The numbers are right. But let SUM work out what stands behind the first / sign.
+reply: The numbers are right. Now keep the part before the first / sign, and let SUM work out what comes after.
 reject:
   SELECT SUM(flagged AND wrong) * 1.0 / 4 AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS recall FROM audit;
-reply: The numbers are right. But let SUM work out what stands behind the first / sign.
+reply: The numbers are right. Now keep the part before the first / sign, and let SUM work out what comes after.
 reject:
   SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, SUM(flagged AND wrong) * 1.0 / 5 AS recall FROM audit;
-reply: The numbers are right. But let SUM work out what stands behind the second / sign.
+reply: The numbers are right. Now keep the part before the second / sign, and let SUM work out what comes after.
 reject:
   SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, 0.6 AS recall FROM audit;
-reply: The numbers are right. But let SUM work out what stands behind the second / sign.
+reply: The numbers are right. Now keep the part before the second / sign, and let SUM work out what comes after.
 reject:
   SELECT AVG(wrong) FILTER (WHERE flagged), AVG(flagged) FILTER (WHERE wrong) FROM audit;
-reply: The numbers are right. But let SUM work out what stands behind the first / sign.
+reply: The numbers are right. Now keep the part before the first / sign, and let SUM work out what comes after.
 reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS prec, SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS recall FROM audit;
 reply: The two have changed places. Precision looks at what was flagged.
 reject: SELECT SUM(flagged AND wrong) / SUM(flagged) AS prec, SUM(flagged AND wrong) / SUM(wrong) AS recall FROM audit;
@@ -1657,7 +1657,7 @@ accept:
 
   found = wilson(3, 5)
   print(found)
-needs: That range is right, but typed by hand. Let the function work it out: wilson(), with the two numbers in the brackets.
+needs: The range is right. Now let the function work it out, and put the two numbers straight into its brackets, in the last line.
   wilson(3
 reject:
   from math import sqrt
@@ -1675,7 +1675,7 @@ reject:
               round(high, 2))
 
   print((0.23, 0.88))
-reply: That range is right, but typed by hand. Let the function work it out: wilson(), with the two numbers in the brackets.
+reply: The range is right. Now let the function work it out, and put the two numbers straight into its brackets, in the last line.
 reject:
   from math import sqrt
 
@@ -2488,9 +2488,9 @@ reply: Whole number by whole number gives a whole number. Put 1.0 * in front.
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT 1.0 * SUM(said AND truth) / SUM(said), 1.0 * SUM(said AND truth) / SUM(truth) FROM pairs;
 reply: The task wants 2 digits. Put ROUND around each share.
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / COUNT(*), 2) AS prec, ROUND(1.0 * SUM(said AND truth) / COUNT(*), 2) AS recall FROM pairs;
-reply: That divides by all 12 pairs. Precision is out of the named ones only.
+reply: That divides by all 12 pairs. Precision is out of the named ones, and recall out of the real ones.
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / COUNT(said), 2) AS prec, ROUND(1.0 * SUM(said AND truth) / COUNT(truth), 2) AS recall FROM pairs;
-reply: That divides by all 12 pairs. Precision is out of the named ones only.
+reply: That divides by all 12 pairs. Precision is out of the named ones, and recall out of the real ones.
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said = truth) / SUM(said), 2) AS prec, ROUND(1.0 * SUM(said = truth) / SUM(truth), 2) AS recall FROM pairs;
 reply: The = also counts the pairs that both left alone. On top belong the pairs that both named.
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / SUM(said), 1) AS prec, ROUND(1.0 * SUM(said AND truth) / SUM(truth), 1) AS recall FROM pairs;

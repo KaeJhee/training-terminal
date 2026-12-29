@@ -377,7 +377,7 @@ hint: Two rules go behind id TEXT, one for each kind of bad row.
 
 ### In Snowflake
 
-Many companies use a database called Snowflake. You can write `PRIMARY KEY` and `UNIQUE` on a standard table there, but they are not enforced: doubles get in. So look for them yourself, as in <<sec:data:checks.links>>.
+Many companies use a database called [[snowflake|Snowflake]]. You can write `PRIMARY KEY` and `UNIQUE` on a standard table there, but they are not enforced: doubles get in. So look for them yourself, as in <<sec:data:checks.links>>.
 
 You can now choose a key, and you know what it does not promise.
 
@@ -396,15 +396,15 @@ choose: What does `INSERT OR IGNORE` do with a row that breaks a rule of the tab
 
 ## IDs, money and days {#tables.types}
 
-Cuthbert has made a tidy new table. "Numbers go into number columns," he says, and he is proud of it.
+Cuthbert has made a tidy new table. "Numbers go into number columns," he says.
 
 ```sql body id=lost-zeros
 CREATE TABLE try (
-  band INTEGER, fee REAL);
+  band INTEGER);
 INSERT INTO try VALUES
-  ('0007', 0.1), ('0012', 0.2);
+  ('0007'), ('0012');
 SELECT band FROM try;
-SELECT SUM(fee) = 0.3 FROM try;
+SELECT 0.1 + 0.2 = 0.3;
 ```
 
 ```output
@@ -421,7 +421,7 @@ An ID is a name, even if it is made of digits. You never add two of them. A numb
 
 ### Money is a whole number
 
-`REAL` is for numbers with a point. The computer stores most of them, such as 0.1, only nearly, as you would write 0.33 for a third. The slips are tiny, but a sum collects them, and `=` may stumble over them.
+`REAL` is for numbers with a point. The computer stores most of them, such as 0.1, only nearly, as you would write 0.33 for a third. The errors are tiny, but a sum collects them, and `=` may stumble over them.
 
 So count in the [[smallest-unit|smallest unit]] there is. A florin has 100 cents, and 64.00 florins are 6400 cents. Whole numbers in an `INTEGER` column are exact. Put the unit into the name of the column: `cents`, not `fee`.
 
@@ -703,7 +703,7 @@ hint: You want whole numbers only. Look up the kind of the 4 in the answer furth
 
 ### In Snowflake
 
-`NOT NULL` and `CHECK` are both enforced there, also on a standard table.
+`NOT NULL` and `CHECK` are both enforced there, also on a standard table. As here, a `CHECK` lets a NULL pass.
 
 You can now write rules that keep out what cannot be true.
 
@@ -956,7 +956,7 @@ Where does the number of pieces live? "Two stands" is no fact about H101 alone, 
 
 ### Why not three columns?
 
-You could give each hire the columns `thing1`, `thing2` and `thing3`. Many people do, once. Then every question has to look in three places. And one day somebody hires a fourth thing.
+You could give each hire the columns `thing1`, `thing2` and `thing3`. Then every question has to look in three places, as `'stand' IN (a, b, c)` does. And one day somebody hires a fourth thing.
 
 ```widget spot id=s-three-columns
 lang: sql
@@ -1121,7 +1121,7 @@ hint: It works as with the refs.
 
 A rental points at a piano, so the pianos come first. Each has a number on its back: P and two digits. That is the key, and <<sec:data:tables.keys>> says what a key needs in SQLite. The other rules are in <<sec:data:tables.rules>>. Nobody knows when some pianos were bought: a gap, and no mistake.
 
-Two things are new. `IN` checks a list of words, each in quote marks: `CHECK (size IN ('small', 'big'))`. And SQL skips a line that starts with `--`: it is a note for you. This book has a table `pianos` already, so yours is called `own_pianos`.
+`IN` also checks a list of words, each in quote marks: `CHECK (size IN ('small', 'big'))`. SQL skips a line that starts with `--`: it is a note for you. This book has a table `pianos` already, so yours is called `own_pianos`.
 
 ```widget cell id=ws1-pianos
 lang: sql
@@ -1383,9 +1383,9 @@ You can now turn somebody's notebook into tables that look after themselves.
 
 ```checkpoint
 choose: The notebook has 9 lines and 8 different numbers. What do you do about it?
-  (x) Look at the double, and ask | Yes. One rental was written twice. Find out why.
+  (x) Look at the double, and ask | Yes. One rental was written twice.
   ( ) Delete the second line | It may be the right one.
 choose: Signe tunes P01 twice in one day, and the key refuses. Whose fault is that?
   ( ) Signe's, once is enough | She did come twice.
-  (x) The key's | Yes. The rule was too narrow for the world.
+  (x) The key's | Yes. The rule was too narrow.
 ```

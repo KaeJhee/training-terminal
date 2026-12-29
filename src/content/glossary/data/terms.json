@@ -9,7 +9,8 @@
   "primary-key": [],
   "natural-key": [],
   "surrogate-key": [],
-  "index": []
+  "index": [],
+  "snowflake": []
  },
  "tables.types": {
   "smallest-unit": []

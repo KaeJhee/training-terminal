@@ -119,7 +119,7 @@ You can now test a join key before you trust it.
 
 ### In Snowflake
 
-A standard table does not enforce its primary key there, so test both sides.
+A standard table of [[snowflake|Snowflake]] does not enforce its primary key, so test both sides.
 
 ```checkpoint
 choose: You join desk and store to add up the fees. In which table must each ref stand only once?
@@ -151,7 +151,7 @@ WHERE ref IN (
 
 The join says 161700 cents, or 1617.00 florins. The paper says 1534.50, and the paper is right. (The two hires in `aside` are not in this sum.) The difference is 82.50 florins, exactly the fee of H105. The join makes two rows of that hire, one for each trip, and the fee stands in both. This is called [[fan-out|fan-out]].
 
-SQL gives you no error and no warning, only a sum that is too good. With a year of trips, nobody would find the mistake by looking.
+SQL gives you no error and no warning, only a sum that is too good.
 
 A count suffers in the same way. Seven refs of the desk stand in the store, and `COUNT(*)` behind this join says 8.
 
@@ -282,9 +282,6 @@ You can now join two tables without counting money twice.
 choose: Why is `SUM(DISTINCT cents)` no cure?
   (x) Two hires may cost the same | Yes. Then one fee is lost.
   ( ) `DISTINCT` does not work in `SUM` | It does. It adds each number once.
-choose: 2 rows on the left and 3 on the right have the same ref. How many does the join make?
-  ( ) 5 | It does not add, it pairs.
-  (x) 6 | Yes, each with each.
 choose: What is the safe way?
   ( ) Join first, then throw out what is too much | How will you know it?
   (x) One row for each key, then join | Yes. Nothing can multiply.
@@ -915,7 +912,7 @@ H150 has no booking, so all its columns from the desk are NULL. If you asked for
 
 ### The end of the month
 
-H112 was due out on 31 March, and it has no trip. But we allow one day, and the day after stands in April's file. That border is called a [[cut-off|cut-off]]. `look next month` names a place to look. It is not an answer yet.
+H112 was due out on 31 March, and it has no trip. But we allow one day, and the day after stands in April's file. That border is called a [[cut-off|cut-off]]. `look next month` is no answer yet.
 
 ```widget cell id=order-of-reasons
 lang: sql
@@ -1086,7 +1083,7 @@ hires | trips | cents
 12    | 12    | 166450
 ```
 
-The first line adds up the explanations. The second one asks the tables themselves, with <<sec:sql:exp.subqueries|queries in brackets>>. Both say 12 hires, 12 trips and 1664.50 florins. If the lines differ, something is wrong: a record was lost, one was counted twice, or a number was changed. Look for it before you go on.
+The first line adds up the explanations. The second one asks the tables themselves, with <<sec:sql:exp.subqueries|queries in brackets>>. Both say 12 hires, 12 trips and 1664.50 florins. If the lines differ, something is wrong: a record was lost, one was counted twice, or a number was changed.
 
 If they agree, that is a good sign and no proof. One record lost and one counted twice can cancel each other. So also ask which refs are missing in `explained`, and which stand there twice.
 
@@ -1202,7 +1199,7 @@ choose: Both sides say 1664.50 florins. Does that prove that each hire has the r
 
 ## The book and the movers {#match.workshop}
 
-Old Mr Ludlam has rented out pianos all his life, and now the Wimpernels take over. His book is clean by now. `ludlam` holds 6 rentals, with `no`, `piano`, `customer`, `start` (the first day) and `cents`. 2 more wait in `ludlam_aside`, without a start. The movers, who carried the pianos, have sent a list of their own:
+The Wimpernels take over old Mr Ludlam's pianos, and his book is clean by now. `ludlam` holds 6 rentals, with `no`, `piano`, `customer`, `start` (the first day) and `cents`. 2 more wait in `ludlam_aside`, without a start. The movers, who carried the pianos, have sent a list of their own:
 
 ```sql body id=the-movers
 SELECT job, no, day, piano
@@ -1618,7 +1615,7 @@ coach: \bday\s*-\s*b\.start\b|\bstart\s*-\s*m\.day\b => A minus between two text
 coach: \bstart\s*(<>|!=)\s*(\w+\.)?day\b|\bday\s*(<>|!=)\s*(\w+\.)?start\b|\)\s*>=\s*1\b|\)\s*>\s*0\b => Rental 17 was moved one day late, and one day is allowed. Only more than 1 day is a difference.
 coach: \)\s*>\s*[2-9]|\)\s*>=\s*[3-9] => Rental 18 was moved 2 days early, and that is more than 1 day.
 coach: ^(?![\s\S]*([Aa][Bb][Ss]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn])) => Too far on one side gives a number below zero, and that is never more than 1. Use abs to drop the minus.
-miss: Check the words, the order and the limits. The days may be 1 apart, not more.
+miss: Check the words, the order and the limits.
 hint: b is the rental, m is the job, and m.n counts the jobs.
 ```
 

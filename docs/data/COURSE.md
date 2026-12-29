@@ -2,7 +2,7 @@
 
 The plan for the writers. Facts: [FACTS.md](FACTS.md). Engine: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets: as in the other books (`docs/v5/LEARNING.md` 7, `READER.md` 5, `BOOK-CPP.md`).
 
-**Every snippet and every output stands in `world/cells/*.md`**, not here: 78 examples (`body id=`), 77 tasks (cells, each with its start, key, wrong answers, the reply to each, and what it prints), 3 spots and one long program to read and change. This file names them by id.
+**Every snippet and every output stands in `world/cells/*.md`**, not here: 81 examples (`body id=`), 77 tasks (cells, each with its start, key, wrong answers, the reply to each, and what it prints), 3 spots and one long program to read and change. This file names them by id.
 
 | Command (in `docs/data/world/`) | Does |
 |---|---|
@@ -306,7 +306,7 @@ New: idempotent, `line_num`, file and line as key, `ON CONFLICT DO NOTHING`, del
 
 ### Chapter 3: Fix IDs, dates, blanks and doubles (`clean`, SQL and Python)
 
-Before it: SQL chapter 3, `s:int.groups`, `s:int.having`, `s:exp.exists`, `s:exp.ranking`, `s:exp.partitions`, `s:mas.cte`. For 3.3 and part of 3.4 also chapter 2 here.
+Before it: SQL chapter 3, `s:int.groups`, `s:int.having`, `s:exp.exists`, `s:exp.union`, `s:exp.windows`, `s:exp.ranking`, `s:exp.partitions`, `s:mas.cte`. For 3.3 and part of 3.4 also chapter 2 here.
 
 **3.1 `clean.numbers` Test first, then convert** (290, SQL) Goal: turn text into a number only when it is one.
 New: `CAST`, `GLOB`, repair and guess. Needs: s:ama.case, s:ama.functions, s:mas.cte. Body: `cast-traps` (1, 0, 0 and no error), `only-digits`. Predict: `p-minus-five` (0 1 1: the empty text passes, so test for it too). Anatomy: `NOT GLOB '*[^0-9]*'`. Task `fee-to-cents`: `1,240.00` has a comma for thousands; drop it, then test. Checkpoint: what `CAST('n/a' AS INTEGER)` gives (0, and that is a lie); what a value that fails should become (NULL, with the text kept).
@@ -327,10 +327,10 @@ New: UTC, offset, moment and calendar day. Needs: 3.4. Body: `late-van`. Scene (
 New: blank list, not known and does not apply, `VALUES` as a small table. Needs: s:ama.null, s:exp.coalesce, s:mas.cte. Body: `what-is-nothing` (15 and 7.5). Task `who-has-a-phone`: 9 cards, 5 phones. Text: H107 has no day back because it is out, H108 no fee because nobody wrote it down. Checkpoint: one list for all columns? (no: a dash may mean something elsewhere); fee `n/a` as 0? (no: that says free).
 
 **3.7 `clean.doubles` The same row twice** (240, SQL) Goal: tell a true copy from two facts that look alike.
-New: exact copy. Needs: s:int.groups, s:int.having. Body: `same-twice`. Predict: `p-two-trips` (2 trips, 1 ref: no doubles). Task `true-copies`: three late cards come in first, and two cards stand there twice, 0031 and 0103. The school (0007) and the Pikes (0058) have two cards each that differ in the phone or the day, and they are no copies. Checkpoint: which columns must agree (all but the line number); is `DISTINCT` a cure for a join that gives too many rows? (no, it hides the mistake).
+New: exact copy. Needs: s:int.groups, s:int.having. Body: `same-twice`. Predict: `p-two-trips` (2 trips, 1 ref: no doubles). Task `true-copies`: three late cards come in first, and two cards stand there twice, 0031 and 0103. The school (0007) and the Pikes (0058) have two cards each that differ in the phone or the day, and they are no copies. Text: the two copies are equal, so either may go; we always keep the first, so that every run does the same. Checkpoint: which columns must agree (all but the line number); is `DISTINCT` a cure for a join that gives too many rows? (no, it hides the mistake).
 
 **3.8 `clean.versions` Which one is right?** (280, SQL) Goal: keep one row for each key, by a rule without ties, and say what became of the others.
-New: version, near double, tie. Needs: s:exp.ranking, s:exp.partitions, 3.2. Body: `newest-first`. Scene: three cards of two bands, numbered. Task `one-card-each`: a late card with the id 58 comes in first. Lines 2, 4, 5, 6, 11, 10: band 0058 keeps line 11. Text: Zoe and Zoë have one number after 3.2, so the number decides. Where only the names are alike, a program may propose and a person decides. Checkpoint: why `line` stands last in the order (it settles ties); `MAX()` on every column? (builds a card that never existed).
+New: version, near double, tie. Needs: s:exp.ranking, s:exp.partitions, 3.2. Body: `newest-first`. Scene: three cards of two bands, numbered. Task `one-card-each`: a late card with the id 58 comes in first. Lines 2, 4, 5, 6, 11, 10: band 0058 keeps line 11. Text: cards of one day are a tie, and `line` settles it: the later line wins, for it was written later. Zoe and Zoë have one number after 3.2, so the number decides. Where only the names are alike, a program may propose and a person decides. Checkpoint: why `line` stands last in the order (it settles ties); `MAX()` on every column? (builds a card that never existed).
 
 **3.9 `clean.layers` From raw to clean** (270, SQL) Goal: join the repairs of this chapter into one run: raw, staged, clean, and the rows that wait.
 New: `CREATE TABLE ... AS`. Needs: 2.1, 3.1 to 3.8, s:exp.exists. Body: `staged-lines`. Scene (`tile`): 13 lines go in; 10 come out clean, 2 wait with a reason, 1 was a copy. Task `raw-to-clean`: a late line, H118 of band 0090, comes in first. Five lines of output: 10, and then the lines 7, 11, 12 and 15, each with its reason. Line 7 is named as the exact copy. Text: a repair and a verdict are two steps. First every line is repaired as far as a rule goes, and only then judged. Checkpoint: 13 = 10 + 2 + ? (1, the copy: name it too); a new rule arrives next week (run again from raw; nothing was painted over).
@@ -345,7 +345,7 @@ Before it: `s:int.join`, `s:int.left-join`, `s:exp.exists`, `s:exp.coalesce`, `s
 New: join key test. Needs: 1.1. Body: `twice-in-store`. Task `is-it-a-key`: a late scan without a ref comes in, so 13 rows, 10 refs, 2 without. Checkpoint: you add up money from the desk: which side must have each ref once? (the store: a second trip would count the fee again); what a NULL key joins with (nothing, not even another NULL).
 
 **4.2 `match.fanout` The sum that grew** (270) Goal: join without multiplying money.
-New: fan-out of sums, one row for each key first. Needs: s:int.join. Body: `sum-that-grew` (161700, and 153450 is true: the 82.50 of H105 twice). Predict: `p-two-by-three` (6). Scene: one hire, two trips, two rows, two fees. Task `one-row-first`: H105 5 and 5, H106 1 and 2, and the late hire H120 2 and 2, which left in two trips. Checkpoint: a repair with `SUM(DISTINCT cents)`? (no: two hires may cost the same); 2 rows left and 3 right (6); the safe way (bring the many side to one row for each key).
+New: fan-out of sums, one row for each key first. Needs: s:int.join. Body: `sum-that-grew` (161700, and 153450 is true: the 82.50 of H105 twice). Predict: `p-two-by-three` (6). Scene: one hire, two trips, two rows, two fees. Task `one-row-first`: H105 5 and 5, H106 1 and 2, and the late hire H120 2 and 2, which left in two trips. Checkpoint: a repair with `SUM(DISTINCT cents)`? (no: two hires may cost the same); the safe way (bring the many side to one row for each key).
 
 **4.3 `match.missing` Only on one side** (250) Goal: list what has no partner, in both directions.
 New: anti-join as a routine, both directions. Needs: s:exp.exists. Body: `no-booking` (509 to 512). Task `no-trip`: H108, H111, H112. Its last line reads `both_sides`, so the trip without a ref has to stay in the store. Checkpoint: why `NOT IN` finds nothing (one NULL in its list); one direction enough? (no); 80 % match, done? (no: which 20 %, and why).
@@ -369,27 +369,27 @@ New: control sum of a reconciliation. Needs: 4.6. Body: `both-sides` (12 hires, 
 Before it: chapters 1 and 4, `s:exp.exists`, `s:exp.windows`, `s:mas.cte`. For 5.5 also `p:exp.exceptions` and 2.4.
 
 **5.1 `checks.query` A check looks for the bad ones** (260, SQL) Goal: write a rule as a query that finds what breaks it.
-New: check, the six kinds (all there, once, allowed, in agreement, recent, equal to the source). Needs: s:beg.where. Body: `bad-pieces`. Scene (`tile`): the six questions, each with an example from March. Task `back-too-early`: H122. Checkpoint: a check gives no rows (good, or the table is empty: 5.2); allowed is the same as true? (no).
+New: check, the six kinds (all there, once, allowed, in agreement, recent, equal to the source). Needs: s:beg.where. Body: `bad-pieces`. Scene (`tile`): the six questions, each with an example from March. Task `back-too-early`: late papers come in first, two of them about H128 with different days back; H122 and one H128 came back too early, and out and back on one day is fine. Checkpoint: a check gives no rows (good, or the table is empty: 5.2); allowed is the same as true? (no).
 
 **5.2 `checks.unknown` The row that slips through** (260, SQL) Goal: catch NULL and the empty table.
-New: `IS NOT TRUE`, the "not empty" check. Needs: 1.5. Body: `slips-through` (1 and 2), `empty-passes`. Predict: `p-not-of-null` (NULL 1). Task `both-bad-ones`. Checkpoint: `WHERE pieces < 1` and a NULL (not found); which check does an empty table fail (only "not empty"); the safe form (`(rule) IS NOT TRUE`).
+New: `IS NOT TRUE`, the "not empty" check. Needs: 1.5. Body: `slips-through` (1 and 2), `empty-passes`. Predict: `p-not-of-null` (NULL, then 1). Task `both-bad-ones`: with a late hire of -1 there are three, H123, H125 and H127. Text: without any rows `SUM` gives NULL and `COUNT(*)` gives 0. Checkpoint: `WHERE pieces < 1` and a NULL (not found); which check does an empty table fail (only "not empty"); the safe form (`(rule) IS NOT TRUE`).
 
 **5.3 `checks.links` Once, and known** (230, SQL) Goal: check keys and links where the table does not guard them.
-New: nothing; two old tools as checks. Needs: 4.1, 4.3, 1.6. Body: `twice-on-monday`. Task `unknown-band`: H124. Checkpoint: why check when the table has a key? (raw tables have none, and not every database enforces them); an orphan in plain words (a row that points at nobody).
+New: nothing; two old tools as checks. Needs: 4.1, 4.3, 1.6. Body: `twice-on-monday`. Task `unknown-band`: H124, and the late hire H127, whose band nobody wrote down. Checkpoint: why check when the table has a key? (raw tables have none, and not every database enforces them); an orphan in plain words (a row that points at nobody).
 
 **5.4 `checks.report` All checks on one page** (250, SQL) Goal: put many checks into one small table of rule and number.
-New: check report. Needs: s:exp.union, 5.1. Body: `two-checks`. Task `third-check`: one ref stands there four times; the check says 1, the number of refs, not of rows. Checkpoint: why show rules with 0? (so you see that they ran); the report has one row for each (check).
+New: check report. Needs: s:exp.union, 5.1. Body: `two-checks`. Task `third-check`: a view with three rules. The report runs before and after late rows, and `ref once` says 1, then 2: the number of refs, not of rows. Checkpoint: why show rules with 0? (so you see that they ran); the report has one row for each (check).
 
 **5.5 `checks.stop` Fail loudly** (260, Python) Goal: stop the load when a check fails, with a message that helps.
-New: gate, stop and warn, `raise` in a load. Needs: 2.4. Body: `loud`. Scene (`tile`, `fork`): checks between raw and clean; a no closes the gate. Task `stop-the-load`. Text: in SQL alone, a table with `CHECK (bad = 0)` does the same. Checkpoint: a message has (rule, number, example); print or raise? (raise: a print is easy to overlook).
+New: gate, stop and warn, `raise` in a load. Needs: 2.4. Body: `loud`. Scene (`tile`, `fork`): checks between raw and clean; a no closes the gate. Task `stop-the-load`: Monday stops at H123 and H125 and nothing of it is loaded; Tuesday goes in with 2 rows. Text: in SQL alone, a table with `CHECK (bad = 0)` does the same. Checkpoint: a message has (rule, number, example); print or raise? (raise: a print is easy to overlook).
 
 **5.6 `checks.aside` Put aside, not thrown away** (310, SQL) Goal: move bad rows to their own table with a reason, and prove that none is lost.
-New: quarantine, limit. Needs: 3.9, 4.6, s:exp.windows. Body: `nobody-lost` (7 = 6 + 1, counted in three real tables; it knows one rule only, and the text says so). Tasks: `two-tables` (`pieces >= 1` and `pieces < 1` lose the NULL: 7, 5 and 1) · `one-reason-to-wait` (five of seven wait, with four reasons). Text: it needs an owner and a limit, or it becomes a drawer that nobody opens; Fermata has opened one. Checkpoint: 7 came in, 2 clean, 4 aside (one is lost); the sum is right, is each row in the right place? (not proven); who empties it (a named person).
+New: quarantine, limit. Needs: 3.9, 4.6, s:exp.windows. Body: `nobody-lost` (7 = 6 + 1, counted in three real tables; it knows one rule only, and the text says so). Tasks: `two-tables` (`pieces >= 1` and `pieces < 1` lose the NULL; with a late hire 8 come in, 5 are clean and 3 wait) · `one-reason-to-wait` (four late hires come in; eight rows wait, with four reasons, the deepest first). Text: a gate is a table that lets a load pass or stops it, said again here for readers without Python. The table of the bad ones needs an owner and a limit, or it becomes a drawer that nobody opens; Fermata has opened one. Checkpoint: 7 came in, 2 clean, 4 aside (one is lost); the sum is right, is each row in the right place? (not proven); who empties it (a named person).
 
 **5.7 `checks.totals` Three errors, one good total** (300, SQL) Goal: compare with the source by group, count and sum, and ask how fresh it is.
-New: control total, cancelling errors, freshness. Needs: 4.2, 4.6. Body: `all-is-well` (7 hires and 22000 cents on both sides). Task `day-by-day`: three days differ, and 9 April stands on paper only, so the join must keep both sides. Text: newest day in the data, and the time of the load, are two questions. Checkpoint: totals agree, days do not (errors cancel); compare what (count and sum, for each group); the newest hire is ten days old (fresh load, old data).
+New: control total, cancelling errors, freshness. Needs: 4.2, 4.6. Body: `all-is-well` (7 hires and 22000 cents on both sides). Task `day-by-day`: late papers come in first, and five days differ. 10 April is loaded only and 9 April stands on paper only, so the join must keep both sides. Text: newest day in the data, and the time of the load, are two questions. Checkpoint: totals agree, days do not (errors cancel); compare what (count and sum, for each group); the newest hire is ten days old (fresh load, old data).
 
-**5.8 `checks.workshop` New pianos** (360) Body: `six-new`. Tasks: `ws5-four-checks` (5.1 to 5.4) · `ws5-test-the-check` (a check that never fails may be broken: plant a bad row; 5.2) · `ws5-aside` (six rows, one verdict each; 5.6) · `ws5-warn-or-stop` (Python; 5.5). Checkpoint: a check has shown 0 for a year (plant a bad row and see); the fee is missing: stop or warn? (it depends on who needs it; write it down before it happens).
+**5.8 `checks.workshop` New pianos** (360) Body: `six-new`. Tasks: `ws5-four-checks` (the view after three late rentals says 3, 0, 2, 3, and over an empty table 0, 1, 0, 0; 5.1 to 5.4) · `ws5-test-the-check` (a check that never fails may be broken: three bad days go in, and it must say 0, then 3; 5.2) · `ws5-aside` (eleven rows with five late ones, one verdict each, 2 fine; 5.6) · `ws5-warn-or-stop` (Python: the first load warns, then stops, the second only warns; 5.5). Checkpoint: a check has shown 0 for a year (plant a bad row and see); the fee is missing: stop or warn? (it depends on who needs it; write it down before it happens).
 
 ### Chapter 6: Measure quality (`quality`, SQL and Python)
 
@@ -399,24 +399,24 @@ Before it: 5.1, `s:intro.calculating`, `p:ama.functions`, `p:int.comprehensions`
 New: truth, positive, true and false positive and negative (as caught, false alarm, missed, left alone; both names from here on). Needs: s:int.groups, s:ama.case. Body: `four-kinds`. Scene (`table` of two rows and two columns, with the names in its cells): a slip walks into its box. Task `name-the-boxes`: 3, 1, 2, 14. Text: Winnie compared 20 slips with the paper: that is the truth. Checkpoint: what is "positive" (what you look for, here a wrong slip); flagged and right (false alarm); without the paper? (no truth, no measure).
 
 **6.2 `quality.accuracy` Right most of the time** (250, SQL) Goal: work out accuracy, and see when it says little.
-New: accuracy, base rate. Needs: 6.1, s:ama.aggregates. Body: `mostly-right` (0.85). Task `lazy-check`: 0.85 and 0.75. Predict: `p-always-fine` (1000 parcels, 20 damaged, a checker that always says fine: 0.98). Checkpoint: why accuracy flatters here (wrong slips are rare); what to compare with (the lazy check).
+New: accuracy, base rate. Needs: 6.1, s:ama.aggregates. Body: `mostly-right` (0.85). Task `lazy-check`: spring and summer apart, 0.8 against 0.7 and 0.9 against 0.8. Our check gets better, and so does the lazy one. Predict: `p-always-fine` (1000 parcels, 20 damaged, a checker that always says fine: 0.98). Checkpoint: why accuracy flatters here (wrong slips are rare); what to compare with (the lazy check).
 
 **6.3 `quality.precision-recall` Two questions** (280, SQL) Goal: say of the flagged how many were wrong, and of the wrong how many were flagged.
-New: precision, recall. Needs: 6.1. Body: `two-questions` (3 caught both times; of 4 flagged, of 5 wrong). Scene (`tile`, `meter`): 3 of 4, 3 of 5. Predict: `p-flag-them-all` (0.25 and 1). Task `both-measures`. Checkpoint: many false alarms, which falls (precision); many missed (recall); flag everything (recall 1, precision 0.25).
+New: precision, recall. Needs: 6.1. Body: `two-questions` (3 caught both times; of 4 flagged, of 5 wrong). Scene (`tile`, `meter`): 3 of 4, 3 of 5. Predict: `p-flag-them-all` (0.25 and 1). Task `both-measures`: 0.75 and 0.6. Checkpoint: many false alarms, which falls (precision); many missed (recall); flag everything (recall 1, precision 0.25).
 
 **6.4 `quality.cost` Which mistake costs more?** (300, Python) Goal: choose a limit by what each mistake costs.
-New: limit, trade, F1, undefined, a list times a number. Needs: p:int.comprehensions, 6.3. Body: `move-the-limit`. Task `price-of-a-miss`: 55, 65, 90 minutes. Text: F1 joins both in one number, 2PR / (P + R): 0.57, 0.67, 0.57. It likes limit 2; the minutes like limit 1. F1 does not know what a miss costs. A limit that was chosen on these 20 slips looks better on them than it is: measure it on fresh ones. Checkpoint: a miss is dear (lower the limit); nothing flagged, precision? (undefined, neither 0 nor 1); you chose the limit on one set of slips, where do you measure it? (on others).
+New: limit, trade, F1, undefined, a list times a number. Needs: p:int.comprehensions, 6.3. Body: `move-the-limit`. Task `price-of-a-miss`: 55, 65, 90 and 150 minutes for the limits 1 to 4. Text: F1 joins both in one number, 2PR / (P + R): 0.57, 0.67, 0.57. It likes limit 2; the minutes like limit 1. F1 does not know what a miss costs. A limit that was chosen on these 20 slips looks better on them than it is: measure it on fresh ones. Checkpoint: a miss is dear (lower the limit); nothing flagged, precision? (undefined, neither 0 nor 1); you chose the limit on one set of slips, where do you measure it? (on others).
 
 **6.5 `quality.sample` A fair handful** (310, Python) Goal: draw a sample that can speak for the whole, and weigh its parts.
-New: random sample, `random.sample`, seed, strata, weight. Needs: p:ama.functions, p:ama.totals. Body: `five-slips`. Scene: 900 and 100 slips; 50 from each; weighed back. Tasks: `draw-fairly` (sort, set the seed, draw from each pile) · `weigh-the-piles` (0.066, not 0.17). Text: sort first, store the seed **and** the drawn ids; a sample of flagged rows tells you nothing about the missed. Checkpoint: the first 50 of the file, fair? (no: one week, one mood); for recall you must also look at (rows without a flag); unweighted here (far too high).
+New: random sample, `random.sample`, seed, strata, weight. Needs: p:ama.functions, p:ama.totals. Body: `five-slips`. Scene: 900 and 100 slips; 50 from each; weighed back. Tasks: `draw-fairly` (sort, set the seed, draw from each pile) · `weigh-the-piles` (0.066, not 0.17; and 0.274 in a second round with the counts swapped). Text: sort first, store the seed **and** the drawn ids; a sample of flagged rows tells you nothing about the missed. Checkpoint: the first 50 of the file, fair? (no: one week, one mood); for recall you must also look at (rows without a flag); unweighted here (far too high).
 
 **6.6 `quality.range` How sure are you?** (270, Python) Goal: give a range with every share.
-New: Wilson interval, sample size. Needs: 6.5. Body: `wilson` (9 of 10: 0.60 to 0.98; 900 of 1000: 0.88 to 0.92). Task `how-sure`: 0.23 to 0.88. Text: use the function; know what goes in; it repairs no unfair sample and does not fit a weighted share. Checkpoint: 10 of 10 (0.72 to 1: not proof); ten times the sample (about a third of the width); "95 %" (such ranges hold the true value about 95 times in 100).
+New: Wilson interval, sample size. Needs: 6.5. Body: `wilson` (9 of 10: 0.60 to 0.98; 90 of 100: 0.83 to 0.94; 900 of 1000: 0.88 to 0.92; 10 of 10: 0.72 to 1). Task `how-sure`: 0.23 to 0.88. Text: use the function; know what goes in; about 95 in 100 of the ranges hold the true share, and only about 83 or 84 when that share is very close to 0 or 1, for a large sample too (worked out: the worst case is 0.836 for n = 10 and 0.839 for n = 100); it repairs no unfair sample and does not fit a weighted share. Checkpoint: 10 of 10 (0.72 to 1: not proof); ten times the sample (about a third of the width); "95 %" (such ranges hold the true value about 95 times in 100).
 
 **6.7 `quality.agree` Winnie and Cuthbert disagree** (330, Python and SQL) Goal: measure how far two people agree beyond luck.
-New: agreement, agreement by luck, Cohen's kappa. Needs: 6.1. Body: `luck-alone` (Python: ten slips, two people who answer without looking; 4 and 5 times "wrong"; 0.2 + 0.3 = 0.5), first told in slips, then in fractions. Body: `two-readers` (SQL: 13, 2, 1, 4). Task `more-than-luck`: 0.85, 0.6, 0.625. Predict: `p-one-word` (both always say fine: kappa stops with a division by zero, it is undefined). Text: show both numbers and the table; agreement is not truth; low? make the rule clearer and take a new sample. Checkpoint: may Cuthbert see Winnie's answers first? (no); kappa 0 (no better than luck).
+New: agreement, agreement by luck, Cohen's kappa. Needs: 6.1. Body: `luck-alone` (Python: ten slips, two people who answer without looking; 4 and 5 times "wrong"; 0.2 + 0.3 = 0.5), first told in slips, then in fractions. Body: `two-readers` (SQL: 13, 2, 1, 4). Task `more-than-luck`: 0.85, 0.6, 0.625, and for 20 other slips 0.85, 0.5, 0.7. Predict: `p-one-word` (both always say fine: kappa stops with a division by zero, it is undefined). Text: show both numbers and the table; agreement is not truth; low? make the rule clearer and take a new sample. Checkpoint: may Cuthbert see Winnie's answers first? (no); kappa 0 (no better than luck).
 
-**6.8 `quality.workshop` Judge the judge** (330) Body: `twelve-pairs`. Tasks: `ws6-doubles` (SQL: 0.67 and 0.8; 6.3) · `ws6-never-flags` (Python: None, not 0; 6.4) · `ws6-quiet-pile` (Python: recall when only samples were checked: 256 bad rows and 0.62; at the ends of the range 0.86 and 0.32; 6.5, 6.6) · `ws6-one-label` (Python: 0.9 agreement, kappa 0.23, the rare label; 6.7). Checkpoint: 2 bad rows in the quiet pile move recall from 0.32 to 0.86, what helps? (check more rows without a flag); 0.9 and 0.23, which one do you report? (both, and the table).
+**6.8 `quality.workshop` Judge the judge** (330) Body: `twelve-pairs`. Tasks: `ws6-doubles` (SQL: 0.67 and 0.8; 6.3) · `ws6-never-flags` (Python: None, not 0; 6.4) · `ws6-quiet-pile` (Python: recall when only samples were checked: 260 bad rows and 0.63; at the ends of the range 190 and 0.86, 500 and 0.33; 6.5, 6.6) · `ws6-one-label` (Python: 0.9 agreement, kappa 0.23 for the rare label, 0.8 for a common one; 6.7). Checkpoint: 2 bad rows in the quiet pile move recall from 0.33 to 0.86, what helps? (check more rows without a flag); 0.9 and 0.23, which one do you report? (both, and the table).
 
 ## 5. The capstone: May (`may`)
 
@@ -426,55 +426,58 @@ Before it: chapters 1 to 6. A chapter of its own behind chapter 6, because each 
 
 **7.2 `may.clean` Judge each line** (170, SQL) Uses 3.1, 3.4, 3.6, 3.7, 5.6. Body: `may-raw`. Task `may-judge`: H305 exact copy, H306 back before out, H308 no real pieces. H310 and H311 are **not** bad: one comes back in June, the other is still out. Checkpoint: why the empty day back must become NULL before the test (as a text it stands before every day).
 
-**7.3 `may.trips` Whose day was it?** (170, SQL) Uses 3.3, 3.5, 3.6. Body: `may-scans`. Task `may-trips`: ref, day and pieces of three scans; two hours, not one. Text: with the `+1 hour` of March, scan 602 falls on 4 May instead of 5 May. One day is within the tolerance, so no reason would change and nobody would notice. Checkpoint: how would you notice such a mistake? (test a scan whose day you know).
+**7.3 `may.trips` Whose day was it?** (170, SQL) Uses 3.1, 3.3, 3.5, 3.6. Body: `may-scans`. Task `may-trips`: ref, day and pieces of three scans; two hours, not one. Text: with the `+1 hour` of March, scan 602 falls on 4 May instead of 5 May. One day is within the tolerance, so no reason would change and nobody would notice. Checkpoint: how would you notice such a mistake? (test a scan whose day you know).
 
-**7.4 `may.tables` A table that guards itself** (170, SQL) Uses 1.3 to 1.6. Body: `may-seven`. Task `may-tables`: rules and a link; nine hires stay, the lines 8, 10 and 99 are refused, and the list of links shows `cards | band`. Text: the last part of the program lists what was refused. Without it, `OR IGNORE` would hide it; it does not skip a broken link, that is an error. Checkpoint: the judge of 7.2 and the table refuse the same lines, why have both? (one names the reason, the other guards against tomorrow).
+**7.4 `may.tables` A table that guards itself** (170, SQL) Uses 1.3, 1.5, 1.6, 3.4. Bodies: `may-seven`; `may-who-points` (a link, and how SQLite tells where it points). The rules stand there as a list of sentences. Task `may-tables`: nine hires stay, the lines 8, 10 and 99 are refused, and the list of links shows `cards | band`. Text: the last part of the program lists what was refused. Without it, `OR IGNORE` would hide it; it does not skip a broken link, that is an error. Checkpoint: the judge of 7.2 and the table refuse the same lines, why have both? (one names the reason, the other guards against tomorrow).
 
-**7.5 `may.nokey` Two trips without a name** (160, SQL) Uses 4.3, 4.4, 4.5. Body: `may-lost-scans`. Task `may-no-ref`: 608 is H307, 611 is nobody. Checkpoint: is 611 a failure of the program? (no: nobody fits, and a person asks Cuthbert).
+**7.5 `may.nokey` Two trips without a name** (160, SQL) Uses 4.3, 4.4, 4.5. Bodies: `may-lost-scans`; `may-big-hires` (a limit behind `ON` loses no row). Task `may-no-ref`: 608 is H307, 611 is nobody. Late papers come in first, to test each limit: 614 is H314, and 615 is H316. Checkpoint: is 611 a failure of the program? (no: nobody fits, and a person asks Cuthbert).
 
-**7.6 `may.explain` Every hire, one reason** (180, SQL) Uses 4.2, 4.6, 4.7. Body: `may-found`. Task `may-explain`: 11 hires and 12 trips; 6 hires match, and each of the others has a reason. Checkpoint: H310 and H311 both leave on 31 May; why only H310 has to wait for June's file (the scan of H311 is here).
+**7.6 `may.explain` Every hire, one reason** (180, SQL) Uses 4.2, 4.6, 4.7. Bodies: `may-found`; `may-first-yes` (the first yes of a `CASE` wins). Task `may-explain`: 11 hires and 12 trips; 6 hires match, and each of the others has a reason. Checkpoint: H310 and H311 both leave on 31 May; why only H310 has to wait for June's file (the scan of H311 is here).
 
 **7.7 `may.report` How good is it?** (170, Python) Uses 6.3, 6.6. Body: `may-checked`. Task `may-report`: precision 0.94 (0.8 to 0.98), recall 0.88 (0.73 to 0.95). Checkpoint: why the range is wide (32 and 34 cases are few).
 
-**7.8 `may.whole` Load May in one go** (240, Python) Uses all of chapters 2, 3 and 5. Body: `may-day-of`. Then `may-in-one-go`, a run cell without a task: about 130 short lines that read both raw files, check the headers, repair, judge, fill three tables, and stop if a booking is lost. The reader runs it, then changes it: spoil the header, send March through it. It loads and judges only; the matching stays in 7.5 and 7.6. It ends with the report the reader could send, as a `text` fence. It has no adjective:
-
-*12 lines from the Desk: 9 clean hires, 2 put aside, 1 copy. 12 trips from the Store: 10 with a ref, 1 found by day and pieces (scan 608 is H307), 1 that fits no hire (scan 611). 6 of 11 hires match. Open: H305 left 3 days late. H309 sent 2 for 1. H399 was never booked. H306 and H308 need Winnie. H310 was due out on 31 May: look for it in June's file. Scan 611 needs Cuthbert. Of 32 matches that a person checked, 30 were right (0.94, range 0.8 to 0.98).*
+**7.8 `may.whole` Load May in one go** (240, Python) Uses all of chapters 2, 3 and 5. Body: `may-day-of`. Then `may-in-one-go`, a run cell without a task: one program that reads both raw files, checks the headers, repairs, judges, fills three tables, and stops if a booking is lost. The reader runs it, then changes it: spoil the header, send March through it. It loads and judges only; the matching stays in 7.5 and 7.6. The reader writes the report, and compares it with the one in the page, a `text` fence. It has no adjective: the lines of the Desk and the trips of the Store, how many match, what is open and who decides, and precision and recall with their ranges and what each is a share of.
 
 Checkpoint: H306 and H308 (ask the Desk); H399 (ask Cuthbert); the fault `two` comes every month (a rule at the Desk, not a repair here).
 
 ### 5.1 The checks, the known mistakes and the hints
 
-Each task of 7.1 to 7.7 is a step of a guided project (ENGINEERING.md 11, GUIDED-PROJECTS.md), so it has `check` in place of `coach`, `miss` and `hint`. The `reject` programs of `cells/7-may.md` become the `from` of a `known`, and their `reply` its text, without the sentence that says how to mend it: that belongs in a hint. "Start" means that the starting code makes the mistake. All signatures were run on the May files with `tests/lib/step_checks.py`: each fits its program and not the answer. `expect` stays as it is, so each step has the last check "Nothing is missing, and nothing is left over" too.
+Each task of 7.1 to 7.7 is a step of a guided project (ENGINEERING.md 11, GUIDED-PROJECTS.md), so it has `check` in place of `coach`, `miss` and `hint`. The words of each cause and each hint stand in `07-may.md`, and the programs that prove them there and in `cells/7-may.md`. This is what they cover. `expect` adds a last check to each step, "Nothing is missing, and nothing is left over".
 
-| Step | Checks | Known mistakes: signature, program |
+The answer for May alone could be typed by hand, or come from a rule that fits May by chance. So six of the seven steps have a check with late papers (`run` and `gives`), and `may-no-ref` puts its late papers in front of the query and has a `needs`. The data of the late papers is chosen so that each likely wrong rule changes a row.
+
+| Step | Checks | Known mistakes |
 |---|---|---|
-| `may-open` | *The file of the Desk*: row `desk_may.csv True 12` · *The file of the Store*: row `store_may.csv True 12` | Desk: the header was counted, shows `desk_may.csv * 13` (start) · Store: the hidden mark, shows `store_may.csv False *` (reject 1) |
-| `may-judge` | *The copy of H305 is found*: row `H305 \| exact copy` · *H306 and H308 have their reasons*: rows `H306 \| back before out`, `H308 \| no real pieces` · *No good line is refused*: `rows: 3` | No good line: days compared as they were written, shows `H310 \| back before out` (reject 1) · an empty day became two dashes, shows `H311 \| back before out` (reject 2) |
-| `may-trips` | *Scan 603 has a ref with a zero*: row `603 \| H303 \| 2026-05-06 \| 1` · *Scan 602 left after midnight*: row `602 \| H302 \| 2026-05-05 \| 2` · *Scan 608 has no ref, so NULL*: row `608 \| NULL \| 2026-05-18 \| 5` | 603: the O is still there, shows `603 \| H3O3 \| *` (start) · 602: one hour, as in March, shows `602 \| * \| 2026-05-04 \| 2` (reject 1) · 608: an empty text, shows `608 \|  \| *`, two spaces (reject 2) |
-| `may-tables` | *Nine hires stay*: row `9` · *The lines 8 and 10 are refused*: rows `8 \| H306`, `10 \| H308` · *The 32nd of May is refused*: row `99 \| H398` · *A band leads to a card*: row `cards \| band` | Nine: H311 was refused, shows `13 \| H311` (reject 1) · 8 and 10: the word two got in, shows `10` and `99 \| H398`, lacks `10 \| H308` (reject 2) · 32nd: it got in, shows `10` and `10 \| H308`, lacks `99 \| H398` (reject 3) · band: no link yet, shows `9`, lacks `cards \| band` (reject 4) |
-| `may-no-ref` | *Scan 608 has its hire*: row `608 \| H307` · *Scan 611 is there, with NULL*: row `611 \| NULL` | 611: dropped out, shows `608 \| *`, lacks `611 \| *` (reject 1) · days not compared, shows `611 \| H312` (reject 2) · H313 has its own trip, shows `611 \| H313`, lacks `611 \| H312` (reject 3) |
-| `may-explain` | *Two hires are put aside*: row `put aside \| 2 \| 1` · *One hire has to wait for June*: row `look next month \| 1 \| 0` · *Six hires match*: row `match \| 6 \| 7` | aside: the table was left out, shows `never booked \| 0 \| 2`, lacks `put aside \| *` (reject 1) · H308 as never left, shows `put aside \| 1 \| 1` and `never left \| 1 \| 0` (reject 2) · June: H311 has a scan here, shows `look next month \| 2 \| 1` (reject 3) |
-| `may-report` | *Precision and its range*: row `precision 0.94 (0.8, 0.98)` · *Recall and its range*: row `recall 0.88 (0.73, 0.95)` | Precision: swapped, shows `precision 0.88 *` and `recall 0.94 *` (reject 1) · divided by all 40, shows `precision 0.75*` (start) |
+| `may-open` | the file of the Desk · the file of the Store, and no hidden sign in front of its first name or behind its last · a small file: a note over three lines, and names in another order | the header or the empty last piece counted · the hidden mark · the second sign of a line end · lines counted in place of records · names in another order get a True |
+| `may-judge` | H305 is a copy · H306 and H308 have their reasons · three lines are refused, and no more · the late lines (17 of them) | days compared with the day first, or only one of them turned round · an empty day back compared as a text · the first equal line called the copy · reasons in another order · 0, 2.5, `3x`, or nothing, taken for pieces · lines that differ called copies · out and back on one day refused · a copy missed: no day back in either line, far below its first line, or the third of three |
+| `may-trips` | scan 603 · scan 602 · scan 608 · three late scans | the letter O still there · the day of UTC, also at exactly 22:00 · the clock moved too far · an empty text in place of NULL |
+| `may-tables` | nine hires stay · the lines 8 and 10 · 32 May · a band leads to a card · of thirteen more rows three get in | a missing rule for the ref, the band, the day out, the day back or the pieces · a rule that answers NULL · 31 June, which SQLite rolls into July · a rule that refuses what is allowed: no day back, no fee, one day, many pieces, a day in April · `STRICT`, a link to a column that is no key, a link to the wrong table: these stop the program |
+| `may-no-ref` | scan 608 · scan 611 with NULL · the scans 614 and 615 · each trip once · `needs`: the query reads `store_may` | a condition that says yes to nobody (`NOT IN` with a NULL) · 611 dropped out · days or pieces not compared · a hire that has its own trip · the limit too wide, too strict, or on one side only |
+| `may-explain` | put aside · June · the matches · six late hires, and the reasons of H305, H308 and H309 | a NULL falls through to `ELSE` · reasons in another order · H308 as never left · a hire with a trip sent to June · 30 May sent to June · one day late refused · two days early accepted · fewer pieces called a match · the two refs named in place of a rule |
+| `may-report` | precision · recall · other numbers, 7, 9 and 16 | the two swapped · divided by all 40 · not rounded · no range · the range made with all 40 · a number typed into the function |
 
-The hints. The writer turns the first column into one question with a `?`, and the second into one or two sentences. Neither may name the function or the clause that is missing. The third hint is a worked example that the learner has seen; the fourth, the answer, comes from `key`.
+The hints of a step: `ask` is one question, `idea` one or two sentences, and neither names the function or the clause that is missing. `see` names the section to read again and `example` a worked example that the learner has seen. A check has its own where the question is another one. The fourth hint, the answer, comes from `key`.
 
-| Step or check | `ask` is about | `idea` is about | `see` | `example` |
-|---|---|---|---|---|
-| `may-open` | what a header line is, and whether it is a record | open for reading as a table, not as lines | `load.count` | `load.header/by-name` |
-| its check of the Store | what may stand before the first name, and nobody sees it | - | `load.encoding` | - |
-| `may-judge` | which of two equal lines is the copy | one reason for each line, the first that fits | `checks.aside` | `clean.doubles/same-twice` |
-| its check of the good lines | what stands in `back` when a hire is still out, or comes home in June | first make both days comparable, then compare | `clean.dates` | `clean.blanks/what-is-nothing` |
-| `may-trips` | what our clock said when the van left | shift the moment, then take its day | `clean.moments` | `clean.moments/late-van` |
-| its check of 603 | which two signs look the same | - | `clean.lookalikes` | - |
-| its check of 608 | whether an empty text is nothing | - | `clean.blanks` | `clean.blanks/what-is-nothing` |
-| `may-tables` | what must be true of each column of a good hire | one rule for each sentence that must hold | `tables.rules` | `tables.rules/sneaks-in` |
-| its check of the band | how a table knows that a band exists | - | `tables.links` | - |
-| `may-no-ref` | what is left to compare when the ref is missing | keep every scan, and look for its hire | `match.nokey` | `match.nokey/who-is-509` |
-| its check of 611 | what the answer is when nobody fits | - | `match.missing` | - |
-| `may-explain` | which reason goes deeper when two fit | the order of the cases decides | `match.reasons` | `match.reasons/one-reason-each` |
-| `may-report` | out of how many: what the program matched, or what really had a trip | two shares with the same top and another bottom | `quality.precision-recall` | `quality.range/wilson` |
+| Step or check | `see` | `example` |
+|---|---|---|
+| `may-open` | `load.count` | `load.header/by-name` |
+| its check of the Store | `load.encoding` | - |
+| its check of the small file | `load.records` | `load.records/comma-inside` |
+| `may-judge` | `checks.aside` | `clean.doubles/same-twice` |
+| its check of H306 and H308, and of the late lines | `clean.numbers` | `clean.numbers/only-digits` |
+| its check of three lines | `clean.dates` | `clean.blanks/what-is-nothing` |
+| `may-trips` | `clean.moments` | `clean.moments/late-van` |
+| its check of 603 | `clean.numbers` | `clean.layers/staged-lines` |
+| its check of 608 | `clean.blanks` | `clean.blanks/what-is-nothing` |
+| `may-tables` | `tables.rules` | `tables.rules/sneaks-in` |
+| its check of 32 May | `clean.dates` | `clean.dates/sqlite-rolls` |
+| its check of the band | `tables.links` | `may.tables/may-who-points` |
+| `may-no-ref` | `match.nokey` | `match.nokey/who-is-509` |
+| its check of 611 | `match.missing` | `may.nokey/may-big-hires` |
+| `may-explain` | `match.reasons` | `may.explain/may-first-yes` |
+| `may-report` | `quality.precision-recall` | `quality.range/wilson` |
 
-The gate wants that each `from` makes one mistake and gets one cause. The starting codes of `may-open` and `may-trips` make two and three. Take the answer with one thing spoiled there: `may-open` counts `len(records) + 1`, `may-trips` keeps `ref` as it is. With them all 17 mistakes get exactly their own cause (run on the May data with the benches of the gate).
+The gate wants that each `from` makes one mistake and gets one cause. The starting codes of some steps make two or three, so there take the answer with one thing spoiled.
 
 For each step add at least one `reject` with a mistake that nobody described; it must fail without a cause. A new `known` needs a program that makes it.
 
@@ -483,35 +486,36 @@ For each step add at least one `reject` with a mistake that nobody described; it
 - **Brief**, at the start of 7.1: who needs it (Winnie, by Friday), what comes in (two files), what goes out (the tables and the report of 7.8), and that the reader works alone.
 - **Starter files**: `desk_may.csv` and `store_may.csv`, there in every cell. The starting code of each step.
 - **Checklist for what no program can judge**, in 7.8: Does the report say what is open, and who has to decide? Could Cuthbert read it without you? Is each number told with what it is a share of? Do the names in the program say what they hold? Is anything called wrong that is only not known yet?
-- **Interview questions**, in 7.8, three or four, without answers in the page: Why does an empty day back pass a rule? How did you notice that May needs two hours? What would you do with scan 611? Your precision is 0.94: what would you ask before you trust it?
-- **Coach file**: a text for the reader's own AI assistant. It holds the names of the checks and the mistakes of the table above, and these rules: ask first, point at the line and the check, name the section, never write the answer. It must not hold a `key`. 7.8 shows it as a `text` fence to copy.
+- **Questions to answer aloud**, in 7.8 under "If somebody asks", as if Winnie asked: Why does a hire without a day back pass a rule? How would you notice that May needs two hours? What do you do with scan 611? The precision is 0.94: what do you ask before you trust it? A good answer to each stands below, so that a reader who is alone can compare.
+- **Coach file**: a text for the reader's own AI assistant. It holds the names of the checks, the mistakes of the table above, the sections to read again, the kind of SQL, and these rules: ask first, point at the line and the check, name the section, never write the answer. It must not hold a `key`. 7.8 shows it as a `text` fence to copy.
 
 ## 6. Snowflake notes
 
-One short paragraph each, headed "In Snowflake", at the end of the section, never inside a cell. The source is FACTS.md section 7. Nothing was run there: **an expert must check each one against the documentation before release**. "To check" ones stay out until then.
+One short paragraph each, headed "In Snowflake", at the end of the section, never inside a cell. The source is FACTS.md section 7. Nothing was run there. Job F2 checked each one against docs.snowflake.com on 2026-12-28: 21 places, of which four were changed, and two sentences were added. The entry `snowflake` of the glossary says what Snowflake and a standard table are; each chapter links to it at its first note.
 
 | Section | Says | State |
 |---|---|---|
 | 1.3 | `PRIMARY KEY` and `UNIQUE` can be written on a standard table but are not enforced: doubles get in, so check (5.3) | read |
 | 1.4 | `NUMBER(10, 2)` keeps 64.10 as it is, with two places behind the point; `DATE` is a type for days | read |
-| 1.5 | `NOT NULL` and `CHECK` are enforced. Say nothing about a `CHECK` that answers NULL | read; NULL case open |
+| 1.5 | `NOT NULL` and `CHECK` are enforced, also on a standard table. A `CHECK` lets a NULL pass, as here | read |
 | 1.6 | `FOREIGN KEY` is not enforced on standard tables; hybrid tables enforce it | read |
 | 2.2 | loading a CSV: quotes count only with `FIELD_OPTIONALLY_ENCLOSED_BY = '"'`; spaces stay unless `TRIM_SPACE` | read |
 | 2.5 | `COPY INTO` with `ON_ERROR = CONTINUE` leaves bad rows out: compare the counts | read |
 | 2.7 | `COPY INTO` remembers for 64 days which files it has loaded, and skips them; a file that has changed is loaded again, on top of the old rows, so take those out first. `FORCE = TRUE` loads all files again and can double the rows. A key on a standard table stops no doubles, and `INSERT` has no `ON CONFLICT`: use `MERGE`, but it inserts two equal new source rows both, so remove doubles first | read |
 | 3.1 | `TRY_CAST` gives NULL where a cast would fail; `TRY_TO_NUMBER(REPLACE(x, ',', ''), 10, 2)`: the comma for thousands goes out first; without the scale it rounds to a whole number, so 98.77 becomes 99 | read |
 | 3.2 | `LPAD(id, 4, '0')` also *cuts* a text that is longer than 4: test the length first, as here | read |
-| 3.4 | `TRY_TO_DATE(x, 'DD/MM/YYYY')`: always give the form; without it, slashes are read month first | read; 31 February open |
-| 3.5 | `CONVERT_TIMEZONE('UTC', zone, t)::DATE` knows summer time; `t` is a timestamp without a zone, in UTC. If it carries one, leave out `'UTC'` | read |
-| 3.6 | an empty field is loaded as NULL by default (`EMPTY_FIELD_AS_NULL`); here it is an empty text | read |
+| 3.4 | `TRY_TO_DATE(x, 'DD/MM/YYYY')`: always give the form; without it, slashes are read month first | read. What it makes of 31 February has no source, so the text is silent |
+| 3.5 | `CONVERT_TIMEZONE('UTC', zone, t)::DATE` knows summer time if the zone is the name of a place, such as `'Europe/Paris'`; `t` is a timestamp without a zone, in UTC. If it carries one, leave out `'UTC'` | read |
+| 3.6 | a field with nothing at all between two commas is loaded as NULL by default (`EMPTY_FIELD_AS_NULL`); a quoted `""` stays an empty text; here both are an empty text | read |
 | 3.8 | `QUALIFY ROW_NUMBER() OVER (...) = 1` saves the extra step | read |
 | 4.1 | the primary key of a standard table is not enforced, so test both sides | read |
 | 4.3 | `a IS NOT DISTINCT FROM b` treats two NULLs as equal, as `IS` does here | read |
 | 4.4 | days between two dates: `DATEDIFF(day, a, b)`, which is b minus a, in calendar days | read |
 | 4.7 | sorted downwards, NULL comes first there, unless somebody has changed `DEFAULT_NULL_ORDERING`, and last here: write `NULLS LAST` | read |
-| 5.7 | a column that is neither grouped nor inside `SUM` or `COUNT` is an error there; SQLite takes some row | **to check** |
-| 6.2 | count what fits a test with `COUNT_IF(test)`, not `SUM(a = b)` | read |
-| 6.5 | `SAMPLE (10)` is about 10 percent, `SAMPLE (10 ROWS)` is 10 rows | read |
+| 5.2 | a yes or no is no number there: count with `COUNT_IF(test)`, not with `SUM(test)`; the `CASE` works in both. `IS NOT TRUE` has no source for Snowflake, so the text names no database. 4.1 says "in SQLite" and no more | read |
+| 5.7 | a column that is neither grouped nor inside `SUM` or `COUNT` is an error there; SQLite takes some row | read |
+| 6.2 | count what fits a test with `COUNT_IF(test)`, not `SUM(a = b)`; if no row fits it gives NULL | read |
+| 6.5 | `SAMPLE (10)` is about 10 percent, `SAMPLE (10 ROWS)` is 10 rows; neither takes a seed, so write down the ids | read |
 
 ## 7. Where to start
 
@@ -534,7 +538,7 @@ New entries, by the section that explains each; the meaning stands here only whe
 |---|---|
 | 1.1 | `grain` |
 | 1.2 | `repeated-fact`: one fact in many rows |
-| 1.3 | `primary-key`: names one row, never repeats, never empty (say `NOT NULL` in SQLite) · `natural-key` · `surrogate-key` · `index`: the sorted list that comes with a key; the help line looks this word up (ENGINEERING.md 9) |
+| 1.3 | `primary-key`: names one row, never repeats, never empty (say `NOT NULL` in SQLite) · `natural-key` · `surrogate-key` · `index`: the sorted list that comes with a key; the help line looks this word up (ENGINEERING.md 9) · `snowflake`: with what a standard table is |
 | 1.4 | `smallest-unit` |
 | 1.5 | `check-rule`: `CHECK (...)`, refuses a no, lets NULL pass |
 | 1.6 | `foreign-key` · `orphan` |
@@ -575,7 +579,7 @@ New entries, by the section that explains each; the meaning stands here only whe
 | 6.6 | `wilson-interval` |
 | 6.7 | `kappa` · `chance-agreement`: how often two people agree by luck alone |
 
-83 entries. Everyday words (`record`, `limit`, `positive`, `version`, `weight`, `gate`, `pattern`, `seed`) go into `common_words` of `book.json`.
+84 entries. Everyday words (`record`, `limit`, `positive`, `version`, `weight`, `gate`, `pattern`, `seed`) go into `common_words` of `book.json`.
 
 ## 9. What this plan asks of the engine
 
@@ -585,7 +589,7 @@ All of it is in ENGINEERING.md; the parts that the snippets rely on:
 2. **Raw tables.** A line `-- load ludlam.csv as raw_ludlam delimiter=;` in `world.sql` becomes a table with `line` (INTEGER) in front, the physical line at which the record ends, and the columns as `TEXT`. Six files are loaded; `desk_new.csv` (uneven rows) and `movers.csv` (there is a clean table) are for Python only.
 3. **Wrong answers of more than one line** in a Python cell (`accept`, `reject`).
 4. **`may-in-one-go`** is a `cell` of the `run` form without `expect`: a body block cannot be run or changed.
-5. **World** 12,865 characters, before the four `DROP` lines. The limit asked for is 16,000.
+5. **World** 13,035 characters, before the four `DROP` lines. The limit asked for is 16,000.
 6. The `reply:` lines in `world/cells/` are not grammar. The writer turns each into a `coach:` pattern or the `miss:` line, and gives each cell one or two hints that do not hold the key. In chapter 7 they become `known` lines (5.1).
 
 ## 10. For the writers
@@ -602,7 +606,7 @@ All of it is in ENGINEERING.md; the parts that the snippets rely on:
 | 1 | Where is the progress of the course kept? (owner) | its own key, `ghost.course.v1` (ENGINEERING.md 7) |
 | 2 | Is the capstone a chapter of its own? (owner) | yes, `may` |
 | 3 | Chapter 2 needs Python, so somebody who knows only SQL cannot do it (owner) | section 7 leads them past it; the page cannot open a file from SQL |
-| 4 | Who checks the Snowflake sentences? (owner) | job F2; without it they stay out |
+| 4 | Who checks the Snowflake sentences? (owner) | done by job F2, from the documentation; nothing was run there |
 | 5 | `five-slips` and `draw-fairly` print what `random.sample` draws in Python 3.14; Python does not promise the same numbers in other versions | keep; gate and page both run 3.14, and the text says why the ids are stored |
 | 6 | All Python snippets gave the same output in the page's own Python worker (Chromium). Not tried: Firefox, Safari, a phone | the `COURSE` part of `tests/reader.mjs` for Firefox; by hand for the others |
 
@@ -624,7 +628,7 @@ E2 and E3 can run side by side. A fresh reviewer who built none of it reads E1 t
 
 ### 12.2 The frame
 
-**C0** (after E4) owns `src/content/books/data/book.json`, `00-welcome.md`, `world.sql`, `files/`, `src/content/glossary/data/terms.json` and `docs/data/world/*.py`. It moves the world and the files out of `docs/data/world/` and points `build_world.py` at the new place, so there is one source. It fills `book.json` with all 58 ids, titles and word targets of section 4, and `terms.json` with all 83 terms of section 8.
+**C0** (after E4) owns `src/content/books/data/book.json`, `00-welcome.md`, `world.sql`, `files/`, `src/content/glossary/data/terms.json` and `docs/data/world/*.py`. It moves the world and the files out of `docs/data/world/` and points `build_world.py` at the new place, so there is one source. It fills `book.json` with all 58 ids, titles and word targets of section 4, and `terms.json` with all 84 terms of section 8.
 Done means: `python build.py` passes with notices about missing texts only; `check.py` says `OK`; the welcome page has 150 words, the list of section 7, and says that Python cells need the network once.
 
 ### 12.3 Seven chapters, side by side
