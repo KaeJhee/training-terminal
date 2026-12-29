@@ -1,16 +1,16 @@
 """The world of a cell: world.sql with each line `-- load <file> as <table>` (and maybe ` delimiter=;`) replaced by a table.
-build.py will read the same two sources in the same way (ENGINEERING.md 4.3), so nothing made from them is kept in the repository.
-In files/ a byte-order mark and a CR stand as \\ufeff and \\r (git would lose them). `python build_world.py` prints the finished SQL."""
+The sources stand with the book, in src/content/books/data/. build.py reads them there in the same way (ENGINEERING.md 4.4), so nothing made
+from them is kept in the repository. In files/ a byte-order mark and a CR stand as \\ufeff and \\r (git would lose them). `python build_world.py` prints the finished SQL."""
 import csv, io, re, sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+BOOK = Path(__file__).resolve().parents[3] / 'src' / 'content' / 'books' / 'data'
 LOAD = re.compile(r'^-- load (\S+\.csv) as (raw_\w+)(?: delimiter=(\S))?$', re.M)
 
 
 def course_file(name):
     """The text of a file as a cell finds it."""
-    text = (HERE / 'files' / name).read_text(encoding='utf-8')
+    text = (BOOK / 'files' / name).read_text(encoding='utf-8')
     return re.sub(r'\\ufeff|\\r|\\t|\\u00a0', lambda m: {'\\ufeff': '\ufeff', '\\r': '\r', '\\t': '\t', '\\u00a0': '\u00a0'}[m[0]], text)
 
 
@@ -27,7 +27,7 @@ def table(m):
 
 
 def world():
-    source = (HERE / 'world.sql').read_text(encoding='utf-8')
+    source = (BOOK / 'world.sql').read_text(encoding='utf-8')
     text = LOAD.sub(table, source)
     if '-- load' in text:
         raise SystemExit('world.sql: a load line that is not `-- load <file> as raw_<name>`')

@@ -7,7 +7,7 @@ The plan for the writers. Facts: [FACTS.md](FACTS.md). Engine: [ENGINEERING.md](
 | Command (in `docs/data/world/`) | Does |
 |---|---|
 | `python check.py` | runs everything in the page's own SQLite and in Python and compares the outputs; proves that the clean tables come out of the raw files; puts every task and reply through the voice lint; checks that this file names each snippet and shows each file as it is; prints `OK`. `--write` fills in the outputs, `--words` counts the words in the widgets |
-| `python build_world.py` | prints the finished SQL of the world. The sources are `world.sql` and `files/*.csv` |
+| `python build_world.py` | prints the finished SQL of the world. The sources are `world.sql` and `files/*.csv` in `src/content/books/data/` |
 | `python leak.py` | runs `tests/answer_leak.mjs` over all snippets: 0 findings against the core questions, the beginner items and the exams of SQL and Python |
 
 `p-...` ids are small programs behind a `predict`, `s-...` ids are spots. A question without code is no widget: it goes into the checkpoint as a `choose`, at most three to a checkpoint.

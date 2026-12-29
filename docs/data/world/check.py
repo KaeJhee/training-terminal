@@ -18,7 +18,8 @@ FENCE = re.compile(r'^```(sql|python) (body|free) id=([\w-]+)(?: error="([^"]*)"
 WORLD = build_world.world()
 PAGE = (ROOT / 'src' / 'index.template.html').read_text(encoding='utf-8')
 SITE = '\n'.join(re.search(rf'\bconst {n} = `([^`]*)`', PAGE)[1] for n in ('SCHEMA_SQL', 'SEED_SQL'))     # the page's own four tables
-FILES = {p.name: build_world.course_file(p.name).encode('utf-8') for p in (HERE / 'files').glob('*.csv')}
+CSVS = sorted((build_world.BOOK / 'files').glob('*.csv'))
+FILES = {p.name: build_world.course_file(p.name).encode('utf-8') for p in CSVS}
 BENCH = object.__new__(book_bench.Sql)                              # its rules only: nothing is started
 show = book_bench.Sql.shown
 
@@ -206,7 +207,7 @@ if __name__ == '__main__':
         if '--words' in sys.argv:
             print('\n'.join(f'{s}: {n}' for s, n in spent.items()))
     course = (HERE.parent / 'COURSE.md').read_text(encoding='utf-8')
-    problems += [f'COURSE.md does not show {p.name} as it is' for p in (HERE / 'files').glob('*.csv')
+    problems += [f'COURSE.md does not show {p.name} as it is' for p in CSVS
                  if p.read_text(encoding='utf-8').replace('\\r', '').rstrip('\n') not in course]
     plan = course.split('\n## 4. ')[1].split('\n## 6. ')[0]
     forgotten = [b for b in sorted(seen) if f'`{b}`' not in plan]

@@ -1,0 +1,100 @@
+{
+  "title": "Databases and Data Cleaning",
+  "final": false,
+  "common_words": ["record", "limit", "positive", "version", "weight", "gate", "pattern", "seed", "csv"],
+  "chapters": [
+    {
+      "id": "tables",
+      "sections": [
+        {"id": "tables.grain", "title": "What is one row?", "words": 260, "for": []},
+        {"id": "tables.once", "title": "Each fact in one place", "words": 270, "for": []},
+        {"id": "tables.keys", "title": "A number that never changes", "words": 280, "for": []},
+        {"id": "tables.types", "title": "IDs, money and days", "words": 260, "for": []},
+        {"id": "tables.rules", "title": "What the table refuses", "words": 300, "for": []},
+        {"id": "tables.links", "title": "A signpost to another row", "words": 280, "for": []},
+        {"id": "tables.many", "title": "Many to many", "words": 260, "for": []},
+        {"id": "tables.workshop", "title": "Mr Ludlam's notebook", "words": 300, "for": []}
+      ]
+    },
+    {
+      "id": "load",
+      "sections": [
+        {"id": "load.raw", "title": "Keep what arrived", "words": 260, "for": []},
+        {"id": "load.records", "title": "A record is not a line", "words": 280, "for": []},
+        {"id": "load.encoding", "title": "Zoë, three ways", "words": 260, "for": []},
+        {"id": "load.header", "title": "When the columns move", "words": 240, "for": []},
+        {"id": "load.count", "title": "Nothing falls off the van", "words": 250, "for": []},
+        {"id": "load.database", "title": "Into a table", "words": 260, "for": []},
+        {"id": "load.twice", "title": "Load it twice", "words": 290, "for": []},
+        {"id": "load.workshop", "title": "The nephew's file", "words": 270, "for": []}
+      ]
+    },
+    {
+      "id": "clean",
+      "sections": [
+        {"id": "clean.numbers", "title": "Test first, then convert", "words": 290, "for": []},
+        {"id": "clean.ids", "title": "The lost zeros", "words": 280, "for": []},
+        {"id": "clean.lookalikes", "title": "What the eye does not see", "words": 260, "for": []},
+        {"id": "clean.dates", "title": "The third of April, or the fourth of March", "words": 290, "for": []},
+        {"id": "clean.moments", "title": "The van that left tomorrow", "words": 260, "for": []},
+        {"id": "clean.blanks", "title": "Nothing has many names", "words": 250, "for": []},
+        {"id": "clean.doubles", "title": "The same row twice", "words": 240, "for": []},
+        {"id": "clean.versions", "title": "Which one is right?", "words": 280, "for": []},
+        {"id": "clean.layers", "title": "From raw to clean", "words": 270, "for": []},
+        {"id": "clean.workshop", "title": "Mr Ludlam, tidied", "words": 380, "for": []}
+      ]
+    },
+    {
+      "id": "match",
+      "sections": [
+        {"id": "match.keys", "title": "Is the key a key?", "words": 240, "for": []},
+        {"id": "match.fanout", "title": "The sum that grew", "words": 270, "for": []},
+        {"id": "match.missing", "title": "Only on one side", "words": 250, "for": []},
+        {"id": "match.nokey", "title": "A trip without a name", "words": 290, "for": []},
+        {"id": "match.pairs", "title": "Two trips, two hires, four pairs", "words": 270, "for": []},
+        {"id": "match.reasons", "title": "One reason each", "words": 330, "for": []},
+        {"id": "match.report", "title": "It adds up", "words": 270, "for": []},
+        {"id": "match.workshop", "title": "The book and the movers", "words": 350, "for": []}
+      ]
+    },
+    {
+      "id": "checks",
+      "sections": [
+        {"id": "checks.query", "title": "A check looks for the bad ones", "words": 260, "for": []},
+        {"id": "checks.unknown", "title": "The row that slips through", "words": 260, "for": []},
+        {"id": "checks.links", "title": "Once, and known", "words": 230, "for": []},
+        {"id": "checks.report", "title": "All checks on one page", "words": 250, "for": []},
+        {"id": "checks.stop", "title": "Fail loudly", "words": 260, "for": []},
+        {"id": "checks.aside", "title": "Put aside, not thrown away", "words": 310, "for": []},
+        {"id": "checks.totals", "title": "Three errors, one good total", "words": 300, "for": []},
+        {"id": "checks.workshop", "title": "New pianos", "words": 360, "for": []}
+      ]
+    },
+    {
+      "id": "quality",
+      "sections": [
+        {"id": "quality.truth", "title": "Compared with what?", "words": 270, "for": []},
+        {"id": "quality.accuracy", "title": "Right most of the time", "words": 250, "for": []},
+        {"id": "quality.precision-recall", "title": "Two questions", "words": 280, "for": []},
+        {"id": "quality.cost", "title": "Which mistake costs more?", "words": 300, "for": []},
+        {"id": "quality.sample", "title": "A fair handful", "words": 310, "for": []},
+        {"id": "quality.range", "title": "How sure are you?", "words": 270, "for": []},
+        {"id": "quality.agree", "title": "Winnie and Cuthbert disagree", "words": 330, "for": []},
+        {"id": "quality.workshop", "title": "Judge the judge", "words": 330, "for": []}
+      ]
+    },
+    {
+      "id": "may",
+      "sections": [
+        {"id": "may.load", "title": "Open both files", "words": 150, "for": []},
+        {"id": "may.clean", "title": "Judge each line", "words": 170, "for": []},
+        {"id": "may.trips", "title": "Whose day was it?", "words": 170, "for": []},
+        {"id": "may.tables", "title": "A table that guards itself", "words": 170, "for": []},
+        {"id": "may.nokey", "title": "Two trips without a name", "words": 160, "for": []},
+        {"id": "may.explain", "title": "Every hire, one reason", "words": 180, "for": []},
+        {"id": "may.report", "title": "How good is it?", "words": 170, "for": []},
+        {"id": "may.whole", "title": "Load May in one go", "words": 240, "for": []}
+      ]
+    }
+  ]
+}

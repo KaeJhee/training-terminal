@@ -1,0 +1,169 @@
+{
+ "tables.grain": {
+  "grain": []
+ },
+ "tables.once": {
+  "repeated-fact": []
+ },
+ "tables.keys": {
+  "primary-key": [],
+  "natural-key": [],
+  "surrogate-key": [],
+  "index": []
+ },
+ "tables.types": {
+  "smallest-unit": []
+ },
+ "tables.rules": {
+  "check-rule": []
+ },
+ "tables.links": {
+  "foreign-key": [],
+  "orphan": []
+ },
+ "tables.many": {
+  "link-table": []
+ },
+ "load.raw": {
+  "raw-layer": [],
+  "staging": []
+ },
+ "load.records": {
+  "csv": [],
+  "delimiter": [],
+  "record": []
+ },
+ "load.encoding": {
+  "encoding": [],
+  "utf-8": [],
+  "byte-order-mark": [],
+  "mojibake": []
+ },
+ "load.header": {
+  "header-drift": []
+ },
+ "load.count": {
+  "rejected-record": []
+ },
+ "load.database": {
+  "placeholder": []
+ },
+ "load.twice": {
+  "idempotent": []
+ },
+ "clean.numbers": {
+  "cast": [],
+  "glob": [],
+  "repair-or-guess": []
+ },
+ "clean.ids": {
+  "fixed-length": [],
+  "scientific-notation": []
+ },
+ "clean.lookalikes": {
+  "look-alike": [],
+  "normalisation": [],
+  "pattern": []
+ },
+ "clean.dates": {
+  "date-form": [],
+  "impossible-day": []
+ },
+ "clean.moments": {
+  "utc": [],
+  "offset": [],
+  "moment-and-day": []
+ },
+ "clean.blanks": {
+  "blank-list": []
+ },
+ "clean.doubles": {
+  "exact-copy": []
+ },
+ "clean.versions": {
+  "version": [],
+  "near-double": []
+ },
+ "clean.layers": {
+  "create-table-as": []
+ },
+ "match.keys": {
+  "reconciliation": [],
+  "join-key": []
+ },
+ "match.fanout": {
+  "fan-out": []
+ },
+ "match.missing": {
+  "anti-join": []
+ },
+ "match.nokey": {
+  "match-window": [],
+  "tolerance": [],
+  "matching-pass": []
+ },
+ "match.pairs": {
+  "one-to-one": [],
+  "ambiguous-match": []
+ },
+ "match.reasons": {
+  "full-join": [],
+  "reason-code": [],
+  "cut-off": []
+ },
+ "checks.query": {
+  "data-check": []
+ },
+ "checks.unknown": {
+  "is-not-true": [],
+  "not-empty-check": []
+ },
+ "checks.report": {
+  "check-report": []
+ },
+ "checks.stop": {
+  "gate": []
+ },
+ "checks.aside": {
+  "quarantine": []
+ },
+ "checks.totals": {
+  "control-total": [],
+  "cancelling-errors": [],
+  "freshness": []
+ },
+ "quality.truth": {
+  "truth": [],
+  "positive": [],
+  "true-positive": [],
+  "false-positive": [],
+  "false-negative": [],
+  "true-negative": [],
+  "confusion-matrix": []
+ },
+ "quality.accuracy": {
+  "accuracy": [],
+  "base-rate": []
+ },
+ "quality.precision-recall": {
+  "precision": [],
+  "recall": []
+ },
+ "quality.cost": {
+  "f1": [],
+  "limit": []
+ },
+ "quality.sample": {
+  "random-sample": [],
+  "seed": [],
+  "strata": [],
+  "weight": []
+ },
+ "quality.range": {
+  "wilson-interval": []
+ },
+ "quality.agree": {
+  "kappa": [],
+  "chance-agreement": []
+ }
+}
