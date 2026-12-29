@@ -1040,7 +1040,6 @@
       /** The message of an error may have several lines: the one that says it, and all. */
       const message = (error) => { const lines = error.split('\n').map((x) => x.trim()).filter(Boolean); return [(t === 'python' && lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x))) || lines[t === 'python' ? lines.length - 1 : 0] || error, lines]; };
       const done = (r, ran, all = [r]) => {
-        r = all.find((x) => x.aborted || x.lost) || r;
         python(ui.page || box);
         idle();
         const error = String(r.error || ''), late = TIMEOUT.exec(error);
@@ -1080,7 +1079,7 @@
         tell(out, '');
         seen.replaceChildren();
         slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still waiting for the program before it.')); }), 1000);
-        // Each check with a `run` has one of its own: the program again, and what looks at its tables or files.
+        // Each `run` of a check: the program again, and that code behind it. A lost one is the last.
         const looks = step ? d.checks.filter((c) => c.run) : [], all = [], go = (run) => ctx.host.run(t, code, (what) => {
           if (job !== mine) return false;
           if (mine.on === what) return true;
@@ -1089,8 +1088,8 @@
           if (what === 'load') tell(out, '', '', el('p', '', t === 'python' ? 'Loading Python. The first time takes a little while.' : 'Getting ready.'));
           else { tell(out, ''); slow = setTimeout(ctx.safe(() => { if (job === mine) tell(out, '', '', el('p', '', 'Still running')); }), 1000); }
           return true;
-        }, own && (t === 'sql' ? own.world : own.setup), run, all[0]), next = (r) => { const c = looks[all.push(r) - 1]; return c && !all[0].error && job === mine ? go(c.run).then(next) : all; };
-        go().then(next).then(ctx.safe(() => { if (job === mine) done(all[0], code, all); }));
+        }, own && (t === 'sql' ? own.world : own.setup), run, all[0]), next = (r) => { const c = looks[all.push(r) - 1]; return r.lost || r.aborted ? [r] : c && !all[0].error && job === mine ? go(c.run).then(next) : all; };
+        go().then(next).then(ctx.safe((all) => { if (job === mine) done(all[0], code, all); }));
       };
     }
     const main = control(ctx, '', () => act(), true), reset = turnOff(control(ctx, 'Reset', () => { area.focus(); put(first); tell(out, ''); seen.replaceChildren(); if (step) ladder(-1); }), true);

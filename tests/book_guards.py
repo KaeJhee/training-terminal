@@ -1276,6 +1276,7 @@ def step_cases() -> None:
     for what, code, want, got in (("a function that is not there", "pass", ["fail", "fail"], "NameError: name 'how_many' is not defined"),
                                   ("a function that is right", "def how_many(x): return len(x)", ["pass", "pass"], ""),
                                   ("a program that ends itself", "def how_many(x): return len(x)  # \"a\" \\\nexit()", ["pass", "pass"], ""),
+                                  ("a program with an emoji that ends itself", "def how_many(x): return len(x)  # \U0001f600 '\u00eb' \u2028 \\n\nexit()", ["pass", "pass"], ""),
                                   ("a program that takes `print` away", "def how_many(x): return len(x)\nprint = str", ["fail", "fail"], "(could not run)"),
                                   ("a program that prints the sign itself", "def how_many(x): return 5\nprint('\\x1e2')", ["fail", "pass"], "5")):
         found = tried(calls, code)

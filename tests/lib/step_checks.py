@@ -9,7 +9,6 @@
 
 `d` is the `d` of a widget in `build.py --dump-book`. `run(code)` returns (what it printed, the message of its error or '').
 """
-import json
 import re
 
 PART = re.compile('\x1e\n?')
@@ -80,7 +79,7 @@ def attempt(d, code, run, lang):
     texts, own = [tidy(text)], len(PART.split(text))
     # What a check gave stands behind the last mark, and there is one mark more than the program alone prints. A Python program
     # that ends itself with `exit()` would end its checks too.
-    left = f'try:\n    exec({json.dumps(code)}, globals())\nexcept SystemExit:\n    pass\n'
+    left = f'try:\n    exec({code!r}, globals())\nexcept SystemExit:\n    pass\n'
     for c in (c for c in d['checks'] if 'run' in c):
         for program in (code, left) if lang == 'python' else (code,):
             text, error = run(program + c['run'])

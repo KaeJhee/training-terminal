@@ -13411,10 +13411,11 @@
         // A load that failed before is tried again.
         if (failed && !e.loading && e._kill) { e._kill(); e.failed = false; }
         await e.init();
-        const r = this.now && go('run') ? await e.preview(behind ? (first.left || code) + behind : code, t === 'javascript' ? {} : t === 'sql' ? world : t === 'python' && world ? { setup: world } : null) : { aborted: true };
+        // One try in a run: `preview` of SQL would begin the whole load again.
+        const r = !this.now ? { aborted: true } : e.failed && t !== 'javascript' ? { lost: true } : go('run') ? await e.preview(behind ? (first.left || code) + behind : code, t === 'javascript' ? {} : t === 'sql' ? world : t === 'python' && world ? { setup: world } : null) : { aborted: true };
         // A load that failed here is no reason for the Python track to give up.
         if (t === 'python' && e.failed && !failed) { Object.assign(e, { failed: false, requested }); e._changed(); }
-        if (/^(Python runtime|SQL engine) unavailable/.test(r.error)) return { lost: true };
+        if (r.lost || /^(Python runtime|SQL engine) unavailable/.test(r.error)) return { lost: true };
         // Its files could not be laid out, which is no mistake of the program: the next run starts Python anew.
         if (t === 'python' && /^setup error/.test(r.error)) {
           e._kill();

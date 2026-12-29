@@ -1957,20 +1957,34 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
   // The engine is lost, or stopped, between the program and its checks: nothing is judged.
   for (const [lost, says] of [[{ error: 'SQL engine unavailable: gone. Run the query again to retry.' }, /^SQL did not load\./], [{ aborted: true, error: 'Aborted.' }, /^Stopped\.$/]]) {
     await button(w, 'Reset').click(); await area(w).fill('SELECT 2;');
-    await p.evaluate((r) => { const e = window.__ghost.app._engineFor('sql'); let n = 0; e.preview = function (...a) { if (++n < 2) return Object.getPrototypeOf(e).preview.apply(e, a); return Promise.resolve(r); }; }, lost);
+    await p.evaluate((r) => { const e = window.__ghost.app._engineFor('sql'); window.__runs = 0; e.preview = function (...a) { if (++window.__runs < 2) return Object.getPrototypeOf(e).preview.apply(e, a); return Promise.resolve(r); }; }, lost);
     said = await go(w); check(says.test(said) && !await w.locator('.rd-checks').count() && !await words(w.locator('.rd-help')), 'an engine that is gone before the checks: no check is judged, and no hint is offered', [said, await words(w)]);
-    await p.evaluate(() => { delete window.__ghost.app._engineFor('sql').preview; });
+    const runs = await p.evaluate(() => { delete window.__ghost.app._engineFor('sql').preview; return window.__runs; }); check(runs === 2, 'and the checks after it are not tried, since nothing would be shown of them', runs);
   }
+  // An engine that does not load is asked for once in a run, not once more for each check: on a stalled line that is a minute each.
+  const loads = () => p.evaluate(() => window.__loads);
+  await p.context().route(/sql-(wasm|asm)/, (r) => r.abort());
+  await p.evaluate(() => { const e = window.__ghost.app._engineFor('sql'), was = e._spawn; window.__loads = 0; e._spawn = function () { if (!this.worker) window.__loads++; return was.call(this); }; e._kill(); });
+  said = await go(w, 'SELECT 1;'); check(/^SQL did not load\./.test(said) && await loads() === 1, 'SQL that does not load: one try for the program and all its checks', [said, await loads()]);
+  await p.context().unroute(/sql-(wasm|asm)/); said = await go(w, "CREATE TABLE pegs (ticket TEXT, name TEXT);\nINSERT INTO pegs VALUES ('031', 'Mia');"); check(PASS.test(said) && await loads() === 2, 'and the next run tries again', [said, await loads()]);
+  await p.context().close();
+  p = await visit({ at: odd, hash: '#book/data/may.count' }); let asked = 0; await p.context().route(/jsdelivr/, (r) => (asked++ ? r.continue() : r.abort())); await shown(p); w = box(p, COUNT);
+  const hasPython = () => p.evaluate(() => window.__ghost.app._engineFor('python').ready);
+  said = await go(w, 'def how_many(x): return len(x)'); check(/^Python did not load\./.test(said) && asked === 1 && !await hasPython(), 'Python that does not load: one try, and the page does not say so of a Python that is there', [said, asked, await hasPython()]);
+  said = await go(w); check(PASS.test(said), 'and the next run loads it', said);
   await p.context().close();
   [p, w] = await open(odd, 'may.count', COUNT);
   await go(w, 'pass'); list = await failedLines(w); check(none(list, "NameError: name 'how_many' is not defined"), 'the same in Python: a function that is not there', list);
-  for (const end of ['', '\nimport sys\nsys.exit(0)', '\nexit()\nprint("late")']) { said = await go(w, 'def how_many(x):\n    return len(x)  # "quoted" \\ \u00eb' + end); check(PASS.test(said), `a check that calls a function of the program, which ends with ${JSON.stringify(end)}`, said); }
+  for (const end of ['', '\nimport sys\nsys.exit(0)', '\nexit()\nprint("late")']) { said = await go(w, 'def how_many(x):\n    return len(x)  # "quoted" \\ \u00eb \u{1F600}' + end); check(PASS.test(said), `a check that calls a function of the program, which ends with ${JSON.stringify(end)}`, said); }
   said = await go(w, 'def how_many(x): return len(x)\nprint = str'); list = await failedLines(w); check(none(list, '(could not run)') && said.includes(UNKNOWN), 'a check without a sign of its output is not an empty output, and no cause is guessed', list);
   await go(w, 'def how_many(x): return 5\nprint("\\x1e2")'); list = await failedLines(w); check(list[0].state === 'Failed.' && list[0].got === '5', 'what the program prints is not taken for what the check gave', list);
   // R85: a folder that cannot be laid out is no mistake of the program. The next run starts Python anew.
-  await button(w, 'Reset').click(); await go(w, 'import sys\nsys.worn = 1'); said = await go(w, 'def how_many(x): return len(x)');
-  check(/^Python did not load\./.test(said) && !/setup|OSError|this mistake/.test(said), 'a setup that fails is not shown as an error of the program', said);
-  said = await go(w); check(PASS.test(said), 'and the next run has a new Python', said);
+  for (const [when, code] of [['before the program', 'def how_many(x): return len(x)'], ['before its first check', 'def how_many(x): return len(x)\nimport sys\nsys.worn = 1']]) {
+    await button(w, 'Reset').click(); if (/program/.test(when)) await p.evaluate(() => window.__ghost.app._engineFor('python').preview('import sys\nsys.worn = 1'));
+    said = await go(w, code); check(/^Python did not load\./.test(said) && !/setup|OSError|this mistake/.test(said), `a setup that fails ${when} is not shown as an error of the program`, said);
+    check(!await p.evaluate(() => { const e = window.__ghost.app._engineFor('python'); return e.ready || e.requested; }), `${when}: no check loads Python again for a report that is thrown away`);
+    said = await go(w, 'def how_many(x): return len(x)'); check(PASS.test(said), 'and the next run has a new Python', said);
+  }
   await p.context().close(); await odd.close();
 
   // Python cannot be loaded: nothing ran, so there is nothing to give hints about.
