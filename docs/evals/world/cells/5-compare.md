@@ -18,99 +18,386 @@ for prompt in (bare, shown):
 ```widget cell id=what-was-changed
 lang: python
 title: What was changed?
-task: Each version of Herald has a recipe. Print, for each step from one version to the next, the names of the parts that changed. Which step cannot tell why the score moved?
+task: Each version of Herald has a recipe. Print, for each step from one version to the next, the names of the parts that changed. Keep the loop. Which step cannot tell why the score moved?
 code:
   v1 = {'prompt': 'short',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v2 = {'prompt': 'warm',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v3 = {'prompt': 'say if unsure',
         'examples': 4,
-        'model': 'large'}
+        'model': 'large',
+        'sheet': '14 facts'}
   for a, b in (v1, v2), (v2, v3):
       print([part for part in a
              ])
 key:
   v1 = {'prompt': 'short',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v2 = {'prompt': 'warm',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v3 = {'prompt': 'say if unsure',
         'examples': 4,
-        'model': 'large'}
+        'model': 'large',
+        'sheet': '14 facts'}
   for a, b in (v1, v2), (v2, v3):
       print([part for part in a
              if a[part] != b[part]])
 accept:
-  v1 = {'prompt': 'short', 'examples': 0, 'model': 'small'}
-  v2 = {'prompt': 'warm', 'examples': 0, 'model': 'small'}
-  v3 = {'prompt': 'say if unsure', 'examples': 4, 'model': 'large'}
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
   for a, b in (v1, v2), (v2, v3):
       out = []
       for part in a:
           if not a[part] == b[part]:
               out.append(part)
       print(out)
-needs: Keep the loop as it is: each version beside the one before it. Let the program find the names.
-  for a, b in (v1, v2), (v2, v3):
+needs: Those are the right names. Now let the loop find them, with each version beside the one before it: `v2, v3`.
+  v2, v3
 reject:
-  print("['prompt']")
-  print("['prompt', 'examples', 'model']")
-reply: Keep the loop as it is: each version beside the one before it. Let the program find the names.
-reject:
-  v1 = {'prompt': 'short',
-        'examples': 0,
-        'model': 'small'}
-  v2 = {'prompt': 'warm',
-        'examples': 0,
-        'model': 'small'}
-  v3 = {'prompt': 'say if unsure',
-        'examples': 4,
-        'model': 'large'}
-  for a, b in (v1, v2), (v2, v3):
-      print([part for part in a
-             if a[part] == b[part]])
-reply: Those are the parts that stayed the same. You want the others.
+  print(['prompt'])
+  print(['prompt', 'examples', 'model'])
+reply: Those are the right names. Now let the loop find them, with each version beside the one before it: `v2, v3`.
 reject:
   v1 = {'prompt': 'short',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v2 = {'prompt': 'warm',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v3 = {'prompt': 'say if unsure',
         'examples': 4,
-        'model': 'large'}
+        'model': 'large',
+        'sheet': '14 facts'}
   for a, b in (v1, v2), (v1, v3):
       print([part for part in a
              if a[part] != b[part]])
-reply: Keep the loop as it is: each version beside the one before it. Let the program find the names.
+reply: Those are the right names. Now let the loop find them, with each version beside the one before it: `v2, v3`.
 reject:
   v1 = {'prompt': 'short',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v2 = {'prompt': 'warm',
         'examples': 0,
-        'model': 'small'}
+        'model': 'small',
+        'sheet': '14 facts'}
   v3 = {'prompt': 'say if unsure',
         'examples': 4,
-        'model': 'large'}
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] == b[part]])
+reply: This test keeps the parts that stayed the same. You want the others.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
   for a, b in (v1, v2), (v2, v3):
       print([b[part] for part in a
              if a[part] != b[part]])
-reply: Those are the new values. Print the name of the part, such as `model`.
+reply: This collects what stands behind the name, such as `large`. Collect the name itself, `part`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([a[part] for part in a
+             if a[part] != b[part]])
+reply: This collects what stands behind the name, such as `large`. Collect the name itself, `part`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             ])
+reply: Nothing here compares the two recipes yet, so every part is kept. Keep a part only if its value in `a` is not the one in `b`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a != b])
+reply: One side of the sign is not a value of a part. Compare `a[part]` with `b[part]`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] != b])
+reply: One side of the sign is not a value of a part. Compare `a[part]` with `b[part]`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if part not in b])
+reply: All recipes have the same names, so looking for a name in `b` tells you nothing. Compare the values: `a[part]` with `b[part]`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] not in b])
+reply: All recipes have the same names, so looking for a name in `b` tells you nothing. Compare the values: `a[part]` with `b[part]`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if part != b[part]])
+reply: One side of the sign is not a value of a part. Compare `a[part]` with `b[part]`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if v1[part] != v2[part]])
+reply: This asks about the same version in each round. In the loop, the two versions are called `a` and `b`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] > b[part]])
+reply: This asks which value is larger. You ask whether the two differ: `!=`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print(set(a) - set(b))
+reply: All recipes have the same names, so looking for a name in `b` tells you nothing. Compare the values: `a[part]` with `b[part]`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a['part'] != b['part']])
+reply: `part` is a name of the program, not a text. Leave out the quote marks: `a[part]`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print(len([part for part in a
+             if a[part] != b[part]]))
+reply: This counts the parts. The task wants their names.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] = b[part]])
+reply: One `=` puts a value away. To compare, Python wants two signs: `==` or `!=`.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] =! b[part]])
+reply: The sign for not the same is `!=`, with the `!` in front.
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] != b[part] and part != 'model'])
+reply: Two lists: one name in the first, three names in the second.
 expect:
   ['prompt']
   ['prompt', 'examples', 'model']
-coach: a\[part\]\s*==\s*b\[part\] => Those are the parts that stayed the same. You want the others.
-coach: \[b\[part\]\s+for => Those are the new values. Print the name of the part, such as `model`.
-coach: ^(?![\s\S]*!=) => Both lists hold all parts. Keep only a part whose value differs: `a[part] != b[part]`.
+coach: \blen\( => This counts the parts. The task wants their names.
+coach: \[['"]part['"]\] => `part` is a name of the program, not a text. Leave out the quote marks: `a[part]`.
+coach: if\s+(not\s+)?v\d\[ => This asks about the same version in each round. In the loop, the two versions are called `a` and `b`.
+coach: (!=|==)\s*([ab]\b|part\b)(?!\s*\[)|if\s+(not\s+)?([ab]|part)\s*(!=|==) => One side of the sign is not a value of a part. Compare `a[part]` with `b[part]`.
+coach: (\bpart|\])\s+(not\s+)?in\s+b\b|set\(\s*[ab]\s*\) => All recipes have the same names, so looking for a name in `b` tells you nothing. Compare the values: `a[part]` with `b[part]`.
+coach: \]\s*[<>]=?\s*b\[ => This asks which value is larger. You ask whether the two differ: `!=`.
+coach: (\[|append\()\s*[ab]\[part\]\s*(\)|for\b) => This collects what stands behind the name, such as `large`. Collect the name itself, `part`.
+coach: ^(?![\s\S]*(!=|\bnot\b))[\s\S]*== => This test keeps the parts that stayed the same. You want the others.
+coach: ^(?![\s\S]*(!=|==|\bis\b|\s-\s|\]\s*[<>])) => Nothing here compares the two recipes yet, so every part is kept. Keep a part only if its value in `a` is not the one in `b`.
+syntax: =! => The sign for not the same is `!=`, with the `!` in front.
+syntax: \]\s*=\s*b\[ => One `=` puts a value away. To compare, Python wants two signs: `==` or `!=`.
 miss: Two lists: one name in the first, three names in the second.
 hint: A list like this can end with an `if`.
+hint: The value of a part is `a[part]` in one version, and `b[part]` in the next.
 ```
 
 # compare.pairs Question by question (240)
@@ -131,7 +418,7 @@ v1 | v2 | v3
 ```widget cell id=better-and-worse
 lang: sql
 title: Better, worse, the same
-task: Version 2 passes two questions more than version 1. Show one row with three numbers: how many questions got better, how many got worse, and how many are as they were.
+task: Version 2 passes two questions more than version 1. Show one row with three numbers, in this order: how many questions got better, how many got worse, and how many have the same mark as before.
 code:
   SELECT
     SUM(v2 = 'pass')
@@ -151,12 +438,11 @@ accept:
     COUNT(CASE WHEN v1 = 'pass' AND v2 = 'fail' THEN 1 END),
     COUNT(CASE WHEN v1 = v2 THEN 1 END)
   FROM cases;
-needs: These numbers were typed by hand. Let SQL count them in `cases`.
+needs: The numbers fit. Now let SQL count them in the table `cases`.
   FROM cases
 reject:
-  SELECT * FROM (VALUES
-    (7, 5, 48));
-reply: These numbers were typed by hand. Let SQL count them in `cases`.
+  SELECT 7, 5, 48;
+reply: The numbers fit. Now let SQL count them in the table `cases`.
 reject:
   SELECT
     SUM(v1 = 'pass'
@@ -165,7 +451,7 @@ reject:
         AND v2 = 'pass') AS worse,
     SUM(v1 = v2) AS same
   FROM cases;
-reply: Better and worse have changed places. Better is a fail that became a pass.
+reply: Your first sum counts a pass that became a fail. That is worse. Better comes first: a fail that became a pass.
 reject:
   SELECT
     SUM(v1 = 'fail'
@@ -175,7 +461,7 @@ reject:
     SUM(v1 = 'pass'
       AND v2 = 'pass') AS same
   FROM cases;
-reply: A question that failed twice stayed as it was, too. Compare the two columns with each other.
+reply: The same mark can be two passes or two fails. Compare the two columns with each other: `v1 = v2`.
 reject:
   SELECT
     SUM(v2 = 'pass') AS better,
@@ -183,15 +469,135 @@ reject:
         AND v2 = 'fail') AS worse,
     SUM(v1 = v2) AS same
   FROM cases;
-reply: The first number holds all passes of version 2. Better means that version 1 failed the question before.
+reply: One mark alone shows no change. Ask for both: the mark in `v1` and the mark in `v2`.
+reject:
+  SELECT
+    SUM(v1 = 'fail'
+        AND v2 = 'pass') AS better,
+    SUM(v2 = 'fail') AS worse,
+    SUM(v1 = v2) AS same
+  FROM cases;
+reply: One mark alone shows no change. Ask for both: the mark in `v1` and the mark in `v2`.
+reject:
+  SELECT
+    SUM(v1 = 'fail'
+        AND v2 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v2 = 'fail') AS worse
+  FROM cases;
+reply: No sum here asks where the two versions have the same mark. That is the third number: `v1 = v2`.
+reject:
+  SELECT SUM(v1 = 'fail' AND v2 = 'pass') AS better FROM cases;
+reply: No sum here asks where the two versions have the same mark. That is the third number: `v1 = v2`.
+reject:
+  SELECT SUM(v1 <> v2) AS changed, SUM(v1 = v2) AS same FROM cases;
+reply: This counts every change, whichever way it went. Better and worse need a sum each.
+reject:
+  SELECT
+    COUNT(v1 = 'fail'
+        AND v2 = 'pass') AS better,
+    COUNT(v1 = 'pass'
+        AND v2 = 'fail') AS worse,
+    COUNT(v1 = v2) AS same
+  FROM cases;
+reply: COUNT counts a 0 as well as a 1, so it counts every question. SUM adds up the ones.
+reject:
+  SELECT
+    SUM(v1 = 'fail'
+        OR v2 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v2 = 'fail') AS worse,
+    SUM(v1 = v2) AS same
+  FROM cases;
+reply: `OR` is content with one of the two. A change needs both marks: `AND`.
+reject:
+  SELECT v1, v2, COUNT(*) AS n
+  FROM cases
+  GROUP BY v1, v2;
+reply: GROUP BY makes a row for each group. The task wants one row, so leave it out and write three sums.
+reject:
+  SELECT
+    SUM(v1 = 'fail'
+        AND v3 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v2 = 'fail') AS worse,
+    SUM(v1 = v2) AS same
+  FROM cases;
+reply: Leave versions 3 and 4 out of it. The task asks about `v1` and `v2`.
+reject:
+  SELECT
+    SUM(v1 = 'fail'
+        AND v2 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v2 = 'fail') AS worse,
+    SUM(v1 = v2) AS same
+  FROM cases
+  WHERE v1 <> v2;
+reply: WHERE drops questions, and the third number needs them all. Put the tests into the sums.
+reject:
+  SELECT
+    SUM(v1 = fail
+        AND v2 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v2 = 'fail') AS worse,
+    SUM(v1 = v2) AS same
+  FROM cases;
+reply: A mark is a text, so it needs quote marks: `'pass'`.
+reject:
+  SELECT
+    SUM(v1 = 'failed'
+        AND v2 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v2 = 'fail') AS worse,
+    SUM(v1 = v2) AS same
+  FROM cases;
+reply: The table knows two marks, `pass` and `fail`, in small letters.
+reject:
+  SELECT
+    SUM(v1 = 'fail'
+        AND v2 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v2 = 'fail') AS worse,
+    COUNT(*) AS same
+  FROM cases;
+reply: No sum here asks where the two versions have the same mark. That is the third number: `v1 = v2`.
+reject:
+  SELECT COUNT(*) FROM cases WHERE v1 = 'fail' AND v2 = 'pass';
+reply: WHERE drops questions, and the third number needs them all. Put the tests into the sums.
+reject:
+  SELECT SUM(v1 = 'fail' AND v2 = 'pass') FROM cases
+  UNION ALL
+  SELECT SUM(v1 = 'pass' AND v2 = 'fail') FROM cases
+  UNION ALL
+  SELECT SUM(v1 = v2) FROM cases;
+reply: The task wants one row. Put all three behind one SELECT, with commas between them.
+reject:
+  SELECT SUM(v1 = v2) AS same, SUM(v1 = 'fail' AND v2 = 'pass') AS better, SUM(v1 = 'pass' AND v2 = 'fail') AS worse FROM cases;
+reply: One row with three numbers. Together they are the 60 questions.
+reject:
+  SELECT
+    SUM(v2 = 'pass')
+      - SUM(v1 = 'pass') AS better
+  FROM cases;
+reply: This takes one total from the other, so better and worse cancel out. Give each direction a sum of its own.
 expect:
   7 | 5 | 48
-coach: -\s*SUM => This gives the difference only. Count the two directions apart: a fail that became a pass, and a pass that became a fail.
-coach: ^\s*SELECT\s+SUM\(\s*v1\s*=\s*'pass'\s+AND\s+v2\s*=\s*'fail' => Better and worse have changed places. Better is a fail that became a pass.
-coach: SUM\(v1\s*=\s*'pass'\s+AND\s+v2\s*=\s*'pass'\) => A question that failed twice stayed as it was, too. Compare the two columns with each other.
-coach: ^\s*SELECT\s+SUM\(\s*v2\s*=\s*'pass'\s*\) => The first number holds all passes of version 2. Better means that version 1 failed the question before.
-miss: One row with three numbers that add up to 60.
-hint: Better is `v1 = 'fail' AND v2 = 'pass'`. In SQLite you can add up such tests.
+coach: [Uu][Nn][Ii][Oo][Nn]|;\s*[Ss][Ee][Ll] => The task wants one row. Put all three behind one SELECT, with commas between them.
+coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy] => GROUP BY makes a row for each group. The task wants one row, so leave it out and write three sums.
+coach: \bv[34]\b => Leave versions 3 and 4 out of it. The task asks about `v1` and `v2`.
+coach: \)\s*-\s*[Ss][Uu][Mm] => This takes one total from the other, so better and worse cancel out. Give each direction a sum of its own.
+coach: =\s*(pass|fail)\b => A mark is a text, so it needs quote marks: `'pass'`.
+coach: '(?!(pass|fail)')\w+' => The table knows two marks, `pass` and `fail`, in small letters.
+coach: \b[Oo][Rr]\b => `OR` is content with one of the two. A change needs both marks: `AND`.
+coach: [Cc][Oo][Uu][Nn][Tt]\s*[(]\s*[(]?\s*v[12] => COUNT counts a 0 as well as a 1, so it counts every question. SUM adds up the ones.
+coach: [Ss][Uu][Mm]\(\s*v[12]\s*(<>|!=)\s*v[12]\s*\) => This counts every change, whichever way it went. Better and worse need a sum each.
+coach: ^(?![\s\S]*\(\s*[Ss][Ee][Ll])[\s\S]*[Ww][Hh][Ee][Rr][Ee] => WHERE drops questions, and the third number needs them all. Put the tests into the sums.
+coach: [Ss][Uu][Mm]\(\s*v[12]\s*=\s*'\w+'\s*\) => One mark alone shows no change. Ask for both: the mark in `v1` and the mark in `v2`.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+[Ss][Uu][Mm]\(\s*(v1\s*=\s*'pass'\s+[Aa][Nn][Dd]\s+v2\s*=\s*'fail'|v2\s*=\s*'fail'\s+[Aa][Nn][Dd]\s+v1\s*=\s*'pass') => Your first sum counts a pass that became a fail. That is worse. Better comes first: a fail that became a pass.
+coach: v1\s*=\s*'(\w+)'\s+[Aa][Nn][Dd]\s+v2\s*=\s*'\1' => The same mark can be two passes or two fails. Compare the two columns with each other: `v1 = v2`.
+coach: ^(?![\s\S]*(v1\s*=\s*v2|v2\s*=\s*v1|v1\s*(<>|!=)\s*v2|60)) => No sum here asks where the two versions have the same mark. That is the third number: `v1 = v2`.
+miss: One row with three numbers. Together they are the 60 questions.
+hint: Better is `v1 = 'fail' AND v2 = 'pass'`. In SQLite, SUM can add up such tests.
 ```
 
 # compare.coin Ask a coin (280)
@@ -216,7 +622,7 @@ print(far / 2000)
 ```widget cell id=sign-test
 lang: python
 title: Work it out without tossing
-task: `better` and `worse` count the questions that changed. How often would fair coins split at least as unevenly? Add up the ways for the larger number and all beyond it. Double that, divide by `2 ** n`, and never go over 1.
+task: `better` and `worse` count the questions that changed. How often would fair coins split at least as unevenly? Add up the ways for `k`, the larger number, and for all beyond it, up to `n`. Double that, divide by `2 ** n`, and never go over 1. Then the last line prints True.
 code:
   from math import comb
 
@@ -229,8 +635,8 @@ code:
 
   print(luck(7, 5))
   print(luck(14, 2))
-  print(luck(6, 0))
-  print(luck(3, 3))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
 key:
   from math import comb
 
@@ -244,8 +650,8 @@ key:
 
   print(luck(7, 5))
   print(luck(14, 2))
-  print(luck(6, 0))
-  print(luck(3, 3))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
 accept:
   from math import comb
 
@@ -259,17 +665,31 @@ accept:
 
   print(luck(7, 5))
   print(luck(14, 2))
-  print(luck(6, 0))
-  print(luck(3, 3))
-needs: Those numbers were typed by hand. Finish `luck`, and let the program print.
-  print(luck(7, 5))
-  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+needs: The four lines fit. Now finish the function `luck`, and let it work them out.
+  def luck(better, worse):
 reject:
   print('0.774')
   print('0.004')
   print('0.031')
-  print('1')
-reply: Those numbers were typed by hand. Finish `luck`, and let the program print.
+  print('True')
+reply: The four lines fit. Now finish the function `luck`, and let it work them out.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = comb(n, k)
+      p = ways / 2 ** n
+      return round(p, 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This takes one split only, exactly `k`. More uneven ones count too: add up from `k` to `n`.
 reject:
   from math import comb
 
@@ -283,9 +703,9 @@ reject:
 
   print(luck(7, 5))
   print(luck(14, 2))
-  print(luck(6, 0))
-  print(luck(3, 3))
-reply: This asks for luck in one direction only. The new version could also have been that much worse: double it.
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This asks for luck in one direction only. Luck could also have made the new version that much worse: double it.
 reject:
   from math import comb
 
@@ -299,8 +719,8 @@ reject:
 
   print(luck(7, 5))
   print(luck(14, 2))
-  print(luck(6, 0))
-  print(luck(3, 3))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
 reply: `range` stops before its end, so the case where all coins agree is missing. Go up to `n + 1`.
 reject:
   from math import comb
@@ -315,9 +735,9 @@ reject:
 
   print(luck(7, 5))
   print(luck(14, 2))
-  print(luck(6, 0))
-  print(luck(3, 3))
-reply: For 3 and 3 this gives more than 1, since the middle is counted twice. A chance ends at 1: `min(p, 1)`.
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: Nothing here stops `p` at 1. With 3 and 3 the middle is counted twice, so write `min(p, 1)`.
 reject:
   from math import comb
 
@@ -330,19 +750,286 @@ reject:
 
   print(luck(7, 5))
   print(luck(14, 2))
-  print(luck(6, 0))
-  print(luck(3, 3))
-reply: That is the chance of exactly this split. More uneven ones count too: add up from `k` to `n`.
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This takes one split only, exactly `k`. More uneven ones count too: add up from `k` to `n`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This range starts too low. Begin at `k`, for only splits as uneven as yours count.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This range starts too low. Begin at `k`, for only splits as uneven as yours count.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, k) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: `k` does not move, so each round adds the same ways. Use `i`: `comb(n, i)`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(i, n) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: First all coins, then how many of them agree: `comb(n, i)`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This adds up the numbers from `k` on. Add up the ways for each of them: `comb(n, i)`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / (2 * n)
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: `2 * n` is twice `n`. Each coin doubles the number of ways, so it takes two stars: `2 ** n`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(max(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: `max` takes the larger of the two. A chance ends at 1, so take the smaller: `min(p, 1)`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = better
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: Either of the two can be the larger one. Let Python choose: `max(better, worse)`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = min(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: Here `k` is the smaller number, so nearly all splits are added up. Take the larger one: `max(better, worse)`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k + 1, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This range begins too late. Your own split counts, too, so begin at `k`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ^ n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: In Python the sign `^` does something else. A power has two stars: `2 ** n`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return min(p, 1)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: Keep `round(..., 3)`, so that each chance has three places.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      for i in range(k, n + 1):
+          ways = comb(n, i)
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: With `=`, each round pushes the one before out. Add them up: `ways += comb(n, i)`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = ways ** 2 / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This asks for luck in one direction only. Luck could also have made the new version that much worse: double it.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1)) - 1
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: Four lines. The first is 0.774, the next two are below 0.05, and the last is True.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = ways / 2 ** n
+      return round(p, 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reply: This asks for luck in one direction only. Luck could also have made the new version that much worse: double it.
 expect:
   0.774
   0.004
   0.031
-  1
-coach: ways\s*=\s*comb\(n,\s*k\) => That is the chance of exactly this split. More uneven ones count too: add up from `k` to `n`.
-coach: range\(k,\s*n\) => `range` stops before its end, so the case where all coins agree is missing. Go up to `n + 1`.
-coach: ^(?![\s\S]*2\s*\*(?!\*)\s*(ways|sum|p\b))(?![\s\S]*(ways|p)\s*\*=?\s*2\b) => This asks for luck in one direction only. The new version could also have been that much worse: double it.
-coach: ^(?![\s\S]*min\() => For 3 and 3 this gives more than 1, since the middle is counted twice. A chance ends at 1: `min(p, 1)`.
-miss: Four numbers. The first is 0.774, the next two are below 0.05, and the last is 1.
+  True
+coach: \b2\s*\*\s*n\b => `2 * n` is twice `n`. Each coin doubles the number of ways, so it takes two stars: `2 ** n`.
+coach: \b2\s*\^\s*n\b => In Python the sign `^` does something else. A power has two stars: `2 ** n`.
+coach: ^(?=[\s\S]*k\s*=\s*min\()[\s\S]*range\(\s*k\s*, => Here `k` is the smaller number, so nearly all splits are added up. Take the larger one: `max(better, worse)`.
+coach: k\s*=\s*(better|worse)\b => Either of the two can be the larger one. Let Python choose: `max(better, worse)`.
+coach: range\(\s*k\s*\+\s*1\s*, => This range begins too late. Your own split counts, too, so begin at `k`.
+coach: for\s+i\s+in[^\n]*:\s*\n\s*ways\s*=\s*comb => With `=`, each round pushes the one before out. Add them up: `ways += comb(n, i)`.
+coach: sum\(\s*range|sum\(\s*i\s+for => This adds up the numbers from `k` on. Add up the ways for each of them: `comb(n, i)`.
+coach: comb\(\s*[ik]\s*, => First all coins, then how many of them agree: `comb(n, i)`.
+coach: comb\(n,\s*k\)\s*\n?\s*for\b => `k` does not move, so each round adds the same ways. Use `i`: `comb(n, i)`.
+coach: ^(?=[\s\S]*max\(better)[\s\S]*range\(\s*(0\s*,|1\s*,|n\b|k\s*\)|k\s*\+\s*1\s*\)) => This range starts too low. Begin at `k`, for only splits as uneven as yours count.
+coach: range\(\s*k\s*,\s*n\s*\) => `range` stops before its end, so the case where all coins agree is missing. Go up to `n + 1`.
+coach: ^(?![\s\S]*(range\(|while\b)) => This takes one split only, exactly `k`. More uneven ones count too: add up from `k` to `n`.
+coach: max\(\s*(p\s*,\s*1|1\s*,\s*p)\s*\) => `max` takes the larger of the two. A chance ends at 1, so take the smaller: `min(p, 1)`.
+coach: ^(?![\s\S]*\bround\() => Keep `round(..., 3)`, so that each chance has three places.
+coach: ^(?![\s\S]*(\b2\s*\*(?!\*)|[^*\s]\s*\*=?\s*2\b|n\s*-\s*1)) => This asks for luck in one direction only. Luck could also have made the new version that much worse: double it.
+coach: ^(?![\s\S]*(min\([^()]*\b1\b|min\(\s*1\s*,|>\s*1)) => Nothing here stops `p` at 1. With 3 and 3 the middle is counted twice, so write `min(p, 1)`.
+miss: Four lines. The first is 0.774, the next two are below 0.05, and the last is True.
 hint: `comb(12, 7)` is the number of ways to get 7 heads from 12 coins.
 hint: `sum(comb(n, i) for i in range(k, n + 1))` adds up the ways from `k` to `n`.
 ```
@@ -373,7 +1060,7 @@ print(sum(change) / len(change))
 ```widget cell id=draw-again
 lang: python
 title: Draw the questions again
-task: From version 1 to 3 the test gains 12 of 60. Draw 60 changes at random, with putting back, and note the average. Do it 2000 times, sort, and print the values at places 50 and 1949, with two places.
+task: From version 1 to 3 the test gains 12 of 60. In each of the 2000 rounds, draw 60 changes at random, with putting back, and note their average. Then the program sorts the averages and prints those at places 50 and 1949. Only the drawing is missing.
 code:
   from random import random, seed
   seed(4)
@@ -418,11 +1105,27 @@ accept:
   means = sorted(means)
   print(round(means[50], 2),
         round(means[1949], 2))
-needs: Those numbers were typed by hand. Draw 2000 times, and read them from the list.
-  for k in range(2000):
+needs: The numbers fit. Now draw 2000 times, and read them from the list.
+  range(2000)
 reject:
   print('0.08 0.32')
-reply: Those numbers were typed by hand. Draw 2000 times, and read them from the list.
+reply: The numbers fit. Now draw 2000 times, and read them from the list.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          total += change[i]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: Each round takes the same 60 changes, so nothing varies. Take one at a random place: `int(random() * n)`.
 reject:
   from random import random, seed
   seed(4)
@@ -438,7 +1141,7 @@ reject:
       means.append(total / n)
   print(round(means[50], 2),
         round(means[1949], 2))
-reply: The list is not in order, so place 50 is any value. Sort the averages first.
+reply: Nothing here sorts the list, so place 50 could hold any value. Sort the averages first.
 reject:
   from random import random, seed
   seed(4)
@@ -455,7 +1158,7 @@ reject:
   means.sort()
   print(round(means[0], 2),
         round(means[-1], 2))
-reply: Those are the smallest and the largest of all, and they grow with each round. Leave 50 out at either end.
+reply: These are the two ends of all rounds, and they move out with each round. Leave 50 out at either end.
 reject:
   from random import random, seed
   seed(4)
@@ -472,7 +1175,7 @@ reject:
   means.sort()
   print(round(means[50], 2),
         round(means[1949], 2))
-reply: Those are sums of 60 changes. Divide by `n` for the average.
+reply: These are sums of 60 changes. Divide by `n` for the average.
 reject:
   from random import random, seed
   seed(4)
@@ -490,16 +1193,228 @@ reject:
   print(round(means[50], 2),
         round(means[1949], 2))
 reply: Each round draws one place and takes it 60 times. Draw anew inside the inner loop.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random()) * n
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: `int(random())` is always 0. Multiply first: `int(random() * n)`.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random())
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: `int(random())` is always 0. Multiply first: `int(random() * n)`.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = round(random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: `round` can go up to 60, and there is no place 60. `int` cuts the rest off, so it ends at 59.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = random() * n
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: A place must be a whole number. Put `int(...)` around it.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          total += at
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: This adds up the places. Add the change that stands there: `change[at]`.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          total = change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: With `=`, each change pushes the one before out. Add them up: `total += ...`
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      seed(4)
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: `seed` inside the loop starts chance at the same place each time. Leave it in the second line only.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = random(0, n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: Nothing goes into the brackets of `random()`. Multiply behind them: `int(random() * n)`.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * n) + 1
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: This gives places from 1 to 60. The list has the places 0 to 59, so leave out the `+ 1`.
+reject:
+  from random import random, seed
+  seed(1)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: Keep `seed(4)`, so that chance starts where it does on this page.
+reject:
+  from random import sample, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = sum(sample(change, n))
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: This puts nothing back, so each change comes once. Draw each of the 60 anew: `int(random() * n)`.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(10):
+          at = int(random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: Two numbers, and 0.2 lies between them. Both are above 0.
 expect:
   0.08 0.32
 coach: change\[i\] => Each round takes the same 60 changes, so nothing varies. Take one at a random place: `int(random() * n)`.
-coach: int\(random\(\)\) => `int(random())` is always 0. Multiply first: `int(random() * n)`.
+coach: int\(\s*random\(\)\s*\) => `int(random())` is always 0. Multiply first: `int(random() * n)`.
+coach: \brandom\(\s*[^)\s] => Nothing goes into the brackets of `random()`. Multiply behind them: `int(random() * n)`.
+coach: \*\s*(n|60)\s*\)\s*\+\s*1 => This gives places from 1 to 60. The list has the places 0 to 59, so leave out the `+ 1`.
+coach: round\(\s*random\(\) => `round` can go up to 60, and there is no place 60. `int` cuts the rest off, so it ends at 59.
+coach: change\[\s*random\(\)|at\s*=\s*random\(\) => A place must be a whole number. Put `int(...)` around it.
+coach: \b(sample|shuffle)\( => This puts nothing back, so each change comes once. Draw each of the 60 anew: `int(random() * n)`.
+coach: \n[ ]+seed\( => `seed` inside the loop starts chance at the same place each time. Leave it in the second line only.
+coach: ^(?![\s\S]*\bseed\(\s*4\s*\)) => Keep `seed(4)`, so that chance starts where it does on this page.
+coach: (\+=|=\s*total\s*\+)\s*(at|int\() => This adds up the places. Add the change that stands there: `change[at]`.
+coach: total\s*=\s*change => With `=`, each change pushes the one before out. Add them up: `total += ...`
 coach: random\(\)[^\n]*\n\s*for\s+i\s+in => Each round draws one place and takes it 60 times. Draw anew inside the inner loop.
-coach: ^(?![\s\S]*(\.sort\(\)|sorted\()) => The list is not in order, so place 50 is any value. Sort the averages first.
-coach: means\[0\]|min\(means => Those are the smallest and the largest of all, and they grow with each round. Leave 50 out at either end.
-coach: append\(total\) => Those are sums of 60 changes. Divide by `n` for the average.
+coach: ^(?![\s\S]*(\.sort\(|sorted\()) => Nothing here sorts the list, so place 50 could hold any value. Sort the averages first.
+coach: means\[(0|-1|1999)\]|(min|max)\(means => These are the two ends of all rounds, and they move out with each round. Leave 50 out at either end.
+coach: append\(\s*total\s*\) => These are sums of 60 changes. Divide by `n` for the average.
 miss: Two numbers, and 0.2 lies between them. Both are above 0.
 hint: `int(random() * n)` is a random place from 0 to `n - 1`.
+hint: The change at that place is `change[at]`.
 ```
 
 # compare.many Twenty versions, one winner (240)
@@ -521,77 +1436,205 @@ for tries in (5, 20, 100):
 ```widget cell id=share-the-luck
 lang: python
 title: Share the luck
-task: Five new versions were compared with the old one, and here are their chances of luck. A cautious rule: with five tries, each `p` must be below 0.05 / 5. Print the names that pass, and how many would pass without that rule.
+task: Five new versions each did better than the old one, and here are their chances of luck. The cautious rule: with five tries, `p` must be below 0.05 / 5. Print the names that pass, and then how many would pass without the rule.
 code:
-  p = {'A': 0.03, 'B': 0.004,
+  p = {'A': 0.03, 'B': 0.009,
        'C': 0.6, 'D': 0.045,
-       'E': 0.02}
+       'E': 0.01}
   limit = 0.05
   for name in p:
       if p[name] < limit:
-          print(name, 'is no luck')
+          print(name, 'passes')
   loose = [name for name in p
            if p[name] < 0.05]
   print(len(loose), 'without it')
 key:
-  p = {'A': 0.03, 'B': 0.004,
+  p = {'A': 0.03, 'B': 0.009,
        'C': 0.6, 'D': 0.045,
-       'E': 0.02}
+       'E': 0.01}
   limit = 0.05 / len(p)
   for name in p:
       if p[name] < limit:
-          print(name, 'is no luck')
+          print(name, 'passes')
   loose = [name for name in p
            if p[name] < 0.05]
   print(len(loose), 'without it')
 accept:
-  p = {'A': 0.03, 'B': 0.004,
+  p = {'A': 0.03, 'B': 0.009,
        'C': 0.6, 'D': 0.045,
-       'E': 0.02}
-  limit = 0.05 / len(p)
+       'E': 0.01}
+  limit = 0.05
   for name in p:
-      if p[name] * 5 < 0.05:
-          print(name, 'is no luck')
+      if p[name] * 5 < limit:
+          print(name, 'passes')
   loose = [name for name in p
            if p[name] < 0.05]
   print(len(loose), 'without it')
-needs: Those lines were typed by hand. Mend `limit`, and let the loop choose.
-  for name in p:
+needs: The lines fit. Now keep the loop, and let `limit` decide which names it prints.
+  for name in p
 reject:
-  print('B is no luck')
+  print('B passes')
   print('4 without it')
-reply: Those lines were typed by hand. Mend `limit`, and let the loop choose.
+reply: The lines fit. Now keep the loop, and let `limit` decide which names it prints.
 reject:
-  p = {'A': 0.03, 'B': 0.004,
+  p = {'A': 0.03, 'B': 0.009,
        'C': 0.6, 'D': 0.045,
-       'E': 0.02}
+       'E': 0.01}
+  limit = 0.05
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: Here each version has the full 0.05 to itself. Divide the limit by the number of tries.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
   limit = 0.05 * len(p)
   for name in p:
       if p[name] < limit:
-          print(name, 'is no luck')
+          print(name, 'passes')
   loose = [name for name in p
            if p[name] < 0.05]
   print(len(loose), 'without it')
-reply: That makes the limit larger, so even more get through. Five tries must share the 0.05: divide.
+reply: That makes the limit larger, so more would get through. Five tries must share the 0.05: divide.
 reject:
-  p = {'A': 0.03, 'B': 0.004,
+  p = {'A': 0.03, 'B': 0.009,
        'C': 0.6, 'D': 0.045,
-       'E': 0.02}
+       'E': 0.01}
+  limit = len(p) / 0.05
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: The division is upside down. The 0.05 is shared among the tries, so it stands in front.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0.05 / 6
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: With the old one there are six versions, but only five comparisons. Divide by 5.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0.05 / 4
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: Divide by all the tries, also by those that did not come near the limit. There were five.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0.05
+  for name in p:
+      if p[name] / 5 < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: A smaller `p` gets through more often. Divide the limit instead.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0.05 / len(p)
+  for name in p:
+      if p[name] * 5 < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: Here the five tries count twice: once in the limit, and once in `p`. Once is enough.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0.05 / len(p)
+  for name in p:
+      if p[name] <= limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: The rule says below the limit. A `p` of 0.01 lies on it, not below: `<`.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
   limit = 0.05 / len(p)
   for name in p:
       if p[name] > limit:
-          print(name, 'is no luck')
+          print(name, 'passes')
   loose = [name for name in p
            if p[name] < 0.05]
   print(len(loose), 'without it')
-reply: Those are the versions where luck may explain the gain. You want the ones below the limit.
+reply: This picks the versions above the limit, where luck may explain the gain. You want those below it.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0.05 / len(p)
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < limit]
+  print(len(loose), 'without it')
+reply: The last line counts without the rule. So its list keeps the 0.05.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0.05 / 2
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: Two lines: one name with `passes`, then `4 without it`.
+reject:
+  p = {'A': 0.03, 'B': 0.009,
+       'C': 0.6, 'D': 0.045,
+       'E': 0.01}
+  limit = 0,05 / 5
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [name for name in p
+           if p[name] < 0.05]
+  print(len(loose), 'without it')
+reply: Python writes a point where you may write a comma: `0.05`.
 expect:
-  B is no luck
+  B passes
   4 without it
-coach: limit\s*=\s*0\.05\s*\n => With 0.05 for each, four of five versions win. Divide the limit by the number of tries.
-coach: 0\.05\s*\* => That makes the limit larger, so even more get through. Five tries must share the 0.05: divide.
-coach: >\s*limit => Those are the versions where luck may explain the gain. You want the ones below the limit.
-miss: Two lines: one name with `is no luck`, then `4 without it`.
+coach: 0\.05\s*\*|\*\s*0\.05 => That makes the limit larger, so more would get through. Five tries must share the 0.05: divide.
+coach: (len\(p\)|\b5)\s*/\s*0\.05 => The division is upside down. The 0.05 is shared among the tries, so it stands in front.
+coach: 0\.05\s*/\s*(6|\(\s*len\(p\)\s*\+\s*1\s*\)) => With the old one there are six versions, but only five comparisons. Divide by 5.
+coach: 0\.05\s*/\s*(4|[(]?\s*len\((p\)\s*-|loose)) => Divide by all the tries, also by those that did not come near the limit. There were five.
+coach: p\[name\]\s*/ => A smaller `p` gets through more often. Divide the limit instead.
+coach: ^(?=[\s\S]*limit\s*=\s*0\.05\s*/)[\s\S]*p\[name\]\s*\* => Here the five tries count twice: once in the limit, and once in `p`. Once is enough.
+coach: <=\s*limit => The rule says below the limit. A `p` of 0.01 lies on it, not below: `<`.
+coach: >=?\s*limit => This picks the versions above the limit, where luck may explain the gain. You want those below it.
+coach: if\s+p\[name\]\s*<\s*limit\s*\] => The last line counts without the rule. So its list keeps the 0.05.
+coach: limit\s*=\s*0?\.05\s*\n => Here each version has the full 0.05 to itself. Divide the limit by the number of tries.
+syntax: \b0,0?5 => Python writes a point where you may write a comma: `0.05`.
+miss: Two lines: one name with `passes`, then `4 without it`.
 hint: `len(p)` is the number of tries.
 ```
 
@@ -616,7 +1659,7 @@ Q08 FPFFF 1
 ```widget cell id=once-always-usually
 lang: python
 title: Which number do you report?
-task: Herald 3 was asked 20 questions, five times each. `P` is a pass. Print four numbers of 20: how many pass the first time, how many every time, how many at least once, and how many in the mean of the five tries. For the last one count all `P` in `p`.
+task: Herald 3 was asked 20 questions, five times each. `P` is a pass. Print four numbers of 20: how many pass the first time, how many every time, how many at least once, and how many in the mean of the five tries. For the last one, count every single `P` in `p`.
 code:
   import csv
   with open('tries.csv') as f:
@@ -647,12 +1690,22 @@ accept:
   t = [r['tries'] for r in rows]
   print(sum(x[0] == 'P' for x in t), sum('F' not in x for x in t), sum(x != 'FFFFF' for x in t),
         ''.join(t).count('P') / 5)
-needs: Those numbers were typed by hand. Count them in the file.
-  with open('tries.csv') as f:
-      rows = list(csv.DictReader(f))
+needs: The numbers fit. Now let the program count them in the file.
+  'tries.csv'
 reject:
   print('15 11 19 16.0')
-reply: Those numbers were typed by hand. Count them in the file.
+reply: The numbers fit. Now let the program count them in the file.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+  print(first, always, once,
+        p / 5)
+reply: `always` is never counted. Look at all five signs of `t`: are they `PPPPP`?
 reject:
   import csv
   with open('tries.csv') as f:
@@ -666,7 +1719,7 @@ reject:
       p += t.count('P')
   print(first, always, once,
         p / 5)
-reply: The last two have changed places. Every time means that no `F` is there.
+reply: `always` asks for one `P` here, and that is at least once. Every time means `PPPPP`.
 reject:
   import csv
   with open('tries.csv') as f:
@@ -680,7 +1733,7 @@ reject:
       p += t.count('P')
   print(first, always, once,
         p / 5)
-reply: Three of five is most of the time. Every time is `PPPPP`.
+reply: Most of the time is not every time. That is all five.
 reject:
   import csv
   with open('tries.csv') as f:
@@ -693,15 +1746,189 @@ reject:
       once += 'P' in t
   print(first, always, once,
         p / 5)
-reply: `p` is still 0. Add up every single pass: `t.count('P')`.
+reply: `p` is never counted. Add up every single pass: `t.count('P')`.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'P'
+      once += 'P' in t
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: `t` holds five signs, so it is never the same as a single `P`.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t.count('P') >= 4
+      once += 'P' in t
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: Most of the time is not every time. That is all five.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += t.count('P') > 1
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: At least once begins with a single `P`. Is there one in `t`?
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('P')
+  print(first, always, once,
+        p / 20)
+reply: All four numbers are out of 20. Each question had five tries, so divide by 5.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: `once` is never counted. It asks whether a `P` stands anywhere in `t`.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+  print(first, always, once,
+        p / 5)
+reply: `once` is never counted. It asks whether a `P` stands anywhere in `t`.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += t.count('P') == 1
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: `== 1` is exactly once. At least once is one `P` or more.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'F' in t
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: `once` asks for a fail here. At least one pass means that a `P` stands in `t`.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += 'P' in t
+  print(first, always, once,
+        p / 5)
+reply: This adds 1 for a question at most. `t.count('P')` counts every single pass in it.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always = t == 'PPPPP'
+      once = 'P' in t
+      p = t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: With `=`, each question pushes the one before out. Add them up with `+=`.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('F')
+  print(first, always, once,
+        p / 5)
+reply: One line with four numbers. The second is the smallest, and the third the largest.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[1] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reply: One line with four numbers. The second is the smallest, and the third the largest.
 expect:
   15 11 19 16.0
-coach: always \+= 'P' in t => The last two have changed places. Every time means that no `F` is there.
-coach: always \+= t\.count\('P'\)\s*> => Three of five is most of the time. Every time is `PPPPP`.
-coach: always \+=[\s\S]*once \+=(?![\s\S]*\bp \+=) => `p` is still 0. Add up every single pass: `t.count('P')`.
-coach: ^(?![\s\S]*always \+=) => `always` and `once` are still 0. For each question look at all five signs in `t`.
+coach: \b(always|once|p)\s*=\s*(t\b|\'P\') => With `=`, each question pushes the one before out. Add them up with `+=`.
+coach: always\s*\+=\s*['\"]P['\"]\s+in => `always` asks for one `P` here, and that is at least once. Every time means `PPPPP`.
+coach: (always|once)\s*\+=\s*t\s*==\s*['\"]P['\"] => `t` holds five signs, so it is never the same as a single `P`.
+coach: always\s*\+=\s*t\.count\(['\"]P['\"]\)\s*>=?\s*[1-4]\b => Most of the time is not every time. That is all five.
+coach: once\s*\+=\s*t\.count\(['\"]P['\"]\)\s*(>\s*1|>=\s*[2-5])\b => At least once begins with a single `P`. Is there one in `t`?
+coach: \bp\s*/\s*(20|100)\b => All four numbers are out of 20. Each question had five tries, so divide by 5.
+coach: once\s*\+=\s*t\.count\(['\"]P['\"]\)\s*==\s*1 => `== 1` is exactly once. At least once is one `P` or more.
+coach: once\s*\+=\s*['\"]F['\"] => `once` asks for a fail here. At least one pass means that a `P` stands in `t`.
+coach: \bp\s*\+=\s*(['\"]P['\"]\s+in|t\b(?!\.)) => This adds 1 for a question at most. `t.count('P')` counts every single pass in it.
+coach: ^(?![\s\S]*\b(always|sum)\b\s*(\+=|=\s*(always|sum|len)|\()) => `always` is never counted. Look at all five signs of `t`: are they `PPPPP`?
+coach: ^(?![\s\S]*\b(once|sum)\b\s*(\+=|=\s*(once|sum|len)|\()) => `once` is never counted. It asks whether a `P` stands anywhere in `t`.
+coach: ^(?![\s\S]*(\bp\s*(\+=|=\s*(p|sum))|\.count\()) => `p` is never counted. Add up every single pass: `t.count('P')`.
 miss: One line with four numbers. The second is the smallest, and the third the largest.
 hint: `t == 'PPPPP'` is every time. `'P' in t` is at least once.
+hint: `t.count('P')` says how many of the five tries passed.
 ```
 
 # compare.groups A total that lies (260)
@@ -746,7 +1973,7 @@ accept:
     ROUND(good * 1.0 / asked, 2)
   FROM live
   ORDER BY version, kind;
-needs: These numbers were typed by hand. Let SQL work them out from `live`.
+needs: The shares fit. Now let SQL work them out from the table `live`.
   FROM live
 reject:
   SELECT * FROM (VALUES
@@ -754,7 +1981,23 @@ reject:
     ('new', 'tricky', 0.35),
     ('old', 'plain', 0.9),
     ('old', 'tricky', 0.4));
-reply: These numbers were typed by hand. Let SQL work them out from `live`.
+reply: The shares fit. Now let SQL work them out from the table `live`.
+reject:
+  SELECT version,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version
+  ORDER BY version;
+reply: This makes one row for each version. The task wants one for each version and kind: `GROUP BY version, kind`.
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version
+  ORDER BY version;
+reply: This makes one row for each version. The task wants one for each version and kind: `GROUP BY version, kind`.
 reject:
   SELECT version, kind,
     ROUND(SUM(good)
@@ -762,7 +2005,15 @@ reject:
   FROM live
   GROUP BY version, kind
   ORDER BY version, kind;
-reply: A whole number by a whole number gives a whole number, so all is 0. Write `1.0 *` in front.
+reply: A whole number divided by a whole number drops the rest. Write `1.0 *` in front.
+reject:
+  SELECT version, kind,
+    ROUND(SUM(good)
+          / SUM(asked) * 1.0, 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: The 1.0 comes too late: the division has dropped the rest already. Put it in front of the `/`.
 reject:
   SELECT kind,
     ROUND(1.0 * SUM(good)
@@ -770,7 +2021,7 @@ reject:
   FROM live
   GROUP BY kind
   ORDER BY kind;
-reply: Now the versions are mixed together. Group by both.
+reply: This puts the two versions into one group. Group by both: `version, kind`.
 reject:
   SELECT version, kind,
     ROUND(1.0 * SUM(good)
@@ -779,16 +2030,95 @@ reject:
   GROUP BY version, kind
   ORDER BY version, kind;
 reply: Each group was asked another number of questions. Divide by its own `SUM(asked)`.
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / COUNT(*), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: COUNT counts the rows of the table, not the questions. `SUM(asked)` adds those up.
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  ORDER BY version, kind;
+reply: Without GROUP BY, SUM puts all rows into one. Group by `version, kind`.
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good / asked), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: Here a whole number is divided by a whole number, and the rest is dropped. Write `1.0 *` in front of `good`.
+reject:
+  SELECT version, kind,
+    ROUND(100.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: Leave out the 100. This page shows shares, such as 0.85.
+reject:
+  SELECT version,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: Nobody can see which group a row is. Show the kind behind the version.
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY kind, version;
+reply: The task names the version first, then the kind. Keep that order in the columns and in ORDER BY.
+reject:
+  SELECT kind, version,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: The task names the version first, then the kind. Keep that order in the columns and in ORDER BY.
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  WHERE kind = 'plain'
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: WHERE leaves out some of the guests. The task wants all four groups.
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(asked)
+          / SUM(good), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reply: Four rows: version, kind, share. Then compare plain with plain, and tricky with tricky.
 expect:
   new | plain | 0.85
   new | tricky | 0.35
   old | plain | 0.9
   old | tricky | 0.4
-coach: ^(?![\s\S]*1\.0)(?![\s\S]*CAST) => A whole number by a whole number gives a whole number, so all is 0. Write `1.0 *` in front.
-coach: /\s*100 => Each group was asked another number of questions. Divide by its own `SUM(asked)`.
-coach: GROUP BY\s+kind\s => Now the versions are mixed together. Group by both.
-coach: GROUP BY\s+version\s*(ORDER|;) => That is the total again. Group by `version, kind`, and show the kind.
-miss: Four rows: version, kind, share. Compare plain with plain, and tricky with tricky.
+coach: \b100(\.0)?\s*\*|\*\s*100\b => Leave out the 100. This page shows shares, such as 0.85.
+coach: /\s*100\b => Each group was asked another number of questions. Divide by its own `SUM(asked)`.
+coach: [Cc][Oo][Uu][Nn][Tt]\( => COUNT counts the rows of the table, not the questions. `SUM(asked)` adds those up.
+coach: ^(?=[\s\S]*[Ss][Uu][Mm]\()(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without GROUP BY, SUM puts all rows into one. Group by `version, kind`.
+coach: \(\s*good\s*/\s*asked => Here a whole number is divided by a whole number, and the rest is dropped. Write `1.0 *` in front of `good`.
+coach: \)\s*/\s*[Ss][Uu][Mm]\([^)]*\)\s*\*\s*1\.0 => The 1.0 comes too late: the division has dropped the rest already. Put it in front of the `/`.
+coach: ^(?![\s\S]*(1\.0|\b1\.|[Cc][Aa][Ss][Tt]|[Tt][Oo][Tt][Aa][Ll]))[\s\S]*/ => A whole number divided by a whole number drops the rest. Write `1.0 *` in front.
+coach: [Ww][Hh][Ee][Rr][Ee] => WHERE leaves out some of the guests. The task wants all four groups.
+coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+kind\s*(;|$|[Oo][Rr][Dd]) => This puts the two versions into one group. Group by both: `version, kind`.
+coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+version\s*(;|$|[Oo][Rr][Dd]) => This makes one row for each version. The task wants one for each version and kind: `GROUP BY version, kind`.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+version\s*,(?!\s*kind) => Nobody can see which group a row is. Show the kind behind the version.
+coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+kind|[Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+kind => The task names the version first, then the kind. Keep that order in the columns and in ORDER BY.
+miss: Four rows: version, kind, share. Then compare plain with plain, and tricky with tricky.
 hint: `GROUP BY version, kind` makes a group of each pair.
 ```
 
@@ -800,10 +2130,10 @@ step: The new version answered in the morning, when school classes ask plain thi
 step: So the totals compare mornings with evenings, not one version with another.
   tile new "75 of 100"
   tile old "50 of 100"
-step: Let a coin decide for each guest who answers. Then both versions meet the same mixture.
+step: Let a coin decide for each guest who answers. Then both versions meet nearly the same mixture.
   tile coin "new or old" new
-  tile new "50 plain, 50 tricky"
-  tile old "50 plain, 50 tricky"
+  tile new "51 plain, 49 tricky"
+  tile old "49 plain, 51 tricky"
 ```
 
 # compare.workshop Squire, second try (290)
@@ -827,7 +2157,7 @@ second 19 of 24
 ```widget cell id=ws5-which-letters
 lang: python
 title: Which letters changed?
-task: Squire got a new prompt, and Yusra judged again (`second`). Print two lines: the ids of the letters that became good, then those that became bad.
+task: Squire got a new prompt, and Yusra judged again, in the column `second`. Print two lines: the ids of the letters that became good, then those that became bad.
 code:
   import csv
   with open('squire.csv') as f:
@@ -864,13 +2194,23 @@ accept:
           worse.append(r['id'])
   print(*better)
   print(*worse)
-needs: Those ids were typed by hand. Let the program compare the two columns.
-  with open('squire.csv') as f:
-      rows = list(csv.DictReader(f))
+needs: Those are the right letters. Now let the program find them in the file.
+  'squire.csv'
 reject:
   print('L01 L05 L10 L11 L14 L15 L17 L20')
   print('L09 L13')
-reply: Those ids were typed by hand. Let the program compare the two columns.
+reply: Those are the right letters. Now let the program find them in the file.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['second'] == 'pass':
+          better.append(r['id'])
+  print(*better)
+  print(*worse)
+reply: This looks at the new mark only, so letters that were good before get in as well. Ask for the old mark, too.
 reject:
   import csv
   with open('squire.csv') as f:
@@ -883,7 +2223,7 @@ reject:
           worse.append(r['id'])
   print(*better)
   print(*worse)
-reply: Each letter lands in a list now, also those that did not change. First ask whether the two marks differ.
+reply: This looks at the new mark only, so letters that were good before get in as well. Ask for the old mark, too.
 reject:
   import csv
   with open('squire.csv') as f:
@@ -897,12 +2237,97 @@ reject:
               worse.append(r['id'])
   print(*better)
   print(*worse)
-reply: The lists have changed places. `second` is the new mark: if that is a pass, the letter got better.
+reply: A letter with a pass in `yusra` was good before, so it cannot become good. The new mark is `second`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] == 'fail' and r['second'] == 'pass':
+          better.append(r['id'])
+      else:
+          worse.append(r['id'])
+  print(*better)
+  print(*worse)
+reply: `else` takes all the others, also the letters that did not change. Give the worse ones a test of their own.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] == 'fail' and r['second'] == 'pass':
+          better.append(r['id'])
+  print(*better)
+  print(*worse)
+reply: Nothing goes into `worse` yet. A letter belongs there if a pass became a fail.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] == r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(*better)
+  print(*worse)
+reply: This picks the letters whose mark stayed the same. You want those where the two marks differ: `!=`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['judge'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(*better)
+  print(*worse)
+reply: That column holds other marks. The old marks of Yusra are in `yusra`, and the new ones in `second`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(better)
+  print(worse)
+reply: Keep the star in `print(*better)`. It hands over the ids one by one, without brackets.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(*worse)
+  print(*better)
+reply: Two lines of ids: eight letters got better, and two worse.
 expect:
   L01 L05 L10 L11 L14 L15 L17 L20
   L09 L13
-coach: if r\['yusra'\] == 'pass':\s*\n\s*better => The lists have changed places. `second` is the new mark: if that is a pass, the letter got better.
-coach: ^(?![\s\S]*yusra) => Each letter lands in a list now, also those that did not change. First ask whether the two marks differ.
+coach: r\[['\"](edmund|again|judge)['\"]\] => That column holds other marks. The old marks of Yusra are in `yusra`, and the new ones in `second`.
+coach: ^(?![\s\S]*yusra) => This looks at the new mark only, so letters that were good before get in as well. Ask for the old mark, too.
+coach: if r\[['\"]yusra['\"]\] == ['\"]pass['\"]:\s*\n\s*better => A letter with a pass in `yusra` was good before, so it cannot become good. The new mark is `second`.
+coach: \band\b[^\n]*:\s*\n[^\n]*append[^\n]*\n\s*else: => `else` takes all the others, also the letters that did not change. Give the worse ones a test of their own.
+coach: print\(\s*(better|worse)\s*\) => Keep the star in `print(*better)`. It hands over the ids one by one, without brackets.
+coach: ^(?![\s\S]*worse(\.append|\s*=\s*\[\s*r)) => Nothing goes into `worse` yet. A letter belongs there if a pass became a fail.
+coach: r\['yusra'\] == r\['second'\]:(?!\s*\n\s*continue) => This picks the letters whose mark stayed the same. You want those where the two marks differ: `!=`.
 miss: Two lines of ids: eight letters got better, and two worse.
 hint: A letter that got better: `yusra` is `fail`, and `second` is `pass`.
 ```
@@ -910,7 +2335,7 @@ hint: A letter that got better: `yusra` is `fail`, and `second` is `pass`.
 ```widget cell id=ws5-how-many-letters
 lang: python
 title: How many letters would do?
-task: 8 better and 2 worse could be luck. How many letters must the test have before the same mixture gives a `p` below 0.05? Grow the test by the factors 2 and 3, and print the letters, and `p` with three places.
+task: 8 better and 2 worse could be luck. Let the test grow to twice and to three times as many letters, with the same mixture of better and worse. Print the number of letters and `p` for each size. From which of the three on is `p` below 0.05?
 code:
   from math import comb
 
@@ -954,13 +2379,28 @@ accept:
   for times in (1, 2, 3):
       print(24 * times,
             luck(times * 8, times * 2))
-needs: Those numbers were typed by hand. Let `luck` work them out.
-  for times in (1, 2, 3):
+needs: The lines fit. Now let `luck` work them out.
+  def luck(better, worse):
 reject:
   print('24 0.109')
   print('48 0.012')
   print('72 0.001')
-reply: Those numbers were typed by hand. Let `luck` work them out.
+reply: The lines fit. Now let `luck` work them out.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(8, 2))
+reply: `luck` gets 8 and 2 in each round. Let both numbers grow with `times`.
 reject:
   from math import comb
 
@@ -976,7 +2416,23 @@ reject:
       print(24 * times,
             luck(8 * times,
                  2))
-reply: More letters bring more of both kinds. The letters that got worse grow by the same factor.
+reply: More letters bring more of both kinds. The better and the worse ones grow by the same factor.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(8,
+                 2 * times))
+reply: More letters bring more of both kinds. The better and the worse ones grow by the same factor.
 reject:
   from math import comb
 
@@ -991,14 +2447,96 @@ reject:
   for times in (1, 2, 3):
       print(24 * times,
             round(luck(8, 2) / times, 3))
-reply: You cannot divide or multiply a finished chance. Work it out anew, with more letters on both sides.
+reply: You cannot go on from a finished chance. Work it out anew, with more letters on both sides.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(8 + times,
+                 2 + times))
+reply: Twice as many letters means times 2, not plus 2. Multiply with `*`.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(8 ** times,
+                 2 ** times))
+reply: Two stars make a power: `8 ** 2` is 64. Twice as many is `8 * 2`, with one star.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(24 * times,
+                 2 * times))
+reply: `luck` wants the letters that changed: first the 8 that got better, then the 2 that got worse.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(10 * times,
+                 2 * times))
+reply: `luck` wants the letters that changed: first the 8 that got better, then the 2 that got worse.
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(16, 4))
+reply: Three lines: 24, 48 and 72 letters, each with its `p`.
 expect:
   24 0.109
   48 0.012
   72 0.001
-coach: luck\(8,\s*2\)\s*[/*] => You cannot divide or multiply a finished chance. Work it out anew, with more letters on both sides.
-coach: luck\(8,\s*2\) => `p` is the same each time, since `luck` always gets 8 and 2. Let both numbers grow.
-coach: 8\s*\*\s*times,\s*2\) => More letters bring more of both kinds. The letters that got worse grow by the same factor.
+coach: luck\(8,\s*2\)\s*[/*] => You cannot go on from a finished chance. Work it out anew, with more letters on both sides.
+coach: luck\(8,\s*2\) => `luck` gets 8 and 2 in each round. Let both numbers grow with `times`.
+coach: (8\s*\*\s*times|times\s*\*\s*8),\s*2\)|luck\(8, => More letters bring more of both kinds. The better and the worse ones grow by the same factor.
+coach: \+\s*times => Twice as many letters means times 2, not plus 2. Multiply with `*`.
+coach: luck\([^\n]*\*\* => Two stars make a power: `8 ** 2` is 64. Twice as many is `8 * 2`, with one star.
+coach: luck\(\s*(24|19|13|10)\b => `luck` wants the letters that changed: first the 8 that got better, then the 2 that got worse.
 miss: Three lines: 24, 48 and 72 letters, each with its `p`.
 hint: Twice as many letters: 16 better and 4 worse.
 ```
