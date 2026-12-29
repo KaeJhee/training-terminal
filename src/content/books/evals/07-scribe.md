@@ -1313,6 +1313,7 @@ check: Broken gives None, nothing found gives []
     many = run(castle('first'), 'SELECT a.id FROM tours a, tours b')
     print('a longer list:', 'whole' if isinstance(many, list) and len(many) == 49 else 'not whole')
     own = castle('first')
+    own.execute('PRAGMA query_only=0')
     own.execute('CREATE TABLE mine (n)')
     own.execute('INSERT INTO mine VALUES (7)')
     print('the castle it was given:', run(own, 'SELECT n FROM mine'))
@@ -2854,6 +2855,48 @@ accept:
                   db.execute(
                       r['sql'])
       db.commit()
+      db.execute(
+          'PRAGMA query_only=1')
+      return db
+
+  def run(db, sql):
+      left = [50]
+      def stop():
+          left[0] -= 1
+          return left[0] < 0
+      db.set_progress_handler(
+          stop, 1000)
+      seat_belt = 'query_only=1'
+      db.execute(
+          'PRAGMA ' + seat_belt)
+      try:
+          return db.execute(
+              sql).fetchall()
+      except Error:
+          return None
+
+  db = castle('first')
+  print(run(db, '''SELECT COUNT(*)
+      FROM guides'''))
+  print(run(db, 'SELEC name'))
+  print(run(db,
+      'DELETE FROM bookings'))
+accept:
+  from csv import DictReader
+  from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
+
+  def castle(which):
+      db = connect(':memory:')
+      db.setlimit(DOOR, 0)
+      with open('tables.csv') as f:
+          for r in DictReader(f):
+              use = ('both', which)
+              if r['rows'] in use:
+                  db.execute(
+                      r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -2975,7 +3018,7 @@ choose: The prompt says: never delete anything. Is the seat belt still needed?
 
 The key has run, and so has the query of Scribe. Do they say the same? You know `same` from <<sec:evals:rules.result>>. If the question asks for an order, compare two lists. If not, compare two bags. A [[bag]] is a `Counter` here.
 
-Two things are new:
+Three things to see here:
 
 ```python body id=nothing-and-none
 from collections import Counter
@@ -2998,7 +3041,9 @@ True
 
 The first two lines are alike. To a `Counter`, a query that stopped looks like one that found nothing. So sort `None` out before you compare.
 
-The last line says False, because the computer keeps most numbers with a point a hair off. So two good queries can give 18.714285714285715 and 18.71428571428571, and one that rounds gives 18.71. `tidy` rounds them all to two places, and leaves names and `None` as they are. Both sides need it. For shillings two places are right, so leave `tidy` as it is. And now and then two close numbers still round to different sides, so look at what fails.
+The third line says False, because the computer keeps most numbers with a point a hair off. So two good queries can give 18.714285714285715 and 18.71428571428571, and one that rounds gives 18.71. `tidy` rounds them all to two places, and leaves names and `None` as they are. Both sides need it. For shillings two places are right, so leave `tidy` as it is. And now and then two close numbers still round to different sides, so look at what fails.
+
+`a` and `b` hold the same names in another order. As lists they differ, so the fourth line says False. As bags they are the same, so the last line says True.
 
 What it cannot tell: `same` looks at rows, not at sense. It fails a good answer whose columns stand the other way round, or that has one column more. Nothing of that kind is in these 60 queries, but the next version may do it. So read what your check fails.
 
@@ -3007,7 +3052,7 @@ It also trusts the key. Step 5 asks a person.
 ```widget cell id=scribe-same
 lang: python
 title: Compare two results
-task: Finish `same`. A query that stopped (`None`) is never right. Make both results tidy: `tidy` is there already, and rounds numbers with a point to two places. Then compare them as a list if `ordered` is True, and as a bag if not.
+task: Finish `same`. A query of Scribe that stopped (`None`) is never right, even if the key stopped, too. Make both results tidy: `tidy` is there already, and rounds numbers with a point to two places. Then compare them as a list if `ordered` is True, and as a bag if not.
 code:
   from collections import Counter
 
@@ -3930,7 +3975,35 @@ check: A stopped query is never right
       print(same([a, b], [b, a], False))
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
-  ask: What does the last line of the example show?
+  known: This time the key stopped as well, and your check uses its rows before it asks for `None`. Ask `got is None` in the very first line of `same`.
+    shows: stopped, no order asked: False
+    shows: stopped, order asked: False
+    shows: both stopped: *your check stops*
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          want = tidy(want)
+          if got is None:
+              return False
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  ask: What does `Counter(None)` show in the example?
   idea: Ask for `None` first, before anything else.
   see: scribe.run
   example: scribe.same/nothing-and-none

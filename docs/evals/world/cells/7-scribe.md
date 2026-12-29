@@ -1239,6 +1239,7 @@ check: Broken gives None, nothing found gives []
     many = run(castle('first'), 'SELECT a.id FROM tours a, tours b')
     print('a longer list:', 'whole' if isinstance(many, list) and len(many) == 49 else 'not whole')
     own = castle('first')
+    own.execute('PRAGMA query_only=0')
     own.execute('CREATE TABLE mine (n)')
     own.execute('INSERT INTO mine VALUES (7)')
     print('the castle it was given:', run(own, 'SELECT n FROM mine'))
@@ -2780,6 +2781,48 @@ accept:
                   db.execute(
                       r['sql'])
       db.commit()
+      db.execute(
+          'PRAGMA query_only=1')
+      return db
+
+  def run(db, sql):
+      left = [50]
+      def stop():
+          left[0] -= 1
+          return left[0] < 0
+      db.set_progress_handler(
+          stop, 1000)
+      seat_belt = 'query_only=1'
+      db.execute(
+          'PRAGMA ' + seat_belt)
+      try:
+          return db.execute(
+              sql).fetchall()
+      except Error:
+          return None
+
+  db = castle('first')
+  print(run(db, '''SELECT COUNT(*)
+      FROM guides'''))
+  print(run(db, 'SELEC name'))
+  print(run(db,
+      'DELETE FROM bookings'))
+accept:
+  from csv import DictReader
+  from sqlite3 import connect, Error
+  from sqlite3 import (
+      SQLITE_LIMIT_ATTACHED as DOOR)
+
+  def castle(which):
+      db = connect(':memory:')
+      db.setlimit(DOOR, 0)
+      with open('tables.csv') as f:
+          for r in DictReader(f):
+              use = ('both', which)
+              if r['rows'] in use:
+                  db.execute(
+                      r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -2910,7 +2953,7 @@ True
 ```widget cell id=scribe-same
 lang: python
 title: Compare two results
-task: Finish `same`. A query that stopped (`None`) is never right. Make both results tidy: `tidy` is there already, and rounds numbers with a point to two places. Then compare them as a list if `ordered` is True, and as a bag if not.
+task: Finish `same`. A query of Scribe that stopped (`None`) is never right, even if the key stopped, too. Make both results tidy: `tidy` is there already, and rounds numbers with a point to two places. Then compare them as a list if `ordered` is True, and as a bag if not.
 code:
   from collections import Counter
 
@@ -3833,7 +3876,35 @@ check: A stopped query is never right
       print(same([a, b], [b, a], False))
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
-  ask: What does the last line of the example show?
+  known: This time the key stopped as well, and your check uses its rows before it asks for `None`. Ask `got is None` in the very first line of `same`.
+    shows: stopped, no order asked: False
+    shows: stopped, order asked: False
+    shows: both stopped: *your check stops*
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          want = tidy(want)
+          if got is None:
+              return False
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  ask: What does `Counter(None)` show in the example?
   idea: Ask for `None` first, before anything else.
   see: scribe.run
   example: scribe.same/nothing-and-none
