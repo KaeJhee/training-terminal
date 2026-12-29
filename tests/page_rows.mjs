@@ -165,6 +165,20 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
       });
       if (r.ok || !/infinite loop/i.test(r.detail)) fails.push('verdict: ' + JSON.stringify(r));
       if (r.ms > 4800) fails.push('it took ' + Math.round(r.ms) + ' ms');
+      // Learner code waits for the page's answer: else a loop can hold back the worker's "started" (seen in Firefox).
+      const seen = await p.evaluate(() => new Promise((done) => {
+        const url = URL.createObjectURL(new Blob([window.__ghost.app.js.constructor.BOOT_SOURCE], { type: 'application/javascript' }));
+        const w = new Worker(url), ch = new MessageChannel(), got = [];
+        const end = () => { w.terminate(); URL.revokeObjectURL(url); done(got.join(' ')); };
+        setTimeout(end, 20000);
+        ch.port1.onmessage = (e) => {
+          got.push(e.data.kind);
+          if (e.data.kind === 'started') setTimeout(() => { got.push('go'); ch.port1.postMessage('go'); }, 700);
+          if (e.data.kind === 'result') end();
+        };
+        w.postMessage({ kind: 'preview', port: ch.port2, userCode: 'const a = 1;', setup: '', read: { expr: 'a' } }, [ch.port2]);
+      }));
+      eq(fails, 'order of the messages', seen, 'started go result');
       await p.context().close();
     }],
 
