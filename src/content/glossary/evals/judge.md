@@ -48,7 +48,7 @@ id: reference-answer
 term: reference answer
 also: reference answers
 section: judge.better
-def: A model answer that a person wrote. A judge that gets it can compare, and does not have to know the truth by itself. A good answer in other words must still pass.
+def: A model answer to compare with. Best written or checked by a person. A judge that gets it can compare, and does not have to know the truth by itself. A good answer in other words must still pass.
 lang: python
 example:
   model = 'At 17:00.'
