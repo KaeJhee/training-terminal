@@ -13,7 +13,7 @@ id: symptom-cause
 term: symptom and cause
 also: symptom, symptoms
 section: decide.cause
-def: The symptom is what you see, such as a wrong price. The cause is why it happens. One symptom can have many causes, and only a trial shows which of them is likely.
+def: The symptom is what you see, such as a wrong price. The cause is why it happens. One symptom can have many causes. First read the sheet, the prompt and the check. If nothing is wrong there, try your guesses.
 lang: python
 example:
   seen = 'refuses the cafe'
@@ -70,7 +70,7 @@ id: regression-set
 term: regression set
 also: regression sets, regression test, regression tests
 section: decide.again
-def: Questions that an older version could answer, and mistakes that were mended. They are asked again after each change. The set finds what broke, and never a new kind of mistake.
+def: Questions that an older version could answer, and mistakes that were mended. They are asked again after each change. The set finds what broke in these questions, and says nothing about others.
 lang: python
 example:
   old, new = {'Q01', 'Q05'}, {'Q01'}
@@ -81,18 +81,18 @@ id: continuous-integration
 term: continuous integration
 also: CI
 section: decide.again
-def: The tests run by themselves whenever somebody changes something, here the prompt, the model or the sheet. If a gate fails, the change does not go out. Many people say CI.
+def: Everybody puts their changes together often, and the tests run by themselves each time. Here a change is one of the prompt, the model or the sheet. What fails is mended first. Many people say CI.
 lang: python
 example:
   passed, total = 53, 54
   if passed < total:
-      print('stop')
+      print('mend it first')
 see: regression-set, release-gate
 
 id: read-only
 term: read-only
 section: decide.safe
-def: Somebody may look at the data and change nothing. A prompt that forbids changes is only a request. Take the right to write away from the tool, and let it work on a copy.
+def: Somebody may look at the data and change nothing. A prompt that forbids changes is only a request. Take the right to write away. And let the tool work on a copy, from where it cannot reach the real file.
 lang: python
 example:
   import sqlite3
@@ -103,7 +103,7 @@ see: prompt-injection
 id: personal-data
 term: personal data
 section: decide.safe
-def: Everything about a person who can be found by it, such as a name, an address or an illness. Take only what the test needs, hide the rest, and delete it in time. A pattern never finds all of it.
+def: What is said about a person who is known or can be found, also by several facts together. Name, address and illness belong to it. Take only what the test needs, hide the rest, and delete it in time. A pattern never finds it all.
 lang: python
 example:
   line = 'Ann, two tickets'
@@ -125,10 +125,10 @@ id: control-line
 term: control line
 also: control lines, control limit, control chart
 section: decide.watch
-def: The share above which the alarm rings. It lies three steps above the usual share, so that luck rarely reaches it. A step is what luck does to a sample of this size. Three is a custom.
+def: The share above which the alarm rings. It lies three steps above the usual share, and luck rarely reaches it. A step is what luck does to such a sample. With few weeks the usual share is a guess.
 lang: python
 example:
-  usual, step = 0.105, 0.031
+  usual, step = 0.105, 0.0307
   print(round(usual
               + 3 * step, 3))
 see: monitoring, drift
