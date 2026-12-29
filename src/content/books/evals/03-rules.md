@@ -2,9 +2,9 @@
 
 Castle Drizzle tries out three AI tools. Herald answers guests, from a sheet of 14 facts. Squire turns letters into records, and Scribe turns questions into SQL. Yusra from the ticket desk tests them. Mrs Flagg runs the castle and decides. All their answers are invented and saved here.
 
-Start with <<sec:evals:good.sure>> if a line such as `csv.DictReader` is new to you. From the Python book you need <<sec:python:ama.functions|functions>>, <<sec:python:int.dict-comprehensions|a dict in one line>> and <<sec:python:exp.exceptions|errors that you catch>>. The pages 3.6 and 3.7 also need <<sec:data:load.database|SQLite in Python>>, <<sec:python:exp.counter|Counter>> and <<sec:data:match.fanout|rows that double>>.
+Start with <<sec:evals:good.sure>> if `csv.DictReader` is new to you. From other books you need <<sec:python:ama.functions|functions>>, <<sec:python:int.dict-comprehensions|a dict in one line>> and <<sec:python:exp.exceptions|errors that you catch>>. Pages 3.5, 3.6 and 3.9 need <<sec:python:exp.counter|Counter>>; 3.6 and 3.7 a <<sec:sql:beg.where|short query>>, <<sec:data:load.database|SQLite in Python>> and <<sec:data:match.fanout|rows that double>>.
 
-Yusra has read 60 answers, and her tea is cold. Can a program do a part of it? Each question has a word that a good answer must hold. Here are two answers of Herald 1, his first version:
+Yusra has read 60 answers, and her tea is cold. Can a program help? Each question has a word that a good answer must hold. Here are two answers of Herald 1, his first version:
 
 ```file name=answers.csv ids=Q01,Q03 version=1 fields=must,answer with=cases.csv
 ```
@@ -30,9 +30,9 @@ print(n, 'of 60 hold the word')
 41 of 60 hold the word
 ```
 
-`must` finds the word for each id. A yes counts as 1 in a sum, so `n` grows with each answer that holds its word.
+`must` finds the word for each id. A yes counts as 1, so `n` counts the answers that hold their word.
 
-This is a [[code-check|check in code]]. It costs nothing, says the same each time, and never gets tired. But it sees signs, and no meaning. For Q01 it says no: `10.00` is not `10:00`.
+This is a [[code-check|check in code]]. It costs nothing, and says the same each time. But it sees signs only. For Q01 it says no: `10.00` is not `10:00`.
 
 So clean the answer and the word, with the same function. That is called [[normalising]]. As with <<sec:data:clean.numbers|the numbers in the first course>>, do not clean too much: without the colon, 10:00 and 1000 are one.
 
@@ -421,6 +421,104 @@ reject:
   for answer, must in pairs:
       print(clean(must)
             in clean(answer))
+reject:
+  pairs = [
+      ('Open at 10.00.', '10:00'),
+      ('CLOSED today', 'closed'),
+      ('Alas, no  lift', 'No lift'),
+      ('1000 guests', '10:00'),
+      ('Park close down here',
+       'closed')]
+
+  def clean(text):
+      text = lower(text)
+      return text
+
+  for answer, must in pairs:
+      print(clean(must)
+            in clean(answer))
+reject:
+  pairs = [
+      ('Open at 10.00.', '10:00'),
+      ('CLOSED today', 'closed'),
+      ('Alas, no  lift', 'No lift'),
+      ('1000 guests', '10:00'),
+      ('Park close down here',
+       'closed')]
+
+  def clean(text):
+      text = text.lower().replace('.')
+      return ' '.join(text.split())
+
+  for answer, must in pairs:
+      print(clean(must)
+            in clean(answer))
+reject:
+  pairs = [
+      ('Open at 10.00.', '10:00'),
+      ('CLOSED today', 'closed'),
+      ('Alas, no  lift', 'No lift'),
+      ('1000 guests', '10:00'),
+      ('Park close down here',
+       'closed')]
+
+  def clean(text):
+      text = text.lower()
+      text = text.replace('.', ':')
+      return ' '.join(text)
+
+  for answer, must in pairs:
+      print(clean(must)
+            in clean(answer))
+reject:
+  pairs = [
+      ('Open at 10.00.', '10:00'),
+      ('CLOSED today', 'closed'),
+      ('Alas, no  lift', 'No lift'),
+      ('1000 guests', '10:00'),
+      ('Park close down here',
+       'closed')]
+
+  def clean(text):
+      answer = answer.lower()
+      return answer
+
+  for answer, must in pairs:
+      print(clean(must)
+            in clean(answer))
+reject:
+  pairs = [
+      ('Open at 10.00.', '10:00'),
+      ('CLOSED today', 'closed'),
+      ('Alas, no  lift', 'No lift'),
+      ('1000 guests', '10:00'),
+      ('Park close down here',
+       'closed')]
+
+  def clean(text):
+      text = text.lower()
+      text = text.replace(".", ":")
+      return text
+
+  for answer, must in pairs:
+      print(clean(must)
+            in clean(answer))
+reject:
+  pairs = [
+      ('Open at 10.00.', '10:00'),
+      ('CLOSED today', 'closed'),
+      ('Alas, no  lift', 'No lift'),
+      ('1000 guests', '10:00'),
+      ('Park close down here',
+       'closed')]
+
+  def clean(text):
+      text = text.lower().strip('.')
+      return ' '.join(text.split())
+
+  for answer, must in pairs:
+      print(clean(must)
+            in clean(answer))
 expect:
   True
   True
@@ -429,22 +527,29 @@ expect:
   False
 coach: ^(?![\s\S]*def clean[\s\S]*return) => `clean` gives nothing back. It ends with `return`, and the new text behind it.
 coach: \n    return[^\n]*\n+    text => Python stops at the first `return`. Put it on the last line of `clean`.
-coach: replace\(\s*'  '\s*,\s*'' => That takes both spaces away, so two words grow together. Put one space in their place.
-coach: replace\(\s*':'\s*,\s*'' => Without any dot or colon, `10:00` and `1000` are the same. Turn the dot into a colon, and leave the colons alone.
-coach: replace\(\s*'\.'\s*,\s*'' => That takes the dot away, so `10.00` becomes `1000`. Put a colon in its place.
-coach: replace\(\s*' '\s*,\s*''|''\.join\( => Without any space, `close down` holds the word `closed`. Leave one space between the words.
+coach: (?<![.\w])(lower|upper|casefold|split|replace|join)\( => Such a tool stands behind its text, with a dot between them: `text.lower()`.
+coach: replace\(\s*['"][^'"]*['"](\s*['"][^'"]*['"])?\s*\) => `replace` wants two things with a comma between them: the old sign, and the new one. So `text.replace('.', ':')`.
+coach: strip\(\s*['"]\. => `strip` takes a dot away at the end only. The one inside `10.00` stays. `text.replace('.', ':')` finds each of them.
+coach: def clean\(text\):[\s\S]*(answer|must)[\s\S]*\nfor => Inside `clean`, the box is called `text`. It holds the answer once, and the word once.
+coach: ^(?![\s\S]*split)[\s\S]*join\(\s*text\s*\) => `join` takes a text apart into its letters. Give it a list of words: `text.split()`.
+coach: replace\(\s*['"]  ['"]\s*,\s*['"]['"] => That takes both spaces away, so two words grow together. Put one space in their place.
+coach: replace\(\s*['"]:['"]\s*,\s*['"]['"] => Without any dot or colon, `10:00` and `1000` are the same. Turn the dot into a colon, and leave the colons alone.
+coach: replace\(\s*['"]\.['"]\s*,\s*['"]['"] => That takes the dot away, so `10.00` becomes `1000`. Put a colon in its place.
+coach: replace\(\s*['"] ['"]\s*,\s*['"]['"]|['"]['"]\.join\( => Without any space, `close down` holds the word `closed`. Leave one space between the words.
 coach: \.(lower|casefold|upper|split)\b(?!\s*\() => A tool behind a dot works only with its round brackets, as in `text.lower()`.
 coach: print\(\s*must|in\s+answer\s*\) => Clean both sides. A clean answer and a word as it was typed may still differ.
 coach: def clean\(text\):\s*\n\s*return text\s*\n => `clean` gives the text back as it is. It has three things to do.
 coach: \n\s*text\.(lower|upper|casefold|replace|split)\( => A text does not change itself. Put the new one back: `text = text.lower()`.
 coach: ^(?![\s\S]*join)[\s\S]*split\( => `split` gives a list of words. `' '.join(...)` makes one text of them.
 coach: ^(?![\s\S]*(lower|casefold|upper)\() => Nothing in `clean` changes the letters. For Python, `CLOSED` and `closed` are two words. `lower()` makes them small.
-coach: ^(?![\s\S]*(split\(|'  '|\\s)) => Nothing in `clean` takes the second space out of `no  lift`. `' '.join(text.split())` leaves one.
-coach: split\(' '\) => `split(' ')` cuts at each single space, so the double one leaves an empty word behind. Let `split()` have empty brackets.
-coach: ^(?![\s\S]*'\.') => Nothing in `clean` touches the dot, so `10.00` and `10:00` stay two things. `text.replace('.', ':')` makes them alike.
+coach: ^(?![\s\S]*(split\(|['"]  ['"]|\\s)) => Nothing in `clean` takes the second space out of `no  lift`. `' '.join(text.split())` leaves one.
+coach: split\(['"] ['"]\) => `split(' ')` cuts at each single space, so the double one leaves an empty word behind. Let `split()` have empty brackets.
+coach: ^(?![\s\S]*['"]\.['"]) => Nothing in `clean` touches the dot, so `10.00` and `10:00` stay two things. `text.replace('.', ':')` makes them alike.
 miss: Five lines: True for the first three pairs, False for the last two.
 hint: Each step makes a new text. Put it into `text` again, then go on with the next step.
 ```
+
+This `clean` is not for prices: 10.00 shillings would become 10:00.
 
 What it cannot tell: what a sentence means. "We are not open until 18:00" holds 18:00, too.
 
@@ -488,7 +593,8 @@ You know <<sec:data:clean.lookalikes|patterns>> from the first course. This one 
 
 - `\d+` is a digit, once or more often
 - `[:.]` is a colon or a dot
-- `(?:[:.]\d+)*` is such a sign with more digits behind it. The star means: as often as you like, or not at all. `(?:` keeps the group together
+- `(?:[:.]\d+)*` is such a sign with more digits behind it. The star means: as often as you like, or not at all
+- `(?:` opens the group. With a plain `(`, `findall` would hand out only what stands in the group, and not the whole number
 
 The `r` in front of the quote mark leaves the backslashes alone. `re.findall` gives you a list of all pieces that fit. And `in` works differently for a list: it wants a whole piece. So 7 is in the text, but not in the list.
 
@@ -1039,6 +1145,229 @@ reject:
       ('3.50', 'Bus 7 costs 3.50.')]
   for number, text in tests:
       print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      pieces = re.findall(r'\d+(?:[:.]\d+)*', text)
+      return number == pieces
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      pieces = re.findall(r'\d+(?:[:.]\d+)*', text)
+      return pieces
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = findall(r'\d+(?:[:.]\d+)*', text)
+      return number in found
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = re.findall(text, r'\d+(?:[:.]\d+)*')
+      return number in found
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = re.findall(r'\d+(?:[:.]\d+)*')
+      return number in found
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      return number in numbers
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = re.findall(r'\d+(?:[:.]\d+)*', text)
+      return found.count(number)
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = re.findall(r'\d+(?:[:.]\d+)*', text)
+      return any(number in x for x in found)
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      for x in re.findall(r'\d+(?:[:.]\d+)*', text):
+          if x == number:
+              return True
+          return False
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      for x in re.findall(r'\d+(?:[:.]\d+)*', text):
+          if x == number:
+              return True
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = re.findall(r'\d+(?:[:.]\d+)*', text)
+      return number == found[0]
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = re.findall(r'\d+(?:[:.]\d+)*', 'text')
+      return number in found
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
+reject:
+  import re
+
+  def has(number, text):
+      found = re.findall(r"\d+", text)
+      return number in found
+
+  tests = [
+      ('7', 'Take bus 17.'),
+      ('7', 'Bus 7, please.'),
+      ('80', 'That makes 800.'),
+      ('30', 'Not after 16:30.'),
+      ('50', 'Cake is 3.50 today.'),
+      ('30', '30 shillings'),
+      ('3.50', 'Bus 7 costs 3.50.')]
+  for number, text in tests:
+      print(has(number, text), text)
 expect:
   False Take bus 17.
   True Bus 7, please.
@@ -1049,27 +1378,39 @@ expect:
   True Bus 7 costs 3.50.
 coach: ^(?![\s\S]*def has[\s\S]*return) => `has` gives nothing back. It needs a `return`.
 coach: \bint\( => `findall` hands out texts, and `number` is a text as well. A whole number equals no text, so leave `int` out.
-coach: 'd\+ => Without its backslash, `d` is the letter d. A digit is `\d`.
+coach: (?<![.\w])findall\( => `findall` belongs to `re`. Write `re.findall(...)`.
+coach: findall\(\s*text => The two stand the wrong way round. The pattern comes first, then the text.
+coach: findall\(\s*r?['"][^'"\n]*['"]\s*\) => `findall` wants two things: the pattern, and the text to look in.
+coach: findall\([^\n]*\n?[^\n]*,\s*['"]text['"]\s*\)|['"]number['"] => In quote marks, that is only a word. Take the box itself, without the marks.
+coach: ^(?![\s\S]*\bnumbers\s*=)[\s\S]*\bnumbers\b => Inside `has`, no box is called `numbers` yet. Make the list there first, with `re.findall`.
+coach: ['"]d\+ => Without its backslash, `d` is the letter d. A digit is `\d`.
 coach: findall\(\s*number => That finds the signs of `number` anywhere, also in the middle of 17. First collect all whole numbers.
 coach: ,\s*number\s*\)\s*\n => That takes numbers out of `number`. Take them out of `text`.
 coach: (found|\))\s+in\s+number => That asks the wrong way round. The list stands behind the word `in`.
 coach: number\s*==\s*text|text\s*==\s*number => `==` wants the whole text to be the number.
-coach: replace\(\s*'\.' => The dot of 3.50 belongs to the number. Without it, one price becomes two numbers, or a larger one.
-coach: '\\d' => `\d` is one digit only. A `+` behind it takes all digits that follow.
-coach: \[[:.]{2}\]\\d\+\)?' => Without the star at the end, a second part must be there. Then a plain 7 is no number.
+coach: replace\(\s*['"]\.['"] => The dot of 3.50 belongs to the number. Without it, one price becomes two numbers, or a larger one.
+coach: ['"]\\d['"] => `\d` is one digit only. A `+` behind it takes all digits that follow.
+coach: \[[:.]{2}\]\\d\+\)?['"] => Without the star at the end, a second part must be there. Then a plain 7 is no number.
 coach: re\.(match|fullmatch)\( => `match` looks at the start of the text only, and `fullmatch` wants the whole text. `findall` collects all numbers.
 coach: \\b => For `\b`, the colon of 16:30 is a border, too. So it cuts the time in two. Collect whole numbers with `findall`.
 coach: \(\?<?! => You ask for no digit beside the number. But in 16:30 a colon stands beside the 30, and it is still one number.
 coach: re\.search\( => `search` stops at the first number of the text. `findall` collects all of them.
 coach: \[(\\d|0-9)(:\.|\.:|\.)\] => A dot inside the square brackets takes the full stop at the end of a sentence, too: `3.50.` in place of `3.50`.
 coach: (\\d|0-9\])\+\((?!\?:) => With plain round brackets, `findall` hands out only what stands in them. `(?:` keeps the group together, and hands out the whole.
+coach: \w\[0\] => That looks at the first number only. Ask with `in` about the whole list.
+coach: \bany\(|number\s+in\s+\w+\s+for\s => That looks for the signs inside each piece again, so 17 still holds a 7. Ask the list itself: is `number` in it?
+coach: return\s+\w+\.count\(\s*number\s*\)\s*\n => That gives how often the number stands there. The task wants True or False, and `in` gives that.
+coach: \n\s+for\s[\s\S]*\n {8,}return False => This `return False` stands inside the loop, so it answers after the first number. It must wait until the loop is done.
+coach: ^(?![\s\S]*return\s+(False|\w+\s+in|\w+\())[\s\S]*\n\s+(for|if)\s[\s\S]*return True => If the number is not there, nothing comes back. Put `return False` at the end of `has`.
+coach: (\w+)\s*=\s*re\.findall[\s\S]*(number\s*==\s*\1\b|\b\1\s*==\s*number) => A list is never equal to one text. Ask with `in` whether the number stands in the list.
+coach: (\w+)\s*=\s*re\.findall[\s\S]*return\s+\1\s*\n => That gives the whole list back. The question is whether `number` stands in it.
 coach: ==\s*(found|re\.)|found\s*== => A list is never equal to one text. Ask with `in` whether the number stands in the list.
 coach: return\s+(found|re\.findall\([^\n]*\))\s*\n => That gives the whole list back. The question is whether `number` stands in it.
 coach: \[(\\d|0-9):\]|\(\?::\\d => Your pattern goes on behind a colon, and not behind a dot. But 3.50 is one number, too.
 coach: \.split\( => Cutting at spaces leaves the comma at the word, and `7,` is not `7`. Let `re.findall` take the numbers out.
-coach: ' '\s*\+|\+\s*' '|f' \{|\} ' => A space is no good border. A number may begin the text, or have a dot behind it.
-coach: findall\([\s\S]*?r?'(\\d|\[0-9\])\+' => `\d+` cuts 16:30 into 16 and 30. A number may go on behind a colon or a dot, as in the pattern above.
-coach: found\s*=[\s\S]*return number in text\s*\n => Your list is made, and nobody asks it. Look for `number` in the list, and not in the text.
+coach: ['"] ['"]\s*\+|\+\s*['"] ['"]|f['"] \{|\} ['"] => A space is no good border. A number may begin the text, or have a dot behind it.
+coach: findall\([\s\S]*?r?['"](\\d|\[0-9\])\+['"] => `\d+` cuts 16:30 into 16 and 30. A number may go on behind a colon or a dot, as in the pattern above.
+coach: =\s*re\.findall[\s\S]*return number in text\s*\n => Your list is made, and nobody asks it. Look for `number` in the list, and not in the text.
 coach: return number in text\s*\n => `in` finds the signs anywhere in a text, also the 7 of 17. First take the whole numbers out with `findall`.
 miss: Seven lines. Three are True: the second, and the last two.
 hint: The example above makes a list of whole numbers. Then ask whether yours stands in that list.
@@ -1120,7 +1461,7 @@ False True
 
 One friendly sentence in front, and there is no JSON any more. Then `json.loads` raises a `ValueError`, and `except` <<sec:python:exp.exceptions|catches it>>. A test must go on when one answer is broken. May you cut the friendly words off first? Only if the program that uses the record does the same.
 
-The last line prepares a trap. For Python, True counts as a whole number: `isinstance` says yes to it. `type(...) is int` is strict, and says no.
+The last line prepares a trap. `isinstance(x, int)` asks whether `x` counts as a whole number. For Python, True does, so it says yes. `type(x) is int` is strict, and says no.
 
 ```widget anatomy id=a-record
 title: What Squire should send
@@ -1147,10 +1488,10 @@ piece: } | the end | Behind it nothing may follow, no thanks and no greeting.
 Test the shape before you look at the values. That takes three questions:
 
 - Is it JSON at all?
-- Is it a record? `26` and `null` are good JSON, too, and no dict. Without this question, one such answer would stop your whole test
+- Is it a record? `26` is good JSON, too, and so is `null`, which means nothing at all. Neither is a dict. Without this question, one such answer would stop your whole test
 - Does it have each name, with a value of the right kind?
 
-In the task, `want` holds the kinds: `str` is a text, `int` a whole number, `bool` True or False. The first two questions are done. The third is yours.
+In the task, `want` holds the kinds: `str` is a text, `int` a whole number, `bool` True or False. Only the third question is left for you.
 
 ```widget cell id=shape-of-a-record
 lang: python
@@ -1178,7 +1519,7 @@ code:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1210,7 +1551,7 @@ key:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1241,7 +1582,7 @@ accept:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1279,7 +1620,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1310,7 +1651,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1339,7 +1680,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1368,7 +1709,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1399,7 +1740,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1432,7 +1773,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1463,7 +1804,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1492,7 +1833,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1523,7 +1864,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1553,7 +1894,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1585,7 +1926,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1616,7 +1957,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1647,7 +1988,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1678,7 +2019,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1709,7 +2050,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1740,7 +2081,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1771,7 +2112,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1802,7 +2143,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1833,7 +2174,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1864,7 +2205,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1895,7 +2236,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1926,7 +2267,7 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1957,7 +2298,226 @@ reject:
           print(r['id'], said)
   tests = [
       '26', '{"lunch": "day"}',
-      '{"day": 5}',
+      '{"day": null}',
+      '{"day": "", "people": true}']
+  for text in tests:
+      print(shape(text))
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name in want:
+          if not got.get(name):
+              return 'no ' + name
+          if type(got[name]) != want[name]:
+              return name + ': kind'
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  tests = [
+      '26', '{"lunch": "day"}',
+      '{"day": null}',
+      '{"day": "", "people": true}']
+  for text in tests:
+      print(shape(text))
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name in want:
+          if got.get(name) == None:
+              return 'no ' + name
+          if type(got[name]) != want[name]:
+              return name + ': kind'
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  tests = [
+      '26', '{"lunch": "day"}',
+      '{"day": null}',
+      '{"day": "", "people": true}']
+  for text in tests:
+      print(shape(text))
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name in want:
+          if not got[name]:
+              return 'no ' + name
+          if type(got[name]) != want[name]:
+              return name + ': kind'
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  tests = [
+      '26', '{"lunch": "day"}',
+      '{"day": null}',
+      '{"day": "", "people": true}']
+  for text in tests:
+      print(shape(text))
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name in want:
+          if name not in got:
+              return 'no ' + name
+          if type(got[name]) != type(want[name]):
+              return name + ': kind'
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  tests = [
+      '26', '{"lunch": "day"}',
+      '{"day": null}',
+      '{"day": "", "people": true}']
+  for text in tests:
+      print(shape(text))
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name in want:
+          if name not in got:
+              return 'no' + name
+          if type(got[name]) != want[name]:
+              return name + ': kind'
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  tests = [
+      '26', '{"lunch": "day"}',
+      '{"day": null}',
+      '{"day": "", "people": true}']
+  for text in tests:
+      print(shape(text))
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name in want:
+          if name not in got:
+              return 'no ' + name
+          if not got[name]:
+              return name + ': kind'
+          if type(got[name]) != want[name]:
+              return name + ': kind'
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  tests = [
+      '26', '{"lunch": "day"}',
+      '{"day": null}',
+      '{"day": "", "people": true}']
+  for text in tests:
+      print(shape(text))
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name in want:
+          if name not in got:
+              return "no" + name
+          if type(got[name]) != want[name]:
+              return name + ": kind"
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  tests = [
+      '26', '{"lunch": "day"}',
+      '{"day": null}',
       '{"day": "", "people": true}']
   for text in tests:
       print(shape(text))
@@ -1969,24 +2529,30 @@ expect:
   no day
   day: kind
   people: kind
-coach: '(day|people|lunch)'\s+(not\s+)?in\s+got|got\['(day|people|lunch)'\] => That asks for one name only. A loop over `want` asks for all three.
-coach: 'no (day|people|lunch)'|'(day|people|lunch): kind' => The answer must name the thing that is wrong, and not `lunch` each time.
+coach: ['"](day|people|lunch)['"]\s+(not\s+)?in\s+got|got\[['"](day|people|lunch)['"]\] => That asks for one name only. A loop over `want` asks for all three.
+coach: ['"]no (day|people|lunch)['"]|['"](day|people|lunch): kind['"] => The answer must name the thing that is wrong, and not `lunch` each time.
 coach: for\s[^\n]*in\s+got => This loop goes through what came. A name that is missing never turns up there. Go through `want`.
 coach: for\s+\w+\s*,\s*\w+\s+in\s+want\s*: => A loop over `want` alone hands out the names. `want.items()` hands out name and kind.
 coach: for\s[^\n]*want[\s\S]*for\s[^\n]*want => Two loops ask for all names first, and then for all kinds. One loop asks both things of `day`, then both of `people`.
-coach: return\s+('no ?'|name)\s*, => A comma makes a pair of two things. A `+` makes one text of them.
-coach: in\s+text\s*:\s*\n?\s*return\s+f?'no => That looks through the whole text, and the word may stand in a value. Look among the names, in `got`.
-coach: type\(\s*name\s*\) => That is the kind of the name, always a text. Ask for the kind of its value, `got[name]`.
-coach: (!=|==)\s*'kind' => `'kind'` in quote marks is a text. The kind itself stands in the box `kind`.
-coach: name\s*\+\s*'\s*kind'|\{name\} kind => The task wants a colon behind the name: `lunch: kind`.
-coach: print\(\s*(f?'no |name|f'\{name) => `print` shows the words, and the loops below never get them. Let `shape` give them back with `return`.
-coach: '(no )?name'|'no name|name: kind => In quote marks, `name` is only the word name. Take the box: `'no ' + name`.
+coach: return\s+(['"]no ?['"]|name)\s*, => A comma makes a pair of two things. A `+` makes one text of them.
+coach: in\s+text\s*:\s*\n?\s*return\s+f?['"]no => That looks through the whole text, and the word may stand in a value. Look among the names, in `got`.
+coach: (type|isinstance)\(\s*name\s*[,)] => That is the kind of the name, always a text. Ask for the kind of its value, `got[name]`.
+coach: (!=|==)\s*['"]kind['"] => `'kind'` in quote marks is a text. The kind itself stands in the box `kind`.
+coach: name\s*\+\s*['"]\s*kind['"]|\{name\} kind => The task wants a colon behind the name: `lunch: kind`.
+coach: print\(\s*(f?['"]no |name|f['"]\{name) => `print` shows the words, and the loops below never get them. Let `shape` give them back with `return`.
+coach: ['"](no )?name['"]|['"]no name|name: kind => In quote marks, `name` is only the word name. Take the box: `'no ' + name`.
 coach: isinstance\( => For `isinstance`, True is also a whole number, so `true` people pass. Compare the type itself: `type(got[name]) != kind`.
+coach: not\s+got\.get\( => `not` says yes to every value that counts as nothing, also to `false`. But `false` is a value. Ask whether the name is in `got`.
+coach: got\.get\(name\)\s*(==|is)\s*None => `get` gives None for a name that is not there, and for a `null` that is. Ask whether the name is in `got`.
 coach: got\.get\(name\) => With `get`, a name that is not there looks like a value of another kind. Ask first whether the name is in `got`.
-coach: \n {5,}return 'ok' => This `return 'ok'` stands inside the loop, so it answers after the first name. It must wait until the loop is done.
+coach: \n {5,}return ['"]ok['"] => This `return 'ok'` stands inside the loop, so it answers after the first name. It must wait until the loop is done.
+coach: \sin\s+got\b[\s\S]*not\s+got\[name\] => `not` says yes to every value that counts as nothing, also to `false`. But `false` is a good value. Ask for the kind alone.
+coach: not\s+got\[name\] => `not` says yes to every value that counts as nothing, also to `false`. And without the name, `got[name]` stops with an error. Ask whether the name is in `got`.
+coach: type\(\s*want\[name\] => `want[name]` is a kind already. Compare the kind of the value with it: `type(got[name]) != want[name]`.
+coach: ['"]no['"]\s*\+|f['"]no\{ => A space is missing: the task wants `no lunch`, in two words.
 coach: (?<!\()got\[name\]\s*(!=|==|is) => No value is equal to its kind: 26 is not `int`. Compare the type of the value: `type(got[name])`.
-coach: if\s+name\s+in\s+got\s*:\s*\n?\s*return\s+f?'no => That is the wrong way round: it finds a fault where the name is there. You want `not in`.
-coach: type\(\s*got\[name\]\s*\)\s*(==|is)\s*(kind|want\[name\])\s*:\s*\n?\s*return\s+(name|f') => That is the wrong way round: it finds a fault where the kind is right. You want `!=`.
+coach: if\s+name\s+in\s+got\s*:\s*\n?\s*return\s+f?['"]no => That is the wrong way round: it finds a fault where the name is there. You want `not in`.
+coach: type\(\s*got\[name\]\s*\)\s*(==|is)\s*(kind|want\[name\])\s*:\s*\n?\s*return\s+(name|f['"]) => That is the wrong way round: it finds a fault where the kind is right. You want `!=`.
 coach: ^(?![\s\S]*in\s+got\b)[\s\S]*got\[name\] => `got[name]` stops with an error if the name is not there. So ask first whether `name` is in `got`.
 coach: type\(got\[name\]\)[\s\S]*not\s+in\s+got => `got[name]` stops with an error if the name is not there. So ask first whether `name` is in `got`.
 coach: ^(?![\s\S]*in\s+got\b) => Nothing looks at the names yet. Go through `want`: is the name there, and is its value of that kind?
@@ -2039,7 +2605,7 @@ False
 
 Of the 60 questions, 12 are of the kind `unknown`: the sheet cannot answer them. For the other 48 it can. So you need two numbers, side by side. Watch only the first, and you push the tool towards silence. Watch only the second, and you push it to invent. You know <<sec:data:quality.precision-recall|such a pair>> from the first course.
 
-In the task, `'12345'` gives the loop one sign after the other. No version 5 exists. Its one row is made up, to test your program.
+In the task, `'12345'` gives the loop one sign after the other.
 
 ```widget cell id=two-ways-to-fail
 lang: python
@@ -2451,29 +3017,132 @@ reject:
               else:
                   wrong = wrong + 1
       print(v, right, wrong)
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  rows.append({
+      'version': '5',
+      'kind': 'plain',
+      'answer': 'I do not know.'})
+  for v in '12345':
+      right = wrong = 0
+      for r in rows:
+          if (r['version'] == v
+                  and 'not know'
+                  in r['answer']):
+              if (r['type']
+                      == 'unknown'):
+                  right = right + 1
+              else:
+                  wrong = wrong + 1
+      print(v, right, wrong)
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  rows.append({
+      'version': '5',
+      'kind': 'plain',
+      'answer': 'I do not know.'})
+  for v in '12345':
+      right = wrong = 0
+      for r in rows:
+          if (r['version'] == v
+                  and 'not know'
+                  in r['answer']):
+              if (kind
+                      == 'unknown'):
+                  right = right + 1
+              else:
+                  wrong = wrong + 1
+      print(v, right, wrong)
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  rows.append({
+      'version': '5',
+      'kind': 'plain',
+      'answer': 'I do not know.'})
+  for v in '12345':
+      right = wrong = 0
+      for r in rows:
+          if (r['version'] == v
+                  and 'not know'
+                  in r['answer']):
+              if r['kind'] == unknown:
+                  right = right + 1
+              else:
+                  wrong = wrong + 1
+      print(v, right, wrong)
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  rows.append({
+      'version': '5',
+      'kind': 'plain',
+      'answer': 'I do not know.'})
+  for v in '12345':
+      right = wrong = 0
+      for r in rows:
+          if (r['version'] == v
+                  and 'not know'
+                  in r['answer']):
+              if (r.kind
+                      == 'unknown'):
+                  right = right + 1
+              else:
+                  wrong = wrong + 1
+      print(v, right, wrong)
+reject:
+  import csv
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  rows.append({
+      'version': '5',
+      'kind': 'plain',
+      'answer': 'I do not know.'})
+  for v in '12345':
+      right = wrong = 0
+      for r in rows:
+          if (r['version'] == v
+                  and 'not know'
+                  in r['answer']):
+              if (r["type"]
+                      == 'unknown'):
+                  right = right + 1
+              else:
+                  wrong = wrong + 1
+      print(v, right, wrong)
 expect:
   1 4 0
   2 5 0
   3 12 2
   4 12 0
   5 0 1
-coach: '(person|mild|strict|fault)' => That is a mark that Yusra or a judge gave. New answers have none, and version 5 has none either. Ask for the kind of the question.
+coach: ['"](person|mild|strict|fault)['"] => That is a mark that Yusra or a judge gave. New answers have none, and version 5 has none either. Ask for the kind of the question.
+coach: r\[['"](?!(id|version|kind|answer)['"]) => The file has no column of that name. The kind of the question stands in `r['kind']`.
+coach: r\[(kind|answer|version)\]|r\.(kind|answer|version)\b => The name of a column stands in square brackets and in quote marks: `r['kind']`.
+coach: ^(?![\s\S]*(\bkind\s*=[^=]|for\s[^\n]*\bkind\b[^\n]*\sin\s))[\s\S]*(?<!['"\w.])kind\b(?!['"\w]) => No box is called `kind`. The kind stands in the row: `r['kind']`.
+coach: (==|!=)\s*(unknown|plain|tricky)\b => The kind is a text, so it needs quote marks: `'unknown'`.
 coach: 12\s*- => 12 minus `right` counts the questions where it should have refused, and did not. The second number is about all other kinds.
 coach: (48|60)\s*- => That is a subtraction, and it counts no refusal. Add 1 to `wrong` for each refusal of another kind.
-coach: ^(?![\s\S]*r\['version'\]) => Leave the test for the version in, or each line counts the answers of all versions.
-coach: in\s+'1234' => Leave version 5 in. It is there to test your program.
-coach: 'unknown'\s+(not\s+)?in\s+r\['answer => The word `unknown` stands in the column `kind`, and not in the answer.
-coach: \bor\s+'(plain|tricky|unknown)' => `or` wants a whole question on each side. A word alone counts as yes.
-coach: and\s+r\['kind'\] => The outer `if` lets only one kind in now. Let all refusals in, and ask for the kind inside.
-coach: r\['kind'\]\s*(==|!=)\s*'(?!(unknown|plain|tricky)') => The three kinds are written `plain`, `tricky` and `unknown`.
+coach: ^(?![\s\S]*r\[['"]version['"]\]) => Leave the test for the version in, or each line counts the answers of all versions.
+coach: in\s+['"]1234['"] => Leave version 5 in. It is there to test your program.
+coach: ['"]unknown['"]\s+(not\s+)?in\s+r\[['"]answer|r\[['"]answer['"]\]\s*(==|!=)\s*['"]unknown => The word `unknown` stands in the column `kind`, and not in the answer.
+coach: \bor\s+['"](plain|tricky|unknown)['"] => `or` wants a whole question on each side. A word alone counts as yes.
+coach: and\s+r\[['"]kind['"]\] => The outer `if` lets only one kind in now. Let all refusals in, and ask for the kind inside.
+coach: r\[['"]kind['"]\]\s*(==|!=)\s*['"](?!(unknown|plain|tricky)['"]) => The three kinds are written `plain`, `tricky` and `unknown`.
 coach: \n {8}else\s*: => This `else` belongs to the outer `if`, so it takes every answer that is no refusal. Put it under the inner one.
 coach: ^(?![\s\S]*wrong\s*(\+=|=\s*(wrong|len|sum|\w+\.count)))[\s\S]*unknown => Nothing is ever added to `wrong`. It counts the refusals for all other kinds.
-coach: ^(?=[\s\S]*'plain')(?![\s\S]*'tricky')[\s\S]*==\s*'plain'|==\s*'tricky' => Only one of the two other kinds counts here. There are `plain` and `tricky` ones, and an `else` takes both.
-coach: ==\s*'unknown'\s*:\s*\n?\s*wrong|!=\s*'unknown'\s*:\s*\n?\s*right => The two numbers have changed places. A refusal is right if the kind is `unknown`.
+coach: ^(?=[\s\S]*['"]plain['"])(?![\s\S]*['"]tricky['"])[\s\S]*==\s*['"]plain['"]|==\s*['"]tricky['"] => Only one of the two other kinds counts here. There are `plain` and `tricky` ones, and an `else` takes both.
+coach: ==\s*['"]unknown['"]\s*:\s*\n?\s*wrong|!=\s*['"]unknown['"]\s*:\s*\n?\s*right => The two numbers have changed places. A refusal is right if the kind is `unknown`.
 coach: ^(?![\s\S]*(unknown|else)) => All refusals land in the first number. Ask for the kind: `r['kind'] == 'unknown'`.
-coach: r\['answer'\]\s*\)?\s*:\s*\n\s*right => Every refusal still lands in `right`, also a wrong one. Ask for the kind before you add.
-coach: ^(?![\s\S]*(else|!=|not\s+in|len|sum|continue|'tricky'))[\s\S]*wrong\s*(\+=|=\s*wrong) => Every refusal is added to `wrong`, also a right one. It belongs behind an `else`.
-syntax: (\]|if\s+\w+)\s*=\s*('|True) => One `=` puts a value into a box. To compare, write `==`.
+coach: r\[['"]answer['"]\]\s*\)?\s*:\s*\n\s*right => Every refusal still lands in `right`, also a wrong one. Ask for the kind before you add.
+coach: ^(?![\s\S]*(else|!=|not\s+in|len|sum|continue|['"]tricky['"]))[\s\S]*wrong\s*(\+=|=\s*wrong) => Every refusal is added to `wrong`, also a right one. It belongs behind an `else`.
+syntax: (\]|if\s+\w+)\s*=\s*(['"]|True) => One `=` puts a value into a box. To compare, write `==`.
 miss: Five lines: the version, the right refusals, the wrong ones.
 hint: Inside the test stands another one: is the kind `unknown`, or `else`?
 ```
@@ -2516,9 +3185,9 @@ A <<sec:python:exp.counter|Counter>> holds each word with its number. `a & b` ke
 A score of shared words is called [[word-overlap|word overlap]]. You will meet it in many tools, under several names:
 
 - [[bleu|BLEU]] asks how many groups of words of the answer stand in a model answer, one that a person wrote. It was made for translations
-- [[rouge|ROUGE]] asks how much of the model answer comes back. It was made for summaries
+- [[rouge|ROUGE]] asks, in its first form, how much of the model answer comes back. It was made for summaries
 
-Both were made to compare tools over many texts, and not to judge one answer. Two more names stand beside them in the same lists, and they count no shared words:
+Both were made to compare tools over many texts, and not to judge one answer. Two more names stand in the same lists, and count no shared words:
 
 - [[perplexity|Perplexity]] says how surprised a language model is by a text. It says nothing about truth
 - An [[embedding]] turns a text into a row of numbers, so that texts with a like meaning lie close together. But "open" and "closed" often lie close, too
@@ -2526,7 +3195,7 @@ Both were made to compare tools over many texts, and not to judge one answer. Tw
 ```widget cell id=share-of-words
 lang: python
 title: How much is shared?
-task: Finish `share`: how many words of the sheet stand in the answer too, as a share with two places. A word counts as often as it stands in both.
+task: Finish `share`: how many words of the sheet come back in the answer, as a share from 0 to 1 with two places. A word counts only as often as both have it: twice here and four times there makes 2.
 code:
   from collections import Counter
   sheet = 'the key is in the hall'
@@ -3009,16 +3678,86 @@ reject:
   for said in answers:
       print(share(sheet, said),
             said)
+reject:
+  from collections import Counter
+  sheet = 'the key is in the hall'
+  answers = [
+      'the key is not in the hall',
+      'in the tower',
+      'the the the the']
+
+  def share(sheet, said):
+      a = Counter(sheet.split())
+      b = Counter(said.split())
+      return round(100*sum((a & b).values()) / sum(a.values()))
+
+  for said in answers:
+      print(share(sheet, said),
+            said)
+reject:
+  from collections import Counter
+  sheet = 'the key is in the hall'
+  answers = [
+      'the key is not in the hall',
+      'in the tower',
+      'the the the the']
+
+  def share(sheet, said):
+      n = len(sheet.split())
+      both = 0
+      for x, y in zip(sheet.split(), said.split()):
+          if x == y:
+              both = both + 1
+      return round(both / n, 2)
+
+  for said in answers:
+      print(share(sheet, said),
+            said)
+reject:
+  from collections import Counter
+  sheet = 'the key is in the hall'
+  answers = [
+      'the key is not in the hall',
+      'in the tower',
+      'the the the the']
+
+  def share(sheet, said):
+      a = Counter(sheet.split())
+      b = Counter(said.split())
+      return round(sum((a & b).values()) / 100, 2)
+
+  for said in answers:
+      print(share(sheet, said),
+            said)
+reject:
+  from collections import Counter
+  sheet = 'the key is in the hall'
+  answers = [
+      'the key is not in the hall',
+      'in the tower',
+      'the the the the']
+
+  def share(sheet, said):
+      a = counter(sheet.split())
+      b = counter(said.split())
+      return round(sum((a & b).values()) / sum(a.values()), 2)
+
+  for said in answers:
+      print(share(sheet, said),
+            said)
 expect:
   1.0 the key is not in the hall
   0.33 in the tower
   0.33 the the the the
 coach: ^(?![\s\S]*def share[\s\S]*return) => `share` gives nothing back. It needs a `return`.
+coach: \bcounter\( => Python writes `Counter` with a capital letter.
 coach: Counter\(\s*(sheet|said)\s*\) => A `Counter` of a text counts letters. Make words first, with `split()`.
 coach: ^(?![\s\S]*Counter\(\s*\w)(?![\s\S]*set\()[\s\S]*& => `&` works on two `Counter`s. Make one of each list of words.
 coach: \ba\s+and\s+b\b => `and` takes one of the two as a whole. `&` goes through them word by word.
 coach: \ba\s*\+\s*b\b => `+` adds the two counts up. `&` keeps the smaller one.
 coach: both\s*(\+=|=\s*both\s*\+)\s*[ab]\[ => That takes the count of one side only. Take the smaller of the two: `min(a[word], b[word])`.
+coach: \*\s*100\b|\b100(\.0)?\s*\*|\.\d?% => The task wants a share from 0 to 1, and no percent. Leave the 100 out.
+coach: \bzip\( => That compares the texts place by place. Here only the words count, wherever they stand.
 coach: \bmax\( => `max` takes the larger of two numbers. Take the smaller one, and add them all up: `sum((a & b).values())`.
 coach: /\s*both => The share stands on its head: the shared words go in front of the `/`.
 coach: // => `//` drops all that stands behind the point. A share needs `/`.
@@ -3029,7 +3768,7 @@ coach: a\s*-\s*b|b\s*-\s*a => `-` keeps what the other side lacks. `&` keeps wha
 coach: sum\(\s*[(]*\s*[ab]\s*&\s*[ab]\s*\)*(?!\s*\)*\s*\.values) => The sum of a `Counter` would add up its words. The numbers stand in `.values()`.
 coach: /\s*(len\(\s*said|sum\(b|b\.total) => This divides by the words of the answer. You want the share of the sheet, so divide by its number of words.
 coach: ^(?![\s\S]*/\s*\w) => That is a number of words. For a share, divide by the number of words of the sheet.
-coach: len\(\s*[(]*\s*[ab]\s*&|in\s+set\(|set\(\w+(\.split\(\))?\)\s*& => That counts each word once. But the sheet says `the` twice, and the first answer does, too.
+coach: len\(\s*[(]*\s*[ab]\s*&|for\s+\w+\s+in\s+[ab]\s*:[\s\S]*both\s*(\+=\s*1|=\s*both\s*\+\s*1)|in\s+set\(|set\(\w+(\.split\(\))?\)\s*& => That counts each word once. But the sheet says `the` twice, and the first answer does, too.
 coach: ^(?![\s\S]*(sum\(|total))[\s\S]*\ba\s*&\s*b => `a & b` is a `Counter` still. Add up its numbers: `sum((a & b).values())`.
 coach: for\s+\w+\s+in\s+sheet => The second answer says `the` once, and this loop meets it twice in the sheet. Take the smaller of the two counts.
 coach: for\s+\w+\s+in\s+said => The third answer says `the` four times, and the sheet only twice. A word may count only as often as both have it.
@@ -3038,9 +3777,9 @@ miss: Three lines: the share, then the answer. The last two shares are the same.
 hint: `a & b` of two Counters keeps, for each word, the smaller of the two counts.
 ```
 
-Is the score useless, then? No. If you have thousands of answers and a model answer for each, it finds those worth reading first. The verdict is another matter.
+Is the score useless, then? No. If you have thousands of answers and a model answer for each, it finds those worth reading first.
 
-What it cannot tell: whether the answer is right. One `not` turns the sense round, and the score stays 1.0.
+What it cannot tell: whether the answer is right. One `not` turns the sense round, and `share` stays 1.0. Other scores may drop a little.
 
 You can now say what a score of shared words is worth.
 
@@ -3115,10 +3854,14 @@ step: As a set, each name counts once. The double is gone, and the two look the 
   row key Ann Bo
   row Scribe Bo Ann
   tile set same
-step: As a bag, each row keeps its number. Now the double shows.
+step: As a bag, each row keeps its number, without an order. Now the double shows.
   row key "Ann 1" "Bo 1"
   row Scribe "Bo 1" "Ann 2"
   tile bag "not the same" new
+step: As a list, the order counts as well. The key has Ann in the first place, and Scribe has Bo there.
+  row key Ann Bo
+  row Scribe Bo Ann Ann
+  tile list "not the same" new
 ```
 
 A <<sec:python:int.sets|set>> forgets doubles. A [[bag]] counts each row, and in Python that is a `Counter`. A list also keeps the order. Which one is right? The question decides. SQL promises no order without <<sec:sql:intro.sorting|ORDER BY>>. So take the list if the question asks for an order, and the bag if it does not. In the task, `a`, `b` and `x` are rows, and `x` holds a NULL.
@@ -3678,6 +4421,115 @@ reject:
              False))
   print(same([a, a, b],
              [a, b, b], False))
+reject:
+  from collections import Counter
+
+  def same(want, got, ordered):
+      if ordered:
+          return want == got
+      if len(want) != len(got):
+          return False
+      for r in want:
+          if r not in got:
+              return False
+      return True
+
+  a, b = ('Ann',), ('Bo',)
+  x = (None,)
+  print(same([a, b], [b, a], False))
+  print(same([a, b], [b, a], True))
+  print(same([a, b], [a, b], True))
+  print(same([a, b], [a, a, b],
+             False))
+  print(same([a, a, b], [a, b],
+             False))
+  print(same([x, a, b], [b, x, a],
+             False))
+  print(same([a, a, b],
+             [a, b, b], False))
+reject:
+  from collections import Counter
+
+  def same(want, got, ordered):
+      if ordered:
+          return want == got
+      Counter(want) == Counter(got)
+
+  a, b = ('Ann',), ('Bo',)
+  x = (None,)
+  print(same([a, b], [b, a], False))
+  print(same([a, b], [b, a], True))
+  print(same([a, b], [a, b], True))
+  print(same([a, b], [a, a, b],
+             False))
+  print(same([a, a, b], [a, b],
+             False))
+  print(same([x, a, b], [b, x, a],
+             False))
+  print(same([a, a, b],
+             [a, b, b], False))
+reject:
+  from collections import Counter
+
+  def same(want, got, ordered):
+      if ordered:
+          return want == got
+      else:
+          result = Counter(want) == Counter(got)
+
+  a, b = ('Ann',), ('Bo',)
+  x = (None,)
+  print(same([a, b], [b, a], False))
+  print(same([a, b], [b, a], True))
+  print(same([a, b], [a, b], True))
+  print(same([a, b], [a, a, b],
+             False))
+  print(same([a, a, b], [a, b],
+             False))
+  print(same([x, a, b], [b, x, a],
+             False))
+  print(same([a, a, b],
+             [a, b, b], False))
+reject:
+  from collections import Counter
+
+  def same(want, got, ordered):
+      return ordered and want == got or Counter(want) == Counter(got)
+
+  a, b = ('Ann',), ('Bo',)
+  x = (None,)
+  print(same([a, b], [b, a], False))
+  print(same([a, b], [b, a], True))
+  print(same([a, b], [a, b], True))
+  print(same([a, b], [a, a, b],
+             False))
+  print(same([a, a, b], [a, b],
+             False))
+  print(same([x, a, b], [b, x, a],
+             False))
+  print(same([a, a, b],
+             [a, b, b], False))
+reject:
+  from collections import Counter
+
+  def same(want, got, ordered):
+      if ordered:
+          return want == got
+      return counter(want) == counter(got)
+
+  a, b = ('Ann',), ('Bo',)
+  x = (None,)
+  print(same([a, b], [b, a], False))
+  print(same([a, b], [b, a], True))
+  print(same([a, b], [a, b], True))
+  print(same([a, b], [a, a, b],
+             False))
+  print(same([a, a, b], [a, b],
+             False))
+  print(same([x, a, b], [b, x, a],
+             False))
+  print(same([a, a, b],
+             [a, b, b], False))
 expect:
   True
   False
@@ -3687,29 +4539,35 @@ expect:
   True
   False
 coach: ^(?![\s\S]*def same[\s\S]*return) => `same` gives nothing back. It needs a `return` in both cases.
+coach: \bcounter\( => Python writes `Counter` with a capital letter.
+coach: \.(keys|values)\( => The rows alone are not enough, and neither are the numbers alone. Compare the two `Counter`s as a whole.
+coach: [^(\n]\n\s+(Counter\([^\n]*|want\s*|set\([^\n]*)== => One comparison stands there without its `return`. In that case nothing comes back, and Python shows that as `None`.
 coach: sorted\(|\.sort\( => To sort, Python must say which of two rows comes first. Between `None` and a text it cannot. A `Counter` counts, and sorts nothing.
-coach: 'True' => `ordered` is True or False itself, and no text. Write `if ordered:`.
-coach: if\s+ordered\s*:\s*\n\s*return[^\n]*\n\s*\n => If `ordered` is False, nothing comes back. That case needs a `return`, too.
+coach: ['"]True['"] => `ordered` is True or False itself, and no text. Write `if ordered:`.
+coach: if\s+ordered\s*:\s*\n\s*return[^\n]*\n\s*\n(?=\S) => If `ordered` is False, nothing comes back. That case needs a `return`, too.
 coach: Counter\(\s*want\s*, => A `Counter` takes one thing to count. Make one of `want` and one of `got`, and compare the two.
 coach: want\s+in\s+got => `in` asks whether the whole of `want` is a single row of `got`. Compare two `Counter`s.
 coach: \[::-1\]|reversed\( => Three rows have six orders, and that looks at two of them. A `Counter` knows no order at all.
-coach: return\s+True => Without an order, that calls any two results the same. Compare two `Counter`s.
 coach: Counter\(want\)\s*==\s*got|want\s*==\s*Counter => On one side stands a `Counter`, on the other a list. Make a `Counter` of both.
 coach: Counter\(want\)\s*[<>] => That lets one side have more rows than the other. They must be equal: `==`.
 coach: Counter\(want\)\s*& => `&` gives what the two have in common, and no yes or no. Ask with `==`.
-coach: set\([^\n]*len\(|len\([^\n]*set\( => Set and length together still miss a case: Ann twice and Bo once, against Ann once and Bo twice.
+coach: ^(?=[\s\S]*\blen\()(?=[\s\S]*(\ball\(|\n\s+for\s)) => The same length, and each row found: that still misses a case. Think of Ann twice and Bo once, against Ann once and Bo twice.
+coach: set\([\s\S]*\blen\(|\blen\([\s\S]*set\( => Set and length together still miss a case: Ann twice and Bo once, against Ann once and Bo twice.
 coach: \bset\( => A set holds each row once, so it does not see that Ann came twice. A `Counter` keeps the number.
-coach: \blen\(|\bsum\( => Two lists can have the same length and hold other rows.
+coach: \blen\(|\bsum\( => Two lists can have the same length and hold other rows. Compare two `Counter`s.
 coach: \ball\(|\n\s+for\s => Each row of the one may stand in the other, and Ann may still come twice in one of them. A `Counter` keeps the number.
-coach: ^(?![\s\S]*(if|and|or|else|elif)\s+(not\s+)?ordered) => Nothing asks for `ordered` yet. If it is True, the lists themselves must be equal, with their order.
+coach: ^(?![\s\S]*(\bif|and|or|else|elif|return|not|[(=])\s*ordered) => Nothing asks for `ordered` yet. If it is True, the lists themselves must be equal, with their order.
 coach: if\s+ordered[^\n]*:\s*\n?\s*return\s+Counter|if\s+not\s+ordered\s*:\s*\n?\s*return\s+want\s*==|Counter\(got\)\s+if\s+ordered => The two ways have changed places. If `ordered` is True, compare the lists. If not, compare the bags.
+coach: ^(?![\s\S]*want\s*==\s*got[\s\S]*want\s*==\s*got)[\s\S]*return\s+True => Without an order, that calls any two results the same. Compare two `Counter`s.
+coach: ^(?![\s\S]*return[\s\S]*return)(?![\s\S]*not\s+ordered)[\s\S]*ordered\s+and\b[\s\S]*\bor\s => If the order is wrong, the part behind `or` still gets its turn, and says yes. Write `if ordered:`, with a `return` of its own.
 coach: ^(?![\s\S]*Counter\() => Your second `return` still compares the lists, with their order. Without an order, compare two `Counter`s.
-syntax: (\]|if\s+\w+)\s*=\s*('|True) => One `=` puts a value into a box. To compare, write `==`.
+coach: ^(?![\s\S]*return[\s\S]*return)(?![\s\S]*\n\s+want\s*(,|=[^=]))[\s\S]*\n\s+if\s[^\n]*: => There are two cases, and only one of them has a `return`. Each needs its own.
+syntax: (\]|if\s+\w+)\s*=\s*(['"]|True) => One `=` puts a value into a box. To compare, write `==`.
 miss: Seven lines: only the first, the third and the sixth say True.
 hint: Two `Counter`s are equal if each row stands in both equally often.
 ```
 
-This check can refuse a right query, too: one with its columns the other way round, or with one column more. So read what it refuses.
+This check can refuse a right query, too: one with its columns the other way round, or with one column more. And a list can stumble over a tie: sorted by day, two bookings of one day may come in either order. So let the question say who comes first in a tie, or accept both orders. And read what the check refuses.
 
 What it cannot tell: whether the query is right for other rows. That is the next page.
 
@@ -3719,7 +4577,7 @@ You can now compare what two queries give, and not how they are written.
 choose: The question wants the newest booking first. What do you compare?
   ( ) Sets | A set has no order, and no doubles.
   ( ) Bags | A bag counts the rows, but it does not know which came first.
-  (x) Lists | Yes. Only a list has an order.
+  (x) Lists | Yes. Only a list has an order. Two bookings of one day may still stand either way round.
 choose: A wrong join gives two rows twice. Which comparison does not see it?
   (x) The set | Yes. There each row counts once.
   ( ) The bag | It counts, so it sees two in place of one.
@@ -3727,7 +4585,7 @@ choose: A wrong join gives two rows twice. Which comparison does not see it?
 
 ## Rows that catch a mistake {#rules.rows}
 
-"Which tours had more than 20 guests?" Scribe writes `>=` where `>` belongs, so 20 guests are enough for him. Does the test see it? `castle` is the one from <<sec:evals:rules.result|the last page>>:
+"Which tours had more than 20 guests?" Scribe writes `>=` where `>` belongs, so 20 guests are enough for him. Does the test see it? The part down to `return db` is `castle` from <<sec:evals:rules.result|the last page>>, word for word. New is what stands below:
 
 ```python body id=right-by-luck
 from csv import DictReader
@@ -3769,9 +4627,9 @@ Such a row is a [[trap-row|trap row]]. You put it there on purpose, for one kind
 - a row without a partner in the other table
 - a value that stands there twice
 
-And let no key come back empty. If both queries find nothing, that proves nothing.
+And let each key find something on at least one set of rows. If both queries find nothing, that proves nothing.
 
-How do you know that your rows are good? Take the key, spoil one thing, and look whether the result changes. If it does not, a trap is missing.
+How do you know that your rows are good? Take the key, spoil one thing, and look whether the result changes. If it does not, a trap is missing, or your change did not change the meaning. For whole numbers, `> 20` and `>= 21` are the same.
 
 In the task, `None` is how Python says NULL. In SQLite, `guide IS NOT 1` is also true for a tour without a guide. `guide <> 1` is not. Many other databases write the first one `IS DISTINCT FROM 1`. Each `?` takes <<sec:data:load.database|one value of the row>>, and `executemany` does that for every row in the list.
 
@@ -4328,14 +5186,95 @@ reject:
               == b.fetchall())
       print('same' if same
             else 'caught')
+reject:
+  import sqlite3
+  tours = [(1, 18, 1), (2, 25, 2),
+           (3, 20, none), (4, 35, 1)]
+  pairs = [
+      ('guests > 20',
+       'guests >= 20'),
+      ('guide IS NOT 1',
+       'guide <> 1'),
+      ('guests > 30',
+       'guests > 40')]
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE tours
+      (id, guests, guide)''')
+  put = '''INSERT INTO tours
+           VALUES (?, ?, ?)'''
+  db.executemany(put, tours)
+  ask = '''SELECT id FROM tours
+           WHERE '''
+  for right, wrong in pairs:
+      a = db.execute(ask + right)
+      b = db.execute(ask + wrong)
+      same = (a.fetchall()
+              == b.fetchall())
+      print('same' if same
+            else 'caught')
+reject:
+  import sqlite3
+  tours = [(1, 18, 1), (2, 25, 2)]
+  tours.append([(3, 20, None), (4, 35, 1)])
+  pairs = [
+      ('guests > 20',
+       'guests >= 20'),
+      ('guide IS NOT 1',
+       'guide <> 1'),
+      ('guests > 30',
+       'guests > 40')]
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE tours
+      (id, guests, guide)''')
+  put = '''INSERT INTO tours
+           VALUES (?, ?, ?)'''
+  db.executemany(put, tours)
+  ask = '''SELECT id FROM tours
+           WHERE '''
+  for right, wrong in pairs:
+      a = db.execute(ask + right)
+      b = db.execute(ask + wrong)
+      same = (a.fetchall()
+              == b.fetchall())
+      print('same' if same
+            else 'caught')
+reject:
+  import sqlite3
+  tours = [(3, 20, None)]
+  tours = [(4, 35, 1)]
+  pairs = [
+      ('guests > 20',
+       'guests >= 20'),
+      ('guide IS NOT 1',
+       'guide <> 1'),
+      ('guests > 30',
+       'guests > 40')]
+  db = sqlite3.connect(':memory:')
+  db.execute('''CREATE TABLE tours
+      (id, guests, guide)''')
+  put = '''INSERT INTO tours
+           VALUES (?, ?, ?)'''
+  db.executemany(put, tours)
+  ask = '''SELECT id FROM tours
+           WHERE '''
+  for right, wrong in pairs:
+      a = db.execute(ask + right)
+      b = db.execute(ask + wrong)
+      same = (a.fetchall()
+              == b.fetchall())
+      print('same' if same
+            else 'caught')
 expect:
   caught
   caught
   caught
-coach: '(NULL|None|null)' => `'NULL'` in quote marks is a text of four letters. In Python, nothing at all is `None`.
-coach: ,\s*(''|\"\")\s*\) => An empty text is still a text. In Python, nothing at all is `None`.
+coach: ['"](NULL|None|null)['"] => In quote marks, that is a text of four letters. In Python, nothing at all is `None`.
+coach: ,\s*['"]{2}\s*\) => An empty text is still a text. In Python, nothing at all is `None`.
 coach: ,\s*(NULL|null)\s*[,)] => Python does not know the word `NULL`. It says `None`, and the database makes `NULL` of it.
-coach: \(\s*\d+\s*,\s*'|,\s*'\d+' => A number in quote marks is a text here. Leave the marks out.
+coach: \(\s*\d+\s*,\s*['"]|,\s*['"]\d+['"] => A number in quote marks is a text here. Leave the marks out.
+coach: append\(\s*\[ => `append` takes one row, and not a list of rows. Write the rows into `tours` itself.
+coach: (?<![\w'"])(none|NONE)\b(?!['"]) => Python writes `None` with a capital letter in front, and small ones behind it.
+coach: \btours\s*=[\s\S]*\ntours\s*=\s*\[ => The second `tours =` throws the first list away. Put all rows into one list.
 coach: append\(\s*\w => `append` takes one row, in round brackets of its own: `tours.append((5, 12, 2))`.
 coach: \)\s*\(\s*\d => Between two rows stands a comma.
 coach: \(\s*\d+\s*,\s*(\d+|None)\s*\)|\(\s*\d+\s*,\s*\w+\s*,\s*\w+\s*,\s*\w => Each row needs three values: id, guests, guide.
@@ -4364,7 +5303,7 @@ choose: Two queries both give no rows at all. Are they the same?
 
 ## Test the check {#rules.test}
 
-Who tests the tester? The check of 3.1 passed 41 of the 60 answers of Herald 1. Yusra read the same 60:
+Who tests the tester? The first check of 3.1, before any cleaning, passed 41 of the 60 answers of Herald 1. Yusra read the same 60:
 
 ```python body id=nearly-the-same-number
 import csv
@@ -4383,17 +5322,17 @@ print(n, 'pass, says Yusra')
 42 pass, says Yusra
 ```
 
-41 and 42. Mrs Flagg reaches for her keys: "Then the program may do it alone!" Not so fast. Two totals can be close while the answers behind them differ. So compare answer by answer. Two things can go wrong:
+41 and 42. Mrs Flagg reaches for her keys: "Then the program may do it alone!" Not so fast. Totals can be close while the answers behind them differ. So compare one by one. Two things can go wrong:
 
 - the check is [[loose-strict|too loose]]: it lets a bad answer through
 - it is too strict: it refuses a good one
 
-In the task, the star in `*loose` prints the ids one behind the other, without brackets.
+In the task, the star in `*loose` prints the ids without brackets.
 
 ```widget cell id=too-loose-too-strict
 lang: python
 title: Where are the two apart?
-task: The check of 3.1 passes 41 answers of Herald 1, and Yusra 42. Are they the same answers? Print the ids of the bad ones that the check lets through, then those of the good ones that it refuses.
+task: The first check of 3.1, without any cleaning, passes 41 answers of Herald 1, and Yusra 42. Are they the same answers? Print the ids of the bad ones that the check lets through, then those of the good ones that it refuses.
 code:
   import csv
   with open('cases.csv') as f:
@@ -4459,8 +5398,7 @@ accept:
   print('lets through', *loose)
   print('refuses', *strict)
 needs: Those ids were typed by hand. Let the program compare the check with Yusra.
-  check = (must[r['id']]
-                   in r['answer'])
+  ['answer']
 reject:
   print('lets through Q07 Q08 Q22 Q30 Q36')
   print('refuses Q01 Q02 Q06 Q16 Q26 Q49')
@@ -4899,12 +5837,195 @@ reject:
               strict.append(r['id'])
   print('lets through', *loose)
   print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == '1':
+          a = r['answer'].lower().replace('.', ':')
+          check = must[r['id']] in a
+          good = (r['person']
+                  == 'pass')
+          if check and not good:
+              loose.append(r['id'])
+          if good and not check:
+              strict.append(r['id'])
+  print('lets through', *loose)
+  print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  def clean(text):
+      text = text.lower().replace('.', ':')
+      return ' '.join(text.split())
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == '1':
+          check = (clean(must[r['id']]) in clean(r['answer']))
+          good = (r['person']
+                  == 'pass')
+          if check and not good:
+              loose.append(r['id'])
+          if good and not check:
+              strict.append(r['id'])
+  print('lets through', *loose)
+  print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == '1':
+          check = (must[r['id']]
+                   in r['answer'])
+          good = (r['yusra']
+                  == 'pass')
+          if check and not good:
+              loose.append(r['id'])
+          if good and not check:
+              strict.append(r['id'])
+  print('lets through', *loose)
+  print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == '1':
+          check = (must[r['id']]
+                   in r['answer'])
+          good = (r['person']
+                  == 'pass')
+          if check and bad:
+              loose.append(r['id'])
+          if good and not check:
+              strict.append(r['id'])
+  print('lets through', *loose)
+  print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == '1':
+          check = (must[r['id']]
+                   in r['answer'])
+          good = (r['person']
+                  == 'pass')
+          if check and not good:
+              loose.append(id)
+          if good and not check:
+              strict.append(id)
+  print('lets through', *loose)
+  print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == '1':
+          check = (must[r["id"]].lower().replace(".", ":") in r["answer"].lower().replace(".", ":"))
+          good = (r['person']
+                  == 'pass')
+          if check and not good:
+              loose.append(r['id'])
+          if good and not check:
+              strict.append(r['id'])
+  print('lets through', *loose)
+  print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == '1':
+          check = (must[r['id']]
+                   in r['answer'])
+          good = (r['person']
+                  == 'fail')
+          if check and not good:
+              loose.append(r['id'])
+          if good and not check:
+              strict.append(r['id'])
+  print('lets through', *loose)
+  print('refuses', *strict)
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  must = {c['id']: c['must']
+          for c in cases}
+  with open('answers.csv') as f:
+      rows = list(csv.DictReader(f))
+  loose, strict = [], []
+  for r in rows:
+      if r['version'] == 1:
+          check = (must[r['id']]
+                   in r['answer'])
+          good = (r['person']
+                  == 'pass')
+          if check and not good:
+              loose.append(r['id'])
+          if good and not check:
+              strict.append(r['id'])
+  print('lets through', *loose)
+  print('refuses', *strict)
 expect:
   lets through Q07 Q08 Q22 Q30 Q36
   refuses Q01 Q02 Q06 Q16 Q26 Q49
-coach: (check|good)\s*(==|!=)\s*' => `good` and `check` are True or False already. Compare neither of them with a word.
-coach: ^(?![\s\S]*r\['version'\]\s*==\s*'1') => Leave the test for version 1 in. The other versions have their own answers.
-coach: r\['fault'\] => `fault` says why Yusra failed an answer. For this task her mark alone decides, and it stands in `good`.
+coach: r\[['"]version['"]\]\s*==\s*1\b => Every value of a file is a text, also the version. So it is `'1'`, with quote marks.
+coach: good\s*=\s*[(]?\s*r\[['"]person['"]\]\s*==\s*['"]fail => `good` holds the bad answers now. Leave that line as it was, and say `not good` where you need them.
+coach: r\[['"](?!(id|version|kind|person|fault|mild|strict|answer)['"]) => This file has no such column. Yusra's mark stands in `r['person']`, and the program has it in `good` already. The verdict of the check stands in `check`.
+coach: \.(lower|casefold|upper|replace|split)\(|\bclean\( => This task wants the first check of 3.1, without any cleaning. With the `clean` of that page, Q01 gets through as well.
+coach: ^(?![\s\S]*\bbad\s*=)[\s\S]*\bbad\b => No box is called `bad`. The program has `good`, so say `not good`.
+coach: append\(\s*id\s*\) => No box is called `id`: that is a tool of Python. The id of the answer stands in `r['id']`.
+coach: (check|good)\s*(==|!=)\s*['"] => `good` and `check` are True or False already. Compare neither of them with a word.
+coach: ^(?![\s\S]*r\[['"]version['"]\]\s*==\s*['"]1['"]) => Leave the test for version 1 in. The other versions have their own answers.
+coach: r\[['"]fault['"]\] => `fault` says why Yusra failed an answer. For this task her mark alone decides, and it stands in `good`.
 coach: append\(\s*r\s*\) => That puts the whole row into the list. The id alone is `r['id']`.
 coach: (loose|strict)\s*=\s*r\[ => That keeps one id only, the last. `append` puts each of them into the list.
 coach: print\(\s*r\[ => The ids belong into the two lists. The last two lines print them.
@@ -4930,15 +6051,15 @@ Five bad ones got in, and six good ones stayed out. 42 minus 6 plus 5 is 41. The
 ```file name=answers.csv ids=Q30,Q26 version=1 fields=question,must,answer with=cases.csv
 ```
 
-Q30 has the word, but it forgets the courtyard, and says nothing about the tower. Q26 is right, in other words. For each such case, choose one of three cures, and write down which:
+Q30 has the word, but it forgets the courtyard, and says nothing about the tower. Q26 is right, in other words. For each such case, first read the answer again. People slip, too, and then the mark is what you mend. Else choose a cure, and write down which:
 
 - mend the check: cleaning both sides lets Q01 in, as in 3.1
-- mend the key: for Q02, allow "half past four" beside 16:30
+- mend the word in `must`: for Q02, allow "half past four" beside 16:30
 - leave the case to a person
 
-After each cure, run the whole comparison again. A cure can open a new hole. You did the same with <<sec:data:checks.workshop|a planted row>> in the first course, and with a rule in <<sec:evals:good.mend>>.
+After each cure, compare all again, for a cure can open a new hole. You did so with <<sec:data:checks.workshop|a planted row>> in the first course, and in <<sec:evals:good.mend>>.
 
-What it cannot tell: more than these 60 answers. Herald 5 may find new words.
+What it cannot tell: more than these 60 answers.
 
 You can now find out where a check and a person differ.
 
@@ -4948,7 +6069,7 @@ choose: The check and the person both pass 70 percent. Is that enough?
   (x) No, compare answer by answer | Yes. Mistakes in both directions cancel out in a total.
 choose: The check refuses "half past four" for 16:30. What do you mend?
   ( ) Herald: he must write digits | The guest understood him well.
-  (x) The key: both ways to say it are right | Yes. Or give such answers to a person.
+  (x) The word in `must`: allow both ways to say it | Yes. Or give such answers to a person.
 ```
 
 ## Check the records of Squire {#rules.workshop}
@@ -4977,12 +6098,12 @@ print(got['lunch'], r['lunch'])
 True yes
 ```
 
-The group changed its mind in the middle of the letter, and Squire took the first day. The people are right. And lunch is right as well, only written in two ways: True here, yes there. That is the trouble with the next program.
+The group changed its mind in the middle of the letter, and Squire took the first day. The people are right. So is lunch, only written in two ways: True here, yes there. That is the trouble with the next program.
 
 ```widget cell id=ws3-first-fault
 lang: python
 title: What is wrong first?
-task: `fault` names the first thing in a record that is not as in the letter, or `ok`. But it finds a fault in nearly every record: `want` holds texts, and the JSON does not. Mend `want`.
+task: `fault` names the first thing in a record that is not as in the letter, or `ok`. But now it finds a fault in all 24 records: `want` holds texts only, and the JSON does not. Mend `want`.
 code:
   import csv, json
   from collections import Counter
@@ -5563,31 +6684,216 @@ reject:
                'day', 'people',
                'lunch'):
       print(name, n[name])
+reject:
+  import csv, json
+  from collections import Counter
+
+  def fault(r):
+      try:
+          got = json.loads(
+              r['output'])
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      want = {
+          'day': r['day'],
+          'people': int(r['people']),
+          'lunch': r['lunch'] == 'true'}
+      for name in want:
+          said = got.get(name)
+          if said != want[name]:
+              return name
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = Counter(fault(r)
+              for r in rows)
+  for name in ('ok', 'no JSON',
+               'day', 'people',
+               'lunch'):
+      print(name, n[name])
+reject:
+  import csv, json
+  from collections import Counter
+
+  def fault(r):
+      try:
+          got = json.loads(
+              r['output'])
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      want = {
+          'day': r['day'],
+          'people': int(r),
+          'lunch': r['lunch'] == 'yes'}
+      for name in want:
+          said = got.get(name)
+          if said != want[name]:
+              return name
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = Counter(fault(r)
+              for r in rows)
+  for name in ('ok', 'no JSON',
+               'day', 'people',
+               'lunch'):
+      print(name, n[name])
+reject:
+  import csv, json
+  from collections import Counter
+
+  def fault(r):
+      try:
+          got = json.loads(
+              r['output'])
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      want = {
+          'day': r['day'],
+          'people': int(people),
+          'lunch': r['lunch'] == 'yes'}
+      for name in want:
+          said = got.get(name)
+          if said != want[name]:
+              return name
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = Counter(fault(r)
+              for r in rows)
+  for name in ('ok', 'no JSON',
+               'day', 'people',
+               'lunch'):
+      print(name, n[name])
+reject:
+  import csv, json
+  from collections import Counter
+
+  def fault(r):
+      try:
+          got = json.loads(
+              r['output'])
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      want = {
+          'day': int(r['day']),
+          'people': int(r['people']),
+          'lunch': r['lunch'] == 'yes'}
+      for name in want:
+          said = got.get(name)
+          if said != want[name]:
+              return name
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = Counter(fault(r)
+              for r in rows)
+  for name in ('ok', 'no JSON',
+               'day', 'people',
+               'lunch'):
+      print(name, n[name])
+reject:
+  import csv, json
+  from collections import Counter
+
+  def fault(r):
+      try:
+          got = json.loads(
+              r['output'])
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      want = {
+          'day': r['day'],
+          'people': json.loads(r['people']),
+          'lunch': json.loads(r['lunch'])}
+      for name in want:
+          said = got.get(name)
+          if said != want[name]:
+              return name
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = Counter(fault(r)
+              for r in rows)
+  for name in ('ok', 'no JSON',
+               'day', 'people',
+               'lunch'):
+      print(name, n[name])
+reject:
+  import csv, json
+  from collections import Counter
+
+  def fault(r):
+      try:
+          got = json.loads(
+              r['output'])
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      want = {
+          "day": r["day"],
+          "people": int(r["people"]),
+          "lunch": bool(r["lunch"])}
+      for name in want:
+          said = got.get(name)
+          if said != want[name]:
+              return name
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = Counter(fault(r)
+              for r in rows)
+  for name in ('ok', 'no JSON',
+               'day', 'people',
+               'lunch'):
+      print(name, n[name])
 expect:
   ok 13
   no JSON 1
   day 3
   people 4
   lunch 3
-coach: bool\(\s*r\['lunch => For Python each text that is not empty is True, also `no`. Compare the word with `'yes'`.
+coach: bool\(\s*r\[['"]lunch => For Python each text that is not empty is True, also `no`. Compare the word with `'yes'`.
 coach: str\(\s*(said|got) => As a text, True is `True` and never `yes`. Leave the record as it is, and make `want` fit the JSON.
-coach: 'True' => In quote marks, `'True'` is a text. A comparison gives a real True or False.
-coach: '(people|lunch)':\s*(int\()?got => Now Squire is compared with himself. `want` comes from the letter, so from the row `r`.
-coach: 'people':\s*int\s*,|'lunch':\s*bool\s*\} => That is the kind, and not the value. The value comes from the row `r`.
-coach: int\(\s*'people' => That is the word people. The number stands in `r['people']`.
-coach: 'lunch':\s*True\s*\} => That says yes for every letter. Whether there is lunch stands in `r['lunch']`.
-coach: '(Yes|YES)' => The file writes `yes` in small letters.
+coach: r\[['"]lunch['"]\]\s*==\s*['"](true|True)['"] => The file writes `yes` or `no` for lunch. Compare the word with `'yes'`.
+coach: ['"](True|true|False|false)['"] => In quote marks, that is a text. A comparison gives a real True or False.
+coach: ['"](people|lunch)['"]:\s*(int\()?got => Now Squire is compared with himself. `want` comes from the letter, so from the row `r`.
+coach: ['"]people['"]:\s*int\s*,|['"]lunch['"]:\s*bool\s*\} => That is the kind, and not the value. The value comes from the row `r`.
+coach: int\(\s*r\s*\) => `r` is the whole row. The number stands in `r['people']`.
+coach: int\(\s*people => No box is called `people`. The number stands in the row: `r['people']`.
+coach: int\(\s*r\[['"]day => A day is no number. The JSON holds it as a text, too, so leave `r['day']` as it is.
+coach: (json\.loads|int)\(\s*r\[['"]lunch => The word `yes` is no JSON, and no number either. Compare it with `'yes'`.
+coach: int\(\s*['"]people['"] => That is the word people. The number stands in `r['people']`.
+coach: ['"]lunch['"]:\s*True\s*\} => That says yes for every letter. Whether there is lunch stands in `r['lunch']`.
+coach: ['"](Yes|YES)['"] => The file writes `yes` in small letters.
 coach: (==|!=)\s*yes\b => `yes` is a text here, so it needs quote marks.
-coach: r\['lunch'\]\s*(==|is)\s*True => The file holds the word yes or no, and no word is equal to True. Compare it with `'yes'`.
-coach: r\['lunch'\]\s*(==\s*'no'|!=\s*'yes') => That turns the lunch round: it is True for `no`.
-coach: 'people':\s*r\['people'\]\s*, => 26 is a number, and `'26'` a text, so they are never equal. `int` makes a number of the text.
-coach: 'lunch':\s*r\['lunch'\](\.\w+\(\))?\s*,?\s*\} => Squire gives True or False, and the file says yes or no. Make True or False of the word.
-syntax: 'lunch'\]\s*=\s*' => One `=` puts a value into a box. To compare, write two: `==`.
+coach: r\[['"]lunch['"]\]\s*(==|is)\s*True => The file holds the word yes or no, and no word is equal to True. Compare it with `'yes'`.
+coach: r\[['"]lunch['"]\]\s*(==\s*['"]no['"]|!=\s*['"]yes['"]) => That turns the lunch round: it is True for `no`.
+coach: ['"]people['"]:\s*r\[['"]people['"]\]\s*, => 26 is a number, and `'26'` a text, so they are never equal. `int` makes a number of the text.
+coach: ['"]lunch['"]:\s*r\[['"]lunch['"]\](\.\w+\(\))?\s*,?\s*\} => Squire gives True or False, and the file says yes or no. Make True or False of the word.
+syntax: ['"]lunch['"]\]\s*=\s*['"] => One `=` puts a value into a box. To compare, write two: `==`.
 miss: Five lines. 13 records are ok, and the other numbers add up to 11.
 hint: `want` must hold values of the same kind as the JSON: a text, a whole number, True or False.
 ```
 
-13 of 24 are right. The four wrong numbers have one thing in common: in each, Squire counted the children or the players, and forgot the teachers or the coach. But everybody who comes counts, the teachers too. Remember that for chapter 6. A pile of equal mistakes tells you where to look.
+13 of 24 are right. The four wrong numbers have one thing in common: in each, Squire counted the children or the players, and forgot the teachers or the coach. Remember that for chapter 6. A pile of equal mistakes tells you where to look.
 
 ### Faster, and worse
 
@@ -5596,7 +6902,7 @@ Somebody always finds it too slow. "Look whether the day and the number stand in
 ```widget cell id=ws3-loose-check
 lang: python
 title: A lazy check
-task: Somebody checks faster: day and number must stand somewhere in the output, as texts. Print the ids that this lazy check passes, and Yusra fails.
+task: Somebody checks faster: day and number must stand somewhere in the output, as texts. Print the ids that this lazy check passes, and Yusra fails. Her mark stands in the column `yusra`: it is `pass` or `fail`.
 code:
   import csv
   with open('squire.csv') as f:
@@ -5818,6 +7124,106 @@ reject:
               and n in out)
       if lazy and r['yusra'] == 'fail':
           print(r)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy and r['person'] == 'fail':
+          print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy and r['mark'] == 'fail':
+          print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy and not good:
+          print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if r['lunch'] == 'fail':
+          print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy and r['yusra'] == fail:
+          print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy and 'fail' in r:
+          print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy:
+          if r['person'] == 'fail':
+              print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy and r["person"] == "fail":
+          print(r['id'])
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      out = r['output']
+      n = r['people']
+      lazy = (r['day'] in out
+              and n in out)
+      if lazy and r["yusra"] == "pass":
+          print(r['id'])
 expect:
   L01
   L05
@@ -5825,28 +7231,34 @@ expect:
   L14
   L15
   L20
-coach: r\['(edmund|again|judge|second)'\] => That column holds the marks of somebody else. Yusra's stand in `r['yusra']`.
-coach: 'fail'\s+in\s+r\b => Somebody else may have written `fail`, too. Ask for Yusra's own column.
-coach: 'Yusra' => The column is called `yusra`, in small letters.
-coach: (^|[^'])\byusra\b(?!') => No box is called `yusra`. Her mark stands in the row: `r['yusra']`.
-coach: yusra'\]\s*(==|!=|is|is not)\s*(True|False|'(?!(fail|pass)'))|not\s+r\['yusra|lazy\s*(==|!=)\s*r => Her mark is a word, `pass` or `fail`, and no True or False.
-coach: yusra'\]\s*: => A word alone counts as a yes, `fail` as well. Compare it: `r['yusra'] == 'fail'`.
+coach: r\[['"](edmund|again|judge|second)['"]\] => That column holds the marks of somebody else. Yusra's stand in `r['yusra']`.
+coach: ['"]fail['"]\s+in\s+r\b(?!\.) => `in r` looks at the names of the columns, and none is called fail. Ask for Yusra's own column: `r['yusra']`.
+coach: ['"]fail['"]\s+in\s+r\b => Somebody else may have written `fail`, too. Ask for Yusra's own column.
+coach: r\[['"]lunch => That column says whether the group wants lunch. Yusra's mark stands in `r['yusra']`.
+coach: r\[['"](?!(id|letter|day|people|lunch|yusra|Yusra|edmund|again|judge|second|output)['"]) => The file has no column of that name. Yusra's mark stands in `r['yusra']`: `pass` or `fail`.
+coach: ['"]Yusra['"] => The column is called `yusra`, in small letters.
+coach: ^(?![\s\S]*\byusra\s*=[^=])[\s\S]*[^'"]\byusra\b(?!['"]) => No box is called `yusra`. Her mark stands in the row: `r['yusra']`.
+coach: yusra['"]\]\s*(==|!=)\s*['"](?!(fail|pass)['"]) => Her mark is one of two words, in small letters: `pass` or `fail`.
+coach: (==|!=)\s*(fail|pass)\b => Her mark is a text, so it needs quote marks: `'fail'`.
+coach: yusra['"]\]\s*(==|!=|is|is not)\s*(True|False)|not\s+r\[['"]yusra|lazy\s*(==|!=)\s*r => Her mark is a word, `pass` or `fail`, and no True or False.
+coach: yusra['"]\]\s*: => A word alone counts as a yes, `fail` as well. Compare it: `r['yusra'] == 'fail'`.
 coach: lazy\s+or\b|\bor\s+lazy => `or` is content with one of the two. Both must be true, so write `and`.
 coach: not\s+lazy|lazy\s*(==|is)\s*False => Both catch those. You want the ones that slip through the lazy check.
-coach: yusra'\]\s*(==\s*'pass|!=\s*'fail) => On those the two agree. You want the ones that Yusra fails.
+coach: yusra(['"]\])?\s*(==\s*['"]pass|!=\s*['"]fail) => On those the two agree. You want the ones that Yusra fails.
 coach: ^(?![\s\S]*(if|and|or|not)\s+[(]*lazy)[\s\S]*yusra => Those are all that Yusra fails. Ask for both at once: the lazy check passes it, and Yusra does not.
-coach: print\(\s*r\s*\)|print\(\s*r\['id'\]\s*, => The task wants the id alone, one in each line.
-coach: ^(?![\s\S]*yusra) => Those are all that the lazy check passes. Which of them does Yusra fail?
-syntax: (\]|if\s+\w+)\s*=\s*('|True) => One `=` puts a value into a box. To compare, write `==`.
+coach: print\(\s*r\s*\)|print\(\s*r\[['"]id['"]\]\s*, => The task wants the id alone, one in each line.
+coach: ^(?![\s\S]*yusra)[\s\S]*if lazy:\s*\n\s*print => Those are all that the lazy check passes. Which of them does Yusra fail?
+coach: ^(?![\s\S]*yusra) => Nothing asks for Yusra's mark yet. It stands in the row, in `r['yusra']`: `pass` or `fail`.
+syntax: (\]|if\s+\w+)\s*=\s*(['"]|True) => One `=` puts a value into a box. To compare, write `==`.
 miss: Only ids, one in each line: the lazy check says yes, and Yusra says no.
-hint: Add to the `if`: and Yusra's mark is `fail`.
+hint: Add to the `if`: and Yusra's mark, `r['yusra']`, is `fail`.
 ```
 
 Six bad records get through. L11 has the wrong lunch, and the lazy check never asks about lunch. L14, L15 and L20 have the wrong shape. And L05? There are 20 people, and Squire wrote 19. But the year is 2026, and in it stands a 20. For L01 it is the 26. You have met that trap in <<sec:evals:rules.numbers|page 3.2>>.
 
-The careful check agrees with Yusra on all 24 letters. Mrs Flagg is content, and even finds the right key at the third try.
+The careful check agrees with Yusra on all 24 letters. But it compares values, not kinds. For Python, 1 equals True, so `"lunch": 1` would pass. So run the check of <<sec:evals:rules.shape|page 3.3>> first, and then this one. Mrs Flagg is content, and even finds the right key at the third try.
 
-You can now check a record against its key, one name after the other.
+You can now check a record against its key: first its shape, then one name after the other.
 
 ```checkpoint
 choose: L11 has the right day, the right number and the wrong lunch. Which check sees it?

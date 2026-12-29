@@ -24,9 +24,9 @@ see: code-check
 
 id: json
 term: JSON
-also: JavaScript Object Notation, json.loads
+also: JavaScript Object Notation
 section: rules.shape
-def: A way to write records as text, which nearly every program can read. Names stand in double quote marks. A whole text is JSON, or it is not: one friendly word in front breaks it.
+def: A way to write records as text, which nearly every program can read. Names stand in double quote marks. A whole text is JSON, or it is not: one friendly word in front breaks it. Python reads it with `json.loads`.
 lang: python
 example:
   import json
@@ -36,9 +36,9 @@ see: structured-output
 
 id: structured-output
 term: structured output
-also: JSON mode, schema, structured outputs
+also: structured outputs
 section: rules.shape
-def: An answer of an AI in a fixed form, so that a program can read it. Many tools can be told to keep to the form. The form may be right and the content wrong, so test both.
+def: An answer of an AI in a fixed form, so that a program can read it. A schema says what the form is. JSON mode promises good JSON, but not the right names. The content may still be wrong.
 lang: python
 example:
   import json
@@ -48,7 +48,7 @@ see: json
 
 id: refusal
 term: refusal
-also: abstention, over-refusal, does not know
+also: abstention
 section: rules.refuse
 def: An answer that says "I do not know", or "I may not". It is right if the tool cannot know. If it could, the tool is too careful, which is called over-refusal. Count both.
 lang: python
@@ -61,7 +61,7 @@ id: word-overlap
 term: word overlap
 also: overlap, shared words, token overlap
 section: rules.words
-def: A score that counts how many words two texts share. It finds answers worth reading. It cannot say whether an answer is right: one more "not" costs nothing.
+def: A score that counts how many words two texts share. It finds answers worth reading. It cannot say whether an answer is right: one more "not" costs little or nothing.
 lang: python
 example:
   from collections import Counter
@@ -74,26 +74,26 @@ id: bleu
 term: BLEU
 also: BLEU score
 section: rules.words
-def: A score from 0 to 1, made for translations. It asks how many words, and groups of words, of an answer stand in a model answer too. Very short answers lose points. It is meant for many texts together.
+def: A score from 0 to 1, made for translations. It asks how many words, and groups of words, of an answer stand in a model answer, each only as often as it stands there. Very short answers lose points. It is meant for many texts.
 lang: python
 example:
-  said = 'the hall is shut'.split()
-  model = 'the hall is closed'.split()
-  n = sum(w in model for w in said)
-  print(n, 'of', len(said))  # 3 of 4
+  from collections import Counter
+  a = Counter(['it', 'shut'])
+  b = Counter(['it', 'is', 'open'])
+  print((a & b).total() / 2)  # 0.5
 see: word-overlap, rouge
 
 id: rouge
 term: ROUGE
 also: ROUGE score
 section: rules.words
-def: A score from 0 to 1, made for summaries. It asks how much of a model answer comes back in the new text. It has several kinds, for single words, pairs, or the longest shared row of words.
+def: A score from 0 to 1, made for summaries. In its first form it asks how much of a model answer comes back. Some kinds also count what is extra. It compares words, pairs, or the longest list of words in order, gaps allowed.
 lang: python
 example:
-  said = 'it is closed'.split()
-  model = 'the hall is closed'.split()
-  n = sum(w in said for w in model)
-  print(n, 'of', len(model))  # 2 of 4
+  from collections import Counter
+  a = Counter(['it', 'is', 'shut'])
+  b = Counter(['it', 'open'])
+  print((a & b).total() / 2)  # 0.5
 see: word-overlap, bleu
 
 id: perplexity
@@ -109,7 +109,7 @@ see: language-model
 
 id: embedding
 term: embedding
-also: vector, embeddings
+also: embeddings, embedding vector
 section: rules.words
 def: A row of numbers that a model makes from a text. Texts with a like meaning get numbers that lie close together. Close is not the same: "open" and "closed" often lie close, too.
 lang: python
@@ -121,14 +121,15 @@ see: word-overlap, language-model
 
 id: result-match
 term: comparison of results
-also: execution accuracy, execution match, compare results
+also: execution match, compare results
 section: rules.result
-def: To test a query, run it and the key, and compare the rows that come back, not the words. Two queries can look different and be the same. Equal rows prove nothing about other rows.
+def: To test a query, run it and the key, and compare the rows that come back, not the words. Equal rows prove nothing about other rows. The share of queries that pass is often called execution accuracy.
 lang: python
 example:
-  key = [('Ann',), ('Bo',)]
-  got = [('Bo',), ('Ann',)]
-  print(sorted(key) == sorted(got))  # True
+  from collections import Counter
+  a = Counter([('Ann',), (None,)])
+  b = Counter([(None,), ('Ann',)])
+  print(a == b)  # True
 see: bag, trap-row
 
 id: bag
@@ -146,7 +147,6 @@ see: result-match
 
 id: trap-row
 term: trap row
-also: trap rows
 section: rules.rows
 def: A row of test data for one kind of mistake. On it, a wrong query gives another result than the right one. A value exactly on the limit is one, a `NULL` is another.
 lang: python
@@ -159,7 +159,7 @@ see: lucky-answer, result-match
 
 id: lucky-answer
 term: lucky answer
-also: false match, right by luck
+also: right by luck
 section: rules.rows
 def: A wrong query or program that gives the right result on your data, because no row shows its mistake. More rows of the right kind find it out.
 lang: python
@@ -172,7 +172,7 @@ see: trap-row
 
 id: loose-strict
 term: too loose, too strict
-also: false pass, false fail, too loose, too strict
+also: false pass, false fail
 section: rules.test
 def: The two ways in which a check can be wrong. A loose check lets a bad answer through. A strict check refuses a good one. The totals can hide both, so compare answer by answer.
 lang: python
