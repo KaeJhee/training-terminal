@@ -10,21 +10,71 @@ ref  | pieces
 H125 | 0
 ```
 ```cell sql id=back-too-early
-task: Write a check that finds the hires of monday that came back before they left. Show ref, out and back.
+task: Two late hires come in first. Then find the hires in monday that came back before they left. Out and back on the same day is fine. Show ref, out and back.
 code:
+  INSERT INTO monday VALUES
+    ('H127', '0044', '2026-04-08',
+     '2026-04-08', 1, 1200),
+    ('H128', '0007', '2026-04-09',
+     '2026-04-07', 2, 2200);
   SELECT ref, out, back
   FROM monday
   WHERE back >= out;
 key:
+  INSERT INTO monday VALUES
+    ('H127', '0044', '2026-04-08',
+     '2026-04-08', 1, 1200),
+    ('H128', '0007', '2026-04-09',
+     '2026-04-07', 2, 2200);
   SELECT ref, out, back
   FROM monday
   WHERE back < out;
-reject: SELECT ref, out, back FROM monday WHERE back < out OR back IS NULL;
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE out > back;
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE NOT (back >= out);
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE julianday(back) - julianday(out) < 0;
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back < out OR back IS NULL;
 reply: H125 is still out. No day yet is not a wrong day.
-reject: SELECT ref, out, back FROM monday WHERE back >= out;
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back <= out;
+reply: H127 went out and came back on the same day. The task says that this is fine.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE (back >= out) IS NOT TRUE;
+reply: H125 is still out. No day yet is not a wrong day.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE out < back;
 reply: Those are the good ones. A check looks for the bad ones, and is happy when it finds none.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE out >= back;
+reply: H127 went out and came back on the same day. The task says that this is fine.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back <> out;
+reply: Different is not enough. Most hires come back on a later day, and that is as it should be.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday m WHERE m.out = m.back;
+reply: H127 went out and came back on the same day. The task says that this is fine.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE ref = 'H122';
+reply: That names a hire by hand. Next week it is another one, so compare the two days.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE ref IN ('H122');
+reply: That names a hire by hand. Next week it is another one, so compare the two days.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back - out < 0;
+reply: A minus between two texts takes only the year in front. Compare the two texts as they are.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back < 'out';
+reply: With quote marks, that is a word and no column. Leave them out.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT * FROM monday WHERE back < out;
+reply: The rows are right. Show three columns, in this order: ref, out and back.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, back, out FROM monday WHERE back < out;
+reply: The rows are right. Show three columns, in this order: ref, out and back.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref FROM monday WHERE back < out;
+reply: The rows are right. Show three columns, in this order: ref, out and back.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday;
+reply: Those are all hires. Keep only those that break the rule.
+reject: SELECT ref, out, back FROM monday WHERE back < out;
+reply: The late papers are gone from your program. Leave the INSERT where it was.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back = out;
+reply: H127 went out and came back on the same day. The task says that this is fine.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back IS NULL;
+reply: H125 is still out. No day yet is not a wrong day.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT ref, out, back FROM monday WHERE back < out AND;
+reply: The last line stops in the middle. Behind AND or OR stands another test.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-08', '2026-04-08', 1, 1200), ('H128', '0007', '2026-04-09', '2026-04-07', 2, 2200); SELECT COUNT(*) FROM monday WHERE back < out;
+reply: The rows are right. Show three columns, in this order: ref, out and back.
 expect:
   H122 | 2026-04-06 | 2026-04-05
+  H128 | 2026-04-09 | 2026-04-07
 ```
 # checks.unknown
 ```sql body id=slips-through
@@ -38,31 +88,90 @@ naive | careful
 ------+--------
 1     | 2
 ```
+```sql body id=p-not-of-null
+SELECT NOT (NULL >= 1);
+SELECT (NULL >= 1) IS NOT TRUE;
+```
+```output
+NULL
+1
+```
 ```cell sql id=both-bad-ones
-task: Find every hire of monday whose pieces are not surely 1 or more. Show ref and pieces.
+task: A late hire comes in first. Find every hire of monday whose pieces are not surely 1 or more. Show ref and pieces.
 code:
+  INSERT INTO monday VALUES
+    ('H127', '0044', '2026-04-09',
+     NULL, -1, 1200);
   SELECT ref, pieces
   FROM monday
   WHERE NOT (pieces >= 1);
 key:
+  INSERT INTO monday VALUES
+    ('H127', '0044', '2026-04-09',
+     NULL, -1, 1200);
   SELECT ref, pieces
   FROM monday
   WHERE (pieces >= 1) IS NOT TRUE;
-accept: SELECT ref, pieces FROM monday WHERE pieces < 1 OR pieces IS NULL;
-reject: SELECT ref, pieces FROM monday WHERE NOT (pieces >= 1);
-reply: NOT turns a yes into a no. It cannot turn NULL into anything.
-reject: SELECT ref, pieces FROM monday WHERE pieces IS NULL;
-reply: That is the missing one. The 0 is bad as well.
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces < 1 OR pieces IS NULL;
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE COALESCE(pieces, 0) < 1;
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces >= 1) IS NOT 1;
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces < 1) IS NOT FALSE;
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces IS NULL;
+reply: That is the missing one. The 0 and the -1 are bad as well.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces < 1;
+reply: Is NULL less than 1? Nobody can say, so H123 slips through.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces >= 1) IS TRUE;
+reply: Those are the good ones. The check wants all others.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces >= 1;
+reply: Those are the good ones. The check wants all others.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces < 1 OR pieces = NULL;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces = 0 OR pieces IS NULL;
+reply: H127 has -1 pieces, and that is not 0. Everything below 1 is bad.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces IS NOT TRUE;
+reply: H127 has -1 pieces, and that is not 0. Everything below 1 is bad.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces <= 1 OR pieces IS NULL;
+reply: H122 has 1 piece, and that is enough. The rule says 1 or more.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces > 1) IS NOT TRUE;
+reply: H122 has 1 piece, and that is enough. The rule says 1 or more.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces < 1) IS NOT TRUE;
+reply: IS NOT TRUE turns round what stands in the brackets. So put the rule for a good hire in there.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces >= 1) IS FALSE;
+reply: H123 has no number, so the test gives neither yes nor no. Take everything that is not a yes.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE COALESCE(pieces, 1) < 1;
+reply: That gives a missing number the value of a good one, so nobody will find it.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT * FROM monday WHERE (pieces >= 1) IS NOT TRUE;
+reply: Show two columns only: ref and pieces.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces >= 1) <> TRUE;
+reply: H123 has no number, so the test gives neither yes nor no. Take everything that is not a yes.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces < 1 AND pieces IS NULL;
+reply: Nothing can be a small number and missing at the same time. One of the two is enough.
+reject: SELECT ref, pieces FROM monday WHERE (pieces >= 1) IS NOT TRUE;
+reply: The late papers are gone from your program. Leave the INSERT where it was.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE (pieces >= 0) IS NOT TRUE;
+reply: H125 has 0 pieces. That is a hire of nothing, so it is bad too.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces < 1 OR pieces IS NOT NULL;
+reply: That lets in every hire that has a number, also the good ones. The missing number is the one to look for.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE ref IN ('H123', 'H125', 'H127');
+reply: That names hires by hand, and H123 stands there twice. Test the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces < 1 OR pieces = '';
+reply: The pieces of H123 are NULL there, and that is no empty text. Ask with IS NULL.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref FROM monday WHERE (pieces >= 1) IS NOT TRUE;
+reply: Show two columns only: ref and pieces.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-09', NULL, -1, 1200); SELECT ref, pieces FROM monday WHERE pieces IS NOT 1;
+reply: That is every hire that has not exactly 1 piece. More than 1 is fine as well.
 expect:
   H123 | NULL
   H125 | 0
+  H127 | -1
 ```
 ```sql body id=empty-passes
 WITH no_rows AS (
-  SELECT * FROM monday WHERE 1 = 2)
+  SELECT * FROM monday
+  WHERE 1 = 2)
 SELECT COUNT(*) AS bad_rows,
-  (SELECT COUNT(*) = 0 FROM no_rows)
-    AS is_empty
+  (SELECT COUNT(*) = 0
+    FROM no_rows) AS is_empty
 FROM no_rows
 WHERE pieces < 1;
 ```
@@ -71,16 +180,8 @@ bad_rows | is_empty
 ---------+---------
 0        | 1
 ```
-```sql body id=p-not-of-null
-SELECT NOT (NULL >= 1) AS a,
-  (NULL >= 1) IS NOT TRUE AS b;
-```
-```output
-a    | b
------+--
-NULL | 1
-```
 # checks.links
+Snowflake, for the expert (F2): on a standard table, PRIMARY KEY, UNIQUE and FOREIGN KEY can be written but are not enforced. Read in the documentation, not run: constraints-overview. COURSE.md 6, rows 1.3 and 1.6; FACTS.md 7.
 ```sql body id=twice-on-monday
 SELECT ref, COUNT(*) AS n
 FROM monday
@@ -93,26 +194,75 @@ ref  | n
 H123 | 2
 ```
 ```cell sql id=unknown-band
-task: Which hires of monday belong to a band that has no card? Show ref and band.
+task: A late hire comes in first, and nobody wrote down its band. Which hires of monday have no card for their band? Show ref and band.
 code:
+  INSERT INTO monday VALUES
+    ('H127', NULL, '2026-04-09',
+     '2026-04-10', 2, 2100);
   SELECT m.ref, m.band
   FROM monday m
   JOIN cards c ON c.id = m.band;
 key:
+  INSERT INTO monday VALUES
+    ('H127', NULL, '2026-04-09',
+     '2026-04-10', 2, 2100);
   SELECT m.ref, m.band
   FROM monday m
   WHERE NOT EXISTS (
     SELECT 1 FROM cards c
     WHERE c.id = m.band);
-accept: SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id = m.band WHERE c.id IS NULL;
-reject: SELECT m.ref, m.band FROM monday m JOIN cards c ON c.id <> m.band;
+accept: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id = m.band WHERE c.id IS NULL;
+accept: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE (m.band IS NULL OR m.band NOT IN (SELECT id FROM cards));
+accept: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE (m.band IN (SELECT id FROM cards)) IS NOT TRUE;
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m JOIN cards c ON c.id <> m.band;
 reply: Every band is different from some card. You want those that fit no card at all.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE m.band NOT IN (SELECT id FROM cards);
+reply: H127 is missing. Its band is NULL, so NOT IN gives no clear yes, and the row slips through.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE EXISTS (SELECT 1 FROM cards c WHERE c.id = m.band);
+reply: Those are the hires whose band has a card. The task wants the others.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id = m.band;
+reply: LEFT JOIN is a good start: a hire without a card has NULL beside it. Now keep only those rows.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id = m.band WHERE m.band IS NULL;
+reply: That is the hire without a band. H124 has one, 0999, and it has no card either.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE NOT EXISTS (SELECT 1 FROM cards c WHERE c.band = m.band);
+reply: cards has no column band. The number of a band stands there in the column id.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE NOT EXISTS (SELECT 1 FROM cards c WHERE band = band);
+reply: cards has no column band. The number of a band stands there in the column id.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE NOT EXISTS (SELECT 1 FROM cards);
+reply: That asks whether there is any card at all. Ask for the card of this band.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE m.band = '0999';
+reply: That names one band by hand. The table cards knows which bands there are.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE m.band IS NULL;
+reply: That is the hire without a band. H124 has one, 0999, and it has no card either.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id = m.band WHERE c.phone IS NULL;
+reply: A band without a phone still has a card. Ask whether the card is there at all.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = m.ref);
+reply: A ref is the number of a hire. Compare the band with the card.
+reject: SELECT m.ref, m.band FROM monday m WHERE NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = m.band);
+reply: The late papers are gone from your program. Leave the INSERT where it was.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT * FROM monday m WHERE NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = m.band);
+reply: Show two columns only: ref and band, both from monday.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE m.band IN (SELECT id FROM cards);
+reply: Those are the hires whose band has a card. The task wants the others.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id <> m.band WHERE c.id IS NULL;
+reply: Every band is different from some card. You want those that fit no card at all.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id = m.band WHERE c.id <> m.band;
+reply: Every band is different from some card. You want those that fit no card at all.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m LEFT JOIN cards c ON c.id = m.band WHERE c.id = NULL;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, m.band FROM monday m WHERE m.band NOT IN (SELECT band FROM cards);
+reply: cards has no column band. The number of a band stands there in the column id.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref FROM monday m WHERE NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = m.band);
+reply: Show two columns only: ref and band, both from monday.
+reject: INSERT INTO monday VALUES ('H127', NULL, '2026-04-09', '2026-04-10', 2, 2100); SELECT m.ref, c.id FROM monday m LEFT JOIN cards c ON c.id = m.band WHERE c.id IS NULL;
+reply: Show two columns only: ref and band, both from monday.
 expect:
   H124 | 0999
+  H127 | NULL
 ```
 # checks.report
 ```sql body id=two-checks
-SELECT 'back after out' AS rule,
+SELECT 'back >= out' AS rule,
   COUNT(*) AS bad
 FROM monday WHERE back < out
 UNION ALL
@@ -120,28 +270,36 @@ SELECT 'fee is there', COUNT(*)
 FROM monday WHERE cents IS NULL;
 ```
 ```output
-rule           | bad
----------------+----
-back after out | 1
-fee is there   | 0
+rule         | bad
+-------------+----
+back >= out  | 1
+fee is there | 0
 ```
+In the chapter only, since check.py does not know the word (ENGINEERING.md 3.2). needs: The report must come out of the view, before and after the button. Leave the lines below it as they were.
 ```cell sql id=third-check
-task: Fermata stepped on the button: H123 now stands there four times. Add a third check, named ref once. It says how many different refs come more than once.
+task: Add a third check to the view, named ref once. It says how many different refs stand there more than once. The report runs before and after Fermata steps on the button.
 code:
-  INSERT INTO monday
-  SELECT * FROM monday
-  WHERE ref = 'H123';
-  SELECT 'back after out' AS rule,
+  INSERT INTO monday VALUES
+    ('H127', '0007', '2026-04-09',
+     '2026-04-10', 3, 2100);
+  CREATE VIEW report AS
+  SELECT 'back >= out' AS rule,
     COUNT(*) AS bad
   FROM monday WHERE back < out
   UNION ALL
   SELECT 'fee is there', COUNT(*)
   FROM monday WHERE cents IS NULL;
-key:
+  SELECT * FROM report;
   INSERT INTO monday
   SELECT * FROM monday
-  WHERE ref = 'H123';
-  SELECT 'back after out' AS rule,
+  WHERE ref IN ('H123', 'H126');
+  SELECT * FROM report;
+key:
+  INSERT INTO monday VALUES
+    ('H127', '0007', '2026-04-09',
+     '2026-04-10', 3, 2100);
+  CREATE VIEW report AS
+  SELECT 'back >= out' AS rule,
     COUNT(*) AS bad
   FROM monday WHERE back < out
   UNION ALL
@@ -150,41 +308,105 @@ key:
   UNION ALL
   SELECT 'ref once', COUNT(*)
   FROM (SELECT ref FROM monday
-    GROUP BY ref HAVING COUNT(*) > 1);
-reject: INSERT INTO monday SELECT * FROM monday WHERE ref = 'H123'; SELECT 'back after out', COUNT(*) FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM monday GROUP BY ref HAVING COUNT(*) > 1;
-reply: That says 4, the size of the pile. How many piles are there? And with no pile at all, the line would vanish.
-reject: INSERT INTO monday SELECT * FROM monday WHERE ref = 'H123'; SELECT 'back after out', COUNT(*) FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) - COUNT(DISTINCT ref) FROM monday;
-reply: Those are the rows too many. The rule asks how many refs come more than once, and it is only one.
-reject: INSERT INTO monday SELECT * FROM monday WHERE ref = 'H123'; SELECT 'back after out', COUNT(*) FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(DISTINCT ref) FROM monday;
+    GROUP BY ref
+    HAVING COUNT(*) > 1);
+  SELECT * FROM report;
+  INSERT INTO monday
+  SELECT * FROM monday
+  WHERE ref IN ('H123', 'H126');
+  SELECT * FROM report;
+accept: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(DISTINCT ref) FROM monday WHERE ref IN (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+accept: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(DISTINCT CASE WHEN n > 1 THEN ref END) FROM (SELECT ref, COUNT(*) OVER (PARTITION BY ref) AS n FROM monday); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM monday GROUP BY ref HAVING COUNT(*) > 1; SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: That gives the size of each pile. How many piles are there? And with no pile at all, the line would be gone.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) - COUNT(DISTINCT ref) FROM monday; SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: Those are the rows too many. The rule asks how many refs come more than once.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(DISTINCT ref) FROM monday; SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
 reply: That counts all the refs. A check counts the bad ones.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM monday; SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: That counts all the rows. A check counts the bad ones.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 2); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: After the button, one ref stands there twice and another one four times. Both are more than once.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) >= 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: A ref that stands there once is as it should be. Count only those with more than one row.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) = 2); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: After the button, one ref stands there twice and another one four times. Both are more than once.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM monday WHERE ref IN (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: Those are all rows with such a ref. The rule asks how many refs there are, so count each ref once.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'Ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: The name must be written letter for letter: ref once.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref twice', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: The name must be written letter for letter: ref once.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT ref once, COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: The name of the rule is a text, so it needs quote marks: 'ref once'.
+reject: CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1);SELECT * FROM report; SELECT * FROM report;
+reply: The report must run twice, before and after the button. Leave the lines below the view as they were.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL; SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report; SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1);
+reply: The third check belongs inside the view: behind a second UNION ALL, and before the semicolon.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: The third check belongs inside the view: behind a second UNION ALL, and before the semicolon.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL; UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: The third check belongs inside the view: behind a second UNION ALL, and before the semicolon.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday WHERE COUNT(*) > 1 GROUP BY ref); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: WHERE looks at single rows, before there are any groups. A test for a group stands in HAVING.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', 1; SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: That number is typed by hand, so it is the same before and after the button. Let the view count.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT band FROM monday GROUP BY band HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: One pile is for one ref, and for nothing else. Group by ref alone.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref, pieces HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: One pile is for one ref, and for nothing else. Group by ref alone.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: A ref that stands there once is as it should be. Count only those with more than one row.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: Without GROUP BY, all rows make one pile. Make a pile for each ref.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', SUM(n) FROM (SELECT COUNT(*) AS n FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: Those are all rows with such a ref. The rule asks how many refs there are, so count each ref once.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 3, 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: All checks need the same two columns: the name of the rule, and a number.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT DISTINCT ref FROM monday); SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: A ref that stands there once is as it should be. Count only those with more than one row.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM (SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1); SELECT * FROM report;
+reply: The report must run twice, before and after the button. Leave the lines below the view as they were.
+reject: INSERT INTO monday VALUES ('H127', '0007', '2026-04-09', '2026-04-10', 3, 2100); CREATE VIEW report AS SELECT 'back >= out' AS rule, COUNT(*) AS bad FROM monday WHERE back < out UNION ALL SELECT 'fee is there', COUNT(*) FROM monday WHERE cents IS NULL UNION ALL SELECT 'ref once', COUNT(*) FROM SELECT ref FROM monday GROUP BY ref HAVING COUNT(*) > 1; SELECT * FROM report; INSERT INTO monday SELECT * FROM monday WHERE ref IN ('H123', 'H126'); SELECT * FROM report;
+reply: A query behind FROM needs brackets around it.
 expect:
-  back after out | 1
+  back >= out | 1
   fee is there | 0
   ref once | 1
+  back >= out | 1
+  fee is there | 0
+  ref once | 2
 ```
 # checks.stop
 ```python body id=loud
 def stop_if(rule, bad):
     if bad:
+        n = len(bad)
         raise ValueError(
-            f'{rule}: {len(bad)} bad, such as {bad[0]}')
+          f'{rule}: {n} bad, '
+          f'see {bad[0]}')
 
 stop_if('fee is there', [])
 print('one check passed')
+bad = ['H122']
 try:
-    stop_if('back after out', ['H122'])
+    stop_if('back >= out', bad)
 except ValueError as e:
     print('STOP', e)
 ```
 ```output
 one check passed
-STOP back after out: 1 bad, such as H122
+STOP back >= out: 1 bad, see H122
 ```
+In the chapter only, since check.py does not know the word (ENGINEERING.md 3.2). needs: The lines are right, but no error was raised. Whoever calls the function can overlook what it gives back. Use raise ValueError.
 ```cell python id=stop-the-load
-task: This program shouts, and then loads the bad rows anyway. Make it stop: after a bad row, nothing is loaded.
+task: This program shouts, and then it loads the bad rows anyway. Let check raise a ValueError with the same words. Then nothing of Monday is loaded. Tuesday has no bad rows, so it must still go in.
 code:
-  hires = [('H121', 2), ('H123', None),
-           ('H125', 0), ('H126', 5)]
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
 
   def check(hires):
       bad = [ref for ref, n in hires
@@ -192,52 +414,635 @@ code:
       if bad:
           print('bad pieces:', bad)
 
-  try:
-      check(hires)
-      print('loaded', len(hires))
-  except ValueError as e:
-      print('STOP', e)
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
 key:
-  hires = [('H121', 2), ('H123', None),
-           ('H125', 0), ('H126', 5)]
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
 
   def check(hires):
       bad = [ref for ref, n in hires
              if n is None or n < 1]
       if bad:
-          raise ValueError(f'bad pieces: {bad}')
+          raise ValueError(
+              f'bad pieces: {bad}')
 
-  try:
-      check(hires)
-      print('loaded', len(hires))
-  except ValueError as e:
-      print('STOP', e)
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
 accept:
-  hires = [('H121', 2), ('H123', None), ('H125', 0), ('H126', 5)]
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
   def check(hires):
-      bad = [ref for ref, n in hires if n is None or n < 1]
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
       if bad:
           raise ValueError('bad pieces: ' + str(bad))
-  try:
-      check(hires)
-      print('loaded', len(hires))
-  except ValueError as e:
-      print('STOP', e)
-reject:
-  hires = [('H121', 2), ('H123', None), ('H125', 0), ('H126', 5)]
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+accept:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
   def check(hires):
-      bad = [ref for ref, n in hires if n is None or n < 1]
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if len(bad) > 0:
+          raise ValueError('bad pieces: ' + str(bad))
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
       if bad:
           print('STOP bad pieces:', bad)
           return False
-  try:
-      check(hires)
-      print('loaded', len(hires))
-  except ValueError as e:
-      print('STOP', e)
-reply: The function says no, and nobody listens. An exception cannot be overheard.
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The function says it, and nobody listens. The line below goes on and prints loaded. An error cannot be overheard, so raise one.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          return f'bad pieces: {bad}'
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The function says it, and nobody listens. The line below goes on and prints loaded. An error cannot be overheard, so raise one.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          ValueError(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: That makes an error and puts it down again. The word raise sets it off.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError('bad pieces:', bad)
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: With a comma, the error gets two things and shows them in brackets. Make one text of it, with {bad} inside.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError('bad pieces: ' + bad)
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: A plus cannot join a text and a list. Put {bad} into an f-text.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: It stops, and does not say why. Put the words into the brackets of the error.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError('bad pieces')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: It stops, but the message does not say which rows. Put the list behind the words.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError('bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Without the f in front, the curly brackets stay as they are. Python puts the list in only if the f is there.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise 'bad pieces'
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: A text alone cannot be raised. Put it into the brackets of a ValueError.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise Exception(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The program below catches a ValueError and nothing else. So raise exactly that kind.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      assert not bad, f'bad pieces: {bad}'
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: assert gives another error, an AssertionError, and Python can be told to skip it. raise is always heard.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise RuntimeError(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The program below catches a ValueError and nothing else. So raise exactly that kind.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      raise ValueError(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Tuesday has no bad rows, and it was stopped as well. Raise only if there is something in the list.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad is not None:
+          raise ValueError(
+              f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Tuesday has no bad rows, and it was stopped as well. Raise only if there is something in the list.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if not bad:
+          raise ValueError(
+              f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: That stops the good day and lets the bad one in. An empty list counts as a no, so ask: if bad.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          print('bad pieces:', bad)
+          raise ValueError(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The words come twice now, once from print and once from the error. The raise is enough.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError(f'STOP bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: STOP comes from the last line already. The error needs only the words behind it.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError(f'bad pieces: {len(bad)}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The number alone is not enough here. Show the list, so that Winnie knows where to look.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise SystemExit(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The program below catches a ValueError and nothing else. So raise exactly that kind.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          throw ValueError(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Python does not know the word throw. Here it is called raise.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad
+          raise ValueError(
+              f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Python cannot read the line with if. It ends with a colon.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+      raise ValueError(
+              f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The line below if bad must stand four spaces further in.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueErorr(f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Python does not know that word. The two that you need are raise and ValueError.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError(
+              f'bad pieces: {bad}')
+
+  for day in [monday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Leave the loop at the end as it was. It loads Monday and Tuesday, and it catches the ValueError.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise print('bad pieces:', bad)
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: The program below catches a ValueError and nothing else. So raise exactly that kind.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError(f'Bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: Monday stops with the words bad pieces, a colon and the list. Tuesday is loaded.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+
+  for day in [monday, tuesday]:
+      try:
+          check(day)
+          raise ValueError('bad pieces')
+          print('loaded', len(day))
+      except ValueError as e:
+          print('STOP', e)
+reply: That stops every load, good or bad. The raise belongs into the function, below if bad.
+reject:
+  monday = [
+      ('H121', 2), ('H123', None),
+      ('H125', 0), ('H126', 5)]
+  tuesday = [
+      ('H131', 1), ('H132', 4)]
+
+  def check(hires):
+      bad = [ref for ref, n in hires
+             if n is None or n < 1]
+      if bad:
+          raise ValueError(
+              f'bad pieces: {bad}')
+
+  for day in [monday, tuesday]:
+      check(day)
+      print('loaded', len(day))
+reply: Leave the loop at the end as it was. It loads Monday and Tuesday, and it catches the ValueError.
 expect:
   STOP bad pieces: ['H123', 'H125']
+  loaded 2
 ```
 # checks.aside
 ```sql body id=nobody-lost
@@ -258,16 +1063,17 @@ SELECT
     AS came_in,
   (SELECT COUNT(*) FROM clean)
     AS clean,
-  (SELECT COUNT(*) FROM put_aside)
-    AS put_aside;
+  (SELECT COUNT(*)
+    FROM put_aside) AS put_aside;
 ```
 ```output
 came_in | clean | put_aside
 --------+-------+----------
 7       | 6     | 1
 ```
+In the chapter only, since check.py does not know the word (ENGINEERING.md 3.2). needs: The numbers must come from the tables. Leave the queries at the end as they were.
 ```cell sql id=two-tables
-task: Seven hires come in, five are clean, one is put aside. One is lost on the way. Mend the program so that each hire lands in one of the two tables. Show the three numbers.
+task: Seven hires come in, five are clean, and one is put aside. Mend the program, so that each hire lands in the right table. Leave the queries at the end as they are.
 code:
   CREATE TABLE clean (
     ref TEXT, pieces INTEGER);
@@ -278,13 +1084,14 @@ code:
   SELECT ref, pieces FROM monday
   WHERE pieces >= 1;
   INSERT INTO put_aside
-  SELECT ref, pieces, 'no real pieces'
+  SELECT ref, pieces,
+    'no real pieces'
   FROM monday
   WHERE pieces < 1;
-  SELECT
-    (SELECT COUNT(*) FROM monday),
-    (SELECT COUNT(*) FROM clean),
-    (SELECT COUNT(*) FROM put_aside);
+  SELECT COUNT(*) FROM monday;
+  SELECT COUNT(*) FROM clean;
+  SELECT COUNT(*) FROM put_aside;
+  SELECT ref, pieces FROM put_aside;
 key:
   CREATE TABLE clean (
     ref TEXT, pieces INTEGER);
@@ -295,24 +1102,77 @@ key:
   SELECT ref, pieces FROM monday
   WHERE pieces >= 1;
   INSERT INTO put_aside
-  SELECT ref, pieces, 'no real pieces'
+  SELECT ref, pieces,
+    'no real pieces'
   FROM monday
   WHERE (pieces >= 1) IS NOT TRUE;
-  SELECT
-    (SELECT COUNT(*) FROM monday),
-    (SELECT COUNT(*) FROM clean),
-    (SELECT COUNT(*) FROM put_aside);
-accept: CREATE TABLE clean ( ref TEXT, pieces INTEGER); CREATE TABLE put_aside ( ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 OR pieces IS NULL; SELECT (SELECT COUNT(*) FROM monday), (SELECT COUNT(*) FROM clean), (SELECT COUNT(*) FROM put_aside);
-reject: CREATE TABLE clean ( ref TEXT, pieces INTEGER); CREATE TABLE put_aside ( ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE (pieces < 1) IS NOT TRUE; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1; SELECT (SELECT COUNT(*) FROM monday), (SELECT COUNT(*) FROM clean), (SELECT COUNT(*) FROM put_aside);
-reply: Now it adds up, and H123 without pieces is among the clean ones. A sum shows that no row is lost, not that each lies in the right place.
-reject: CREATE TABLE clean ( ref TEXT, pieces INTEGER); CREATE TABLE put_aside ( ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE NOT (pieces >= 1); SELECT (SELECT COUNT(*) FROM monday), (SELECT COUNT(*) FROM clean), (SELECT COUNT(*) FROM put_aside);
-reply: NOT cannot turn NULL into anything, so H123 still falls between the tables. See 5.2, The row that slips through.
+  SELECT COUNT(*) FROM monday;
+  SELECT COUNT(*) FROM clean;
+  SELECT COUNT(*) FROM put_aside;
+  SELECT ref, pieces FROM put_aside;
+accept: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 OR pieces IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+accept: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE COALESCE(pieces, 0) < 1; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE (pieces < 1) IS NOT TRUE; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now H123 without pieces lies among the clean ones. A count shows that no row is lost, not that each lies in the right place.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1 OR pieces IS NULL; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now H123 without pieces lies among the clean ones. A count shows that no row is lost, not that each lies in the right place.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE NOT (pieces >= 1); SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: For H123 the test gives NULL, neither yes nor no. So it still falls between the tables. See 5.2, The row that slips through.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: H123 is found, and now H125 is lost. It has 0 pieces. Take both.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 OR pieces = NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1 OR pieces IS NULL; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 OR pieces IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now H123 without pieces lies among the clean ones. A count shows that no row is lost, not that each lies in the right place.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces <= 1 OR pieces IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: H122 has 1 piece and is clean already. Now it lies in both tables.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 AND pieces IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Nothing can be a small number and missing at the same time. One of the two is enough.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now the good hires are put aside as well. Keep only those that are not surely good.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE (pieces >= 1) IS NOT TRUE; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now a hire without real pieces is clean. The first table takes only 1 piece or more, as before.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces = 0; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: The pieces of one H123 are NULL. That is not 1 or more, and not less than 1 either. So neither table takes it.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 0; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now a hire without real pieces is clean. The first table takes only 1 piece or more, as before.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE ref NOT IN (SELECT ref FROM clean); SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: The other H123 is clean, so this one counts as found. A ref that stands there twice cannot tell them apart. Test the pieces.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE COALESCE(pieces, 1) >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now H123 without pieces lies among the clean ones. A count shows that no row is lost, not that each lies in the right place.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE (pieces < 1) IS NOT TRUE; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: IS NOT TRUE turns round what stands in the brackets. So put the rule for a good hire in there.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces FROM monday WHERE (pieces >= 1) IS NOT TRUE; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: put_aside has three columns. Give each row its reason, no real pieces, as it was.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 OR pieces = ''; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: The pieces of H123 are NULL there, and that is no empty text. Ask with IS NULL.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE ref IN ('H123', 'H125'); SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: H123 stands there twice, and one of the two is a good hire. Test the pieces, not the ref.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE (pieces >= 1) IS FALSE; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: For H123 the test gives NULL, neither yes nor no. So it still falls between the tables. See 5.2, The row that slips through.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 WHERE pieces IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: A query has one WHERE. Join the two tests with OR.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1 OR ref IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Every hire has a ref. It is the pieces of H123 that are missing.
+reject: CREATE TABLE clean (ref TEXT, pieces INTEGER); CREATE TABLE put_aside (ref TEXT, pieces INTEGER, reason TEXT); INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces >= 1; INSERT INTO put_aside SELECT ref, pieces, 'no real pieces' FROM monday WHERE pieces < 1; INSERT INTO clean SELECT ref, pieces FROM monday WHERE pieces IS NULL; SELECT COUNT(*) FROM monday; SELECT COUNT(*) FROM clean; SELECT COUNT(*) FROM put_aside; SELECT ref, pieces FROM put_aside;
+reply: Now H123 without pieces lies among the clean ones. A count shows that no row is lost, not that each lies in the right place.
 expect:
-  7 | 5 | 2
+  7
+  5
+  2
+  H123 | NULL
+  H125 | 0
 ```
 ```cell sql id=one-reason-to-wait
-task: Show each hire of monday that has to wait, and why. Two reasons are there. Put two more between them. First no such band: the band has no row in cards. Then no real pieces: missing, or below 1.
+task: Three late hires come in first. Two reasons to wait are there. Put two more between them: no such band (it has no row in cards), then no real pieces (missing or below 1).
 code:
+  INSERT INTO monday VALUES
+    ('H127', '0999', '2026-04-09',
+     '2026-04-08', 2, 1200),
+    ('H128', '0072', '2026-04-09',
+     '2026-04-10', 0, 1500),
+    ('H129', '0044', '2026-04-09',
+     '2026-04-09', 1, 900);
   WITH judged AS (
     SELECT ref,
       CASE
@@ -326,6 +1186,13 @@ code:
   SELECT ref, reason FROM judged
   WHERE reason IS NOT NULL;
 key:
+  INSERT INTO monday VALUES
+    ('H127', '0999', '2026-04-09',
+     '2026-04-08', 2, 1200),
+    ('H128', '0072', '2026-04-09',
+     '2026-04-10', 0, 1500),
+    ('H129', '0044', '2026-04-09',
+     '2026-04-09', 1, 900);
   WITH judged AS (
     SELECT ref,
       CASE
@@ -344,20 +1211,113 @@ key:
     FROM monday)
   SELECT ref, reason FROM judged
   WHERE reason IS NOT NULL;
-reject: WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
-reply: H124 passes as clean, and its band 0999 has no card. Ask for the band too: see 5.3, Once, and known.
-reject: WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN pieces < 1 THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
-reply: One H123 has no pieces at all, and it is only called a double. A missing number is not below 1.
-reject: WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
-reply: The first reason that fits wins. Put the new ones above the doubles.
+accept: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN band NOT IN (SELECT id FROM cards) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+accept: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN pieces IS NULL OR pieces < 1 THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: One H123 has no pieces, and it is only called a double now. The first yes wins, so the new questions go above ref twice.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: One H123 has no pieces, and it is only called a double now. The first yes wins, so the new questions go above ref twice.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN back < out THEN 'back before out' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN back < out THEN 'back before out' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN back < out THEN 'back before out' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN back < out THEN 'back before out' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN back < out THEN 'back before out' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN back < out THEN 'back before out' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN back < out THEN 'back before out' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: One H123 has no pieces, and it is only called a double now. The first yes wins, so the new questions go above ref twice.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN back < out THEN 'back before out' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H128 has no card and no pieces. The task asks for the band before the pieces.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN back < out THEN 'back before out' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H127 came back too early, and it has no card either. The task keeps back before out as the first question.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H124 has only one hire and good days, and still its band 0999 has no card. Ask for the band too: see 5.3, Once, and known.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: The reason no real pieces never comes. Give the pieces a question of their own, behind the one for the band.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN pieces < 1 THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: One H123 has no pieces at all, and it is only called a double. For a missing number, the test gives no yes.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN pieces IS NULL THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H125 has 0 pieces, and that is no hire either. Missing or below 1, says the task.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN pieces <= 1 OR pieces IS NULL THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H129 has 1 piece, and that is enough.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN pieces < 1 OR pieces = NULL THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN NOT (pieces >= 1) THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: One H123 has no pieces at all, and it is only called a double. For a missing number, the test gives no yes.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: That finds the bands that do have a card. Turn the question round.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.band = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: cards has no column band. The number of a band stands there in the column id.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE band = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: cards has no column band. The number of a band stands there in the column id.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN band = '0999' THEN 'no such band' WHEN pieces < 1 THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: That names one band by hand. The table cards knows which bands there are.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged;
+reply: Only those with a reason have to wait. Leave the last line as it was.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'No such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: The reasons must be written letter for letter, all in small letters.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: The reasons must be written letter for letter, all in small letters.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: A WHEN has no THEN. Each question needs its answer.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back <= out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: H129 went out and came back on the same day, and that is fine. Leave the first question as it was.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = m.band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: Nothing is called m here. Write monday.band, or only band.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band', WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: There is no comma between the lines of a CASE.
+reject: WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: The late papers are gone from your program. Leave the INSERT where it was.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NULL;
+reply: Only those with a reason have to wait. Leave the last line as it was.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = ref) THEN 'no such band' WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: A ref is the number of a hire. Compare the band with the card.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN no such band WHEN (pieces >= 1) IS NOT TRUE THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: A reason is a text, so it needs quote marks.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) OR (pieces >= 1) IS NOT TRUE THEN 'no such band' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: The reason no real pieces never comes. Give the pieces a question of their own, behind the one for the band.
+reject: INSERT INTO monday VALUES ('H127', '0999', '2026-04-09', '2026-04-08', 2, 1200), ('H128', '0072', '2026-04-09', '2026-04-10', 0, 1500), ('H129', '0044', '2026-04-09', '2026-04-09', 1, 900); WITH judged AS (SELECT ref, CASE WHEN back < out THEN 'back before out' WHEN NOT EXISTS (SELECT 1 FROM cards c WHERE c.id = band) THEN 'no such band' WHEN pieces >= 1 THEN 'no real pieces' WHEN COUNT(*) OVER (PARTITION BY ref) > 1 THEN 'ref twice' END AS reason FROM monday) SELECT ref, reason FROM judged WHERE reason IS NOT NULL;
+reply: That gives the reason to the hires with good pieces. Turn the question round.
 expect:
   H122 | back before out
   H123 | no real pieces
   H123 | ref twice
   H124 | no such band
   H125 | no real pieces
+  H127 | back before out
+  H128 | no such band
 ```
 # checks.totals
+Snowflake, for the expert (F2): that a column which is neither grouped nor inside SUM or COUNT is an error there is still "to check" (COURSE.md 6, row 5.7), so the chapter says nothing about Snowflake here.
 ```sql body id=all-is-well
 SELECT 'loaded' AS side,
   COUNT(*) AS hires,
@@ -375,37 +1335,108 @@ loaded   | 7     | 22000
 on paper | 7     | 22000
 ```
 ```cell sql id=day-by-day
-task: Hires and cents agree in total, and still something is wrong. Compare day by day. Show each day that differs: the day, the hires loaded and on paper, the cents loaded and on paper. A day may stand on one side only.
+task: Late papers come in first. Show each day that differs in hires or in cents: the day, the hires loaded and on paper, the cents loaded and on paper. A day may stand on one side only.
 code:
+  INSERT INTO monday VALUES
+    ('H127', '0044', '2026-04-10',
+     '2026-04-11', 1, 2000),
+    ('H128', '0012', '2026-04-13',
+     '2026-04-14', 1, 1000),
+    ('H129', '0007', '2026-04-13',
+     '2026-04-15', 2, 1500);
+  INSERT INTO slip VALUES
+    ('2026-04-13', 1, 2500);
   WITH days AS (
     SELECT out, COUNT(*) AS hires,
       SUM(cents) AS cents
     FROM monday
     GROUP BY out)
-  SELECT d.out, d.hires, s.hires,
+  SELECT d.out,
+    d.hires, s.hires,
     d.cents, s.cents
   FROM days d
   JOIN slip s ON s.day = d.out;
 key:
+  INSERT INTO monday VALUES
+    ('H127', '0044', '2026-04-10',
+     '2026-04-11', 1, 2000),
+    ('H128', '0012', '2026-04-13',
+     '2026-04-14', 1, 1000),
+    ('H129', '0007', '2026-04-13',
+     '2026-04-15', 2, 1500);
+  INSERT INTO slip VALUES
+    ('2026-04-13', 1, 2500);
   WITH days AS (
     SELECT out, COUNT(*) AS hires,
       SUM(cents) AS cents
     FROM monday
     GROUP BY out)
-  SELECT COALESCE(d.out, s.day), d.hires, s.hires,
+  SELECT COALESCE(d.out, s.day),
+    d.hires, s.hires,
     d.cents, s.cents
   FROM days d
   FULL JOIN slip s ON s.day = d.out
   WHERE d.hires IS NOT s.hires
     OR d.cents IS NOT s.cents;
-accept: WITH days AS ( SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT s.day, d.hires, s.hires, d.cents, s.cents FROM slip s LEFT JOIN days d ON d.out = s.day WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
-reject: WITH days AS ( SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT d.out, d.hires, s.hires, d.cents, s.cents FROM days d JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
-reply: Two days differ, and the worst one is missing: 9 April stands on paper and was never loaded. A JOIN drops a day without a partner.
-reject: WITH days AS ( SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires <> s.hires OR d.cents <> s.cents;
-reply: The join keeps 9 April, and the WHERE drops it again: NULL is not unequal to anything. Compare with IS NOT.
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS DISTINCT FROM s.hires OR d.cents IS DISTINCT FROM s.cents;
+accept: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE COALESCE(d.hires, 0) <> COALESCE(s.hires, 0) OR COALESCE(d.cents, 0) <> COALESCE(s.cents, 0);
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT d.out, d.hires, s.hires, d.cents, s.cents FROM days d JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: Three days differ on both sides. But 9 April stands on paper only, and 10 April was loaded only. A JOIN drops a day without a partner.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT d.out, d.hires, s.hires, d.cents, s.cents FROM days d JOIN slip s ON s.day = d.out WHERE d.hires <> s.hires OR d.cents <> s.cents;
+reply: Three days differ on both sides. But 9 April stands on paper only, and 10 April was loaded only. A JOIN drops a day without a partner.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires <> s.hires OR d.cents <> s.cents;
+reply: The join keeps 9 and 10 April, and the WHERE drops them again: NULL is not unequal to anything. Compare with IS NOT.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d LEFT JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: Now each loaded day stays. But 9 April stands on paper only, and that is the worst case. Keep both sides.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM slip s LEFT JOIN days d ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: Now each day on paper stays. But 10 April was loaded and is not on paper. Keep both sides.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d RIGHT JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: Now each day on paper stays. But 10 April was loaded and is not on paper. Keep both sides.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires AND d.cents IS NOT s.cents;
+reply: With AND, both numbers must differ. One of them is enough.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires;
+reply: 6 April has 2 hires on both sides, and its cents differ. Compare the cents too.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.cents IS NOT s.cents;
+reply: 13 April has 2500 cents on both sides, but 2 hires here and 1 there. Compare the hires too.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT d.out, d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: The rows are right, but one line has no day. The day stands on the other side there. COALESCE takes the first that is not NULL.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT s.day, d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: The rows are right, but one line has no day. The day stands on the other side there. COALESCE takes the first that is not NULL.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out;
+reply: 8 April agrees and need not be here. Keep only the days where a number differs.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS s.hires OR d.cents IS s.cents;
+reply: Those are the days that agree. You want the others.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.out IS NULL OR s.day IS NULL;
+reply: Those days are missing on one side. 6, 7 and 13 April stand on both sides, and their numbers differ.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires <> s.hires OR d.cents <> s.cents OR s.day = NULL;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, d.cents, s.hires, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: Five days differ. Show five columns: the day, both numbers of hires, then both numbers of cents.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.day WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: In days the day is called out, on paper it is called day. So say d.out and s.day.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE hires IS NOT hires OR cents IS NOT cents;
+reply: Both sides have the columns hires and cents. Compare them one by one, as in d.hires and s.hires.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires, d.cents IS NOT s.hires, s.cents;
+reply: Both sides have the columns hires and cents. Compare them one by one, as in d.hires and s.hires.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out HAVING d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: Here the groups are made already, in the step days. Test their rows with WHERE.
+reject: WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: The late papers are gone from your program. Leave the INSERT where it was.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY band) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: One row of paper is one day. So make one group for each day out, as it was.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(s.day, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: The rows are right, but one line has no day. The day stands on the other side there. COALESCE takes the first that is not NULL.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), COALESCE(d.hires, 0), s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: A 0 says that somebody counted, and there was nothing. Here nobody wrote a line, so leave the NULL.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires, d.cents, s.cents FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.out IS NOT NULL AND (d.hires IS NOT s.hires OR d.cents IS NOT s.cents);
+reply: That throws out the days that stand on one side only. Those are the ones to look for.
+reject: INSERT INTO monday VALUES ('H127', '0044', '2026-04-10', '2026-04-11', 1, 2000), ('H128', '0012', '2026-04-13', '2026-04-14', 1, 1000), ('H129', '0007', '2026-04-13', '2026-04-15', 2, 1500); INSERT INTO slip VALUES ('2026-04-13', 1, 2500); WITH days AS (SELECT out, COUNT(*) AS hires, SUM(cents) AS cents FROM monday GROUP BY out) SELECT COALESCE(d.out, s.day), d.hires, s.hires FROM days d FULL JOIN slip s ON s.day = d.out WHERE d.hires IS NOT s.hires OR d.cents IS NOT s.cents;
+reply: Five days differ. Show five columns: the day, both numbers of hires, then both numbers of cents.
 expect:
   2026-04-06 | 2 | 2 | 4500 | 5000
   2026-04-07 | 3 | 2 | 8900 | 6500
+  2026-04-10 | 1 | NULL | 2000 | NULL
+  2026-04-13 | 2 | 1 | 2500 | 2500
   2026-04-09 | NULL | 1 | NULL | 1900
 ```
 # checks.workshop
@@ -423,23 +1454,36 @@ no | piano | months | cents
 34 | P05   | 6      | 4100
 35 | P09   | 2      | 4550
 ```
+In the chapter only, since check.py does not know the word (ENGINEERING.md 3.2). needs: The report must come out of the view, before and after the late rentals. Leave the lines below it as they were.
 ```cell sql id=ws5-four-checks
-task: Check the new rentals in pianos_new. Four rules: no once, piano known (it stands in pianos), months at least 1, cents at least 0. Show rule and number of bad rows, in this order. For no once, count the numbers that come more than once.
+task: In the view, piano known overlooks a row. Mend it. Then add two more rules, with these names: months at least 1, cents at least 0.
 code:
+  CREATE VIEW report AS
   SELECT 'no once' AS rule,
     COUNT(*) AS bad
   FROM (SELECT no FROM pianos_new
-    GROUP BY no HAVING COUNT(*) > 1)
+    GROUP BY no
+    HAVING COUNT(*) > 1)
   UNION ALL
   SELECT 'piano known', COUNT(*)
   FROM pianos_new
   WHERE piano NOT IN (
     SELECT id FROM pianos);
+  SELECT * FROM report;
+  INSERT INTO pianos_new VALUES
+    (36, 'P01', '2026-04-14', 1, 0),
+    (36, 'P03', '2026-04-15',
+     NULL, NULL),
+    (36, 'P12', '2026-04-16',
+     -1, 100);
+  SELECT * FROM report;
 key:
+  CREATE VIEW report AS
   SELECT 'no once' AS rule,
     COUNT(*) AS bad
   FROM (SELECT no FROM pianos_new
-    GROUP BY no HAVING COUNT(*) > 1)
+    GROUP BY no
+    HAVING COUNT(*) > 1)
   UNION ALL
   SELECT 'piano known', COUNT(*)
   FROM pianos_new n
@@ -447,53 +1491,183 @@ key:
     SELECT 1 FROM pianos p
     WHERE p.id = n.piano)
   UNION ALL
-  SELECT 'months at least 1', COUNT(*)
+  SELECT 'months at least 1',
+    COUNT(*)
   FROM pianos_new
   WHERE (months >= 1) IS NOT TRUE
   UNION ALL
-  SELECT 'cents at least 0', COUNT(*)
+  SELECT 'cents at least 0',
+    COUNT(*)
   FROM pianos_new
   WHERE (cents >= 0) IS NOT TRUE;
-reject: SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new WHERE piano NOT IN (SELECT id FROM pianos) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months < 1 UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE cents < 0;
+  SELECT * FROM report;
+  INSERT INTO pianos_new VALUES
+    (36, 'P01', '2026-04-14', 1, 0),
+    (36, 'P03', '2026-04-15',
+     NULL, NULL),
+    (36, 'P12', '2026-04-16',
+     -1, 100);
+  SELECT * FROM report;
+accept: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new WHERE piano IS NULL OR piano NOT IN (SELECT id FROM pianos) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+accept: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months < 1 OR months IS NULL UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE cents < 0 OR cents IS NULL; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+accept: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n LEFT JOIN pianos p ON p.id = n.piano WHERE p.id IS NULL UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new WHERE piano NOT IN (SELECT id FROM pianos) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
 reply: Rental 33 has no piano at all, and NOT IN looks away. Ask with NOT EXISTS.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months < 1 UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Before the late rentals all is well. After them, one row has no months and no cents, and your test does not see it.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE cents < 0; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Before the late rentals all is well. After them, one row has no months and no cents, and your test does not see it.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new WHERE piano NOT IN (SELECT id FROM pianos) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months < 1 UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE cents < 0; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Rental 33 has no piano at all, and NOT IN looks away. Ask with NOT EXISTS.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months < 1 UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE cents < 0; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Before the late rentals all is well. After them, one row has no months and no cents, and your test does not see it.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents > 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The first late rental costs 0, and at least 0 means that 0 is fine.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months > 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: One month is enough. At least 1 means that 1 is fine.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE cents <= 0 OR cents IS NULL; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The first late rental costs 0, and at least 0 means that 0 is fine.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months <= 1 OR months IS NULL UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: One month is enough. At least 1 means that 1 is fine.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months < 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: IS NOT TRUE turns round what stands in the brackets. So put the rule for a good rental in there.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months >= 1 UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: That counts the good rentals. A check counts the bad ones.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: All four rules belong inside the view, before its semicolon, with UNION ALL between them.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano); SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The view still knows no rule for the months. Add months at least 1, and then cents at least 0.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months ok', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The names must be written letter for letter: months at least 1, cents at least 0.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'Cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The names must be written letter for letter: months at least 1, cents at least 0.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', 2 UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The first report says 1, 2, 1, 1. The second says 2, 3, 3, 2.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: That counts the rentals whose piano is known. Turn the question round.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.id) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: In pianos the number is called id, in pianos_new it is called piano. Compare those two.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.piano = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: In pianos the number is called id, in pianos_new it is called piano. Compare those two.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE piano = piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: In pianos the number is called id, in pianos_new it is called piano. Compare those two.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new WHERE piano IS NULL UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: That is the rental without a piano. Rental 35 has one, P09, and it is not in the list of pianos.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE cents < 0 OR cents = NULL; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano); SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report; SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE; SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE;
+reply: All four rules belong inside the view, before its semicolon, with UNION ALL between them.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: All four rules belong inside the view, before its semicolon, with UNION ALL between them.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 1) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The first late rental costs 0, and at least 0 means that 0 is fine.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE months = 0 OR months IS NULL UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: One late rental runs for -1 months. Everything below 1 is bad.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Two names have changed places. The rule for the months tests the months, and the rule for the cents the cents.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE NOT (months >= 1) UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Before the late rentals all is well. After them, one row has no months and no cents, and your test does not see it.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n WHERE NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = n.piano) UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report;
+reply: The report must run twice, before and after the late rentals. Leave the lines below the view as they were.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n LEFT JOIN pianos p ON p.id = n.piano UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: The join keeps all rentals. Count only those where no piano was found.
+reject: CREATE VIEW report AS SELECT 'no once' AS rule, COUNT(*) AS bad FROM (SELECT no FROM pianos_new GROUP BY no HAVING COUNT(*) > 1) UNION ALL SELECT 'piano known', COUNT(*) FROM pianos_new n JOIN pianos p ON p.id <> n.piano UNION ALL SELECT 'months at least 1', COUNT(*) FROM pianos_new WHERE (months >= 1) IS NOT TRUE UNION ALL SELECT 'cents at least 0', COUNT(*) FROM pianos_new WHERE (cents >= 0) IS NOT TRUE; SELECT * FROM report; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-14', 1, 0), (36, 'P03', '2026-04-15', NULL, NULL), (36, 'P12', '2026-04-16', -1, 100); SELECT * FROM report;
+reply: Each piano is different from some other piano. You want those that are not in the list at all.
 expect:
   no once | 1
   piano known | 2
   months at least 1 | 1
   cents at least 0 | 1
+  no once | 2
+  piano known | 3
+  months at least 1 | 3
+  cents at least 0 | 2
 ```
+In the chapter only, since check.py does not know the word (ENGINEERING.md 3.2). needs: The two numbers must come out of the check. Leave the lines below the view as they were.
 ```cell sql id=ws5-test-the-check
-task: A check that never fails may be broken. This one counts starts that are no real day. Mend it, so that it says 0 first, and 2 after the two bad rows went in.
+task: Three bad days go in, and the check finds one. Mend the view, so that it says 0 and then 3.
 code:
-  SELECT COUNT(*) FROM pianos_new
+  CREATE VIEW bad_days AS
+  SELECT COUNT(*) AS bad
+  FROM pianos_new
   WHERE date(start) <> start;
+  SELECT * FROM bad_days;
   INSERT INTO pianos_new VALUES
-    (36, 'P01', '2026-04-31', 1, 100),
-    (37, 'P02', NULL, 1, 100);
-  SELECT COUNT(*) FROM pianos_new
-  WHERE date(start) <> start;
+    (36, 'P01', '2026-04-31', 1, 0),
+    (37, 'P02', NULL, 1, 100),
+    (38, 'P03', 'soon', 1, 100);
+  SELECT * FROM bad_days;
 key:
-  SELECT COUNT(*) FROM pianos_new
+  CREATE VIEW bad_days AS
+  SELECT COUNT(*) AS bad
+  FROM pianos_new
   WHERE (date(start) = start)
     IS NOT TRUE;
+  SELECT * FROM bad_days;
   INSERT INTO pianos_new VALUES
-    (36, 'P01', '2026-04-31', 1, 100),
-    (37, 'P02', NULL, 1, 100);
-  SELECT COUNT(*) FROM pianos_new
-  WHERE (date(start) = start)
-    IS NOT TRUE;
-accept: SELECT COUNT(*) FROM pianos_new WHERE start IS NULL OR date(start) IS NOT start; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 100), (37, 'P02', NULL, 1, 100); SELECT COUNT(*) FROM pianos_new WHERE start IS NULL OR date(start) IS NOT start;
-reject: SELECT COUNT(*) FROM pianos_new WHERE date(start) IS NOT start; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 100), (37, 'P02', NULL, 1, 100); SELECT COUNT(*) FROM pianos_new WHERE date(start) IS NOT start;
+    (36, 'P01', '2026-04-31', 1, 0),
+    (37, 'P02', NULL, 1, 100),
+    (38, 'P03', 'soon', 1, 100);
+  SELECT * FROM bad_days;
+accept: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE start IS NULL OR date(start) IS NOT start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+accept: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) IS NULL OR date(start) <> start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) IS NOT start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
 reply: IS NOT treats two NULLs as equal, so the missing day passes. Ask for a yes, and count the rest.
-reject: SELECT COUNT(*) FROM pianos_new WHERE date(start) IS NULL; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 100), (37, 'P02', NULL, 1, 100); SELECT COUNT(*) FROM pianos_new WHERE date(start) IS NULL;
-reply: date() makes 1 May of 31 April and is content. Compare its answer with the text.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) IS NULL; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: date makes 1 May of 31 April and is content. Compare its answer with the text.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE start IS NULL OR date(start) <> start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: The empty start is found now. But of soon, date makes NULL, and NULL <> soon gives no yes.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) IS NULL OR start IS NULL; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: date makes 1 May of 31 April and is content. Compare its answer with the text.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE start IS NULL; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: That finds some of the three, but not the 31 April. Only date can tell whether a day exists.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) <> start OR start = NULL; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE NOT (date(start) = start); SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: For the missing start and for soon, the test gives NULL. NOT cannot turn that into a yes.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) = start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: That counts the real days. A check counts the bad ones.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) IS start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: That counts the real days. A check counts the bad ones.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE (date(start) <> start) IS NOT TRUE; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: IS NOT TRUE turns round what stands in the brackets. So put the test for a real day in there.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE (date(start) = start) IS FALSE; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: For the missing start and for soon, the test gives NULL. NOT cannot turn that into a yes.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE start NOT GLOB '????-??-??'; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: That finds some of the three, but not the 31 April. Only date can tell whether a day exists.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE start IS NULL OR start = 'soon'; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: That finds some of the three, but not the 31 April. Only date can tell whether a day exists.
+reject: CREATE VIEW bad_days AS SELECT 3 AS bad; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: That number is typed by hand, so it is the same before and after. Let the view count.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date('start') <> start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: With quote marks, that is the word start and no column. Leave them out.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE typeof(start) <> 'text'; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: That finds some of the three, but not the 31 April. Only date can tell whether a day exists.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE (date(start) = start) IS NOT TRUE; SELECT * FROM bad_days;
+reply: The check must run twice, before and after the bad rows. Leave the lines below the view as they were.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE (date(day) = day) IS NOT TRUE; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: The column is called start here.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE COALESCE(date(start), start) <> start; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: COALESCE puts something in the place of the missing answer, and so it hides the fault. Ask for a clear yes instead.
+reject: CREATE VIEW bad_days AS SELECT COUNT(*) AS bad FROM pianos_new WHERE date(start) IS NOT TRUE; SELECT * FROM bad_days; INSERT INTO pianos_new VALUES (36, 'P01', '2026-04-31', 1, 0), (37, 'P02', NULL, 1, 100), (38, 'P03', 'soon', 1, 100); SELECT * FROM bad_days;
+reply: date gives a day, and a day is neither yes nor no. First compare it with the start, in brackets.
 expect:
   0
-  2
+  3
 ```
 ```cell sql id=ws5-aside
-task: Give each row of pianos_new one verdict. In this order: no such piano, no real months, bad price (cents below 0 or missing), number twice, fine. Show verdict and number of rows, sorted by verdict. They must add up to 6.
+task: Five late rentals come in first. Give each one verdict, in this order: no such piano, no real months (missing or below 1), bad price (missing or below 0), number twice, fine. Count the rows for each, sorted by verdict.
 code:
+  INSERT INTO pianos_new VALUES
+    (36, 'P12', '2026-04-14',
+     0, 100),
+    (37, 'P03', '2026-04-15',
+     0, NULL),
+    (38, 'P06', '2026-04-16', 1, 0),
+    (39, 'P02', '2026-04-17',
+     NULL, 3800),
+    (40, 'P07', '2026-04-18',
+     2, NULL);
   WITH judged AS (
     SELECT CASE
       WHEN piano NOT IN (
@@ -506,11 +1680,21 @@ code:
   GROUP BY verdict
   ORDER BY verdict;
 key:
+  INSERT INTO pianos_new VALUES
+    (36, 'P12', '2026-04-14',
+     0, 100),
+    (37, 'P03', '2026-04-15',
+     0, NULL),
+    (38, 'P06', '2026-04-16', 1, 0),
+    (39, 'P02', '2026-04-17',
+     NULL, 3800),
+    (40, 'P07', '2026-04-18',
+     2, NULL);
   WITH judged AS (
     SELECT CASE
-      WHEN (piano IN (
-        SELECT id FROM pianos))
-        IS NOT TRUE
+      WHEN NOT EXISTS (
+        SELECT 1 FROM pianos p
+        WHERE p.id = piano)
         THEN 'no such piano'
       WHEN (months >= 1) IS NOT TRUE
         THEN 'no real months'
@@ -525,81 +1709,902 @@ key:
   FROM judged
   GROUP BY verdict
   ORDER BY verdict;
-reject: WITH judged AS (SELECT CASE WHEN piano NOT IN (SELECT id FROM pianos) THEN 'no such piano' WHEN months < 1 THEN 'no real months' WHEN cents < 0 THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
-reply: Two are fine? Rental 33 has no piano. It adds up to 6, and it is still wrong: a sum shows that no row is lost, not that each lies in the right place.
+accept: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (piano IN (SELECT id FROM pianos)) IS NOT TRUE THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+accept: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN piano IS NULL OR piano NOT IN (SELECT id FROM pianos) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+accept: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN months IS NULL OR months < 1 THEN 'no real months' WHEN cents IS NULL OR cents < 0 THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN piano NOT IN (SELECT id FROM pianos) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 33 has no piano, and NOT IN has no answer for a NULL. The sum is still 11, so it does not show the fault.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: One of the two rentals 34 costs -3800. The task asks for the price before the number.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 37 has 0 months and no price. The task asks for the months before the price.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 37 has 0 months and no price. The task asks for the months before the price.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: One of the two rentals 34 costs -3800. The task asks for the price before the number.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 37 has 0 months and no price. The task asks for the months before the price.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 36 has no known piano and 0 months. The task asks for the piano first.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN piano NOT IN (SELECT id FROM pianos) THEN 'no such piano' WHEN months < 1 THEN 'no real months' WHEN cents < 0 THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 33 has no piano, and NOT IN has no answer for a NULL. The sum is still 11, so it does not show the fault.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN months < 1 THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 39 has no months at all, and less than 1 gives no yes for a NULL. Ask for a clear yes, and take the rest.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN cents < 0 THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 40 has no price at all, and less than 0 gives no yes for a NULL. Ask for a clear yes, and take the rest.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents > 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 38 costs 0. The price is bad only below 0.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months > 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: One month is enough. Only below 1 is bad.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Three verdicts are still missing. Go on with no real months, and mind the order.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: One rental costs -3800, and nobody asks. The verdict is bad price, letter for letter.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: The number 34 stands there twice. The last question is missing: number twice, letter for letter.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: One rental costs -3800, and nobody asks. The verdict is bad price, letter for letter.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 32 runs for 0 months, and nobody asks. The verdict is no real months, letter for letter.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: A good rental gets no verdict at all now. ELSE says fine for all that are left.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'Fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: The verdicts must be written letter for letter, all in small letters.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'wrong price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: One rental costs -3800, and nobody asks. The verdict is bad price, letter for letter.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN cents < 0 OR cents = NULL THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Nothing is ever equal to NULL, and nothing is different from it either. Ask with IS.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict DESC;
+reply: The numbers are fine or not, but the lines stand in another order. Sort by verdict, from A to Z.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY COUNT(*);
+reply: The numbers are fine or not, but the lines stand in another order. Sort by verdict, from A to Z.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.piano = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: In pianos the number is called id. In pianos_new it is called piano.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: That finds the rentals whose piano is known. Turn the question round.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: COUNT alone would press all rows into one. Write OVER with PARTITION BY behind it, and it only looks.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months', WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: There is no comma between the lines of a CASE.
+reject: WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: The late papers are gone from your program. Leave the INSERT where it was.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN piano IS NULL THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: Rental 35 has a piano, P09, but it is not in the list of pianos. Ask the list.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER () > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: An empty OVER counts all rows together. PARTITION BY says what to count for.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY piano) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: The verdict is number twice, so count the rows for each no.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, verdict FROM judged ORDER BY verdict;
+reply: That shows each row alone. Make a group for each verdict, and count it.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN (months >= 1) IS NOT TRUE THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: A WHEN has no THEN. Each question needs its answer.
+reject: INSERT INTO pianos_new VALUES (36, 'P12', '2026-04-14', 0, 100), (37, 'P03', '2026-04-15', 0, NULL), (38, 'P06', '2026-04-16', 1, 0), (39, 'P02', '2026-04-17', NULL, 3800), (40, 'P07', '2026-04-18', 2, NULL); WITH judged AS (SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM pianos p WHERE p.id = piano) THEN 'no such piano' WHEN months >= 1 THEN 'no real months' WHEN (cents >= 0) IS NOT TRUE THEN 'bad price' WHEN COUNT(*) OVER (PARTITION BY no) > 1 THEN 'number twice' ELSE 'fine' END AS verdict FROM pianos_new) SELECT verdict, COUNT(*) FROM judged GROUP BY verdict ORDER BY verdict;
+reply: That gives the verdict to the good ones. Turn the question round.
 expect:
-  bad price | 1
-  fine | 1
-  no real months | 1
-  no such piano | 2
+  bad price | 2
+  fine | 2
+  no real months | 3
+  no such piano | 3
   number twice | 1
 ```
+In the chapter only, since check.py does not know the word (ENGINEERING.md 3.2). needs: The lines are right, but no error was raised. Raise a ValueError, so that nobody can overlook it.
 ```cell python id=ws5-warn-or-stop
-task: Some faults stop the load, others only earn a warning. Finish run: it prints a warning for each rule that has bad rows and only warns, and raises a ValueError for the first one that must stop.
+task: Finish run. A rule without bad rows says nothing. For warn, print the word, the name of the rule and the number of bad rows. For stop, raise a ValueError with name and number.
 code:
-  rules = [
-      ('fee is there', ['H108'], 'warn'),
-      ('back is there', [], 'warn'),
-      ('ref once', ['H123'], 'stop'),
-      ('band known', ['H124'], 'stop'),
-  ]
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
 
   def run(rules):
-      for name, bad, what in rules:
-          print(what, name, len(bad))
+      for name, bad, do in rules:
+          print(do, name, len(bad))
 
-  try:
-      run(rules)
-      print('loaded')
-  except ValueError as e:
-      print('STOP', e)
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
 key:
-  rules = [
-      ('fee is there', ['H108'], 'warn'),
-      ('back is there', [], 'warn'),
-      ('ref once', ['H123'], 'stop'),
-      ('band known', ['H124'], 'stop'),
-  ]
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
 
   def run(rules):
-      for name, bad, what in rules:
-          if bad and what == 'stop':
+      for name, bad, do in rules:
+          if bad and do == 'stop':
               raise ValueError(
                 f'{name} {len(bad)}')
           if bad:
-              print(what, name, len(bad))
+              print(do, name, len(bad))
 
-  try:
-      run(rules)
-      print('loaded')
-  except ValueError as e:
-      print('STOP', e)
-reject:
-  rules = [('fee is there', ['H108'], 'warn'), ('back is there', [], 'warn'), ('ref once', ['H123'], 'stop'), ('band known', ['H124'], 'stop')]
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+accept:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
   def run(rules):
-      for name, bad, what in rules:
-          if what == 'stop':
+      for name, bad, do in rules:
+          if not bad:
+              continue
+          if do == 'stop':
               raise ValueError(f'{name} {len(bad)}')
-          print(what, name, len(bad))
-  try:
-      run(rules)
-      print('loaded')
-  except ValueError as e:
-      print('STOP', e)
-reply: A rule without bad rows has nothing to say. Skip it.
-reject:
-  rules = [('fee is there', ['H108'], 'warn'), ('back is there', [], 'warn'), ('ref once', ['H123'], 'stop'), ('band known', ['H124'], 'stop')]
+          print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+accept:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
   def run(rules):
-      for name, bad, what in rules:
+      for name, bad, do in rules:
+          if bad:
+              if do == 'stop':
+                  raise ValueError(f'{name} {len(bad)}')
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if do == 'stop':
+              raise ValueError(f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: day is real has no bad rows, and still it stops the load. An empty list has nothing to say. Skip it.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
           if bad:
               raise ValueError(f'{name} {len(bad)}')
-  try:
-      run(rules)
-      print('loaded')
-  except ValueError as e:
-      print('STOP', e)
-reply: One missing fee stops the whole day now. That rule only warns.
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: One missing price stops the whole load now. That rule only warns.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(f'{name} {len(bad)}')
+          print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: The stop is right. But now rules without bad rows are printed too. An empty list has nothing to say.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Rules without bad rows are quiet now. But no once has two bad rows, and the first load still goes in.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad:
+              print(do, name, len(bad))
+              if do == 'stop':
+                  raise ValueError(f'{name} {len(bad)}')
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: The rule that stops is named twice, once by print and once by the error. Only warnings are printed.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              return
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: That ends the function quietly, and the line below it prints loaded. Raise an error, so that nobody can overlook it.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              print('STOP', name, len(bad))
+              break
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: STOP comes from the last line of the program already. Raise the error, and that line prints it.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(name, len(bad))
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: With a comma, the error gets two things and shows them in brackets. Make one f-text of it.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(name + len(bad))
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: A plus cannot join a text and a number. Write one f-text with both in curly brackets.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                '{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Without the f in front, the curly brackets stay as they are.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                f'{name}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: The message names the rule, but not how many bad rows it found. Add the number.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                f'{name} {bad}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Show how many bad rows there are, not the rows themselves. len counts them.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                f'STOP {name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: STOP comes from the last line of the program already. Raise the error, and that line prints it.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do = 'stop':
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: One = ties a name to a value. To compare, write two: ==.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'Stop':
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Capital letters count. In the list the words are stop and warn.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == stop:
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: stop and warn are texts, so they need quote marks.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad:
+              print(do, name, len(bad))
+      raise ValueError(name)
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: That raise stands outside the loop, so it stops every load, good or bad. Put it below the test for the one rule.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise Exception(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: The program below catches a ValueError and nothing else. So raise exactly that kind.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad is not None and do == 'stop':
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: day is real has no bad rows, and still it stops the load. An empty list has nothing to say. Skip it.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop'
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Python cannot read the line with if. It ends with a colon.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(name, do, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: The warning begins with the word warn. Then comes the name, then the number.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise 'stop'
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: A text alone cannot be raised. Put it into the brackets of a ValueError.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                f'{name} {sum(bad)}')
+          if bad:
+              print(do, name, sum(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Show how many bad rows there are, not the rows themselves. len counts them.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Leave the loop at the end as it was. It loads both days, and it catches the ValueError.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'warn':
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: Rules without bad rows are quiet now. But no once has two bad rows, and the first load still goes in.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad and do == 'stop':
+              raise ValueError(
+                f'{do} {name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: The message needs the name and the number only. STOP comes from the last line of the program.
+reject:
+  first = [
+      ('day is real', [], 'stop'),
+      ('price known', [33], 'warn'),
+      ('no once', [34, 36], 'stop'),
+      ('piano known', [35], 'stop')]
+  second = [
+      ('day is real', [], 'stop'),
+      ('price known', [], 'warn'),
+      ('phone known', [37], 'warn')]
+
+  def run(rules):
+      for name, bad, do in rules:
+          if bad or do == 'stop':
+              raise ValueError(
+                f'{name} {len(bad)}')
+          if bad:
+              print(do, name, len(bad))
+
+  for rules in [first, second]:
+      try:
+          run(rules)
+          print('loaded')
+      except ValueError as e:
+          print('STOP', e)
+reply: With or, one of the two is enough: a warning with bad rows would stop the load as well. Both must hold.
 expect:
-  warn fee is there 1
-  STOP ref once 1
+  warn price known 1
+  STOP no once 2
+  warn phone known 1
+  loaded
 ```
