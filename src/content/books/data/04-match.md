@@ -349,44 +349,52 @@ A NULL in front of `NOT IN` does harm too. Ask the trips this way, and scan 509 
 ```widget cell id=no-trip
 lang: sql
 title: Hires that nobody saw leave
-task: Now the other way round: which hires of the desk have no trip in the store? Show ref and out.
+task: Now the other way round: which hires of the desk have no trip in the store? Show ref and out. The last line counts the hires, the trips, and the trips without a ref. Leave it there, and leave the tables as they are.
 code:
   SELECT ref, out
   FROM desk
   WHERE ref NOT IN (
     SELECT ref FROM store);
+  SELECT * FROM both_sides;
 key:
   SELECT d.ref, d.out
   FROM desk d
   WHERE NOT EXISTS (
     SELECT 1 FROM store s
     WHERE s.ref = d.ref);
-accept: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.scan IS NULL;
-accept: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NULL;
-accept: SELECT ref, out FROM desk WHERE ref NOT IN (SELECT ref FROM store WHERE ref IS NOT NULL);
-reject: SELECT ref, out FROM desk WHERE ref NOT IN (SELECT ref FROM store);
-reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref <> d.ref;
-reject: SELECT d.ref, d.out FROM desk d JOIN store s ON s.ref = d.ref WHERE s.scan IS NULL;
-reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.scan = NULL;
-reject: SELECT s.ref, s.day FROM store s WHERE NOT EXISTS (SELECT 1 FROM desk d WHERE d.ref = s.ref);
-reject: SELECT d.ref, d.out FROM desk d WHERE EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref);
-reject: SELECT ref, out FROM desk WHERE ref IN (SELECT ref FROM store);
-reject: SELECT ref, out FROM desk WHERE NOT EXISTS (SELECT 1 FROM store WHERE ref = ref);
-reject: SELECT d.ref, d.out FROM desk d WHERE NOT EXISTS (SELECT 1 FROM store s);
-reject: SELECT d.ref FROM desk d WHERE NOT EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref);
-reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref;
-reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref AND s.ref IS NULL;
-reject: SELECT * FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NULL;
-reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IS NULL;
-reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NOT NULL;
-reject: SELECT d.ref, d.day FROM desk d WHERE NOT EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref);
-reject: SELECT ref, out FROM desk WHERE ref IN ('H108', 'H111', 'H112');
+  SELECT * FROM both_sides;
+accept: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.scan IS NULL; SELECT * FROM both_sides;
+accept: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NULL; SELECT * FROM both_sides;
+accept: SELECT ref, out FROM desk WHERE ref NOT IN (SELECT ref FROM store WHERE ref IS NOT NULL); SELECT * FROM both_sides;
+reject: SELECT ref, out FROM desk WHERE ref NOT IN (SELECT ref FROM store); SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref <> d.ref; SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d JOIN store s ON s.ref = d.ref WHERE s.scan IS NULL; SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.scan = NULL; SELECT * FROM both_sides;
+reject: SELECT s.ref, s.day FROM store s WHERE NOT EXISTS (SELECT 1 FROM desk d WHERE d.ref = s.ref); SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d WHERE EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref); SELECT * FROM both_sides;
+reject: SELECT ref, out FROM desk WHERE ref IN (SELECT ref FROM store); SELECT * FROM both_sides;
+reject: SELECT ref, out FROM desk WHERE NOT EXISTS (SELECT 1 FROM store WHERE ref = ref); SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d WHERE NOT EXISTS (SELECT 1 FROM store s); SELECT * FROM both_sides;
+reject: SELECT d.ref FROM desk d WHERE NOT EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref); SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref; SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref AND s.ref IS NULL; SELECT * FROM both_sides;
+reject: SELECT * FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NULL; SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IS NULL; SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE s.ref IS NOT NULL; SELECT * FROM both_sides;
+reject: SELECT d.ref, d.day FROM desk d WHERE NOT EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref); SELECT * FROM both_sides;
+reject: SELECT ref, out FROM desk WHERE ref IN ('H108', 'H111', 'H112'); SELECT * FROM both_sides;
+reject: DELETE FROM store WHERE ref IS NULL; SELECT ref, out FROM desk WHERE ref NOT IN (SELECT ref FROM store); SELECT * FROM both_sides;
+reject: UPDATE store SET ref = '' WHERE ref IS NULL; SELECT ref, out FROM desk WHERE ref NOT IN (SELECT ref FROM store); SELECT * FROM both_sides;
+reject: SELECT d.ref, d.out FROM desk d WHERE NOT EXISTS (SELECT 1 FROM store s WHERE s.ref = d.ref);
 needs: The hires are right. Now let the query find them: each hire has to look for its trip in store.
   store
 expect:
   H108 | 2026-03-19
   H111 | 2026-03-26
   H112 | 2026-03-31
+  10 | 12 | 1
+coach: ^(?![\s\S]*[Bb][Oo][Tt][Hh]_[Ss][Ii][Dd][Ee][Ss]) => The last line belongs to the task, so put it back: SELECT * FROM both_sides.
+coach: \b([Dd][Ee][Ll][Ee][Tt][Ee]|[Uu][Pp][Dd][Aa][Tt][Ee])\b => A trip without a ref is a trip all the same. Leave the tables as they are, and change the question.
 coach: ^(?![\s\S]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll])[\s\S]*[Nn][Oo][Tt]\s+[Ii][Nn]\s*\(\s*[Ss][Ee][Ll][Ee][Cc][Tt] => Not one? Scan 509 has no ref, and one NULL in the list silences NOT IN.
 coach: [=>]\s*[Nn][Uu][Ll][Ll] => Nothing is ever equal to NULL. Ask with IS.
 coach: (<>|!=) => A hire without a trip has NULL there, and NULL is not unequal to anything either.
@@ -484,7 +492,7 @@ The table `found` keeps such rows, and you can join it like any other. It has sc
 ```widget cell id=second-pass
 lang: sql
 title: Who sent them?
-task: Late paper comes in first: four hires and two trips. Then find the hire behind each trip without a ref. Only hires without a trip may take part. The pieces are the same, and the days are at most one apart. Show scan and ref.
+task: Late paper comes in first: five hires and three trips. Then find the hire behind each trip without a ref. Only hires without a trip may take part. The pieces are the same, and the days are at most one apart. Show scan and ref.
 code:
   INSERT INTO desk VALUES
     ('H117', '0103', '2026-03-28',
@@ -494,10 +502,13 @@ code:
     ('H119', '0058', '2026-03-20',
      NULL, 6, 9000),
     ('H120', '0007', '2026-03-25',
+     NULL, 4, 6000),
+    ('H134', '0044', '2026-03-26',
      NULL, 4, 6000);
   INSERT INTO store VALUES
     (513, 'H119', '2026-03-20', 6),
-    (514, NULL, '2026-03-26', 4);
+    (514, NULL, '2026-03-26', 4),
+    (515, 'H134', '2026-03-26', 4);
   SELECT s.scan, d.ref
   FROM store s
   JOIN desk d
@@ -513,10 +524,13 @@ key:
     ('H119', '0058', '2026-03-20',
      NULL, 6, 9000),
     ('H120', '0007', '2026-03-25',
+     NULL, 4, 6000),
+    ('H134', '0044', '2026-03-26',
      NULL, 4, 6000);
   INSERT INTO store VALUES
     (513, 'H119', '2026-03-20', 6),
-    (514, NULL, '2026-03-26', 4);
+    (514, NULL, '2026-03-26', 4),
+    (515, 'H134', '2026-03-26', 4);
   SELECT s.scan, d.ref
   FROM store s
   JOIN desk d
@@ -527,29 +541,31 @@ key:
     AND NOT EXISTS (
       SELECT 1 FROM store x
       WHERE x.ref = d.ref);
-accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store WHERE ref IS NOT NULL);
-accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) BETWEEN -1 AND 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(s.day) - julianday(d.out) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out = s.day WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out - s.day <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE d.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = s.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 2 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.day) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND WHERE s.ref IS NULL ;
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON pieces = pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
-reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT * FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store WHERE ref IS NOT NULL);
+accept: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) BETWEEN -1 AND 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 14 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(d.out) - julianday(s.day) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND julianday(s.day) - julianday(d.out) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out = s.day WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN (SELECT ref FROM store);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND d.out - s.day <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE d.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = s.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 2 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.day) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 AND WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON pieces = pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL ;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT * FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
 reject: SELECT 509, 'H108' UNION ALL SELECT 514, 'H120';
 reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL;
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref <> 'H119';
+reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000), ('H134', '0044', '2026-03-26', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4), (515, 'H134', '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND d.ref NOT IN ('H119');
 needs: Both pairs are right. Now let the query find them in desk and store.
   pieces
 needs: Both pairs are right. But all the late paper has to come in as it was: it is there to test your limits.
@@ -560,10 +576,13 @@ needs: Both pairs are right. But all the late paper has to come in as it was: it
   ('H119', '0058', '2026-03-20',
    NULL, 6, 9000),
   ('H120', '0007', '2026-03-25',
+   NULL, 4, 6000),
+  ('H134', '0044', '2026-03-26',
    NULL, 4, 6000);
   INSERT INTO store VALUES
   (513, 'H119', '2026-03-20', 6),
-  (514, NULL, '2026-03-26', 4)
+  (514, NULL, '2026-03-26', 4),
+  (515, 'H134', '2026-03-26', 4)
 expect:
   509 | H108
   514 | H120
@@ -581,6 +600,7 @@ coach: \bout\s*=\s*(\w+\.)?day\b|\bday\s*=\s*(\w+\.)?out\b|<\s*1\b|<=\s*0 => Sca
 coach: <=\s*[2-9]|<\s*[3-9] => H117 has 4 pieces like scan 514, but it was booked for two days later. The limit is one day.
 coach: ^(?![\s\S]*([Aa][Bb][Ss]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn]|>=))[\s\S]*<=\s*1\b => Too far on one side gives a number below zero, and that is less than 1 as well. Use abs to drop the minus.
 coach: ^(?![\s\S]*\bs\.ref\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]) => Scan 513 has a ref already, H119. Only trips without a ref are still looking.
+coach: d\.ref\s*(<>|!=|[Ii][Ss]\s+[Nn][Oo][Tt]|[Nn][Oo][Tt]\s+[Ii][Nn]\s*\()\s*' => H134 has its trip as well, scan 515. Do not name the hires: let the query ask the store which ones have a trip.
 coach: ^(?![\s\S]*([Nn][Oo][Tt]\s+[Ee][Xx][Ii][Ss][Tt][Ss]|[Nn][Oo][Tt]\s+[Ii][Nn]|[Ll][Ee][Ff][Tt]|[Ee][Xx][Cc][Ee][Pp][Tt])) => H119 fits scan 509 by day and pieces, but its trip is known: scan 513. Leave out the hires that have a trip.
 coach: [Ee][Xx][Ii][Ss][Tt][Ss]\s*\([^)]*(=\s*s\.ref\s*\)|x\.ref\s*=\s*s\.ref|s\.ref\s*=\s*x\.ref) => H119 fits scan 509 by day and pieces, but its trip is known: scan 513. Leave out the hires that have a trip.
 coach: [Ss][Ee][Ll][Ee][Cc][Tt]\s+\*\s+[Ff][Rr][Oo][Mm]\s+store => The task asks for two columns only: scan and ref.
@@ -676,12 +696,14 @@ code:
     VALUES ('H1', 1, 5),
       ('H2', 9, 3), ('H3', 20, 7),
       ('H4', 21, 7), ('H5', 40, 6),
-      ('H6', 41, 6)),
+      ('H6', 41, 6), ('H7', 50, 2),
+      ('H8', 60, 4)),
   trips(scan, day, n) AS (
     VALUES (1, 1, 5), (2, 9, 3),
       (3, 10, 3), (4, 20, 7),
       (5, 30, 8), (6, 40, 6),
-      (7, 41, 6)),
+      (7, 41, 6), (8, 50, 2),
+      (9, 60, 4), (10, 61, 4)),
   fits AS (
     SELECT t.scan, h.ref,
       COUNT(*) OVER (PARTITION BY
@@ -697,12 +719,14 @@ key:
     VALUES ('H1', 1, 5),
       ('H2', 9, 3), ('H3', 20, 7),
       ('H4', 21, 7), ('H5', 40, 6),
-      ('H6', 41, 6)),
+      ('H6', 41, 6), ('H7', 50, 2),
+      ('H8', 60, 4)),
   trips(scan, day, n) AS (
     VALUES (1, 1, 5), (2, 9, 3),
       (3, 10, 3), (4, 20, 7),
       (5, 30, 8), (6, 40, 6),
-      (7, 41, 6)),
+      (7, 41, 6), (8, 50, 2),
+      (9, 60, 4), (10, 61, 4)),
   fits AS (
     SELECT t.scan, h.ref,
       COUNT(*) OVER (PARTITION BY
@@ -715,33 +739,42 @@ key:
   SELECT scan, ref
   FROM fits
   WHERE hires = 1 AND trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 OR trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = trips;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY t.scan) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan, h.ref) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, ROW_NUMBER() OVER (PARTITION BY t.scan ORDER BY h.ref) AS hires, ROW_NUMBER() OVER (PARTITION BY h.ref ORDER BY t.scan) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT ref, scan FROM fits WHERE hires = 1 AND trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY h.ref) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY h.ref) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
-reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER () AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 OR trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = trips;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY t.scan) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan, h.ref) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, ROW_NUMBER() OVER (PARTITION BY t.scan ORDER BY h.ref) AS hires, ROW_NUMBER() OVER (PARTITION BY h.ref ORDER BY t.scan) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT ref, scan FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY h.ref) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY h.ref) AS hires, COUNT(*) OVER (PARTITION BY h.ref) AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
+reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER () AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
 reject: SELECT 1, 'H1';
-reject: WITH hires(ref, day, n) AS (VALUES ('H1', 1, 5), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS (VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS (SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
-needs: The pair is right. Now let the query find it among all hires and trips: put both lists back as they were.
+reject: SELECT 1, 'H1' UNION ALL SELECT 8, 'H7';
+reject: WITH hires(ref, day, n) AS (VALUES ('H1', 1, 5), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2)), trips(scan, day, n) AS (VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS (SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
+reject: WITH hires(ref, day, n) AS (VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS (VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS (SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 LIMIT 1;
+reject: WITH hires(ref, day, n) AS (VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS (VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS (SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND ref = 'H1';
+reject: WITH hires(ref, day, n) AS (VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6), ('H7', 50, 2), ('H8', 60, 4)), trips(scan, day, n) AS (VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6), (8, 50, 2), (9, 60, 4), (10, 61, 4)), fits AS (SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND ref <> 'H2';
+needs: The pairs are right. Now let the query find them among all hires and trips: put both lists back as they were.
   ('H1', 1, 5),
     ('H2', 9, 3), ('H3', 20, 7),
     ('H4', 21, 7), ('H5', 40, 6),
-    ('H6', 41, 6)),
+    ('H6', 41, 6), ('H7', 50, 2),
+    ('H8', 60, 4)),
   trips(scan, day, n) AS (
     VALUES (1, 1, 5), (2, 9, 3),
     (3, 10, 3), (4, 20, 7),
     (5, 30, 8), (6, 40, 6),
-    (7, 41, 6))
+    (7, 41, 6), (8, 50, 2),
+    (9, 60, 4), (10, 61, 4))
 expect:
   1 | H1
+  8 | H7
+coach: ^(?![\s\S]*[Hh][Ii][Rr][Ee][Ss]\s*\() => There is more than one sure pair. Let the query find them, among all hires and trips.
+coach: \b[Ll][Ii][Mm][Ii][Tt]\b|\b(ref|scan)\s*(=|<>|!=|[Nn][Oo][Tt]\s+[Ii][Nn]\s*\(|[Ii][Nn]\s*\()\s*['\d] => Do not pick the pairs by hand: one is forgotten, or one is too many. Count for the trip and for the hire, and let both numbers decide.
 coach: [Rr][Oo][Ww]_[Nn][Uu][Mm][Bb][Ee][Rr]|[Rr][Aa][Nn][Kk]\s*\( => A number 1 is only the first of several. Count the partners, do not number them.
 coach: [Pp][Aa][Rr][Tt][Ii][Tt][Ii][Oo][Nn]\s+[Bb][Yy]\s+(\w+\.)?\w+\s*,\s*(\w+\.)?\w+ => With both columns, every pair is counted alone, so you always get a 1. Make two counts, one for each side.
 coach: [Oo][Vv][Ee][Rr]\s*\(\s*\) => An empty OVER counts all pairs together. PARTITION BY says what to count for.
@@ -1193,34 +1226,43 @@ One row is one job. `no` is the number of the rental, as the movers wrote it dow
 
 ### Is the number a key?
 
-You will join on `no`, so test it first, as in <<sec:data:match.keys>>. In `ludlam` it is the primary key. In `movers` it need not be. The two days show whether two vans came for one move, or whether a piano was moved twice.
+You will join on `no`, so test it first, as in <<sec:data:match.keys>>. In `ludlam` it is the primary key. In `movers` nobody promised that, so it need not be. The first and last day show whether two vans came for one move, or whether a piano moved twice.
 
 ```widget cell id=ws4-keys
 lang: sql
 title: Twice on the list
-task: Which numbers come more than once in movers? Show the number, how many jobs, and the first and last day.
+task: A late job comes in first. Which numbers come more than once in movers? Show each, its number of jobs, first day and last day.
 code:
+  INSERT INTO movers VALUES
+    ('J17', 9, '2026-03-30', 'P03');
   SELECT no, day
   FROM movers;
 key:
+  INSERT INTO movers VALUES
+    ('J17', 9, '2026-03-30', 'P03');
   SELECT no, COUNT(*),
     MIN(day), MAX(day)
   FROM movers
   GROUP BY no
   HAVING COUNT(*) > 1;
-reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no ;
-reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers WHERE COUNT(*) > 1 GROUP BY no;
-reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no, day HAVING COUNT(*) > 1;
-reject: SELECT no, COUNT(*) FROM movers GROUP BY no HAVING COUNT(*) > 1;
-reject: SELECT no, day FROM movers WHERE no = 8;
-reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no HAVING no > 1;
-reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers HAVING COUNT(*) > 1;
-reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY job HAVING COUNT(*) > 1;
-reject: SELECT 8, 2, '2026-03-04', '2026-03-27';
-needs: The line is right. Now let the query find it in movers.
-  movers
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no ;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers WHERE COUNT(*) > 1 GROUP BY no;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no, day HAVING COUNT(*) > 1;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*) FROM movers GROUP BY no HAVING COUNT(*) > 1;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, day FROM movers WHERE no = 8;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no HAVING no > 1;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers HAVING COUNT(*) > 1;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY job HAVING COUNT(*) > 1;
+reject: SELECT 8, 2, '2026-03-04', '2026-03-27' UNION ALL SELECT 9, 2, '2026-03-17', '2026-03-30';
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers WHERE no = 8;
+reject: INSERT INTO movers VALUES ('J17', 9, '2026-03-30', 'P03'); SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no HAVING COUNT(*) > 1 LIMIT 1;
+reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY no HAVING COUNT(*) > 1;
+needs: Both lines are right. Now let the query find them in movers.
+  FROM movers
 expect:
   8 | 2 | 2026-03-04 | 2026-03-27
+  9 | 2 | 2026-03-17 | 2026-03-30
+coach: \bno\s*(=|[Ii][Nn]\s*\()\s*\d|\b[Ll][Ii][Mm][Ii][Tt]\b => Number 9 comes twice, too. So name no number, and count the jobs of each.
 coach: [Ww][Hh][Ee][Rr][Ee]\s+[Cc][Oo][Uu][Nn][Tt] => WHERE looks at single rows, before there are any groups. A test for a group stands in HAVING.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+(\w+\s*,|\d\s*,) => Now each day is a group of its own, and none has two jobs. Group by the number alone.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+job => Each job stands there once. Group by the number, no.
@@ -1228,6 +1270,7 @@ coach: [Hh][Aa][Vv][Ii][Nn][Gg]\s+no\b => That tests the number itself. Test how
 coach: ^(?=[\s\S]*[Cc][Oo][Uu][Nn][Tt])(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => Without GROUP BY, all jobs make one line. Make a group for each number.
 coach: ^(?=[\s\S]*[Gg][Rr][Oo][Uu][Pp])(?![\s\S]*[Hh][Aa][Vv][Ii][Nn][Gg]) => Most numbers come once, and those are no trouble. Keep the groups with more than one job.
 coach: ^(?=[\s\S]*[Hh][Aa][Vv][Ii][Nn][Gg])(?![\s\S]*([Mm][Ii][Nn]|[Mm][Aa][Xx])) => That is the number and its jobs. Add the first and the last day.
+coach: ^(?![\s\S]*'J17') => The late job belongs to the task. Put the INSERT back, above your query.
 miss: One group for each number, then a count, and the smallest and largest day.
 hint: The first example of this chapter does this for the store.
 ```

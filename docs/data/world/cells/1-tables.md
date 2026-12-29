@@ -114,7 +114,7 @@ INSERT INTO bands VALUES
   ('0007', 'Tin Gate Choir');
 ```
 ```cell sql id=turn-away
-task: Two of these four rows must not get in. Give the table a key, so that it skips them by itself. Change only the table.
+task: Three of these five rows must not get in. Give the table a key, so that it skips them by itself. Change only the table.
 code:
   CREATE TABLE bands (
     id TEXT,
@@ -123,7 +123,8 @@ code:
     ('0007', 'Dapplewick School'),
     ('0007', 'Tin Gate Choir'),
     (NULL, 'Little Thunder Brass'),
-    ('0012', 'Damp Squib Quartet');
+    ('0012', 'Damp Squib Quartet'),
+    ('0012', 'Zoë Arklow Trio');
   SELECT id, name FROM bands;
 key:
   CREATE TABLE bands (
@@ -133,33 +134,37 @@ key:
     ('0007', 'Dapplewick School'),
     ('0007', 'Tin Gate Choir'),
     (NULL, 'Little Thunder Brass'),
-    ('0012', 'Damp Squib Quartet');
+    ('0012', 'Damp Squib Quartet'),
+    ('0012', 'Zoë Arklow Trio');
   SELECT id, name FROM bands;
-accept: CREATE TABLE bands (id TEXT NOT NULL UNIQUE, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
-reject: CREATE TABLE bands (id TEXT PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+accept: CREATE TABLE bands (id TEXT NOT NULL UNIQUE, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
 reply: A band without a number got in. SQLite wants NOT NULL as well.
-reject: CREATE TABLE bands (id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
 reply: As a number, 0007 became 7. And the band without a number was given one.
-reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL); INSERT INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL); INSERT INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
 reply: Keep OR IGNORE. A plain INSERT stops at the first bad row and takes none.
-reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
 reply: There is no comma in front of name.
-reject: CREATE TABLE bands (id INT NOT NULL PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id INT NOT NULL PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
 reply: As a number, 0007 became 7. A card number is a text.
-reject: CREATE TABLE bands (id TEXT NOT NULL, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT NOT NULL, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
 reply: Nothing says yet that a number may not repeat.
 reject: SELECT '0007', 'Dapplewick School' UNION ALL SELECT '0012', 'Damp Squib Quartet';
 reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE bands (id TEXT, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); DELETE FROM bands WHERE id IS NULL OR name = 'Tin Gate Choir'; SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); DELETE FROM bands WHERE id IS NULL OR name IN ('Tin Gate Choir', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
 reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE bands (id TEXT, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands WHERE id IS NOT NULL AND name <> 'Tin Gate Choir';
+reject: CREATE TABLE bands (id TEXT, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands WHERE id IS NOT NULL AND name NOT IN ('Tin Gate Choir', 'Zoë Arklow Trio');
 reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE bands (id TEXT NOT NULL, name TEXT NOT NULL CHECK (name <> 'Tin Gate Choir')); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'), ('0012', 'Zoë Arklow Trio'); SELECT id, name FROM bands;
+reply: Nothing says yet that a number may not repeat.
 needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
   VALUES
     ('0007', 'Dapplewick School'),
     ('0007', 'Tin Gate Choir'),
     (NULL, 'Little Thunder Brass'),
-    ('0012', 'Damp Squib Quartet');
+    ('0012', 'Damp Squib Quartet'),
+    ('0012', 'Zoë Arklow Trio');
   SELECT
 needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
   FROM bands;
@@ -297,7 +302,7 @@ INSERT INTO hires VALUES
    '2026-04-05');
 ```
 ```cell sql id=four-guards
-task: Only the first row is a real hire. Add the rules that keep out the other three. Change only the table.
+task: Only the first and the last row are real hires. Add the rules that keep out the other three. Change only the table.
 code:
   CREATE TABLE hires (
     ref TEXT NOT NULL PRIMARY KEY,
@@ -306,7 +311,8 @@ code:
     ('H101', 4),
     ('H102', 0),
     ('H103', NULL),
-    ('H104', 'two');
+    ('H104', 'two'),
+    ('H105', 6);
   SELECT ref, pieces FROM hires;
 key:
   CREATE TABLE hires (
@@ -318,62 +324,69 @@ key:
     ('H101', 4),
     ('H102', 0),
     ('H103', NULL),
-    ('H104', 'two');
+    ('H104', 'two'),
+    ('H105', 6);
   SELECT ref, pieces FROM hires;
-accept: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces BETWEEN 1 AND 500)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+accept: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces BETWEEN 1 AND 500)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The 0 is out. CHECK lets a NULL pass, and SQLite puts a word above every number.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: One left. Ask for the kind of value with typeof(pieces).
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)) STRICT; INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)) STRICT; INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: STRICT refuses the word, and it stops the whole INSERT. This table has to skip that row and go on: ask with typeof.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer' OR pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer' OR pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: With OR, one yes is enough. Here both tests must say yes.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer', pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer', pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The two tests are not joined yet. Give the second one a CHECK of its own, behind the first.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = integer AND pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = integer AND pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: typeof answers with a text. So the kind behind the = needs quote marks.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = integer)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = integer)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: typeof answers with a text. So the kind behind the = needs quote marks.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) AND typeof(pieces) = 'integer'); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) AND typeof(pieces) = 'integer'); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The two tests are not joined yet. Give the second one a CHECK of its own, behind the first.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) typeof(pieces) = 'integer'); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) typeof(pieces) = 'integer'); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The two tests are not joined yet. Give the second one a CHECK of its own, behind the first.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0 typeof(pieces) = 'integer')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0 typeof(pieces) = 'integer')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The two tests are not joined yet. Give the second one a CHECK of its own, behind the first.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = 'number')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = 'number')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: typeof has its own words. Which one stands beside the 4 of H1, in the answer further up?
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = 'text')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = 'text')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: typeof has its own words. Which one stands beside the 4 of H1, in the answer further up?
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The kind is checked. But 0 is a whole number too, so it needs a test of its own.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER CHECK (pieces > 0) CHECK (typeof(pieces) <> 'text')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER CHECK (pieces > 0) CHECK (typeof(pieces) <> 'text')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The empty place still needs its rule, NOT NULL.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: One bracket closes the CHECK, and one more closes the table.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK pieces > 0); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK pieces > 0); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The test behind CHECK stands in brackets.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)) STRICT; INSERT INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)) STRICT; INSERT INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: Keep OR IGNORE. A plain INSERT stops at the first bad row and takes none.
-reject: SELECT 'H101', 4;
+reject: SELECT 'H101', 4 UNION ALL SELECT 'H105', 6;
 reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires WHERE typeof(pieces) = 'integer' AND pieces > 0;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires WHERE typeof(pieces) = 'integer' AND pieces > 0;
 reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H105', 6), ('H102', 0), ('H103', NULL); SELECT ref, pieces FROM hires;
 reply: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof pieces = 'integer' AND pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof pieces = 'integer' AND pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
 reply: The kind is there. Now check the names and the brackets: typeof has a pair, and each CHECK has one.
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY CHECK (ref = 'H101'), pieces INTEGER); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
+reply: Three rows are wrong in three ways: a 0, an empty place, and a word.
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces = 4)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'), ('H105', 6); SELECT ref, pieces FROM hires;
+reply: Three rows are wrong in three ways: a 0, an empty place, and a word.
 needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
   VALUES
     ('H101', 4),
     ('H102', 0),
     ('H103', NULL),
-    ('H104', 'two');
+    ('H104', 'two'),
+    ('H105', 6);
   SELECT
 needs: The rows are right. Now let the table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
   FROM hires;
 expect:
   H101 | 4
+  H105 | 6
 ```
 # tables.links
 ```sql body id=nobody-there error="FOREIGN KEY constraint failed"
@@ -467,7 +480,7 @@ H101 | stand
 H103 | stand
 ```
 ```cell sql id=pair-key
-task: A hire has many things, and a thing goes on many hires. Only the last row says something twice. Choose the key that skips only that one.
+task: A hire has many things, and a thing goes on many hires. Only the last two rows say something twice. Choose the key that skips only those.
 code:
   CREATE TABLE hire_things (
     ref TEXT NOT NULL PRIMARY KEY,
@@ -477,6 +490,7 @@ code:
   INTO hire_things VALUES
     ('H101', 'cello', 2),
     ('H101', 'stand', 2),
+    ('H103', 'stand', 2),
     ('H103', 'stand', 2),
     ('H101', 'cello', 5);
   SELECT ref, thing, pieces
@@ -492,33 +506,37 @@ key:
     ('H101', 'cello', 2),
     ('H101', 'stand', 2),
     ('H103', 'stand', 2),
+    ('H103', 'stand', 2),
     ('H101', 'cello', 5);
   SELECT ref, thing, pieces
   FROM hire_things;
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: Now only one hire may have a stand.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing, pieces)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing, pieces)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: With pieces in the key, 2 cellos and 5 cellos are two different facts.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: One bracket closes the key, and one more closes the table.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, PRIMARY KEY (ref, thing), pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, PRIMARY KEY (ref, thing), pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: The line with the key comes last, behind all the columns.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL PRIMARY KEY, thing TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL PRIMARY KEY, thing TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: A table has only one PRIMARY KEY. Here it is one line of its own, for both columns.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL PRIMARY KEY, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL PRIMARY KEY, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: A table has only one PRIMARY KEY. Here it is one line of its own, for both columns.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL PRIMARY KEY (ref, thing)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL PRIMARY KEY (ref, thing)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reply: The line with the key needs a comma in front of it.
 reject: SELECT 'H101', 'cello', 2 UNION ALL SELECT 'H101', 'stand', 2 UNION ALL SELECT 'H103', 'stand', 2;
 reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); DELETE FROM hire_things WHERE pieces = 5; SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); DELETE FROM hire_things WHERE rowid > 3; SELECT ref, thing, pieces FROM hire_things;
 reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things WHERE pieces < 5;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT DISTINCT ref, thing, pieces FROM hire_things WHERE pieces < 5;
 reply: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL CHECK (pieces < 5)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reply: The key is a pair, on the last line of the table. Which two columns name one row together?
 needs: The rows are right. Now let the key do it alone: leave the INSERT and the SELECT as they were, one behind the other.
   VALUES
     ('H101', 'cello', 2),
     ('H101', 'stand', 2),
+    ('H103', 'stand', 2),
     ('H103', 'stand', 2),
     ('H101', 'cello', 5);
   SELECT
@@ -590,6 +608,7 @@ code:
     ('P01', 'upright', '1998-05-02'),
     ('P03', 'grand', NULL),
     ('P03', 'upright', '2001-10-11'),
+    ('P01', 'grand', '1999-03-01'),
     ('P08', 'banjo', '2003-03-20'),
     (NULL, 'upright', '2005-07-07'),
     ('P09', NULL, '2010-01-15');
@@ -606,52 +625,56 @@ key:
     ('P01', 'upright', '1998-05-02'),
     ('P03', 'grand', NULL),
     ('P03', 'upright', '2001-10-11'),
+    ('P01', 'grand', '1999-03-01'),
     ('P08', 'banjo', '2003-03-20'),
     (NULL, 'upright', '2005-07-07'),
     ('P09', NULL, '2010-01-15');
   SELECT id, kind, bought
   FROM own_pianos;
-reject: CREATE TABLE own_pianos (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: A piano without an id got in. Most databases refuse that in a key. SQLite does not, unless you add NOT NULL: see 1.3, A number that never changes.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: A piano without a kind got in. The CHECK gives no answer for NULL, and that counts as a pass.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT NOT NULL); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT NOT NULL); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The day bought may be missing, so NOT NULL is too strict there.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN (upright, grand)), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN (upright, grand)), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The words in the list are texts, so each needs quote marks.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind = 'upright' OR 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind = 'upright' OR 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: Each side of OR needs a whole test. IN with a list is shorter.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('Upright', 'Grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('Upright', 'Grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: Small and capital letters count in a text. The rows say upright and grand.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: Two brackets close there: one for the list, one for the CHECK.
-reject: CREATE TABLE new_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE new_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The INSERT looks for a table called own_pianos.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT) INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT) INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The table ends with a semicolon, in front of the INSERT.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
-reply: P03 is there twice. The id must be the key.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: P01 and P03 are there twice. The id must be the key.
 reject: SELECT 'P01', 'upright', '1998-05-02' UNION ALL SELECT 'P03', 'grand', NULL;
 reply: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: CREATE TABLE own_pianos (id TEXT, kind TEXT, bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos WHERE id = 'P01' OR kind = 'grand';
+reject: CREATE TABLE own_pianos (id TEXT, kind TEXT, bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos WHERE bought = '1998-05-02' OR bought IS NULL AND kind = 'grand';
 reply: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
-reject: own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The table is not there yet. CREATE TABLE goes above the INSERT.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK kind IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK kind IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The test behind CHECK stands in brackets.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: There is a comma missing between two columns.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT; INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT; INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The bracket of the table is not closed yet.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: The list goes into a CHECK, as in the example above.
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright' 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright' 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reply: Between two words of the list goes a comma.
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT CHECK (bought <> '2001-10-11')); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P01', 'grand', '1999-03-01'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reply: P01 and P03 are there twice. The id must be the key.
 needs: The rows are right. Now let your table do it alone: leave the INSERT and the SELECT as they were, one behind the other.
   VALUES
     ('P01', 'upright', '1998-05-02'),
     ('P03', 'grand', NULL),
     ('P03', 'upright', '2001-10-11'),
+    ('P01', 'grand', '1999-03-01'),
     ('P08', 'banjo', '2003-03-20'),
     (NULL, 'upright', '2005-07-07'),
     ('P09', NULL, '2010-01-15');

@@ -3,14 +3,14 @@
 with open('desk.csv',
           encoding='utf-8') as f:
     lines = f.read().splitlines()
-for line in lines[:4]:
-    print(line)
+print(lines[0])
+print(lines[1][:21])
+print(lines[1][21:])
 ```
 ```output
 ref,band,out,back,pieces,fee
-H101,0007,02/03/2026,06/03/2026,4,64.00
-H102,0012,03/03/2026,05/03/2026,2,30.00
-H103,0031,04/03/2026,09/03/2026,8,"1,240.00"
+H101,0007,02/03/2026,
+06/03/2026,4,64.00
 ```
 ```cell python id=store-lines
 task: Look into the Store's file, store.csv. Print how many lines it has, and then its last line.
@@ -142,12 +142,17 @@ Snowflake, for the expert (F2): when a CSV file is loaded, quote marks count onl
 ```python body id=comma-inside
 import csv
 r = '0058,"Pike, Perch and Sons"'
-print(r.split(','))
-print(next(csv.reader([r])))
+for piece in r.split(','):
+    print('split:', piece)
+for value in next(csv.reader([r])):
+    print('csv:', value)
 ```
 ```output
-['0058', '"Pike', ' Perch and Sons"']
-['0058', 'Pike, Perch and Sons']
+split: 0058
+split: "Pike
+split:  Perch and Sons"
+csv: 0058
+csv: Pike, Perch and Sons
 ```
 ```cell python id=names-on-cards
 task: Print the columns id and name of each card in cards.csv, with a colon and a space between them. This program cuts one name in two.
@@ -1666,7 +1671,7 @@ for row in db.execute(
 ('april.csv', 3, 'H114')
 ```
 ```cell python id=pressed-twice
-task: March, then May, and then Fermata steps on the March button again. Give the table a key, and skip what is there already. The last lines print how many new rows each press brings: the third one must bring 0.
+task: March, then May, and then Fermata steps on the March button again. Give the table a key, and skip what is there already. The last lines print how many new rows each press brings, and how many rows there are: the third press must bring 0.
 code:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1700,6 +1705,7 @@ code:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 key:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1735,6 +1741,7 @@ key:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1769,6 +1776,7 @@ accept:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1804,6 +1812,7 @@ accept:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 accept:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1838,6 +1847,43 @@ accept:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
+accept:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT,
+     PRIMARY KEY (file, line))''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)
+              ON CONFLICT DO NOTHING''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(f'{name} {count() - before}')
+  print(count(), 'rows')
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1870,6 +1916,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: The third press belongs to the task, so leave March in the list twice. The load must put up with it.
 reject:
   import csv, sqlite3
@@ -1906,6 +1953,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: A table has one primary key only. A key of two columns is written once, at the end: PRIMARY KEY (file, line).
 reject:
   import csv, sqlite3
@@ -1941,6 +1989,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: One value alone still needs its comma to be a tuple: (name,).
 reject:
   import csv, sqlite3
@@ -1976,6 +2025,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: The DELETE belongs in front of the loop: first the old rows out, then the new ones in.
 reject:
   import csv, sqlite3
@@ -2010,6 +2060,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: The last lines only count the rows, so leave them as they are. The table needs the change.
 reject:
   import csv, sqlite3
@@ -2046,6 +2097,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: May has a line 2, and so has March. A line names a row only together with its file.
 reject:
   import csv, sqlite3
@@ -2081,6 +2133,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: That skips a row whose key is there already. This table has no key yet.
 reject:
   import csv, sqlite3
@@ -2116,6 +2169,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: Now a key that is taken stops the load with an error. Say behind the values what to do then.
 reject:
   import csv, sqlite3
@@ -2151,6 +2205,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: Now a key that is taken stops the load with an error. Say behind the values what to do then.
 reject:
   import csv, sqlite3
@@ -2186,6 +2241,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: H105 took two trips, and both are true, so ref is no good as a key. The key of a raw row is its file and its line.
 reject:
   import csv, sqlite3
@@ -2222,6 +2278,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: H105 took two trips, and both are true, so ref is no good as a key. The key of a raw row is its file and its line.
 reject:
   import csv, sqlite3
@@ -2258,6 +2315,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: H105 took two trips, and both are true, so ref is no good as a key. The key of a raw row is its file and its line.
 reject:
   import csv, sqlite3
@@ -2294,6 +2352,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: May has a line 2, and so has March. A line names a row only together with its file.
 reject:
   import csv, sqlite3
@@ -2330,6 +2389,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: Now a file may have one row only. The line belongs to the key, too.
 reject:
   import csv, sqlite3
@@ -2366,6 +2426,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: The key is a line of its own, so it needs a comma in front.
 reject:
   import csv, sqlite3
@@ -2402,6 +2463,7 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: The words are right. Their place is behind the values, at the end of the statement.
 reject:
   import csv, sqlite3
@@ -2437,33 +2499,105 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+  print(count(), 'rows')
 reply: Each load empties the whole table, the rows of the other file too. Take out only the rows of the file that you load.
 reject:
   for name, n in [('store.csv', 12),
                   ('store_may.csv', 12),
                   ('store.csv', 0)]:
       print(name, n)
+  print(24, 'rows')
 reply: The numbers are right. Now let the program count them: put the last lines back as they were.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT)''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, 0 if before == 24 else 12)
+  print(count(), 'rows')
+reply: Nothing in the table says yet that a row may come only once. It needs a key.
+reject:
+  import csv, sqlite3
+  db = sqlite3.connect(':memory:')
+  db.execute('''
+    CREATE TABLE raw_scans
+    (file TEXT, line INTEGER,
+     ref TEXT,
+     PRIMARY KEY (file, line))''')
+
+  def load(name):
+      with open(
+          name, newline='',
+          encoding='utf-8-sig'
+      ) as f:
+          rows = csv.DictReader(f)
+          for r in rows:
+              n = rows.line_num
+              db.execute('''
+              INSERT INTO raw_scans
+              VALUES (?, ?, ?)
+              ON CONFLICT DO NOTHING''',
+                (name, n, r['ref']))
+
+  def count():
+      answer = db.execute('''
+        SELECT COUNT(*)
+        FROM raw_scans''')
+      return answer.fetchone()[0]
+
+  for name in ['store.csv',
+               'store_may.csv',
+               'store.csv']:
+      before = count()
+      load(name)
+      print(name, count() - before)
+reply: The program ends with the number of rows. Put its last line back.
 needs: The numbers are right. Now let the program count them: put the last lines back as they were.
-  count() - before
+  = count()
 expect:
   store.csv 12
   store_may.csv 12
   store.csv 0
+  24 rows
 ```
 # load.workshop
 ```python body id=nephews-file
 with open('ludlam.csv',
           encoding='utf-8') as f:
     lines = f.read().splitlines()
-for line in lines[:4]:
-    print(line)
+print(lines[0])
+print(lines[2])
 ```
 ```output
 no;piano;customer;start;price
-7;P01;Dapplewick School;3/2/2026;45,50
 8;P02;Rosa Tamm;3/4/2026;38,00
-9;P03;"Bell; Book and Co";3/14/2026;52,00
 ```
 ```cell python id=ws2-semicolons
 task: Read Mr Ludlam's file, ludlam.csv. Print how many records it has, then the customer of rental 9.
