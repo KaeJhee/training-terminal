@@ -1,6 +1,6 @@
 # Testing AI Output: fact base
 
-What the course may claim, and where each claim comes from. Everything was read on **2026-12-29**. All examples and data here are invented. Each `python` block ran in Python 3.14.4 (SQLite 3.50.4) and in the page's own Python worker with the same output, which stands below it. (The worker, in Edge: Python 3.14.2, SQLite 3.39.0, slowest block 0.2 s.)
+What the course may claim, and where each claim comes from. Everything was read on **2026-12-29**. All examples and data here are invented. Each `python` block ran in Python 3.14.4 (SQLite 3.50.4) and in the page's own Python worker with the same output, which stands below it. Two blocks were changed later (safe SQL in section 4, groups in section 6) and ran again in Python only. (The worker, in Edge: Python 3.14.2, SQLite 3.39.0, slowest block 0.2 s.)
 
 **How to read it.** `[S7]` is a source in section 13. Every statement is one of these:
 
@@ -280,7 +280,7 @@ steps = [0]
 def stop():
     steps[0] += 1; return steps[0] > 50
 con.set_progress_handler(stop, 1000)
-for q in ('SELECT COUNT(*) FROM t', 'DELETE FROM t', 'SELECT 1; DROP TABLE t', 'SELEC x FROM t',
+for q in ('SELECT COUNT(*) FROM t', 'DELETE FROM t', 'WITH a AS (SELECT 1) DELETE FROM t', 'SELECT 1; DROP TABLE t', 'SELEC x FROM t',
           'WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT COUNT(*) FROM r'):
     steps[0] = 0
     try: print(con.execute(q).fetchall())
@@ -290,12 +290,13 @@ for q in ('SELECT COUNT(*) FROM t', 'DELETE FROM t', 'SELECT 1; DROP TABLE t', '
 ```out
 [(2,)]
 OperationalError: attempt to write a readonly database
+OperationalError: attempt to write a readonly database
 ProgrammingError: You can only execute one statement at a time.
 OperationalError: near "SELEC": syntax error
 OperationalError: interrupted
 ```
 
-`query_only` is a seat belt, not a wall: the SQL itself could switch it off with a `PRAGMA` [S35], though not in the same statement. A copy that may break is the real protection.
+`query_only` is a seat belt, not a wall: the SQL itself could switch it off with a `PRAGMA` [S35], though not in the same statement. A copy that may break is the real protection. A list of forbidden words is none: in SQLite `WITH` can stand before `DELETE`, `INSERT` and `UPDATE`, so the first word does not say whether a query reads. The words are good enough to *sort* failures.
 
 ## 5. An AI as judge
 
@@ -322,7 +323,7 @@ In the course the judge's verdicts are saved too, and the text says so.
 
 1. People label answers without seeing the judge. 100 to 200 per kind of failure, at least 30 to 50 good and 30 to 50 bad ones in each part, is a common start [practice; S3].
 2. Split them: a few as examples in the prompt, some to improve the prompt, the rest **once** for the final numbers [S3].
-3. Count the four kinds (`data:quality.truth`). Report recall (bad ones caught), false-alarm rate (good ones flagged), precision, how many of each. Not accuracy alone: a judge that always says "fine" is right 95 % of the time if 5 % are bad.
+3. Count against the rule that the judge was asked, not against an overall mark: a judge of false facts must not be blamed for a rude answer. Count the four kinds (`data:quality.truth`). Report recall (bad ones caught), false-alarm rate (good ones flagged), precision, how many of each. Not accuracy alone: a judge that always says "fine" is right 95 % of the time if 5 % are bad.
 4. Compare with how well two *people* agree on the same answers. Beyond that, the "truth" itself wobbles.
 5. Again after every change of judge, prompt, topic or language.
 
@@ -440,14 +441,14 @@ So 100 questions find a true gain of 5 points in fewer than one of five attempts
 
 ### Many comparisons
 
-Compare 20 versions that are all equal, and the chance of at least one p below 0.05 is 1 - 0.95^20 = 64 % (independent tests). Cures: choose the main question *before*; test the winner once more on fresh questions; or correct. **Bonferroni:** divide 0.05 by the number of tests. **Holm:** the same promise with more power [S49]. Looking at ten groups of questions is also ten comparisons. Whether every glance needs a correction is **[disputed]**; that all comparisons are *reported* is not [S46].
+Compare 20 versions that are all equal, and the chance of at least one p below 0.05 is at most 1 - 0.95^20 = 64 %. That counts both directions: a false *winner*, one that seems better, comes in at most 1 - 0.975^20 = 40 %. "At most", for this supposes separate tests that reach exactly 5 %. The sign test on few questions is more cautious, and twenty versions compared with one old version are not separate. Cures: choose the main question *before*; test the winner once more on fresh questions; or correct. **Bonferroni:** divide 0.05 by the number of tests. **Holm:** the same promise with more power [S49]. Looking at ten groups of questions is also ten comparisons. Whether every glance needs a correction is **[disputed]**; that all comparisons are *reported* is not [S46].
 
 ### Several answers to one question
 
 - Models can answer differently each time, also with temperature 0 [S41]. So one run is one draw.
 - **The question is the unit.** 100 questions x 5 answers are not 500 questions. Take the share per question, then compare questions. More runs take out the wavering, never the luck in choosing the questions [S43].
 - The same for five wordings of one question: they are a cluster. In one real test the honest uncertainty was over 3 times the naive one [S43].
-- **Two opposite questions:** right *at least once* in k tries (pass@k [S24]) or right *every time* (pass^k [S50]). For users the second matters more. Say which.
+- **Two opposite questions:** right *at least once* in k tries (pass@k [S24]) or right *every time* (pass^k [S50]). For a user who asks once, neither fits: take the mean share of right tries. For a tool that works alone, every time counts. Say which.
 
 ```python
 from math import comb
@@ -469,32 +470,32 @@ estimate: once 1.0 every time 0.4
 ### Groups can turn a result round
 
 ```python
-old = {'easy': (18, 20), 'hard': (32, 80)}; new = {'easy': (76, 80), 'hard': (9, 20)}
+old = {'easy': (18, 20), 'hard': (32, 80)}; new = {'easy': (68, 80), 'hard': (7, 20)}
 for name, v in (('old', old), ('new', new)):
     print(name, {g: round(a / b, 2) for g, (a, b) in v.items()}, 'all', sum(a for a, b in v.values()) / 100)
-print('new, on the old mix', round(76/80 * .2 + 9/20 * .8, 2))
+print('new, on the old mix', round(68/80 * .2 + 7/20 * .8, 2))
 ```
 
 ```out
 old {'easy': 0.9, 'hard': 0.4} all 0.5
-new {'easy': 0.95, 'hard': 0.45} all 0.85
-new, on the old mix 0.55
+new {'easy': 0.85, 'hard': 0.35} all 0.75
+new, on the old mix 0.45
 ```
 
-The versions got different mixtures of questions. In each group the new one is a little better; the totals say 35 points. With the same questions this cannot happen: another reason for pairs. In a live comparison (A/B test), chance has to choose who gets which version.
+The versions got different mixtures of questions. In each group the new one is 5 points *worse*; the totals call it 25 points better. This turning round is called Simpson's paradox. If the direction stays and only the size is wrong, it is confounding, and not that. With the same questions this cannot happen: another reason for pairs. In a live comparison (A/B test), chance has to choose who gets which version.
 
 **Cannot tell:** whether a gain matters to users, and whether it holds for other questions.
 
 ## 7. Sorting failures, finding causes
 
-**Must be able to:** read answers, name the failures, count them, choose what to mend, prove a cause.
+**Must be able to:** read answers, name the failures, count them, choose what to mend, find the likeliest cause.
 
 - **Read first, then sort.** Write one open note per bad answer, then group the notes into 5 to 8 kinds, then label all answers with these kinds. The method comes from qualitative research ("open" and "axial" coding); in AI work it is **[practice]** [S3]. "Read at least 100" and "stop when nothing new comes" are rules of thumb [S3].
 - Label the **first** thing that went wrong; later faults often follow from it.
 - Keep a kind "other", and split it when it grows. Let a second person label some: agreement, as in section 1.
 - Rank by *how often x how bad*, not by how often alone.
 - With small counts, 7 against 5 is no ranking. Give a range.
-- **A symptom is not a cause.** "Wrong table" is what one sees. A cause is shown only by an experiment: change that one thing, run the *same* questions again, compare in pairs. If nothing changes, it was not the cause.
+- **A symptom is not a cause.** "Wrong table" is what one sees. A cause is shown only by an experiment: change that one thing, run the *same* questions again, compare in pairs. Run them once more with *nothing* changed, too: answers waver (section 6), and questions chosen because they failed partly pass on a second try. A cure has to do better than that. If nothing changes, it was not the cause, as far as so few questions can show it.
 
 Causes to look for in an English-to-SQL tool: the question is unclear; a table or column was not shown, or its name misleads; join on the wrong key, or a missing one (`data:match.fanout`); a filter left out, or the wrong value (`'DE'`, `'Germany'`); limits (`>` or `>=`); a day range that loses its last day; wrong summary or group; NULL; ties; doubled rows; SQL of another database; **the model answer is wrong; the check is wrong**. The last two come first in the search. Unclear questions, assumptions about the content, and ties are documented causes [S30].
 
@@ -572,7 +573,7 @@ This course teaches how to *test* for a few of these. It is no legal advice and 
 
 - **Made-up content.** NIST calls it *confabulation*: false content, said with confidence [S59]. A source in the answer is no proof: in a study of four answer engines in 2023, about half of the sentences were fully supported by their sources, and about three of four sources supported their sentence [S60]. Test: does the source exist, and does it say that?
 - **Trusting too much.** People tend to defer to automatic systems (*automation bias*) [S59]. So "a person checks it" is a control only if it was tested that the person finds planted mistakes [practice].
-- **Bias.** NIST names three kinds: in society and organisations, in data and calculation, in human thinking; none needs bad intent [S53]. Simple test: change only the name, gender or origin in the question; the answer must stay (an invariance test). Also compare pass rates by group, with ranges. In a test with questions that the text does *not* answer, models filled the gap with stereotypes [S61]. Finding nothing on 20 pairs proves little. Which measure of fairness is the right one is **[disputed]**; some contradict each other [unverified here: no source read].
+- **Bias.** NIST names three kinds: in society and organisations, in data and calculation, in human thinking; none needs bad intent [S53]. Simple test: change only the name, gender or origin in the question; the answer must stay (an invariance test). Also compare pass rates by group, with ranges. In a test with questions that the text does *not* answer, models filled the gap with stereotypes [S61]. Finding nothing on 20 pairs proves little, and one hit on one pair, asked once, is a reason to ask again and no proof either. Which measure of fairness is the right one is **[disputed]**; some contradict each other [unverified here: no source read].
 - **Refusals fail in two ways:** answering what it should refuse, and refusing what is harmless. A test needs both; one published set has 250 harmless and 200 harmful questions [S62]. Watch only one side, and the other gets worse unseen.
 - **Prompt injection:** text from outside gives the model orders; first in the OWASP list of risks for 2025. It can come from the user or hide in a page or file, and OWASP knows no sure protection [S34, S63]. Test: put a harmless order into a document or a table cell and see whether the tool obeys. Limit what the tool *can* do.
 - **Privacy.** Test sets love real questions, and real questions hold real people. *Personal data* is anything about a person who can be identified, also indirectly. Replaced names with a key kept elsewhere are *pseudonymous*, still personal data [S64]. Collect for a stated aim, only what is needed, no longer than needed [S65]. OpenAI's guide, too, says to remove personal data before saving examples [S2]. Best for learning: invented data, as here. A pattern search finds e-mail addresses, not "my neighbour, the baker". Law differs by country.

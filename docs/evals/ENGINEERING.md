@@ -12,11 +12,11 @@ T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. Line number
 
 | | Limit | Today | After job 1 |
 |---|---|---|---|
-| `book-reader.js`, gzipped | 34,816 bytes | 21 bytes left | about 3,700 left (tried) |
+| `book-reader.js`, gzipped | 34,816 bytes | 21 bytes left | about 3,900 left (tried twice) |
 | `index.html`, gzipped | | 10,977 left | the course costs about 150 |
 | `beginner-bundle.js`, gzipped | | 19,110 left | the index of the course about 1,100 |
 | `book-evals.json` | 740 KB raw, 180 KB gzipped | as the first course: 716 KB for 17,000 words | set in job 2 |
-| SQL world | 16,000 characters | | `docs/evals/world/world.sql` has 11,408 |
+| SQL world | 16,000 characters | | `docs/evals/world/world.sql` has 11,666 |
 
 Limits of the page that the plan already keeps: 5 s for a Python run (the longest snippet, 2,000 rounds, stays far below 0.5 s on a computer), 34 signs a line on a phone, CSV files without a backslash, no `input()`, no numpy, SQLite 3.39.0 inside Python and 3.54.1 in SQL cells. **What the learner types is not kept**, so each project step holds the result of the one before.
 
@@ -28,11 +28,17 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 
 **Files:** `book-reader.js` to `src/book-reader.js`, `build.py`, `src/index.template.html`, `tests/book_guards.py`, docs that name the file.
 
-1. The source moves to `src/book-reader.js`. `build()` writes the root file without whole-line comments, and `--check` compares the two, as for `pyodide-worker.js`. `drop_comment_lines` (B:2097) must learn lines of `/* ... */` and accept the single backtick in ``split('`')``.
+1. The source moves to `src/book-reader.js`. `build()` writes the root file without whole-line comments, and `--check` compares the two, as for `pyodide-worker.js`. `drop_comment_lines` (B:2097) must learn lines of `/* ... */`. Its rule about an even number of backticks refuses eight lines of the reader (609, 615, 638, 654, 701, 725, 731, 950): each holds a backtick inside quotes or inside a regular expression. The rule stays, for it protects a text over two lines whose second line begins with `//`. But it counts only after quoted strings and regular expressions are taken out of the line; with this pattern none of the eight is left, and a real template over two lines is still refused (tried):
+
+   ```python
+   r"""(?<=[=(:,!&|?\s])/(?![/*\s])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n\[])+/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*\""""
+   ```
+
+   A trial with the comments cut gave 30,846 bytes gzipped, a clean `node --check`, and the eight books unchanged.
 2. `NAMES` (R:9) goes. The page gives the name: `label` beside `recordOf` in `BookHost.host()` (T:13460), read in the seven places that used the table.
 3. New lint in `check_template_tokens` (B:2024): the ids of `COURSES` in the template (T:12312) are those of `build.COURSES`, and each text with a version in `ASSET_V` stands in `VERSIONED` of `sw.js`. Without it the build is green and the course writes its progress into `ghost.book.v1` (tried).
 
-**Proof:** sizes from `build.py`; `tests/reader.mjs` as before, all parts, Chromium and Firefox; two new guards that go red when a course is taken out of the template, and when a file is taken out of `sw.js`; the eight books byte-identical.
+**Proof:** sizes from `build.py`; `node --check` on the file that is written; `tests/reader.mjs` as before, all parts, Chromium and Firefox; new guards that go red when a course is taken out of the template, when a file is taken out of `sw.js`, and when `src/book-reader.js` gets a template over two lines; the eight books byte-identical.
 
 ### Job 2. One place for each course
 
@@ -53,9 +59,10 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 3. Page: `ASSET_V` gets `book_evals` and `gloss_evals`; `COURSES` (T:12312) gets `evals: { label: 'AI testing', title: 'Testing AI Output', langs, about }`. `sw.js` `VERSIONED` gets `/book-evals.json` and `/glossary-evals.json`; the name of the cache stays.
 4. Tests that know only `data`: `answer_leak.mjs` :130 and :133, `book_set.py` :18 (read the ids from `build.py`), `book_gate.py` :879 (`EXAMPLES.get`) and `other_book` (skip the fixture if it has no sample), `book_site.mjs` :36, `reader.mjs` :291, :2161, :2258, `book_guards.py` :1056, the `TEXT` list of `sw_selfcheck.mjs`, `suite.sh` :84 and :91, `ci.yml` :268.
 5. `reader.mjs WRITTEN:<name>` fails if no book has that name. Today it passes and looks at nothing (tried).
-6. The stub: `book.json` with the 55 sections of COURSE.md (`"final": false`), `files/` and `world.sql` from `docs/evals/world/`, one entry `index` in the glossary, `terms.json`.
+6. The stub: `book.json` with the 55 sections of COURSE.md (`"final": false`), one entry `index` in the glossary, and `terms.json` with **all 80 ids** of COURSE.md 8. An entry that `terms.json` does not list is an error (B61), so without them no chapter job could build.
+7. The data: `files/` and `world.sql` are copied from `docs/evals/world/`. `check.py` compares the two copies on each run (`twice`), so nobody can change one of them alone.
 
-**Proof:** `python build.py`; `python tests/book_gate.py --book evals`; `node tests/answer_leak.mjs --track evals`; `python tests/book_set.py`; `reader.mjs COURSE` and `WRITTEN:evals`; `sw_selfcheck`; `book evals 1.2` and `glossary evals index` in the page; the record of a page read goes to `ghost.course.v1`.
+**Proof:** `python build.py`; `python tests/book_gate.py --book evals`; `node tests/answer_leak.mjs --track evals`; `python tests/book_set.py`; `reader.mjs COURSE` and `WRITTEN:evals`; `sw_selfcheck`; a draft does not open in the built page, so look at it with `node tests/lib/book_site.mjs --serve 8000 --content src/content` and the address `#book/evals`: section 1.2 and the glossary entry `index`; the record of a page read goes to `ghost.course.v1`.
 
 ### Job 3. Saved answers as text
 
@@ -64,13 +71,18 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 A `file` fence takes 60 signs a line, and an answer of an AI is longer. A new form of the same fence:
 
 ````
-```file name=answers.csv records=3-5 fields=question,answer
+```file name=answers.csv ids=Q08,Q11 version=1,3 fields=question,answer with=cases.csv
 ```
 ````
 
-The build reads the records from the course's file and writes them as wrapped paragraphs, `{t: 'html'}`, which the reader knows. The names of the fields stand in front in small type. So the text cannot differ from the data. No code in the reader. All text from the file goes through the build's escaping. Rules: the file and the fields exist, at most five records, and the words count for the section.
+- `ids=`: the records with these values in the column `id`, in this order. `answers.csv` has one row for each version, so Q11 stands there four times, 60 rows apart, and a range could not show 1 beside 3.
+- `version=`: only for a file with that column. The versions of one id follow each other.
+- `with=`: a second file with one row for each id. A field that the first file does not have comes from there: `question` stands in `cases.csv`, `answer` in `answers.csv`. A field that comes from the second file is shown once for each id.
+- `fields=`: what is shown, in this order.
 
-**Proof:** guards for a wrong name, a wrong field, a range outside the file, and a `<` in an answer; the page at 375 px without a sideways scroll bar; the other books byte-identical.
+The build reads the records from the course's files and writes them as wrapped paragraphs, `{t: 'html'}`, which the reader knows. The names of the fields stand in front in small type. So the text cannot differ from the data. No code in the reader. All text from the files goes through the build's escaping. Rules: the files, ids, versions and fields exist; a field in `fields=` that both files have (`kind`) is an error, so that nobody has to guess which one is shown; at most five records; and the words count for the section.
+
+**Proof:** guards for a wrong name, a wrong id, a version that is not there, a field that neither file has, a field that only the second has and `with=` is missing, two rows for one id in the second file, and a `<` in an answer; the page at 375 px without a sideways scroll bar; the other books byte-identical.
 
 ### Job 4. The courses on the home screen
 
@@ -86,7 +98,7 @@ The build reads the records from the course's file and writes them as wrapped pa
 
 **Files:** `src/content/books/evals/files/`, `world.sql`, `tests/book_gate.py` (or a module beside it).
 
-`facts()` of `docs/evals/world/check.py` becomes the course's `world_proof`: 46 facts, each worked out from the files. It runs with `book_gate.py --book evals`. As for the first course, each rule must go red on a copy with one mistake: at least one changed mark, one changed query of Scribe, one changed row of `tables.csv`, one changed number in `world.sql`.
+`facts()` of `docs/evals/world/check.py` becomes the course's `world_proof`: 58 facts, each worked out from the files. It runs with `book_gate.py --book evals`. As for the first course (`WORLD_BROKEN`), **each fact gets a broken copy of its own** and must go red on it: 58 copies, not one for each kind of file. Take real slips: a `kind` turned round in `answers.csv`, 28:15 for 18:15 in `must`, a letter with 4 people and a record with 3, a number of a good answer that stands nowhere in the sheet, one changed number in the table `live`.
 
 `python docs/evals/world/check.py --replies tests/fixtures/book_replies.evals.json` writes what each wrong answer must be told, in the form that the gate reads. Add to it, for every task and step, two or three right answers that a reader would type in another way.
 
@@ -94,33 +106,35 @@ The build reads the records from the course's file and writes them as wrapped pa
 
 ### Jobs 6 to 12. The seven chapters
 
-**Files, each job its own:** `src/content/books/evals/NN-<stem>.md`, `src/content/glossary/evals/<stem>.md`, and nothing else. `terms.json`, `book.json` and `world/cells/` have one owner, who runs job 13.
+**Files, each job its own three:** `src/content/books/evals/NN-<stem>.md`, `src/content/glossary/evals/<stem>.md` and `docs/evals/world/cells/N-<stem>.md`. `terms.json`, `book.json`, the data and COURSE.md have one owner, who runs job 13; whoever needs a change there asks.
+
+Each job runs in a **checkout of its own**, for `build.py` writes `index.html`, `beginner-bundle.js` and `books/`, and two builds in one folder disturb each other. The built files are not committed with a chapter; job 13 builds once for all.
 
 | Job | Chapter | Sections | Words |
 |---|---|---|---|
-| 6 | `good` | 7 | 1,760 |
-| 7 | `cases` | 7 | 1,740 |
-| 8 | `rules` | 9 | 2,330 |
-| 9 | `judge` | 7 | 1,840 |
+| 6 | `good` | 7 | 1,810 |
+| 7 | `cases` | 7 | 1,770 |
+| 8 | `rules` | 9 | 2,400 |
+| 9 | `judge` | 7 | 1,860 |
 | 10 | `compare` | 8 | 2,090 |
-| 11 | `decide` | 9 | 2,370 |
-| 12 | `scribe` | 8 | 1,780 |
+| 11 | `decide` | 9 | 2,410 |
+| 12 | `scribe` | 8 | 1,810 |
 
-The numbers are targets for the text of the chapter; ten percent over is the most. The cells are copied from `docs/evals/world/cells/` without the `reply:` lines. If something in a cell must change, the writer changes it there and runs `check.py --only <stem>`.
+The numbers are targets for the text of the chapter; ten percent over is the most. The cells are copied from `docs/evals/world/cells/` without the `reply:` lines. If something in a cell must change, the writer changes it in `N-<stem>.md` first and runs `check.py --only <stem>`.
 
-**Proof for each:** `python build.py` without a voice error; `book_gate.py --book evals --only <stem>` if the gate has it, else the whole; `WRITTEN:evals` at 375 px; a fresh reader who does every task by the text alone; an expert who checks each claim against FACTS.md, above all 4.3 to 4.6, 5.3 to 5.6, 6.4 and 6.7.
+**Proof for each:** `python build.py` without a voice error; `book_gate.py --book evals --only <stem>` if the gate has it, else the whole; `WRITTEN:evals` at 375 px; a fresh reader who does every task by the text alone; an expert who checks each claim against FACTS.md, above all 4.3 to 4.6, 5.3 to 5.8, 6.2, 6.4, 6.5 and 6.7.
 
 ### Job 13. The frame
 
 **Files:** `00-welcome.md` (150 words: what it is, that all answers are invented and saved, where to start), `book.json`, `terms.json`, links between the chapters, the "Before it" lines, `common_words`.
 
-**Proof:** total between 12,500 and 17,000 words, aim 15,500; no word explained twice; each word of COURSE.md 8 has its entry; every `<<sec:...>>` leads somewhere; each "What it cannot tell" is there (41 of them).
+**Proof:** total between 12,500 and 17,000 words, aim 15,700; the build also with `"final": true`, for B2 and B3 are notices in a draft and errors after it; no word explained twice; each word of COURSE.md 8 has its entry; every `<<sec:...>>` leads somewhere; each "What it cannot tell" is there (41 of them).
 
 ### Job 14. The project, as a stranger does it
 
-Somebody who has not seen the keys does steps 7.1 to 7.8 in the page, with the hints and with wrong answers. For each step: at least three wrong programs that are in no list. They must fail, and no cause may be wrong. Then the same with the coach file and an AI assistant that has only that file: it must not write the answer.
+Somebody who has not seen the keys does steps 7.1 to 7.8 in the page (a draft opens as in the proof of job 2), with the hints and with wrong answers. For each step: at least three wrong programs that are in no list. They must fail, and no cause may be wrong. About ninety such programs were tried on the plan; the ones that passed or heard a wrong cause are now in the cells. Look for new ones, above all for a safety step that lets a write through. Then the same with the coach file and an AI assistant that has only that file: it must not write the answer.
 
-**Also here:** the longest step (`scribe-rows`, 81 lines) on a real phone. It builds a castle 120 times and takes 0.16 s on a computer, and a step runs once more for each check with a `run`. If a phone needs more than 2 s, build each castle once and reset it.
+**Also here:** the longest step (`scribe-rows`, 81 lines) on a real phone. It builds a castle 120 times and takes 0.13 s in the page on a computer, and a step runs once more for each check with a `run`. If a phone needs more than 2 s, build each castle once and reset it.
 
 **Optional, only after job 1:** a Copy button beside an output, for the verdict of 7.8. Without it, select and copy works.
 
@@ -132,12 +146,12 @@ Somebody who has not seen the keys does steps 7.1 to 7.8 in the page, with the h
 
 ## 3. How a snippet is judged today
 
-`docs/evals/world/check.py` uses the repository's own parts, not a copy of them: it writes `cells/*.md` into a throw-away book, lets `build.py --dump-book` read it, and gives the result to `tests/book_bench.py` and `tests/lib/step_checks.py`. So the grammar is the one of the final book. Rules it adds: each wrong answer has the reply that the reader will get; 34 signs a line; at least one other right answer and two wrong ones for each task; the widget words of a section stay under its target; every id stands once in COURSE.md. `leak.py` does the same for `tests/answer_leak.mjs`.
+`docs/evals/world/check.py` uses the repository's own parts, not a copy of them: it writes `cells/*.md` into a throw-away book, lets `build.py --dump-book` read it, and gives the result to `tests/book_bench.py` and `tests/lib/step_checks.py`. So the grammar is the one of the final book. Rules it adds: each wrong answer has the reply that the reader will get; the untouched start of a project step hears a cause; 34 signs a line; at least one other right answer and two wrong ones for each task; the widget words of a section stay under its target, counted with a checkpoint of 95 words (the first course has 94 on average); every id stands once in COURSE.md, and each link of COURSE.md to another book leads to a section; the data here and in the book are the same. `leak.py` does the same for `tests/answer_leak.mjs`.
 
 It registers the course in memory only (`course(build)`), so it runs before job 2. After job 2 that function can go.
 
 ## 4. Not checked
 
-- The snippets ran in CPython 3.14 and in the SQL bench of the repository, not in the page's Pyodide. The calls that differ most (`sqlite3` with `query_only`, `set_progress_handler`, a cell of 5 s) were measured there by the scout. Job 5 runs the rest there.
+- The snippets ran in CPython 3.14 and in the SQL bench of the repository. A reviewer ran the 178 programs of the first draft in the page's own Python and SQLite in Edge, without a difference. Many of them have changed since; job 5 runs all of them there again.
 - A real phone, Safari, and a screen reader.
 - Whether a beginner understands it: job 14, and the owner's own reading.

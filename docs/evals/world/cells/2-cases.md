@@ -367,6 +367,19 @@ reject:
                 t['promise'])
           print('  ', t['changed'])
 reply: That finds the pairs that stay and should move. One pair does it the other way round.
+reject:
+  import csv
+  with open('twins.csv') as f:
+      twins = list(
+          csv.DictReader(f))
+  for t in twins:
+      same = (t['before']
+              == t['after'])
+      if same != t['promise']:
+          print(t['id'],
+                t['promise'])
+          print('  ', t['changed'])
+reply: `same` is True or False, and the promise is a word, so they are never equal. First ask `t['promise'] == 'stay'`.
 expect:
   T04 stay
      Tom, Fatima
@@ -375,14 +388,15 @@ expect:
   T10 move
      up the tower, with a dog
 coach: same\s*==\s*stay => Those are the pairs that keep their promise. You want the others.
-coach: if\s+stay\s+and\s+not\s+same\s*: => That finds a pair that moved and should stay. Two pairs stay, and should move: look for them too.
-coach: if\s+same\s+and\s+not\s+stay\s*: => That finds the pairs that stay and should move. One pair does it the other way round.
+coach: same\s*[!=]=\s*t\['promise'\] => `same` is True or False, and the promise is a word, so they are never equal. First ask `t['promise'] == 'stay'`.
+coach: if\s+(stay\s+and\s+not\s+same|not\s+same\s+and\s+(stay|t\['promise'\]\s*==\s*'stay'))\s*: => That finds a pair that moved and should stay. Two pairs stay, and should move: look for them too.
+coach: if\s+same\s+and\s+(not\s+stay|t\['promise'\]\s*==\s*'move')\s*: => That finds the pairs that stay and should move. One pair does it the other way round.
 coach: ^(?![\s\S]*promise'\]\s*[=!]=) => The program does not look at the promise yet. For `move` it is right that the answers differ.
 miss: Three pairs break their promise. For each: its id, `stay` or `move`, and what was changed.
 hint: There are two ways to break it: same and `move`, or not the same and `stay`.
 ```
 
-# cases.leak It has seen the question (240)
+# cases.leak It has seen the question (270)
 
 ```python body id=looks-different
 test = 'Who built the castle?'
@@ -552,12 +566,38 @@ reject:
           left = left + 1
   print(left, 'are left')
 reply: Capital letters still make a difference. Make all letters small.
+reject:
+  import csv
+  examples = [
+      'do you take cheques',
+      'Who built  the castle?',
+      'May I bring my dog?',
+      'Is the moat deep?']
+  def plain(text):
+      text.lower()
+      text.replace('?', '')
+      return ' '.join(text.split())
+  shown = {plain(e)
+           for e in examples}
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+  left = 0
+  for c in cases:
+      asked = plain(c['question'])
+      if asked in shown:
+          print(c['id'], 'shown')
+      else:
+          left = left + 1
+  print(left, 'are left')
+reply: A text does not change itself. Put the new one back: `text = text.lower()`.
 expect:
   Q24 shown
   Q34 shown
   Q57 shown
   57 are left
 coach: def plain\(text\):\s*\n\s*return text\s*\n => `plain` gives the text back as it is, so only an exact copy is found.
+coach: \n\s*text\.(lower|casefold|replace|split)\( => A text does not change itself. Put the new one back: `text = text.lower()`.
 coach: ^(?![\s\S]*(lower|casefold)\() => Capital letters still make a difference. Make all letters small.
 coach: ^(?![\s\S]*'\?') => The question mark still makes a difference: `cheques` is not `cheques?`.
 coach: ^(?![\s\S]*(split\(\)|'  '|\\s)) => Between two words there may still be two spaces. `' '.join(text.split())` leaves one.
@@ -607,7 +647,7 @@ print(scores[0], max(scores))
 ```widget cell id=whole-families
 lang: python
 title: Keep families together
-task: Every third question goes into the drawer. But questions about one fact are a family, and now many families are split. Take every third family instead, with all its questions. The last number, the split families, must be 0.
+task: Every third question goes into the drawer. But questions about one fact are a family, and now many families are split. Take every third family instead, the first one too, with all its questions. The last number, the split families, must be 0.
 code:
   import csv
   with open('cases.csv') as f:
@@ -763,9 +803,63 @@ reject:
   print(len(drawer), len(rest),
         len(split))
 reply: Now every third family stays outside, and the drawer has all the others. Turn it round.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+
+  def family(c):
+      if c['kind'] == 'unknown':
+          return c['id']
+      return 'fact ' + c['fact']
+
+  families = []
+  for c in cases:
+      if family(c) not in families:
+          families.append(family(c))
+  kept = families[2::3]
+  drawer = [c for c in cases
+            if family(c) in kept]
+  rest = [c for c in cases
+          if c not in drawer]
+  ours = {family(c) for c in drawer}
+  theirs = {family(c) for c in rest}
+  split = ours & theirs
+  print(len(drawer), len(rest),
+        len(split))
+reply: No family is split, that is right. But begin with the first one: `families[::3]`.
+reject:
+  import csv
+  with open('cases.csv') as f:
+      cases = list(
+          csv.DictReader(f))
+
+  def family(c):
+      if c['kind'] == 'unknown':
+          return c['id']
+      return 'fact ' + c['fact']
+
+  families = []
+  for c in cases:
+      if family(c) not in families:
+          families.append(family(c))
+  kept = families[::3]
+  drawer = [c for c in cases
+            if c['fact'] in kept]
+  rest = [c for c in cases
+          if c not in drawer]
+  ours = {family(c) for c in drawer}
+  theirs = {family(c) for c in rest}
+  split = ours & theirs
+  print(len(drawer), len(rest),
+        len(split))
+reply: The drawer is empty. The chosen families have names such as `fact 3`, and `family(c)` gives them.
 expect:
   26 34 0
 coach: drawer\s*=\s*families => Now the drawer holds the names of families. It must hold the questions that belong to them.
+coach: families\[[12]::3\] => No family is split, that is right. But begin with the first one: `families[::3]`.
+coach: if\s+(c|c\['\w+'\])\s+in\s+(kept|families) => The drawer is empty. The chosen families have names such as `fact 3`, and `family(c)` gives them.
 coach: families\[:3\] => `[:3]` takes the first three families, all about opening hours. Every third is `[::3]`.
 coach: drawer\s*=\s*cases\[::3\] => This takes every third question, and tears the families apart. Choose from `families` first.
 coach: drawer[^\n]*\n?[^\n]*not\s+in\s+kept => Now every third family stays outside, and the drawer has all the others. Turn it round.
@@ -776,16 +870,18 @@ hint: First a list of every third family. Then a list of the cases whose family 
 # cases.size How many are enough? (250)
 
 ```python body id=none-is-not-never
-for n in (30, 100, 300):
-    most = 1 - 0.05 ** (1 / n)
-    print(n, round(most, 3),
-          round(3 / n, 3))
+p = 0.03
+for n in (1, 2, 30, 100, 300):
+    unseen = (1 - p) ** n
+    print(n, round(unseen, 3))
 ```
 
 ```output
-30 0.095 0.1
-100 0.03 0.03
-300 0.01 0.01
+1 0.97
+2 0.941
+30 0.401
+100 0.048
+300 0.0
 ```
 
 ```widget cell id=how-many-to-see
@@ -834,6 +930,13 @@ reject:
       n = round(1 / p)
       print(p, n)
 reply: Ten answers for one mistake in ten: that is the average. In one of three such samples you see none.
+reject:
+  for p in (0.1, 0.05, 0.01):
+      n = 1
+      while 1 - (1 - p) ** n > 0.95:
+          n = n + 1
+      print(p, n)
+reply: `while` goes on as long as its test is True. Go on while the chance is still below 0.95.
 expect:
   0.1 29
   0.05 59
@@ -841,7 +944,8 @@ expect:
 coach: 1\s*-\s*p\s*\*\* => `p ** n` is the chance to see the mistake every time. You want the chance to miss it every time, `(1 - p) ** n`.
 coach: 1\s*/\s*p => Ten answers for one mistake in ten: that is the average. In one of three such samples you see none.
 coach: <\s*0\.5\b => That is a chance of one half. The task asks for 0.95.
-coach: ^(?![\s\S]*while)[\s\S]*\bif\b => An `if` adds 1 once. Go on until the chance is big enough: that is a `while`.
+coach: while[^\n]*>=?\s*0\.95 => `while` goes on as long as its test is True. Go on while the chance is still below 0.95.
+coach: ^(?![\s\S]*while)[\s\S]*\bif\b[^\n]*\n\s*n\s*(\+=|=\s*n) => An `if` adds 1 once. Go on until the chance is big enough: that is a `while`.
 miss: Three lines: `p`, and the smallest number of answers. The first is below 30.
 hint: `while` does the same as `if`, but it asks again after each round.
 ```
@@ -1075,6 +1179,7 @@ expect:
   11 of 22
 coach: 'of',\s*24 => Two letters are out, so they are no part of the test any more. Divide by those that are left.
 coach: for\s+r\s+in\s+rows\s*\)\s*\n\s*print => This still counts the good marks of the two letters that you took out.
+coach: \.(lower|casefold)\s*\n => `lower` does its work only with brackets behind it: `lower()`.
 coach: ^(?![\s\S]*(lower|casefold)\() => Nothing was found, since the prompt has small letters only. Make the letter small first.
 miss: Two ids, then one line such as `7 of 9`.
 hint: Compare both in the same form: `r['letter'].lower()`.

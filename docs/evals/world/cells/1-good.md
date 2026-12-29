@@ -1,4 +1,22 @@
-# good.sure It sounds sure (240)
+# good.sure It sounds sure (250)
+
+```python body id=how-the-rows-get-in
+import csv
+with open('answers.csv') as f:
+    rows = list(csv.DictReader(f))
+print(len(rows), 'answers')
+first = rows[0]
+print(first['id'])
+print(first['version'] == 1)
+print(first['version'] == '1')
+```
+
+```output
+240 answers
+Q01
+False
+True
+```
 
 ```python body id=two-voices
 import csv, textwrap
@@ -417,7 +435,7 @@ code:
   marks = {
       'Edmund': [5, 5, 5, 1, 4],
       'Priya': [4, 4, 4, 4, 4],
-      'Tom': [5, 1, 5, 5, 4]}
+      'Tom': [5, 3, 5, 5, 2]}
   for name, m in marks.items():
       bad = 0
       print(name,
@@ -426,7 +444,7 @@ key:
   marks = {
       'Edmund': [5, 5, 5, 1, 4],
       'Priya': [4, 4, 4, 4, 4],
-      'Tom': [5, 1, 5, 5, 4]}
+      'Tom': [5, 3, 5, 5, 2]}
   for name, m in marks.items():
       bad = 0
       for x in m:
@@ -438,7 +456,7 @@ accept:
   marks = {
       'Edmund': [5, 5, 5, 1, 4],
       'Priya': [4, 4, 4, 4, 4],
-      'Tom': [5, 1, 5, 5, 4]}
+      'Tom': [5, 3, 5, 5, 2]}
   for name, m in marks.items():
       bad = len([x for x in m if x < 3])
       print(name,
@@ -454,7 +472,7 @@ reject:
   marks = {
       'Edmund': [5, 5, 5, 1, 4],
       'Priya': [4, 4, 4, 4, 4],
-      'Tom': [5, 1, 5, 5, 4]}
+      'Tom': [5, 3, 5, 5, 2]}
   bad = 0
   for name, m in marks.items():
       for x in m:
@@ -467,7 +485,7 @@ reject:
   marks = {
       'Edmund': [5, 5, 5, 1, 4],
       'Priya': [4, 4, 4, 4, 4],
-      'Tom': [5, 1, 5, 5, 4]}
+      'Tom': [5, 3, 5, 5, 2]}
   for name, m in marks.items():
       bad = 0
       for x in m:
@@ -480,18 +498,46 @@ reject:
   marks = {
       'Edmund': [5, 5, 5, 1, 4],
       'Priya': [4, 4, 4, 4, 4],
-      'Tom': [5, 1, 5, 5, 4]}
+      'Tom': [5, 3, 5, 5, 2]}
   for name, m in marks.items():
       bad = min(m)
       print(name,
             sum(m) / len(m), bad)
 reply: `min` gives the lowest mark. The task asks how many are below 3.
+reject:
+  marks = {
+      'Edmund': [5, 5, 5, 1, 4],
+      'Priya': [4, 4, 4, 4, 4],
+      'Tom': [5, 3, 5, 5, 2]}
+  for name, m in marks.items():
+      bad = 0
+      for x in m:
+          if x <= 3:
+              bad = bad + 1
+      print(name,
+            sum(m) / len(m), bad)
+reply: A 3 is not below 3. The test is `x < 3`.
+reject:
+  marks = {
+      'Edmund': [5, 5, 5, 1, 4],
+      'Priya': [4, 4, 4, 4, 4],
+      'Tom': [5, 3, 5, 5, 2]}
+  for name, m in marks.items():
+      bad = 0
+      for x in m:
+          if x < 3:
+              bad = bad + x
+      print(name,
+            sum(m) / len(m), bad)
+reply: That adds up the marks. You want to know how many there are, so add 1 for each.
 expect:
   Edmund 4.0 1
   Priya 4.0 0
   Tom 4.0 1
 coach: \bmin\( => `min` gives the lowest mark. The task asks how many are below 3.
 coach: x\s*>=?\s*\d => That counts the good marks. Below 3 is `x < 3`.
+coach: x\s*<=\s*3|x\s*<\s*4 => A 3 is not below 3. The test is `x < 3`.
+coach: bad\s*(\+=|=\s*bad\s*\+)\s*x\b => That adds up the marks. You want to know how many there are, so add 1 for each.
 coach: bad\s*=\s*0\s*\n\s*for\s+name => The count goes on from one guide to the next. Set `bad` back to 0 for each of them, inside the loop.
 coach: bad\s*=\s*0\s*\n\s*print => `bad` is still 0. Go through the marks `m`, and count those below 3.
 miss: Each line: the name, the average, and the number of marks below 3.
@@ -628,18 +674,58 @@ reject:
       kappa = (agree - luck) / (1 - luck)
       print(rule, round(agree, 2), round(kappa, 2))
 reply: `y` and `e` are counts here. Make shares of them first: divide each by 24.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite', 'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      luck = y / 24 + e / 24
+      kappa = (agree - luck) / (1 - luck)
+      print(rule, round(agree, 2), round(kappa, 2))
+reply: Both say fail by chance is a part of a part. Multiply the two shares, do not add them.
+reject:
+  import csv
+  with open('raters.csv') as f:
+      rows = list(csv.DictReader(f))
+  for rule in ('true', 'polite', 'helpful'):
+      same = y = e = 0
+      for r in rows:
+          if r['rule'] == rule:
+              a = r['yusra']
+              b = r['edmund']
+              same += a == b
+              y += a == 'fail'
+              e += b == 'fail'
+      agree = same / 24
+      p = y / 24
+      q = e / 24
+      luck = p * q * (1 - p) * (1 - q)
+      kappa = (agree - luck) / (1 - luck)
+      print(rule, round(agree, 2), round(kappa, 2))
+reply: They fail together or they pass together. Those are two ways to agree, so put a `+` between them.
 expect:
   true 0.92 0.83
   polite 0.92 -0.04
   helpful 0.62 0.22
 coach: luck\s*=\s*0\.5 => `luck` is still 0.5 for every rule. It depends on how often each of the two says fail.
 coach: ^(?![\s\S]*\be\s*/\s*24)(?![\s\S]*24\s*\*\s*24)[\s\S]*1\s*-\s*[ye]\b => `y` and `e` are counts here. Make shares of them first: divide each by 24.
-coach: ^(?![\s\S]*(1|24)\s*-\s*[ye]) => That is the luck of saying fail together. They can also say pass together: add `(1 - y / 24) * (1 - e / 24)`.
+coach: luck\s*=\s*\(*(y|p)\s*(/\s*24)?\s*\+\s*(e|q)\b => Both say fail by chance is a part of a part. Multiply the two shares, do not add them.
+coach: luck\s*=[^+=]*\*\s*\(\s*1\s*-[^+=]*\n\s*kappa => They fail together or they pass together. Those are two ways to agree, so put a `+` between them.
+coach: luck\s*=\s*[(]*[a-z]\w*\s*(/\s*24)?\s*[)]*\s*\*\s*[(]*\s*[a-z]\w*\s*(/\s*24)?\s*[)]*\s*\n => That is the luck of saying fail together. They can also say pass together: add `(1 - y / 24) * (1 - e / 24)`.
 miss: Luck is the share where both say fail by chance, plus the share where both say pass by chance.
 hint: If one says fail in half of the cases and the other in a third, both say it by chance in `1/2 * 1/3` of them.
 ```
 
-# good.mend Mend the rule, not the people (240)
+# good.mend Mend the rule, not the people (280)
 
 ```python body id=where-they-differ
 import csv
@@ -849,12 +935,23 @@ reject:
   luck = y * e
   print(round(same / n, 2), round((same / n - luck) / (1 - luck), 2))
 reply: Both can also say pass by chance. Add that share to `luck`.
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = len(rows)
+  same = sum(r['yusra'] == r['edmund'] for r in rows)
+  y = sum(r['yusra'] == 'fail' for r in rows) / n
+  e = sum(r['edmund'] == 'fail' for r in rows) / n
+  luck = y * e + (1 - y) * (1 - e)
+  print(round(same / n, 2), round(same / n - luck, 2))
+reply: One line with two numbers: the agreement, then kappa. Kappa divides by `1 - luck`.
 expect:
   0.79 0.57
 coach: luck\s*=\s*0\.5 => Luck is not always 0.5. It comes from how often each of the two says fail.
 coach: luck\s*=\s*y\s*\*\s*e\s*\n => Both can also say pass by chance. Add that share to `luck`.
-coach: same / n(?![\s\S]*luck) => The agreement is there. Kappa needs `luck` too, as in 1.5.
-miss: One line with two numbers: the agreement, then kappa.
+coach: ^(?![\s\S]*luck) => The agreement is there. Kappa needs `luck` too, as in 1.5.
+miss: One line with two numbers: the agreement, then kappa. Kappa divides by `1 - luck`.
 hint: First the share of fail for each of the two. Then luck: both fail, or both pass.
 ```
 

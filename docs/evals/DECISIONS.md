@@ -23,25 +23,29 @@ Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEE
 | 6 | 60 questions, not 200 | a reader can look at all of them, and the page stays fast. The price: only large differences can be shown. So 1 to 3 is a gain of 12, and 3 to 4 honestly cannot be proved |
 | 7 | The **truth** about each answer is a column set by a person, and everything else is worked out | the check script never repeats a claim from the text; it calculates it |
 | 8 | The mild judge misses **long** bad answers | so its weakness has a pattern that one can find by reading, and it prepares 4.5. Its agreement (0.80 against 0.78 for a lazy judge) looks good until one asks |
-| 9 | Version 3 is the better one and still not fit for release; version 4 is not provably better and is | this is the point of chapter 6: a decision is no sum |
+| 9 | Version 3 is the better one and still not fit for release; version 4 is not provably better and is | this is the point of chapter 6: a decision is no sum. The yes for version 4 rests on 40 new questions (37 good, low end 0.801), not on the 60 it was mended on |
 | 10 | The exact sign test, and no other test | it can be explained with coins, it is a sum of ten lines, and it is right for small numbers. Its usual name (McNemar) stands once |
 | 11 | Bootstrap for the size of a gain | the same lines work for any measure, and the reader sees where the range comes from. 2,000 rounds, for phones |
 | 12 | Rogan and Gladen for a score read through a judge | a formula of one line, with its conditions. The range of the mended value is named, not calculated: that sum is too long for this reader |
 | 13 | BLEU, ROUGE, perplexity and embeddings get one sentence each and one example of shared words | the learner meets the names in every tool and in exams. Here they would measure the wrong thing, and the example shows why |
 | 14 | Results are compared as a **bag** (`Counter`), and as a list only if the question asks for an order | a set hides doubled rows, and well-known test programs differ here (FACTS 4) |
 | 15 | Two sets of rows in the project, and neither is enough | three answers are right by luck on the first set, and two mistakes are hidden by the second |
-| 16 | One key is wrong, and the learner has to find it | in published test sets of this kind many keys are wrong. A tester who trusts every key blames the tool |
+| 16 | One key is wrong, and the learner has to find it: the step names neither the case nor who is wrong | in published test sets of this kind many keys are wrong. A tester who trusts every key blames the tool |
 | 17 | One query deletes | a tool that writes is the clearest case for a gate, and a reason to run foreign SQL safely, by limits and not by a prompt |
 | 18 | The final verdict is "not yet", though 26 of 30 are right and the gain is no luck | an exercise that ends in "yes" teaches to look for a yes |
 | 19 | Steps 6 to 8 read the results of the earlier steps from a list or a file | nothing that the learner types is kept, and 80 lines of repeated code teach nothing |
-| 20 | In 7.8 only two sentences are free text, and the program asks no more than that they exist | no program can judge them, and it should not look as if it did. The checklist and the six questions do that work |
+| 20 | In 7.8 only two sentences are free text, and the program asks no more than that they exist | no program can judge them, and it should not look as if it did. The checklist and the seven questions do that work |
 | 21 | Hidden rows, questions and marks in almost every check | an answer fitted to what is visible fails. All of it stands in the book file and can be read there: it is for practice, not for a certificate |
 | 22 | A workshop on Squire's letters ends chapters 1 to 6 | the same method on another kind of output shows that it was understood |
-| 23 | Target 14,060 words with the welcome, not 15,500 | the first course grew by nine percent while it was written |
+| 23 | Target 14,300 words with the welcome, not 15,700 | the first course grew by nine percent while it was written |
 | 24 | Snippets in the grammar of the final book, judged by the repository's own benches | the first course had a checker of its own, and the cells had to be rewritten. Here a writer copies them |
 | 25 | `reply:` under each wrong answer | the plan shows what the reader is told, and the gate gets the same list as a file |
 | 26 | CSV, not JSON files | the build refuses a backslash in a course's file, and a sheet can be opened by everybody. JSON appears where it belongs: as Squire's output |
 | 27 | No library beside Python's own | nothing else loads in the page. The sums are short enough to be read, and that is the better lesson |
+| 28 | The strict judge is measured against the one rule it was asked (`untrue`), the mild one against Yusra's whole mark | each judge by its own question. A judge of facts must not be blamed for a rude answer, nor praised for failing one |
+| 29 | The total in 5.7 turns round: the new version is worse in both kinds and better in the total | then it may be called Simpson's paradox, and nobody forgets it |
+| 30 | A trial in which nothing is changed stands beside the three cures of 6.2 | questions chosen because they failed partly pass on a second try |
+| 31 | Every project step tells the untouched start what is wrong, and `check.py` proves it | whoever presses Check first must not read "cause: not known" |
 
 ## 3. Weighed and left out
 
@@ -49,17 +53,43 @@ Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEE
 |---|---|
 | Calling a real model in the page | key, cost, network, and another answer every day: no lesson could be true twice |
 | A chapter on how language models work | another subject. One sentence in 1.1 is enough to test one |
-| Testing of agents with many steps, or of search in documents | a further course. The rules here (criteria, set, judge, compare) carry over |
+| Testing of agents with many steps, or of search in documents | a further course. The rules here (criteria, set, judge, compare) carry over. COURSE.md 6 names the steps of an agent as not carried |
 | An own section for bias or for privacy | each would promise more than one page can hold. Bias is a twin test (2.3), privacy a task (6.6), and both say what is missing |
 | Error bars for the judge's corrected score, tests with more than two versions, sample size formulas | too much for this reader; FACTS.md has them, for the experts who review |
-| A certificate of the course | the checks can be read by anybody. The verdict and the answers to the six questions are worth more |
+| A certificate of the course | the checks can be read by anybody. The verdict and the answers to the seven questions are worth more |
 
-## 4. Checked, and how
+## 4. Decided differently from the proposed cure
 
-- `python docs/evals/world/check.py`: 55 examples, 53 tasks, 8 steps with 44 known mistakes, 218 wrong answers, 761 rules, 46 facts. All of it green.
-- `python docs/evals/world/leak.py`: 244 pieces of code against the graded questions of SQL and Python, 0 findings.
+Three reviewers (a learner, an expert, a builder) read the first draft and ran it. Each finding was tried again before anything was changed, and each of them held. Most were mended as proposed. These were mended in another way:
+
+| Finding | Proposed | Done, and why |
+|---|---|---|
+| The locked set is taught and never opened | version 4 on about 26 fresh questions | 40, in `fresh.csv`. With 26, even 25 good ones would have a low end of 0.81 and one more mistake would fall under the mark: the number would say nothing |
+| The strict judge is asked one rule and counted by another | flip three marks, count against `true` | both, and the table `verdicts` got the column `untrue`. So the reader sees the two ways to count in one query |
+| Version 3 changed three things, not two | another name for its prompt | done. A comparison of 1 and 3 then prints the same list as 2 and 3, so the task tells the reader to keep its loop, and the check asks for it |
+| "Simpson" was none | turn the data round, or drop the name | the data turns round. The text says that 0.05 less is one answer in 20, so "worse" is not shown either |
+| Week 6 was called luck | other words, or other numbers | both: 18 bad answers, so that a line at two steps rings, and "luck can do that, in about one week of sixty" |
+| Week 8, tricky questions | "too few to say", or 13 bad of 20 | 13 of 20. The lesson is "both kinds moved", and it should be true |
+| Herald fails Q30 in the test and passes it five times | change Q30 | four questions changed (Q22, Q30, Q36, Q48). Now the first try of all 20 is the saved answer of version 3, and a fact proves it |
+| `shape` stops at `null` and `26` | add the test for a dict | it stands in the start, for it is not what the task asks. The last lines try it |
+| A query with WITH can write | ask SQLite, or look for the words anywhere | the words, for step 7.7 sorts saved queries and runs none. That the tables are safe is the work of 7.2, and the text says which is which. A column named `created` is in the hidden check, so parts of words do not count |
+| 7.1: tell "`clean` untouched" from "`plain` untouched" by the hidden check | split the cause of `32 32` | a new first check looks at `plain` alone, and the last one has an exact copy in it. Now each function has its own check |
+| 7.4: the untouched start has no cause | "only one castle, and no order yet" | the same numbers come from a `return` inside the loop, so the cause names what is true of both |
+| `rules.shape` has no room | shorter cells, or 330 words | 340. Seven more targets went up by 10 to 40 words, and the whole by 240. Cutting would have cost right replies |
+| The mending pattern in 6.6 is a riddle | a better hint, or the pattern with its count missing | the start has the whole pattern with `*` in place of the count. Only the count is the task |
+| `drop_comment_lines` refuses eight lines | take out quoted strings and regular expressions, or leave the rule out | the first, with a pattern that was tried. The rule protects a text over two lines, and `node --check` would not notice one that lost a line |
+| `file` fence with a range | ids and a second file, or a new column | ids and a second file. A second copy of the questions could differ from the first |
+| The data stands twice from job 2 to job 15 | move it, or compare it | compared, in each run of `check.py`. Until job 15 the plan must run without the book |
+
+**Not changed:** the reviewers' suggestion to put "all three rules" into the judge's prompt, for 4.4 teaches one rule for one judge.
+
+## 5. Checked, and how
+
+- `python docs/evals/world/check.py`: 58 examples, 53 tasks, 8 steps with 76 known mistakes, 251 wrong answers, 871 rules, 58 facts. All of it green.
+- `python docs/evals/world/leak.py`: 247 pieces of code against the graded questions of SQL and Python, 0 findings.
+- About 320 programs that a beginner would type, most of them written by a reviewer, were judged again after the change. None of the wrong replies, silent starts and wrong programs that got through, as the reviewers reported them, is left.
 - Each known mistake of a step has a program that makes it, and gets its own cause and no other. Wrong answers that nobody described get none.
 - Each number in COURSE.md 3.1 comes from a fact in the script.
-- The word targets: 55 sections, 13,910. The words in widgets are below the target of each section.
+- The word targets: 55 sections, 14,150. The words in widgets, with a checkpoint of 95 words, are below the target of each section.
 
-Not checked: the snippets in the page's own Python, a phone, and a reader (ENGINEERING.md 4).
+Not checked: the changed snippets in the page's own Python, a phone, and a reader (ENGINEERING.md 4).

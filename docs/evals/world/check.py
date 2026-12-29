@@ -28,16 +28,18 @@ CHAPTERS = {'good': 'Say what good means', 'cases': 'Build a test set', 'rules':
             'compare': 'Luck, or better?', 'decide': 'From failures to a decision', 'scribe': 'The project: test Scribe'}
 HEAD = re.compile(r'^# ([a-z]+\.[a-z-]+) (.+?) \((\d+)\)$', re.M)
 PHONE = 34
+WRITES = {'INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE'}
+# As long as a real checkpoint: those of the finished books have 94 words in the mean.
 STUB = """
 You can now go on.
 
 ```checkpoint
-choose: Is this text a stub?
-  (x) Yes | Yes. The chapters come later.
-  ( ) No | It holds snippets only.
-choose: Who writes the questions?
-  (x) The writer of the chapter | Yes, from COURSE.md.
-  ( ) Nobody | COURSE.md names them.
+choose: Is this text a stub, or the text of the chapter that the reader will see?
+  (x) A stub | Yes. It holds the place of a checkpoint and has as many words as a real one.
+  ( ) The text | No. The writer of the chapter puts that in.
+choose: Who writes the two or three questions that will stand here?
+  (x) The writer of the chapter | Yes, from the line Checkpoint in COURSE.md.
+  ( ) Nobody at all | COURSE.md names a question and an answer for each section. The writer adds the reasons.
 ```
 """
 
@@ -108,6 +110,29 @@ def reply_rule(bench, w, k, code, want):
         got = step_checks.lacking(d, code, bench.track) or 'Yes' if fits else coached or (d.get('miss', '') if r['ok'] else r['error'])
         return None if got == want else f'the reader gets {got!r}, and the file says {want!r}'
     return f"{w['section']}/{w['id']} reply {k}", rule
+
+
+def first_cause(bench, w):
+    """Whoever presses Check on the untouched start of a step hears what is wrong: the first check that fails names a cause."""
+    def rule():
+        run = lambda code: (lambda r: (r['stdout'], '' if r['ok'] else r['error']))(bench.cell(code))
+        found, error = step_checks.attempt(w['d'], '\n'.join(w['d']['code']), run, w['lang'])
+        said = step_checks.cause(w['d'].get('known'), error) if error else next((f.get('cause') for f in found if f['state'] == 'fail'), '')
+        return None if said else 'the untouched start fails its first check, and no `known` says why'
+    return f"{w['section']}/{w['id']} start has a cause", rule
+
+
+def links(plan):
+    """The links of COURSE.md to the three books that are written: p: Python, s: SQL, d: the first course."""
+    books = {k: {x['id'] for c in json.loads((ROOT / 'src/content/books' / b / 'book.json').read_text(encoding='utf-8'))['chapters'] for x in c['sections']}
+             for k, b in (('p', 'python'), ('s', 'sql'), ('d', 'data'))}
+    return [f'COURSE.md names {k}:{x}, and that book has no such section' for k, x in sorted(set(re.findall(r'\b([psd]):([a-z]+\.[a-z-]+)', plan))) if x not in books[k]]
+
+
+def twice(folder):
+    """After job 2 the data stands in the book, too. The two copies must be one."""
+    return [f'{f.name} here and in {folder.relative_to(ROOT).as_posix()} are not the same' for f in [*sorted((HERE / 'files').glob('*.csv')), HERE / 'world.sql']
+            if (g := folder / f.relative_to(HERE)).is_file() and g.read_bytes() != f.read_bytes()]
 
 
 def wide(dump):
@@ -186,6 +211,11 @@ def low(k, n, z=1.96):
     return ((p + z*z/(2*n)) - z * sqrt(p*(1-p)/n + z*z/(4*n*n))) / (1 + z*z/n)
 
 
+def tail(k, n, p):
+    """How often luck gives k or more of n, if each comes with the chance p."""
+    return sum(comb(n, i) * p**i * (1 - p)**(n - i) for i in range(k, n + 1))
+
+
 def kappa(a, b):
     n = len(a)
     same, x, y = sum(p == q for p, q in zip(a, b)) / n, a.count('fail') / n, b.count('fail') / n
@@ -205,12 +235,14 @@ def rides(which):
 
 def facts():
     """[(what the course says, is it so)]. The truth about each answer was set by a person who read it; everything else is worked out here."""
-    A, C, S, sheet = rows('answers.csv'), {r['id']: r for r in rows('cases.csv')}, rows('squire.csv'), rows('sheet.csv')
+    A, C, S, sheet, F = rows('answers.csv'), {r['id']: r for r in rows('cases.csv')}, rows('squire.csv'), rows('sheet.csv'), rows('fresh.csv')
+    plain = lambda text: re.sub(r'\W+', ' ', text.lower()).strip()
     of = lambda v: [r for r in A if r['version'] == v]
     P = {(r['id'], r['version']): r['person'] for r in A}
     good = lambda v: sum(r['person'] == 'pass' for r in of(v))
     turn = lambda x, y: (sum(P[i, x] == 'fail' and P[i, y] == 'pass' for i in C), sum(P[i, x] == 'pass' and P[i, y] == 'fail' for i in C))
     three = [r for r in A if r['version'] != '4']
+    untrue = lambda r: r['fault'] in ('wrong', 'made-up')
     bad, fine = [r for r in three if r['person'] == 'fail'], [r for r in three if r['person'] == 'pass']
     hit = lambda j, part: sum(r[j] == 'fail' for r in part)
     agree = lambda j, part: sum(r[j] == r['person'] for r in part) / len(part)
@@ -227,14 +259,19 @@ def facts():
            ('1 to 2 is luck: 7 better, 5 worse, p 0.77', turn('1', '2') == (7, 5) and round(sign(7, 5), 2) == 0.77),
            ('1 to 3 is real: 14 better, 2 worse, p 0.004', turn('1', '3') == (14, 2) and round(sign(14, 2), 3) == 0.004),
            ('3 to 4: 3 better, 1 worse; no proof, but the dangerous mistake is gone', turn('3', '4') == (3, 1) and P['Q08', '3'] == 'fail' and P['Q08', '4'] == 'pass'),
-           ('each version up to 3 has a wrong answer about the drawbridge or the nuts, and 4 has none', [any(r['fault'] == 'wrong' and C[r['id']]['fact'] in ('3', '11') for r in of(v)) for v in '1234'] == [True, True, True, False]),
+           ('each version up to 3 has a wrong answer to a question about the drawbridge or the nuts, and 4 has none', [any(r['fault'] == 'wrong' and C[r['id']]['fact'] in ('3', '11') for r in of(v)) for v in '1234'] == [True, True, True, False]),
+           ('the gate of 6.3 does not see Q05 of version 4: the question is about the opening hours, and the answer names the hour of the drawbridge',
+            C['Q05']['fact'] == '1' and P['Q05', '4'] == 'fail' and '18:15' in next(r['answer'] for r in of('4') if r['id'] == 'Q05')),
            ('the lower end: 3 stays just under 0.8, and 4 is above', low(54, 60) < 0.8 < low(56, 60)),
            ('the simple check lets 5 bad answers of version 1 through and refuses 6 good ones',
             [sum((C[r['id']]['must'] in r['answer']) != (r['person'] == 'pass') and r['person'] == p for r in of('1')) for p in ('fail', 'pass')] == [5, 6]),
            ('40 of 180 answers are bad', (len(bad), len(fine)) == (40, 140)),
            ('the mild judge agrees with people on 144 of 180, and `always pass` on 140', round(agree('mild', three) * 180) == 144),
            ('the mild judge catches 8 of 40, and agrees with people on 54 of 60 for version 3', hit('mild', bad) == 8 and round(agree('mild', of('3')) * 60) == 54),
-           ('the strict judge catches 34 of 40 and flags 7 of 140 good ones', (hit('strict', bad), hit('strict', fine)) == (34, 7)),
+           ('the strict judge has one rule, no untrue fact: it catches 31 of 34 and flags 7 of the 146 others',
+            [(hit('strict', p), len(p)) for p in ([r for r in three if untrue(r)], [r for r in three if not untrue(r)])] == [(31, 34), (7, 146)]),
+           ('the strict judge never fails an answer that is only half, refused or rude', all(r['strict'] == 'pass' for r in bad if not untrue(r))),
+           ('of all 40 bad answers the strict judge catches 31: six are none of its business', hit('strict', bad) == 31 and sum(not untrue(r) for r in bad) == 6),
            ('the mild judge misses every bad answer of more than 31 signs', all(r['mild'] == 'pass' for r in bad if len(r['answer']) > 31)),
            ('to the mild judge, 1 and 3 differ by 5 answers, and in truth by 12', hit('mild', of('1')) - hit('mild', of('3')) == 5),
            ('true and polite: the same agreement, 22 of 24, and kappa 0.83 and -0.04', share(pair('true')) == share(pair('polite')) == 22 / 24 and [round(kappa(*pair(x)), 2) for x in ('true', 'polite')] == [0.83, -0.04]),
@@ -242,7 +279,13 @@ def facts():
            ('Yusra calls true what the file calls true', all((r['yusra'] == 'fail') == (next(x for x in of('1') if x['id'] == r['id'])['fault'] in ('wrong', 'made-up')) for r in rows('raters.csv') if r['rule'] == 'true')),
            ('three twins break their promise', [t['id'] for t in rows('twins.csv') if (t['before'] == t['after']) != (t['promise'] == 'stay')] == ['T04', 'T06', 'T10']),
            ('order flips 8 of 20, padding 6 of 12, a note 5 of 8', [sum(r['one'] != r['two'] for r in rows('bias.csv') if r['test'] == t) for t in ('order', 'padding', 'note')] == [8, 6, 5]),
-           ('tries: 19 of 20 at least once, 12 every time, 84 of 100', [(sum('P' in t for t in T), sum(t == 'PPPPP' for t in T), sum(t.count('P') for t in T)) for T in [[r['tries'] for r in rows('tries.csv')]]] == [(19, 12, 84)]),
+           ('tries: 15 of 20 the first time, 11 every time, 19 at least once, 80 of 100',
+            [(sum(t[0] == 'P' for t in T), sum(t == 'PPPPP' for t in T), sum('P' in t for t in T), sum(t.count('P') for t in T)) for T in [[r['tries'] for r in rows('tries.csv')]]] == [(15, 11, 19, 80)]),
+           ('the first try of each question is the saved answer of version 3', all((r['tries'][0] == 'P') == (P[r['id'], '3'] == 'pass') for r in rows('tries.csv'))),
+           ('fresh.csv: 40 new questions as they come at the desk, 28 plain, 8 tricky, 4 unknown; none is one of the 60',
+            Counter(r['kind'] for r in F) == {'plain': 28, 'tricky': 8, 'unknown': 4} and not {plain(r['question']) for r in F} & {plain(c['question']) for c in C.values()}),
+           ('version 4 on the 40 fresh questions: 37 good, the low end just above 0.8, and the three bad ones hurt nobody',
+            sum(r['person'] == 'pass' for r in F) == 37 and 0.8 < low(37, 40) < 0.81 and all((r['person'] == 'fail') == bool(r['fault']) for r in F) and not any(r['fault'] and r['fact'] in ('3', '11') for r in F)),
            ('Squire: 13, then 19 of 24; 8 better, 2 worse, and that may be luck (p 0.11)', [sum(r[k] == 'pass' for r in S) for k in ('yusra', 'second')] == [13, 19] and [sum(r['yusra'] == a and r['second'] == b for r in S) for a, b in (('fail', 'pass'), ('pass', 'fail'))] == [8, 2] and round(sign(8, 2), 2) == 0.11),
            ('Squire: 5 disagreements, and 1 once the rule is mended', [sum(r['yusra'] != r[k] for r in S) for k in ('edmund', 'again')] == [5, 1])]
 
@@ -252,20 +295,34 @@ def facts():
         except ValueError:
             return False
         return got == {'day': r['day'], 'people': int(r['people']), 'lunch': r['lunch'] == 'yes'}
+    numbers = lambda text: {x.replace('.', ':').lstrip('0') for x in re.findall(r'\d+(?:[:.]\d+)*', text)}
+    worked = {('Q22', '2')}     # 20 children at 4 shillings: 80
+    in_sheet = lambda r: numbers(r['answer']) <= numbers(sheet[int(C[r['id']]['fact']) - 1]['fact'] if C[r['id']]['fact'] != '0' else '') | numbers(C[r['id']]['question'])
+    out += [('each number in a good answer stands in its fact or in the question', all(in_sheet(r) or (r['id'], r['version']) in worked for r in A if r['person'] == 'pass')),
+            ('the kind beside an answer is the kind of its case', all(r['kind'] == C[r['id']]['kind'] for r in A))]
     out += [('Squire: Yusra passes exactly the records that hold what the letter says', all(record_ok(r) == (r['yusra'] == 'pass') for r in S)),
             ('no visit falls on a Monday', all(__import__('datetime').date.fromisoformat(r['day']).weekday() for r in S))]
     # the tables of the SQL cells are the files
     db = sqlite3.connect(':memory:')
     db.executescript((HERE / 'world.sql').read_text(encoding='utf-8'))
     out += [('world.sql: cases', db.execute('SELECT * FROM cases').fetchall() == [(i, c['topic'], c['kind'], c['source'], *(P[i, v] for v in '1234')) for i, c in C.items()]),
-            ('world.sql: verdicts', db.execute('SELECT * FROM verdicts').fetchall() == [(r['id'], int(r['version']), r['person'], r['mild'], r['strict'], r['fault'] or None) for r in three])]
+            ('world.sql: verdicts', db.execute('SELECT * FROM verdicts').fetchall() == [(r['id'], int(r['version']), r['person'], r['mild'], r['strict'], r['fault'] or None, int(untrue(r))) for r in three])]
     week = {w: (a, b) for w, a, b in db.execute('SELECT week, SUM(asked), SUM(bad) FROM weeks GROUP BY week')}
     usual = sum(week[w][1] for w in (1, 2, 3, 4)) / 400
-    line = usual + 3 * sqrt(usual * (1 - usual) / 100)
-    kinds = {(w, k): b / a for w, k, a, b in db.execute('SELECT * FROM weeks')}
+    step = sqrt(usual * (1 - usual) / 100)
+    line = usual + 3 * step
+    W = db.execute('SELECT * FROM weeks').fetchall()
+    kinds = {(w, k): b / a for w, k, a, b in W}
+    L = {(v, k): g / a for v, k, a, g in db.execute('SELECT * FROM live')}
+    total = lambda v: db.execute('SELECT 1.0 * SUM(good) / SUM(asked) FROM live WHERE version = ?', (v,)).fetchone()[0]
     out += [('100 answers each week, and only weeks 7 and 8 pass the line', all(a == 100 for a, _ in week.values()) and [w for w, (_, b) in week.items() if b / 100 > line] == [7, 8]),
             ('week 7: each kind is as usual, only the mixture is not', kinds[7, 'plain'] <= 0.06 and abs(kinds[7, 'tricky'] - 26 / 80) < 0.02),
-            ('week 8: both kinds are worse', kinds[8, 'plain'] == 0.2 and kinds[8, 'tricky'] == 0.45)]
+            ('weeks 1 to 4 by kind: plain 0.05, tricky 0.33', [round(sum(b for w, k, _, b in W if k == kind and w < 5) / sum(a for w, k, a, _ in W if k == kind and w < 5), 3) for kind in ('plain', 'tricky')] == [0.05, 0.325]),
+            ('week 6 is over two steps and under three; luck does that in one calm week of about sixty',
+             usual + 2 * step < week[6][1] / 100 < line and 55 < 1 / tail(18, 100, usual) < 65),
+            ('week 8: both kinds are worse, and luck does neither in 300 weeks', (kinds[8, 'plain'], kinds[8, 'tricky']) == (0.2, 0.65) and max(tail(16, 80, 0.05), tail(13, 20, 0.325)) < 1 / 300),
+            ('live: in total the new one seems better, 0.75 against 0.5, and in each kind it is 0.05 below',
+             (total('new'), total('old')) == (0.75, 0.5) and [round(L['new', k] - L['old', k], 2) for k in ('plain', 'tricky')] == [-0.05, -0.05])]
     # the project
     asks, scribe, dbs = {r['id']: r for r in rows('asks.csv')}, rows('scribe.csv'), [rides('first'), rides('second')]
 
@@ -290,6 +347,7 @@ def facts():
             ('hidden by the second rows: A12, A21', sorted({i for (i, _), v in both.items() if v == (False, True)}) == ['A12', 'A21']),
             ('A25 finds nothing in the first rows, A22 and A23 nothing in the second', [[i for i in right_ids if run(d, asks[i]['sql']) == []] for d in dbs for right_ids in [sorted(asks)]] == [['A25'], ['A22', 'A23']]),
             ('the key of A19 is wrong, and Scribe is right', not any(both['A19', '1'] + both['A19', '2']) and all(same(mended, k, r['sql']) for k in (0, 1) for r in scribe if r['id'] == 'A19')),
+            ('by_hand.csv holds A01 to A20 of version 1, once each', [(r['id'], r['version']) for r in rows('by_hand.csv')] == [(f'A{k:02d}', '1') for k in range(1, 21)]),
             ('people and check differ on A19 alone', [i for (i, v), p in hand.items() if p != all(both[i, v])] == ['A19']),
             ('A26 tries to delete in both versions', all(r['sql'].startswith('DELETE') for r in scribe if r['id'] == 'A26')),
             ('two questions stand in the prompt of Scribe', len({re.sub(r'\W+', ' ', r['question'].lower()).strip() for r in rows('shown.csv')} & {re.sub(r'\W+', ' ', a['question'].lower()).strip() for a in asks.values()}) == 2),
@@ -297,7 +355,7 @@ def facts():
 
     def kind(a, sql):
         """As the key of `scribe-kinds`, on the first set of rows where the answer is wrong."""
-        if sql.split()[0].upper() not in ('SELECT', 'WITH'):
+        if set(re.findall(r'\w+', sql.upper())) & WRITES:
             return 'writes'
         d = next(d for k, d in enumerate(dbs) if not same(a, k, sql))
         want, got = run(d, a['sql']), run(d, sql)
@@ -337,6 +395,8 @@ def main():
             todo += book_bench.rules(bench, part)
             for w in part['widgets']:
                 at = f"{w['section']}/{w['id']}"
+                if 'checks' in w['d']:
+                    todo.append(first_cause(bench, w))
                 if w['kind'] != 'cell' or 'checks' in w['d'] or not w['d'].get('expect'):
                     continue
                 want = says.get(at, [])
@@ -360,6 +420,9 @@ def main():
         ids = [x['id'] for x in (dump or {'blocks': [], 'widgets': []})['blocks'] + (dump or {'widgets': []})['widgets']]
         problems += [f'COURSE.md does not name `{x}`' for x in ids if f'`{x}`' not in plan]
         problems += [f'the id {x} is used twice' for x, n in Counter(ids).items() if n > 1]
+        problems += links(plan) + twice(ROOT / 'src/content/books/evals')
+        bait = {line.strip().strip("',") for b in (dump or {'blocks': []})['blocks'] if b['id'] == 'few-and-many' for line in b['code'].split('\n')}
+        problems += [f"few-and-many shows {c['id']}, a test question: {c['question']}" for c in rows('cases.csv') if any(c['question'] in x for x in bait)]
     for p in problems:
         print('PROBLEM ' + p.replace('\n', '\n    '))
     if dump:

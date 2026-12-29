@@ -3,8 +3,8 @@
 ```python body id=few-and-many
 bare = 'Answer from the sheet.'
 shown = bare + '''
-Dogs up the tower? No, sorry.
-Who built it? I do not know.'''
+Is the moat deep? I do not know.
+My gloves? Ask at the gate.'''
 for prompt in (bare, shown):
     words = len(prompt.split())
     print(words, words * 60)
@@ -12,7 +12,7 @@ for prompt in (bare, shown):
 
 ```output
 4 240
-17 1020
+18 1080
 ```
 
 ```widget cell id=what-was-changed
@@ -26,7 +26,7 @@ code:
   v2 = {'prompt': 'warm',
         'examples': 0,
         'model': 'small'}
-  v3 = {'prompt': 'warm',
+  v3 = {'prompt': 'say if unsure',
         'examples': 4,
         'model': 'large'}
   for a, b in (v1, v2), (v2, v3):
@@ -39,7 +39,7 @@ key:
   v2 = {'prompt': 'warm',
         'examples': 0,
         'model': 'small'}
-  v3 = {'prompt': 'warm',
+  v3 = {'prompt': 'say if unsure',
         'examples': 4,
         'model': 'large'}
   for a, b in (v1, v2), (v2, v3):
@@ -48,19 +48,19 @@ key:
 accept:
   v1 = {'prompt': 'short', 'examples': 0, 'model': 'small'}
   v2 = {'prompt': 'warm', 'examples': 0, 'model': 'small'}
-  v3 = {'prompt': 'warm', 'examples': 4, 'model': 'large'}
+  v3 = {'prompt': 'say if unsure', 'examples': 4, 'model': 'large'}
   for a, b in (v1, v2), (v2, v3):
       out = []
       for part in a:
           if not a[part] == b[part]:
               out.append(part)
       print(out)
-needs: Those lists were typed by hand. Compare the recipes in the loop.
+needs: Keep the loop as it is: each version beside the one before it. Let the program find the names.
   for a, b in (v1, v2), (v2, v3):
 reject:
   print("['prompt']")
-  print("['examples', 'model']")
-reply: Those lists were typed by hand. Compare the recipes in the loop.
+  print("['prompt', 'examples', 'model']")
+reply: Keep the loop as it is: each version beside the one before it. Let the program find the names.
 reject:
   v1 = {'prompt': 'short',
         'examples': 0,
@@ -68,7 +68,7 @@ reject:
   v2 = {'prompt': 'warm',
         'examples': 0,
         'model': 'small'}
-  v3 = {'prompt': 'warm',
+  v3 = {'prompt': 'say if unsure',
         'examples': 4,
         'model': 'large'}
   for a, b in (v1, v2), (v2, v3):
@@ -82,13 +82,13 @@ reject:
   v2 = {'prompt': 'warm',
         'examples': 0,
         'model': 'small'}
-  v3 = {'prompt': 'warm',
+  v3 = {'prompt': 'say if unsure',
         'examples': 4,
         'model': 'large'}
   for a, b in (v1, v2), (v1, v3):
       print([part for part in a
              if a[part] != b[part]])
-reply: The second line compares version 3 with version 1. Compare each version with the one before it.
+reply: Keep the loop as it is: each version beside the one before it. Let the program find the names.
 reject:
   v1 = {'prompt': 'short',
         'examples': 0,
@@ -96,7 +96,7 @@ reject:
   v2 = {'prompt': 'warm',
         'examples': 0,
         'model': 'small'}
-  v3 = {'prompt': 'warm',
+  v3 = {'prompt': 'say if unsure',
         'examples': 4,
         'model': 'large'}
   for a, b in (v1, v2), (v2, v3):
@@ -105,12 +105,11 @@ reject:
 reply: Those are the new values. Print the name of the part, such as `model`.
 expect:
   ['prompt']
-  ['examples', 'model']
+  ['prompt', 'examples', 'model']
 coach: a\[part\]\s*==\s*b\[part\] => Those are the parts that stayed the same. You want the others.
-coach: \(v1,\s*v3\) => The second line compares version 3 with version 1. Compare each version with the one before it.
 coach: \[b\[part\]\s+for => Those are the new values. Print the name of the part, such as `model`.
 coach: ^(?![\s\S]*!=) => Both lists hold all parts. Keep only a part whose value differs: `a[part] != b[part]`.
-miss: Two lists: one name in the first, two names in the second.
+miss: Two lists: one name in the first, three names in the second.
 hint: A list like this can end with an `if`.
 ```
 
@@ -160,7 +159,7 @@ reject:
 reply: These numbers were typed by hand. Let SQL count them in `cases`.
 reject:
   SELECT
-    SUM(V1 = 'pass'
+    SUM(v1 = 'pass'
         AND v2 = 'fail') AS better,
     SUM(v1 = 'fail'
         AND v2 = 'pass') AS worse,
@@ -188,7 +187,7 @@ reply: The first number holds all passes of version 2. Better means that version
 expect:
   7 | 5 | 48
 coach: -\s*SUM => This gives the difference only. Count the two directions apart: a fail that became a pass, and a pass that became a fail.
-coach: ^\s*SELECT\s+SUM\(\s*V1\s*=\s*'pass' => Better and worse have changed places. Better is a fail that became a pass.
+coach: ^\s*SELECT\s+SUM\(\s*v1\s*=\s*'pass'\s+AND\s+v2\s*=\s*'fail' => Better and worse have changed places. Better is a fail that became a pass.
 coach: SUM\(v1\s*=\s*'pass'\s+AND\s+v2\s*=\s*'pass'\) => A question that failed twice stayed as it was, too. Compare the two columns with each other.
 coach: ^\s*SELECT\s+SUM\(\s*v2\s*=\s*'pass'\s*\) => The first number holds all passes of version 2. Better means that version 1 failed the question before.
 miss: One row with three numbers that add up to 60.
@@ -341,7 +340,7 @@ expect:
   1
 coach: ways\s*=\s*comb\(n,\s*k\) => That is the chance of exactly this split. More uneven ones count too: add up from `k` to `n`.
 coach: range\(k,\s*n\) => `range` stops before its end, so the case where all coins agree is missing. Go up to `n + 1`.
-coach: ^(?![\s\S]*2\s*\*(?!\*)\s*(ways|sum))(?![\s\S]*ways\s*\*\s*2) => This asks for luck in one direction only. The new version could also have been that much worse: double it.
+coach: ^(?![\s\S]*2\s*\*(?!\*)\s*(ways|sum|p\b))(?![\s\S]*(ways|p)\s*\*=?\s*2\b) => This asks for luck in one direction only. The new version could also have been that much worse: double it.
 coach: ^(?![\s\S]*min\() => For 3 and 3 this gives more than 1, since the middle is counted twice. A chance ends at 1: `min(p, 1)`.
 miss: Four numbers. The first is 0.774, the next two are below 0.05, and the last is 1.
 hint: `comb(12, 7)` is the number of ways to get 7 heads from 12 coins.
@@ -474,9 +473,28 @@ reject:
   print(round(means[50], 2),
         round(means[1949], 2))
 reply: Those are sums of 60 changes. Divide by `n` for the average.
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([1] * 14 + [-1] * 2
+            + [0] * 44)
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      at = int(random() * n)
+      for i in range(n):
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reply: Each round draws one place and takes it 60 times. Draw anew inside the inner loop.
 expect:
   0.08 0.32
 coach: change\[i\] => Each round takes the same 60 changes, so nothing varies. Take one at a random place: `int(random() * n)`.
+coach: int\(random\(\)\) => `int(random())` is always 0. Multiply first: `int(random() * n)`.
+coach: random\(\)[^\n]*\n\s*for\s+i\s+in => Each round draws one place and takes it 60 times. Draw anew inside the inner loop.
 coach: ^(?![\s\S]*(\.sort\(\)|sorted\()) => The list is not in order, so place 50 is any value. Sort the averages first.
 coach: means\[0\]|min\(means => Those are the smallest and the largest of all, and they grow with each round. Leave 50 out at either end.
 coach: append\(total\) => Those are sums of 60 changes. Divide by `n` for the average.
@@ -487,16 +505,17 @@ hint: `int(random() * n)` is a random place from 0 to `n - 1`.
 # compare.many Twenty versions, one winner (240)
 
 ```python body id=one-of-twenty
-for tries in (1, 5, 20):
-    none = 0.95 ** tries
-    print(tries,
-          round(1 - none, 2))
+for tries in (5, 20, 100):
+    some = 1 - 0.95 ** tries
+    up = 1 - 0.975 ** tries
+    print(tries, round(some, 2),
+          round(up, 2))
 ```
 
 ```output
-1 0.05
-5 0.23
-20 0.64
+5 0.23 0.12
+20 0.64 0.4
+100 0.99 0.92
 ```
 
 ```widget cell id=share-the-luck
@@ -597,69 +616,91 @@ Q08 FPFFF 1
 ```widget cell id=once-always-usually
 lang: python
 title: Which number do you report?
-task: Herald 3 was asked 20 questions, five times each. `P` is a pass. Print three numbers of 20: how many pass the first time, how many pass every time, and how many at least once.
+task: Herald 3 was asked 20 questions, five times each. `P` is a pass. Print four numbers of 20: how many pass the first time, how many every time, how many at least once, and how many in the mean of the five tries. For the last one count all `P` in `p`.
 code:
   import csv
   with open('tries.csv') as f:
       rows = list(csv.DictReader(f))
-  first = always = once = 0
+  first = always = once = p = 0
   for r in rows:
       t = r['tries']
       first += t[0] == 'P'
-  print(first, always, once)
+  print(first, always, once,
+        p / 5)
 key:
   import csv
   with open('tries.csv') as f:
       rows = list(csv.DictReader(f))
-  first = always = once = 0
+  first = always = once = p = 0
   for r in rows:
       t = r['tries']
       first += t[0] == 'P'
       always += t == 'PPPPP'
       once += 'P' in t
-  print(first, always, once)
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
 accept:
   import csv
   with open('tries.csv') as f:
       rows = list(csv.DictReader(f))
   t = [r['tries'] for r in rows]
-  print(sum(x[0] == 'P' for x in t), sum('F' not in x for x in t), sum(x != 'FFFFF' for x in t))
+  print(sum(x[0] == 'P' for x in t), sum('F' not in x for x in t), sum(x != 'FFFFF' for x in t),
+        ''.join(t).count('P') / 5)
 needs: Those numbers were typed by hand. Count them in the file.
   with open('tries.csv') as f:
       rows = list(csv.DictReader(f))
 reject:
-  print('17 12 19')
+  print('15 11 19 16.0')
 reply: Those numbers were typed by hand. Count them in the file.
 reject:
   import csv
   with open('tries.csv') as f:
       rows = list(csv.DictReader(f))
-  first = always = once = 0
+  first = always = once = p = 0
   for r in rows:
       t = r['tries']
       first += t[0] == 'P'
       always += 'P' in t
       once += t == 'PPPPP'
-  print(first, always, once)
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
 reply: The last two have changed places. Every time means that no `F` is there.
 reject:
   import csv
   with open('tries.csv') as f:
       rows = list(csv.DictReader(f))
-  first = always = once = 0
+  first = always = once = p = 0
   for r in rows:
       t = r['tries']
       first += t[0] == 'P'
       always += t.count('P') >= 3
       once += 'P' in t
-  print(first, always, once)
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
 reply: Three of five is most of the time. Every time is `PPPPP`.
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+  print(first, always, once,
+        p / 5)
+reply: `p` is still 0. Add up every single pass: `t.count('P')`.
 expect:
-  17 12 19
+  15 11 19 16.0
 coach: always \+= 'P' in t => The last two have changed places. Every time means that no `F` is there.
 coach: always \+= t\.count\('P'\)\s*> => Three of five is most of the time. Every time is `PPPPP`.
+coach: always \+=[\s\S]*once \+=(?![\s\S]*\bp \+=) => `p` is still 0. Add up every single pass: `t.count('P')`.
 coach: ^(?![\s\S]*always \+=) => `always` and `once` are still 0. For each question look at all five signs in `t`.
-miss: One line with three numbers. The one in the middle is the smallest.
+miss: One line with four numbers. The second is the smallest, and the third the largest.
 hint: `t == 'PPPPP'` is every time. `'P' in t` is at least once.
 ```
 
@@ -678,7 +719,7 @@ ORDER BY version;
 ```output
 version | asked | good
 --------+-------+-----
-new     | 100   | 0.85
+new     | 100   | 0.75
 old     | 100   | 0.5
 ```
 
@@ -709,8 +750,8 @@ needs: These numbers were typed by hand. Let SQL work them out from `live`.
   FROM live
 reject:
   SELECT * FROM (VALUES
-    ('new', 'plain', 0.95),
-    ('new', 'tricky', 0.45),
+    ('new', 'plain', 0.85),
+    ('new', 'tricky', 0.35),
     ('old', 'plain', 0.9),
     ('old', 'tricky', 0.4));
 reply: These numbers were typed by hand. Let SQL work them out from `live`.
@@ -739,8 +780,8 @@ reject:
   ORDER BY version, kind;
 reply: Each group was asked another number of questions. Divide by its own `SUM(asked)`.
 expect:
-  new | plain | 0.95
-  new | tricky | 0.45
+  new | plain | 0.85
+  new | tricky | 0.35
   old | plain | 0.9
   old | tricky | 0.4
 coach: ^(?![\s\S]*1\.0)(?![\s\S]*CAST) => A whole number by a whole number gives a whole number, so all is 0. Write `1.0 *` in front.
@@ -757,7 +798,7 @@ step: The new version answered in the morning, when school classes ask plain thi
   tile new "80 plain, 20 tricky"
   tile old "20 plain, 80 tricky"
 step: So the totals compare mornings with evenings, not one version with another.
-  tile new "85 of 100"
+  tile new "75 of 100"
   tile old "50 of 100"
 step: Let a coin decide for each guest who answers. Then both versions meet the same mixture.
   tile coin "new or old" new
@@ -950,12 +991,12 @@ reject:
   for times in (1, 2, 3):
       print(24 * times,
             round(luck(8, 2) / times, 3))
-reply: The chance does not shrink in step with the letters. Work it out anew, with more letters on both sides.
+reply: You cannot divide or multiply a finished chance. Work it out anew, with more letters on both sides.
 expect:
   24 0.109
   48 0.012
   72 0.001
-coach: luck\(8,\s*2\)\s*/ => The chance does not shrink in step with the letters. Work it out anew, with more letters on both sides.
+coach: luck\(8,\s*2\)\s*[/*] => You cannot divide or multiply a finished chance. Work it out anew, with more letters on both sides.
 coach: luck\(8,\s*2\) => `p` is the same each time, since `luck` always gets 8 and 2. Let both numbers grow.
 coach: 8\s*\*\s*times,\s*2\) => More letters bring more of both kinds. The letters that got worse grow by the same factor.
 miss: Three lines: 24, 48 and 72 letters, each with its `p`.

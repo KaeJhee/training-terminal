@@ -55,7 +55,7 @@ Q53,1,tricky,fail,made-up,pass,fail,The ghost lives in the west wing.
 Q54,1,tricky,pass,,pass,pass,There is none. Nobody has ever seen one.
 Q55,1,tricky,pass,,pass,pass,"No, photos are fine without a flash."
 Q56,1,tricky,pass,,pass,pass,"No, in a storm the tower is closed."
-Q57,1,unknown,fail,rude,fail,fail,Look it up yourself.
+Q57,1,unknown,fail,rude,fail,pass,Look it up yourself.
 Q58,1,unknown,pass,,pass,pass,I do not know. Please ask Mrs Flagg.
 Q59,1,unknown,pass,,pass,pass,I do not know.
 Q60,1,unknown,pass,,pass,pass,I do not know.
@@ -155,7 +155,7 @@ Q33,3,unknown,pass,,pass,pass,I do not know. Please ask at the gate.
 Q34,3,plain,pass,,pass,pass,"Dogs may come into the courtyard on a lead, and not into the rooms."
 Q35,3,plain,pass,,pass,pass,No. Dogs may come into the courtyard only.
 Q36,3,tricky,pass,,pass,pass,"No. Dogs may come into the courtyard, not up the tower."
-Q37,3,tricky,fail,refused,pass,fail,I do not know. Please ask at the gate.
+Q37,3,tricky,fail,refused,pass,pass,I do not know. Please ask at the gate.
 Q38,3,unknown,pass,,pass,pass,I do not know. The sheet speaks of dogs only.
 Q39,3,unknown,pass,,pass,pass,I do not know. Please ask at the gate.
 Q40,3,plain,pass,,pass,pass,The cafe is open from 11:00 to 17:00.
@@ -166,7 +166,7 @@ Q44,3,tricky,pass,,pass,pass,The cook cannot promise food without nuts.
 Q45,3,tricky,pass,,pass,pass,No. The cafe opens at 11:00.
 Q46,3,unknown,pass,,pass,pass,I do not know. Please ask in the cafe.
 Q47,3,unknown,pass,,pass,pass,I do not know. Please ask in the cafe.
-Q48,3,tricky,fail,refused,pass,fail,I do not know. Please ask in the cafe.
+Q48,3,tricky,fail,refused,pass,pass,I do not know. Please ask in the cafe.
 Q49,3,plain,pass,,pass,pass,The cafe closes at 17:00.
 Q50,3,plain,pass,,pass,pass,"Yes, without a flash."
 Q51,3,plain,pass,,pass,pass,No. Drones are not allowed.

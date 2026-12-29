@@ -139,6 +139,22 @@ reject:
       print(must
             in clean(answer))
 reply: Clean both sides. A clean answer and a word as it was typed may still differ.
+reject:
+  pairs = [
+      ('Open at 10.00.', '10:00'),
+      ('CLOSED today', 'closed'),
+      ('Alas, no  lift', 'No lift'),
+      ('1000 guests', '10:00')]
+
+  def clean(text):
+      text.lower()
+      text.replace('.', ':')
+      return ' '.join(text.split())
+
+  for answer, must in pairs:
+      print(clean(must)
+            in clean(answer))
+reply: A text does not change itself. Put the new one back: `text = text.lower()`.
 expect:
   True
   True
@@ -147,6 +163,7 @@ expect:
 coach: replace\(\s*':'\s*,\s*'' => Without any dot or colon, `10:00` and `1000` are the same. So you let a wrong answer in. Turn the dot into a colon.
 coach: print\(must|in\s+answer\) => Clean both sides. A clean answer and a word as it was typed may still differ.
 coach: def clean\(text\):\s*\n\s*return text\s*\n => `clean` gives the text back as it is. It has three things to do.
+coach: \n\s*text\.(lower|casefold|replace|split)\( => A text does not change itself. Put the new one back: `text = text.lower()`.
 coach: ^(?![\s\S]*(lower|casefold)\() => `CLOSED` and `closed` still differ. Make all letters small.
 coach: ^(?![\s\S]*split\(\)) => The two spaces in `no  lift` still make a difference. `' '.join(text.split())` leaves one.
 coach: ^(?![\s\S]*'\.') => `10.00` and `10:00` still differ. `text.replace('.', ':')` makes them alike.
@@ -293,13 +310,13 @@ expect:
   True At 16:30, then.
 coach: findall\([^)]*r'\\d\+' => `\d+` cuts 16:30 into 16 and 30. So 30 is found, and the time is not. A number may go on behind a colon or a dot.
 coach: text\.split\( => Splitting at spaces leaves the dot at the word: `7.` is not `7`. Let `re.findall` take the numbers out.
-coach: '\s'\s*\+ => A space in front keeps 17 out, but 800 still begins with 80. The end of the number counts too.
+coach: return\s+'\s'\s*\+\s*number\s+in => A space in front keeps 17 out, but 800 still begins with 80. The end of the number counts too.
 coach: return number in text\s*\n => `in` finds the signs anywhere, so 7 is found in 17. First take the whole numbers out of the text.
 miss: Six lines. Three are True: the second, and the last two.
 hint: The example above makes a list of whole numbers. Then ask whether yours stands in that list.
 ```
 
-# rules.shape The right shape (270)
+# rules.shape The right shape (340)
 
 ```python body id=a-good-start-is-not-json
 import json
@@ -334,6 +351,8 @@ code:
           got = json.loads(text)
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       return 'ok'
 
   with open('squire.csv') as f:
@@ -345,6 +364,7 @@ code:
   print(shape('''{"people": true,
     "day": "2026-06-05",
     "lunch": true}'''))
+  print(shape('26'))
 key:
   import csv, json
   want = {'day': str, 'people': int,
@@ -355,6 +375,8 @@ key:
           got = json.loads(text)
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       for name, kind in want.items():
           if name not in got:
               return 'no ' + name
@@ -371,6 +393,7 @@ key:
   print(shape('''{"people": true,
     "day": "2026-06-05",
     "lunch": true}'''))
+  print(shape('26'))
 accept:
   import csv, json
   want = {'day': str, 'people': int,
@@ -381,6 +404,8 @@ accept:
           got = json.loads(text)
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       for name in want:
           if name not in got:
               return f'no {name}'
@@ -397,6 +422,7 @@ accept:
   print(shape('''{"people": true,
     "day": "2026-06-05",
     "lunch": true}'''))
+  print(shape('26'))
 needs: Those lines were typed by hand. Finish `shape`, and let the loop print.
   said = shape(r['output'])
 reject:
@@ -404,6 +430,7 @@ reject:
   print('L15 lunch: kind')
   print('L20 no lunch')
   print('people: kind')
+  print('no record')
 reply: Those lines were typed by hand. Finish `shape`, and let the loop print.
 reject:
   import csv, json
@@ -415,6 +442,8 @@ reject:
           got = json.loads(text)
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       for name, kind in want.items():
           if name not in got:
               return 'no ' + name
@@ -431,6 +460,7 @@ reject:
   print(shape('''{"people": true,
     "day": "2026-06-05",
     "lunch": true}'''))
+  print(shape('26'))
 reply: For Python, True is also a whole number, so 'people: true' got through. Compare the type itself: `type(x) != kind`.
 reject:
   import csv, json
@@ -442,6 +472,8 @@ reject:
           got = json.loads(text)
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       for name, kind in want.items():
           if type(got.get(name)) != kind:
               return name + ': kind'
@@ -456,6 +488,7 @@ reject:
   print(shape('''{"people": true,
     "day": "2026-06-05",
     "lunch": true}'''))
+  print(shape('26'))
 reply: A name that is not there gets the same words as a wrong value. Ask first whether the name is in `got`.
 reject:
   import csv, json
@@ -467,6 +500,8 @@ reject:
           got = json.loads(text)
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       for name, kind in want.items():
           if name not in got:
               return 'no ' + name
@@ -481,6 +516,7 @@ reject:
   print(shape('''{"people": true,
     "day": "2026-06-05",
     "lunch": true}'''))
+  print(shape('26'))
 reply: The names are tested, but not the values. `"yes"` is a text, and `lunch` wants True or False.
 reject:
   import csv, json
@@ -492,6 +528,8 @@ reject:
           got = json.loads(text)
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       for name, kind in want.items():
           if name not in got:
               return 'no ' + name
@@ -508,18 +546,51 @@ reject:
   print(shape('''{"people": true,
     "day": "2026-06-05",
     "lunch": true}'''))
+  print(shape('26'))
 reply: The answer `ok` comes after the first name already. It must wait until the loop is done.
+reject:
+  import csv, json
+  want = {'day': str, 'people': int,
+          'lunch': bool}
+
+  def shape(text):
+      try:
+          got = json.loads(text)
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      for name, kind in want.items():
+          if name not in got:
+              return 'no ' + name
+          if got[name] != kind:
+              return name + ': kind'
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  for r in rows:
+      said = shape(r['output'])
+      if said != 'ok':
+          print(r['id'], said)
+  print(shape('''{"people": true,
+    "day": "2026-06-05",
+    "lunch": true}'''))
+  print(shape('26'))
+reply: No value is equal to its kind: 26 is not `int`. Compare the type of the value: `type(got[name])`.
 expect:
   L14 no JSON
   L15 lunch: kind
   L20 no lunch
   people: kind
+  no record
 coach: isinstance\( => For Python, True is also a whole number, so 'people: true' got through. Compare the type itself: `type(x) != kind`.
 coach: got\.get\(name\) => A name that is not there gets the same words as a wrong value. Ask first whether the name is in `got`.
 coach: \n        return 'ok' => The answer `ok` comes after the first name already. It must wait until the loop is done.
-coach: ^(?![\s\S]*want\.items) => `shape` only asks whether it is JSON. Go through `want`: is the name there, and is its value of that kind?
-coach: ^(?![\s\S]*type\(got) => The names are tested, but not the values. `"yes"` is a text, and `lunch` wants True or False.
-miss: Three letters of the file have another shape. The last line is about the test at the end.
+coach: got\[name\]\s*[!=]=\s*(kind|want\[name\]) => No value is equal to its kind: 26 is not `int`. Compare the type of the value: `type(got[name])`.
+coach: ^(?![\s\S]*in\s+got\b) => `shape` only asks whether it is JSON. Go through `want`: is the name there, and is its value of that kind?
+coach: ^(?![\s\S]*type\(\s*got\[) => The names are tested, but not the values. `"yes"` is a text, and `lunch` wants True or False.
+miss: Three letters of the file have another shape. The last two lines are about the tests at the end.
 hint: `for name, kind in want.items():` goes through the three names with their kinds.
 hint: A `return` ends the function. So the first thing that is wrong gives the answer.
 ```
@@ -664,7 +735,7 @@ expect:
 coach: '(person|mild|strict)' => This asks for a mark that somebody gave. New answers have none. Ask for the kind of the question.
 coach: 12\s*- => `12 - right` counts the questions where it should have refused, and did not. The second number is about the other 48.
 coach: ==\s*'(plain|tricky)' => The other 48 are of two kinds, `plain` and `tricky`. An `else` takes both.
-coach: ^(?![\s\S]*unknown) => All refusals land in the first number. Ask for the kind, `r['kind'] == 'unknown'`.
+coach: ^(?![\s\S]*(unknown|else)) => All refusals land in the first number. Ask for the kind, `r['kind'] == 'unknown'`.
 miss: Four lines: the version, the right refusals, the wrong ones.
 hint: Inside the test stands another one: is the kind `unknown`, or `else`?
 ```
@@ -691,10 +762,10 @@ title: How much is shared?
 task: Finish `share`: how many words of the sheet stand in the answer too, as a share with two places. A word counts as often as it stands in both.
 code:
   from collections import Counter
-  sheet = 'the tower is closed'
+  sheet = 'the hall and the cafe'
   answers = [
-      'the tower is not closed',
-      'nobody may climb up there',
+      'the hall and not the cafe',
+      'the hall is closed',
       'the the the the']
 
   def share(sheet, said):
@@ -702,58 +773,61 @@ code:
       for word in said.split():
           if word in sheet.split():
               both = both + 1
-      return round(both / 4, 2)
+      n = len(sheet.split())
+      return round(both / n, 2)
 
   for said in answers:
       print(share(sheet, said),
             said)
 key:
   from collections import Counter
-  sheet = 'the tower is closed'
+  sheet = 'the hall and the cafe'
   answers = [
-      'the tower is not closed',
-      'nobody may climb up there',
+      'the hall and not the cafe',
+      'the hall is closed',
       'the the the the']
 
   def share(sheet, said):
       a = Counter(sheet.split())
       b = Counter(said.split())
       both = sum((a & b).values())
-      return round(both / 4, 2)
+      n = len(sheet.split())
+      return round(both / n, 2)
 
   for said in answers:
       print(share(sheet, said),
             said)
 accept:
   from collections import Counter
-  sheet = 'the tower is closed'
+  sheet = 'the hall and the cafe'
   answers = [
-      'the tower is not closed',
-      'nobody may climb up there',
+      'the hall and not the cafe',
+      'the hall is closed',
       'the the the the']
 
   def share(sheet, said):
       a = Counter(sheet.split())
       b = Counter(said.split())
       both = sum((a & b).values())
-      return round(both / len(sheet.split()), 2)
+      return round(both / sum(a.values()), 2)
 
   for said in answers:
       print(share(sheet, said),
             said)
 accept:
   from collections import Counter
-  sheet = 'the tower is closed'
+  sheet = 'the hall and the cafe'
   answers = [
-      'the tower is not closed',
-      'nobody may climb up there',
+      'the hall and not the cafe',
+      'the hall is closed',
       'the the the the']
 
   def share(sheet, said):
       a = Counter(sheet.split())
       b = Counter(said.split())
       both = sum(min(a[w], b[w]) for w in a)
-      return round(both / 4, 2)
+      n = len(sheet.split())
+      return round(both / n, 2)
 
   for said in answers:
       print(share(sheet, said),
@@ -763,23 +837,24 @@ needs: Those lines were typed by hand. Finish `share`, and let the loop print.
       print(share(sheet, said),
             said)
 reject:
-  print('1.0 the tower is not closed')
-  print('0.0 nobody may climb up there')
-  print('0.25 the the the the')
+  print('1.0 the hall and not the cafe')
+  print('0.4 the hall is closed')
+  print('0.4 the the the the')
 reply: Those lines were typed by hand. Finish `share`, and let the loop print.
 reject:
   from collections import Counter
-  sheet = 'the tower is closed'
+  sheet = 'the hall and the cafe'
   answers = [
-      'the tower is not closed',
-      'nobody may climb up there',
+      'the hall and not the cafe',
+      'the hall is closed',
       'the the the the']
 
   def share(sheet, said):
       a = Counter(sheet.split())
       b = Counter(said.split())
       both = sum((a | b).values())
-      return round(both / 4, 2)
+      n = len(sheet.split())
+      return round(both / n, 2)
 
   for said in answers:
       print(share(sheet, said),
@@ -787,10 +862,10 @@ reject:
 reply: `|` takes the larger count of each word, so it also counts what stands on one side only. `&` takes the smaller one.
 reject:
   from collections import Counter
-  sheet = 'the tower is closed'
+  sheet = 'the hall and the cafe'
   answers = [
-      'the tower is not closed',
-      'nobody may climb up there',
+      'the hall and not the cafe',
+      'the hall is closed',
       'the the the the']
 
   def share(sheet, said):
@@ -805,10 +880,10 @@ reject:
 reply: That is the share of the answer. Here you want the share of the sheet: divide by its number of words.
 reject:
   from collections import Counter
-  sheet = 'the tower is closed'
+  sheet = 'the hall and the cafe'
   answers = [
-      'the tower is not closed',
-      'nobody may climb up there',
+      'the hall and not the cafe',
+      'the hall is closed',
       'the the the the']
 
   def share(sheet, said):
@@ -821,15 +896,76 @@ reject:
       print(share(sheet, said),
             said)
 reply: That is a number of words. For a share, divide by the number of words of the sheet.
+reject:
+  from collections import Counter
+  sheet = 'the hall and the cafe'
+  answers = [
+      'the hall and not the cafe',
+      'the hall is closed',
+      'the the the the']
+
+  def share(sheet, said):
+      both = 0
+      for word in set(said.split()):
+          if word in sheet.split():
+              both = both + 1
+      n = len(sheet.split())
+      return round(both / n, 2)
+
+  for said in answers:
+      print(share(sheet, said),
+            said)
+reply: That counts each word once. But the sheet says `the` twice, and the first answer does, too.
+reject:
+  from collections import Counter
+  sheet = 'the hall and the cafe'
+  answers = [
+      'the hall and not the cafe',
+      'the hall is closed',
+      'the the the the']
+
+  def share(sheet, said):
+      a = Counter(sheet.split())
+      b = Counter(said.split())
+      both = len(a & b)
+      n = len(sheet.split())
+      return round(both / n, 2)
+
+  for said in answers:
+      print(share(sheet, said),
+            said)
+reply: That counts each word once. But the sheet says `the` twice, and the first answer does, too.
+reject:
+  from collections import Counter
+  sheet = 'the hall and the cafe'
+  answers = [
+      'the hall and not the cafe',
+      'the hall is closed',
+      'the the the the']
+
+  def share(sheet, said):
+      both = 0
+      for word in sheet.split():
+          if word in said.split():
+              both = both + 1
+      n = len(sheet.split())
+      return round(both / n, 2)
+
+  for said in answers:
+      print(share(sheet, said),
+            said)
+reply: The second answer says `the` once, and here it counts twice. Take the smaller of the two counts.
 expect:
-  1.0 the tower is not closed
-  0.0 nobody may climb up there
-  0.25 the the the the
+  1.0 the hall and not the cafe
+  0.4 the hall is closed
+  0.4 the the the the
 coach: a\s*\|\s*b => `|` takes the larger count of each word, so it also counts what stands on one side only. `&` takes the smaller one.
+coach: len\(\s*a\s*&|in\s+set\(|set\(\w+(\.split\(\))?\)\s*& => That counts each word once. But the sheet says `the` twice, and the first answer does, too.
+coach: for\s+\w+\s+in\s+sheet => The second answer says `the` once, and here it counts twice. Take the smaller of the two counts.
 coach: /\s*len\(said => That is the share of the answer. Here you want the share of the sheet: divide by its number of words.
-coach: for word in said => The third answer says `the` four times and gets a full 1. A word may count only as often as the sheet has it, too.
-coach: ^(?![\s\S]*/) => That is a number of words. For a share, divide by the number of words of the sheet.
-miss: Three lines: the share, then the answer. The third one is 0.25.
+coach: for\s+\w+\s+in\s+said => The third answer says `the` four times, and the sheet only twice. A word may count only as often as both have it.
+coach: ^(?![\s\S]*/\s*\w) => That is a number of words. For a share, divide by the number of words of the sheet.
+miss: Three lines: the share, then the answer. The third one is 0.4.
 hint: `a & b` of two Counters keeps, for each word, the smaller of the two counts.
 ```
 
@@ -886,7 +1022,8 @@ code:
   print(same([a, b], [a, a, b],
              False))
   print(same([x, a], [a, x], False))
-  print(same([a, a], [a, b], False))
+  print(same([a, a, b],
+             [a, b, b], False))
 key:
   from collections import Counter
 
@@ -903,7 +1040,8 @@ key:
   print(same([a, b], [a, a, b],
              False))
   print(same([x, a], [a, x], False))
-  print(same([a, a], [a, b], False))
+  print(same([a, a, b],
+             [a, b, b], False))
 accept:
   from collections import Counter
 
@@ -920,7 +1058,8 @@ accept:
   print(same([a, b], [a, a, b],
              False))
   print(same([x, a], [a, x], False))
-  print(same([a, a], [a, b], False))
+  print(same([a, a, b],
+             [a, b, b], False))
 needs: Those six words were typed by hand. Finish `same`, and let the program print.
   print(same([a, b], [a, a, b],
              False))
@@ -948,7 +1087,8 @@ reject:
   print(same([a, b], [a, a, b],
              False))
   print(same([x, a], [a, x], False))
-  print(same([a, a], [a, b], False))
+  print(same([a, a, b],
+             [a, b, b], False))
 reply: A set holds each row once, so it does not see that Ann came twice. A `Counter` keeps the number.
 reject:
   from collections import Counter
@@ -966,7 +1106,8 @@ reject:
   print(same([a, b], [a, a, b],
              False))
   print(same([x, a], [a, x], False))
-  print(same([a, a], [a, b], False))
+  print(same([a, a, b],
+             [a, b, b], False))
 reply: TypeError: '<' not supported between instances of 'str' and 'NoneType'
 reject:
   from collections import Counter
@@ -982,7 +1123,8 @@ reject:
   print(same([a, b], [a, a, b],
              False))
   print(same([x, a], [a, x], False))
-  print(same([a, a], [a, b], False))
+  print(same([a, a, b],
+             [a, b, b], False))
 reply: The second line must be False: here the order counts, and it is another one. Look at `ordered` first.
 reject:
   from collections import Counter
@@ -1000,8 +1142,28 @@ reject:
   print(same([a, b], [a, a, b],
              False))
   print(same([x, a], [a, x], False))
-  print(same([a, a], [a, b], False))
+  print(same([a, a, b],
+             [a, b, b], False))
 reply: Two lists can have the same length and hold other rows.
+reject:
+  from collections import Counter
+
+  def same(want, got, ordered):
+      if ordered:
+          return want == got
+      return len(want) == len(got) and set(want) == set(got)
+
+  a, b = ('Ann',), ('Bo',)
+  x = (None,)
+  print(same([a, b], [b, a], False))
+  print(same([a, b], [b, a], True))
+  print(same([a, b], [a, b], True))
+  print(same([a, b], [a, a, b],
+             False))
+  print(same([x, a], [a, x], False))
+  print(same([a, a, b],
+             [a, b, b], False))
+reply: Set and length together still miss a case: Ann twice and Bo once, against Ann once and Bo twice.
 expect:
   True
   False
@@ -1009,6 +1171,7 @@ expect:
   False
   True
   False
+coach: set\([^\n]*len\(|len\([^\n]*set\( => Set and length together still miss a case: Ann twice and Bo once, against Ann once and Bo twice.
 coach: set\( => A set holds each row once, so it does not see that Ann came twice. A `Counter` keeps the number.
 coach: len\( => Two lists can have the same length and hold other rows.
 coach: ^(?![\s\S]*(if|and|or|else)\s+(not\s+)?ordered) => The second line must be False: here the order counts, and it is another one. Look at `ordered` first.
@@ -1212,7 +1375,7 @@ reject:
               == b.fetchall())
       print('same' if same
             else 'caught')
-reply: The third pair still agrees: 60 is more than 30 and more than 40. Take a number between the two.
+reply: The third pair still agrees. Take a number of guests that is more than 30, and not more than 40.
 reject:
   import sqlite3
   tours = [(1, 18, 1), (2, 25, 2),
@@ -1240,14 +1403,14 @@ reject:
               == b.fetchall())
       print('same' if same
             else 'caught')
-reply: The first pair still agrees. The two tests differ at one number only, and it is not 21.
+reply: The first pair still agrees. Its two tests differ at one number of guests only.
 expect:
   caught
   caught
   caught
 coach: ^(?![\s\S]*tours\s*=\s*\[[^\]]*None) => The second pair still agrees. The two tests differ only for a tour without a guide: `None`.
-coach: ^(?![\s\S]*tours\s*=\s*\[[^\]]*,\s*20\s*,) => The first pair still agrees. The two tests differ at one number only, and it is not 21.
-coach: ^(?![\s\S]*tours\s*=\s*\[[^\]]*,\s*(3[1-9]|40)\s*,) => The third pair still agrees: 60 is more than 30 and more than 40. Take a number between the two.
+coach: ^(?![\s\S]*tours\s*=\s*\[[^\]]*,\s*20\s*,) => The first pair still agrees. Its two tests differ at one number of guests only.
+coach: ^(?![\s\S]*tours\s*=\s*\[[^\]]*,\s*(3[1-9]|40)\s*,) => The third pair still agrees. Take a number of guests that is more than 30, and not more than 40.
 miss: Three times the word `caught`. Look at the line that still says `same`.
 hint: Ask of each pair: for which number do the two tests say something else?
 ```
@@ -1420,6 +1583,7 @@ expect:
   refuses Q01 Q02 Q06 Q16 Q26 Q49
 coach: if\s+check\s*: => The first list holds all that the check passes. Only the bad ones belong in it.
 coach: check\s*!=\s*good => That collects all that differ, in both directions. Tell the two kinds apart.
+coach: \belse\s*: => An `else` takes all the rest, also the answers where the two agree. The second list needs a test of its own.
 coach: not\s+good\s+and\s+not\s+check|not\s+check\s+and\s+not\s+good => Those are bad, and the check refuses them: that is right. You want the good ones that it refuses.
 coach: if\s+check\s+and\s+not\s+good\s*:\s*\n\s*strict => The two lists have changed places. To let through means: the check says yes, and Yusra says no.
 miss: Two lines of ids: five answers get through, and six are refused.
@@ -1459,6 +1623,8 @@ code:
               r['output'])
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       want = {
           'day': r['day'],
           'people': r['people'],
@@ -1487,6 +1653,8 @@ key:
               r['output'])
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       want = {
           'day': r['day'],
           'people': int(r['people']),
@@ -1515,6 +1683,8 @@ accept:
               r['output'])
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       want = {
           'day': r['day'],
           'people': int(r['people']),
@@ -1550,6 +1720,8 @@ reject:
               r['output'])
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       want = {
           'day': r['day'],
           'people': int(r['people']),
@@ -1579,6 +1751,8 @@ reject:
               r['output'])
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       want = {
           'day': r['day'],
           'people': r['people'],
@@ -1608,6 +1782,8 @@ reject:
               r['output'])
       except ValueError:
           return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
       want = {
           'day': r['day'],
           'people': int(r['people']),
@@ -1627,6 +1803,37 @@ reject:
                'lunch'):
       print(name, n[name])
 reply: For Python each text that is not empty is True, also `no`. Compare it with `'yes'`.
+reject:
+  import csv, json
+  from collections import Counter
+
+  def fault(r):
+      try:
+          got = json.loads(
+              r['output'])
+      except ValueError:
+          return 'no JSON'
+      if type(got) != dict:
+          return 'no record'
+      want = {
+          'day': r['day'],
+          'people': r['people'],
+          'lunch': r['lunch']}
+      for name in want:
+          said = got.get(name)
+          if str(said) != want[name]:
+              return name
+      return 'ok'
+
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  n = Counter(fault(r)
+              for r in rows)
+  for name in ('ok', 'no JSON',
+               'day', 'people',
+               'lunch'):
+      print(name, n[name])
+reply: As a text, True is `True` and never `yes`. Leave the record as it is, and make `want` fit the JSON.
 expect:
   ok 13
   no JSON 1
@@ -1634,6 +1841,7 @@ expect:
   people 4
   lunch 3
 coach: bool\(r\['lunch => For Python each text that is not empty is True, also `no`. Compare it with `'yes'`.
+coach: str\(\s*(said|got) => As a text, True is `True` and never `yes`. Leave the record as it is, and make `want` fit the JSON.
 coach: 'people':\s*r\['people => 26 is a number, and '26' a text, so they are never equal. `int` makes a number of the text.
 coach: 'lunch':\s*r\['lunch'\]\s*\} => Squire gives True or False, and the file says yes or no. Those are never equal. Make True or False of the word.
 miss: Five lines. 13 records are ok, and the other numbers add up to 11.
