@@ -1797,6 +1797,22 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   for (const n of [1, 2]) { text = await run(free, 'import os\nprint(sorted(os.listdir()), "_start" in globals())\nprint(open("coats.csv", "rb").read())\nopen("mine.txt", "w").write("x")\nopen("coats.csv", "w").write("y")'); check(text === "It prints ['coats.csv'] False b'\\xef\\xbb\\xbfticket;name\\r\\n007;Zo\\xc3\\xab \\r\\n'", `run ${n}: a Python cell finds the files as they were, byte for byte`, text); }
   text = await run(free, 'x = 1\ny = z'); check(/^It stopped with an error NameError: name 'z' is not defined/.test(text) && !/_start/.test(text), 'an error of the reader names no program of the page', text);
   text = await run(sql, 'SELEC 1'); check(/^It stopped with an error .*syntax/i.test(text), 'and SQL goes on after Python', text);
+
+  // An answer higher than its frame: a sign at the lower edge says so, until the last row is there. `glow`: how far the colour there is from the
+  // colour in the middle of the frame, on the bare ground right of the rows.
+  const colour = async (up) => { const b = await sql.locator('.rd-res .rd-table').boundingBox(), shot = await p.screenshot({ clip: { x: b.x + b.width - 100, y: b.y + b.height - up, width: 60, height: 6 } });
+    return p.evaluate(async (text) => { const bits = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))])), c = new OffscreenCanvas(60, 6).getContext('2d'); c.drawImage(bits, 0, 0); const d = c.getImageData(0, 0, 60, 6).data; return [0, 1, 2].map((k) => d.filter((_, i) => i % 4 === k).reduce((x, y) => x + y, 0) / 360); }, shot.toString('base64')); };
+  const glow = async () => { const [low, mid] = [await colour(7), await colour(80)]; return Math.max(...low.map((x, i) => Math.abs(x - mid[i]))); };
+  const many = (n) => `WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM t WHERE n < ${n}) SELECT n FROM t;`, frame = sql.locator('.rd-res .rd-table');
+  await run(sql, many(30)); await frame.scrollIntoViewIfNeeded();
+  check(await frame.evaluate((e) => e.scrollHeight > e.clientHeight + 300) && await glow() > 40, 'more rows below: the lower edge of the answer shows it');
+  await sql.locator('.rd-main-btn').focus(); for (let i = 0; i < 6 && !await frame.evaluate((e) => e === document.activeElement); i++) await p.keyboard.press('Tab');
+  check(await frame.evaluate((e) => e === document.activeElement && getComputedStyle(e).outlineStyle === 'solid'), 'Tab reaches the answer, and the frame shows it');
+  await p.keyboard.press('PageDown'); await p.waitForFunction(() => document.activeElement.scrollTop > 200, null, { timeout: 5000 }).catch(() => {});
+  check(await frame.evaluate((e) => e.scrollTop > 200), 'the keys move the rows', await frame.evaluate((e) => e.scrollTop));
+  await p.keyboard.press('End'); await p.waitForFunction(() => { const e = document.activeElement; return e.scrollTop + e.clientHeight >= e.scrollHeight - 1; }, null, { timeout: 5000 }).catch(() => {});
+  check(await glow() < 6, 'at the last row the sign is gone', await glow());
+  await run(sql, many(3)); await frame.scrollIntoViewIfNeeded(); check(await glow() < 6, 'an answer that fits has no sign', await glow());
   // The same for SQL: its reader has three messages, and a coach line is for all the others.
   const START = "CREATE TABLE coats (ticket TEXT, colour TEXT);\nINSERT INTO coats VALUES (31, 'blue')", POINT = 'SQL cannot read past that point. Look there first, then just in front of it.';
   for (const [end, says] of [[';\nSELEC ticket FROM coats;', 'near "SELEC": syntax error'], [";\nSELECT 'ticket FROM coats;", 'unrecognized token: "'], [';\nSELECT (ticket', 'incomplete input']]) {

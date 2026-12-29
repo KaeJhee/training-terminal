@@ -208,6 +208,8 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-checks li:has(.rd-k) { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--r-down) }
 .rd-help:not(:empty), .rd-seen:not(:empty) { margin-top: 16px; border-top: var(--r-rule); padding-top: 6px }
 .rd-table { overflow: auto; max-height: 420px; margin-bottom: 10px }
+/* more rows below: a glow and an arrow at the lower edge. At the end of the rows, a patch that scrolls with them hides both. */
+.rd-res :is(.rd-table, .rd-out) { background: linear-gradient(var(--r-panel) 0 0) 0 100% / 100% 40px no-repeat local, conic-gradient(from -45deg at 50% 100%, var(--r-up) 90deg, #0000 0) 50% 100% / 20px 10px no-repeat, linear-gradient(#0000, hsl(var(--h-up) / .4)) 0 100% / 100% 32px no-repeat }
 .rd-table table { border-collapse: collapse; min-width: 50%; font: 15px/1.4 var(--mono) }
 .rd-table :is(th, td) { padding: 7px 14px 7px 0; border-bottom: var(--r-rule); white-space: nowrap }
 .rd-table th { text-align: left; font-weight: 500; color: var(--r-muted); border-bottom: var(--r-edge) }

@@ -50,6 +50,10 @@ reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*), 
 reply: The ref is NULL there, and that is no empty text. Ask with IS NULL.
 reject: INSERT INTO store VALUES (513, NULL, '2026-03-30', 1); SELECT COUNT(*) FROM store; SELECT COUNT(DISTINCT ref) FROM store; SELECT SUM(ref IS NULL) FROM store;
 reply: One line, so put all three behind one SELECT, with commas between them.
+reject: SELECT 13, 10, 2;
+reply: The numbers are right. Now let the query count them in store.
+needs: The numbers are right. Now let the query count them in store.
+  FROM store
 expect:
   13 | 10 | 2
 ```
@@ -124,6 +128,10 @@ reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); I
 reply: Now each scan is a group of its own, so H105 still has two rows. Group by the ref alone.
 reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-30', NULL, 2, 1000); INSERT INTO store VALUES (513, 'H120', '2026-03-30', 1), (514, 'H120', '2026-03-30', 1); WITH trips AS ( SELECT ref, SUM(pieces) AS sent FROM store GROUP BY ref) SELECT d.ref, d.pieces, t.sent FROM desk d JOIN trips t ON t.ref = d.ref ;
 reply: The task asks for three hires only: H105, H106 and H120.
+reject: SELECT 'H105', 5, 5 UNION ALL SELECT 'H106', 1, 2 UNION ALL SELECT 'H120', 2, 2;
+reply: The rows are right. Now let the query add up the pieces in store.
+needs: The rows are right. Now let the query add up the pieces in store.
+  pieces
 expect:
   H105 | 5 | 5
   H106 | 1 | 2
@@ -205,6 +213,10 @@ reject: SELECT d.ref, d.out FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE
 reply: Those are the hires that do have a trip. The task wants the others.
 reject: SELECT d.ref, d.day FROM desk d WHERE NOT EXISTS ( SELECT 1 FROM store s WHERE s.ref = d.ref);
 reply: desk has no day. There, the planned day is called out.
+reject: SELECT ref, out FROM desk WHERE ref IN ('H108', 'H111', 'H112');
+reply: The hires are right. Now let the query find them: each hire has to look for its trip in store.
+needs: The hires are right. Now let the query find them: each hire has to look for its trip in store.
+  store
 expect:
   H108 | 2026-03-19
   H111 | 2026-03-26
@@ -307,6 +319,24 @@ reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), (
 reply: Both tables have the columns ref and pieces. Say which one you mean, as in s.ref and d.pieces.
 reject: INSERT INTO desk VALUES ('H117', '0103', '2026-03-28', NULL, 4, 6000), ('H118', '0012', '2026-03-09', NULL, 6, 9000), ('H119', '0058', '2026-03-20', NULL, 6, 9000), ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (513, 'H119', '2026-03-20', 6), (514, NULL, '2026-03-26', 4); SELECT * FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL AND NOT EXISTS ( SELECT 1 FROM store x WHERE x.ref = d.ref);
 reply: The task asks for two columns only: scan and ref.
+reject: SELECT 509, 'H108' UNION ALL SELECT 514, 'H120';
+reply: Both pairs are right. Now let the query find them in desk and store.
+reject: INSERT INTO desk VALUES ('H120', '0007', '2026-03-25', NULL, 4, 6000); INSERT INTO store VALUES (514, NULL, '2026-03-26', 4); SELECT s.scan, d.ref FROM store s JOIN desk d ON d.pieces = s.pieces AND abs(julianday(d.out) - julianday(s.day)) <= 1 WHERE s.ref IS NULL;
+reply: Both pairs are right. But all the late paper has to come in as it was: it is there to test your limits.
+needs: Both pairs are right. Now let the query find them in desk and store.
+  pieces
+needs: Both pairs are right. But all the late paper has to come in as it was: it is there to test your limits.
+  ('H117', '0103', '2026-03-28',
+   NULL, 4, 6000),
+  ('H118', '0012', '2026-03-09',
+   NULL, 6, 9000),
+  ('H119', '0058', '2026-03-20',
+   NULL, 6, 9000),
+  ('H120', '0007', '2026-03-25',
+   NULL, 4, 6000);
+  INSERT INTO store VALUES
+  (513, 'H119', '2026-03-20', 6),
+  (514, NULL, '2026-03-26', 4)
 expect:
   509 | H108
   514 | H120
@@ -403,6 +433,20 @@ reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 2
 reply: Both counts look at the hire now. One of them has to look at the trip.
 reject: WITH hires(ref, day, n) AS ( VALUES ('H1', 1, 5), ('H2', 9, 3), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS ( VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS ( SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires, COUNT(*) OVER () AS trips FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1 AND trips = 1;
 reply: An empty OVER counts all pairs together. PARTITION BY says what to count for.
+reject: SELECT 1, 'H1';
+reply: The pair is right. Now let the query find it among all hires and trips: put both lists back as they were.
+reject: WITH hires(ref, day, n) AS (VALUES ('H1', 1, 5), ('H3', 20, 7), ('H4', 21, 7), ('H5', 40, 6), ('H6', 41, 6)), trips(scan, day, n) AS (VALUES (1, 1, 5), (2, 9, 3), (3, 10, 3), (4, 20, 7), (5, 30, 8), (6, 40, 6), (7, 41, 6)), fits AS (SELECT t.scan, h.ref, COUNT(*) OVER (PARTITION BY t.scan) AS hires FROM trips t JOIN hires h ON h.n = t.n AND abs(h.day - t.day) <= 1) SELECT scan, ref FROM fits WHERE hires = 1;
+reply: The pair is right. Now let the query find it among all hires and trips: put both lists back as they were.
+needs: The pair is right. Now let the query find it among all hires and trips: put both lists back as they were.
+  ('H1', 1, 5),
+    ('H2', 9, 3), ('H3', 20, 7),
+    ('H4', 21, 7), ('H5', 40, 6),
+    ('H6', 41, 6)),
+  trips(scan, day, n) AS (
+    VALUES (1, 1, 5), (2, 9, 3),
+    (3, 10, 3), (4, 20, 7),
+    (5, 30, 8), (6, 40, 6),
+    (7, 41, 6))
 expect:
   1 | H1
 ```
@@ -541,6 +585,12 @@ reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), (
 reply: The reason must be written letter for letter, all in small letters: look next month.
 reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN s.ref IS NULL OR d.out > '2026-03-30' THEN 'look next month' WHEN s.ref IS NULL THEN 'never left' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
 reply: Two things must hold for look next month: no trip, and a day after 30 March.
+reject: SELECT 'H107', 'has a trip' UNION ALL SELECT 'H111', 'never left' UNION ALL SELECT 'H112', 'look next month' UNION ALL SELECT 'H117', 'has a trip' UNION ALL SELECT 'H118', 'never left';
+reply: The reasons are right. Now let the CASE find them by the day in the column out.
+reject: INSERT INTO desk VALUES ('H117', '0012', '2026-03-31', NULL, 1, 2500), ('H118', '0058', '2026-03-30', NULL, 2, 3000); INSERT INTO store VALUES (513, 'H117', '2026-03-31', 1); SELECT d.ref, CASE WHEN d.ref = 'H112' THEN 'look next month' WHEN s.ref IS NULL THEN 'never left' ELSE 'has a trip' END AS reason FROM desk d LEFT JOIN store s ON s.ref = d.ref WHERE d.ref IN ('H107', 'H111', 'H112', 'H117', 'H118');
+reply: The reasons are right. Now let the CASE find them by the day in the column out.
+needs: The reasons are right. Now let the CASE find them by the day in the column out.
+  out
 expect:
   H107 | has a trip
   H111 | never left
@@ -568,7 +618,7 @@ key:
     'look next month';
 accept: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT ref, day, pieces FROM store_april WHERE ref IN (SELECT ref FROM explained WHERE reason = 'look next month');
 reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT ref, day, pieces FROM store_april;
-reply: Those are all scans of April. Take only the hires that March still looks for.
+reply: April has scans of other hires, too. Take only the hires that March still looks for.
 reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.ref, a.day, a.pieces FROM explained e JOIN store_april a ON a.ref = e.ref ;
 reply: H107 has its trip in March, and this one is a second. Take only the hires whose reason is look next month.
 reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.ref, a.day, a.pieces FROM explained e JOIN store_april a ON a.ref = e.ref WHERE e.reason = 'never left';
@@ -579,6 +629,14 @@ reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.
 reply: The ref stands in both tables, so join on it. Then show ref, day and pieces.
 reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT e.ref, a.day, a.pieces FROM explained e JOIN store_april a ON a.ref = e.ref WHERE e.reason = 'Look next month';
 reply: Take the reason look next month, and write it letter for letter, all in small letters.
+reject: INSERT INTO store_april VALUES (524, 'H107', '2026-04-02', 1); SELECT ref, day, pieces FROM store_april WHERE ref = 'H112';
+reply: The trip is right. Now let the query find its hire by the reason in explained.
+reject: SELECT e.ref, a.day, a.pieces FROM explained e JOIN store_april a ON a.ref = e.ref WHERE e.reason <> 'match';
+reply: The trip is right. But the late scan has to come in as it was: it is there to test your query.
+needs: The trip is right. Now let the query find its hire by the reason in explained.
+  reason
+needs: The trip is right. But the late scan has to come in as it was: it is there to test your query.
+  (524, 'H107',
 expect:
   H112 | 2026-04-01 | 3
 ```
@@ -662,6 +720,10 @@ reject: SELECT reason, SUM(hire), SUM(trips), SUM(cents) AS cents FROM explained
 reply: The columns are called reason, hires, trips and cents.
 reject: SELECT reason, SUM(hires), SUM(trips), SUM(cents) AS cents, FROM explained GROUP BY reason ORDER BY cents DESC;
 reply: There is a comma too many in front of FROM.
+reject: SELECT 'match', 6, 7, 146150, 1 UNION ALL SELECT 'look next month', 1, 0, 5400, 0 UNION ALL SELECT 'day differs', 1, 1, 4800, 0 UNION ALL SELECT 'put aside', 2, 2, 4000, 0 UNION ALL SELECT 'never left', 1, 0, 3600, 0 UNION ALL SELECT 'pieces differ', 1, 1, 2500, 0 UNION ALL SELECT 'never booked', 0, 1, NULL, 0;
+reply: The report is right. Now let the query make it from explained.
+needs: The report is right. Now let the query make it from explained.
+  explained
 expect:
   match | 6 | 7 | 146150 | 1
   look next month | 1 | 0 | 5400 | 0
@@ -715,6 +777,10 @@ reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers HAVING COUNT(*) > 1;
 reply: Without GROUP BY, all jobs make one line. Make a group for each number.
 reject: SELECT no, COUNT(*), MIN(day), MAX(day) FROM movers GROUP BY job HAVING COUNT(*) > 1;
 reply: Each job stands there once. Group by the number, no.
+reject: SELECT 8, 2, '2026-03-04', '2026-03-27';
+reply: The line is right. Now let the query find it in movers.
+needs: The line is right. Now let the query find it in movers.
+  movers
 expect:
   8 | 2 | 2026-03-04 | 2026-03-27
 ```
@@ -796,6 +862,10 @@ reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); 
 reply: Those two have no number. But J7 has one, 21, and ludlam does not know it.
 reject: INSERT INTO ludlam VALUES (15, 'P04', 'Edda Voss', '2026-03-27', 3800); INSERT INTO movers VALUES ('J9', 22, '2026-03-10', 'P03'), ('J10', NULL, '2026-03-24', 'P04'); SELECT m.job, m.no, l.no AS maybe FROM movers m LEFT JOIN ludlam l ON l.piano = m.piano AND abs(julianday(l.start) - julianday(m.day)) <= 3 AND WHERE NOT EXISTS ( SELECT 1 FROM ludlam x WHERE x.no = m.no);
 reply: A query has one WHERE, and an AND must stand between two tests.
+reject: SELECT 'J6', NULL, 14 UNION ALL SELECT 'J7', 21, NULL UNION ALL SELECT 'J8', 19, NULL UNION ALL SELECT 'J9', 22, NULL UNION ALL SELECT 'J10', NULL, 15;
+reply: The jobs are right. Now let the query find them, and a rental by its piano and its start.
+needs: The jobs are right. Now let the query find them, and a rental by its piano and its start.
+  start
 expect:
   J6 | NULL | 14
   J7 | 21 | NULL
@@ -824,11 +894,15 @@ reply: That puts the digits together as they were. Take the second one first.
 reject: SELECT no, piano, customer FROM raw_ludlam WHERE no = '21';
 reply: There is no line with 21. Swap the digits, then compare.
 reject: SELECT * FROM raw_ludlam WHERE no = '12';
-reply: Line 12 is the right one. Show three columns only: no, piano and customer.
+reply: The task asks for three columns only: no, piano and customer.
 reject: SELECT no, piano, customer FROM raw_ludlam WHERE substr(no, 2, 1) || substr(no, 1, 1) = 21;
 reply: A text that you put together is never equal to the number 21. Put quote marks around 21.
 reject: SELECT no, piano, customer FROM raw_ludlam WHERE substr(no, 2, 1) + substr(no, 1, 1) = '21';
 reply: A plus adds the two digits up. To join them, write || between them.
+reject: SELECT 12, 'P05', 'Tin Gate Choir';
+reply: The line is right. Now let the query find it in raw_ludlam.
+needs: The line is right. Now let the query find it in raw_ludlam.
+  raw_ludlam
 expect:
   12 | P05 | Tin Gate Choir
 ```
@@ -1030,6 +1104,10 @@ reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), 
 reply: The reasons must be written letter for letter, all in small letters.
 reject: INSERT INTO ludlam VALUES (16, 'P04', 'Edda Voss', '2026-03-09', 3800), (17, 'P05', 'Rosa Tamm', '2026-03-11', 4100), (18, 'P06', 'Edda Voss', '2026-03-16', 5200); INSERT INTO movers VALUES ('J11', 11, '2026-03-19', 'P07'), ('J12', 13, '2026-03-20', 'P07'), ('J13', 13, '2026-03-21', 'P07'), ('J14', 16, '2026-03-12', 'P03'), ('J15', 17, '2026-03-12', 'P05'), ('J16', 18, '2026-03-14', 'P06'); WITH moves AS ( SELECT CASE WHEN f.sure THEN f.no ELSE m.no END AS no, COUNT(*) AS n, MIN(m.day) AS day, MIN(m.piano) AS piano, MIN(f.sure) AS sure FROM movers m LEFT JOIN found_jobs f ON f.job = m.job GROUP BY 1), booked AS ( SELECT no, piano, start FROM ludlam UNION ALL SELECT no, piano, NULL FROM ludlam_aside), judged AS ( SELECT b.no IS NOT NULL AS rentals, COALESCE(m.n, 0) AS drives, CASE WHEN b.no IS NULL AND m.sure = 0 THEN 'number to check' WHEN b.no IS NULL THEN 'never booked' WHEN b.start IS NULL THEN 'put aside' WHEN m.no IS NULL THEN 'never moved' WHEN m.n > 1 THEN 'moved twice' WHEN m.piano = b.piano THEN 'other piano' WHEN abs(julianday(m.day) - julianday(b.start)) > 1 THEN 'day differs' ELSE 'match' END AS reason FROM booked b FULL JOIN moves m ON m.no = b.no) SELECT reason, SUM(rentals), SUM(drives) FROM judged GROUP BY reason ORDER BY reason;
 reply: That gives other piano to the rentals where both pianos are the same. Turn the test round.
+reject: SELECT 'day differs', 2, 2 UNION ALL SELECT 'match', 3, 3 UNION ALL SELECT 'moved twice', 2, 4 UNION ALL SELECT 'never booked', 0, 1 UNION ALL SELECT 'never moved', 1, 0 UNION ALL SELECT 'number to check', 0, 1 UNION ALL SELECT 'other piano', 1, 1 UNION ALL SELECT 'put aside', 2, 2;
+reply: The report is right. Now let the query make it: put its last lines back as they were.
+needs: The report is right. Now let the query make it: put its last lines back as they were.
+  FROM judged
 expect:
   day differs | 2 | 2
   match | 3 | 3

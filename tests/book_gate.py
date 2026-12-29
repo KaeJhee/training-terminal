@@ -37,8 +37,10 @@ shape. Exit 0 when all is well, 1 otherwise.
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -718,14 +720,15 @@ def parts_of(build, book, dump):
 def other_selftest(book, benches, record, show):
     import book_bench
     from book_bench_selftest import EXAMPLES
-    build, problems, rows, programs = load_build(), [], EXAMPLES[book], 0
+    build, problems, rows, plan, programs = load_build(), [], EXAMPLES[book], [], 0
     for what, good, text in rows:
         dump = selftest_dump(build, text, book)
-        todo, bad = [], screens(dump)
-        for lang, part in parts_of(build, book, dump).items():      # a bench knows one book at a time, so its rules run at once
-            own = book_bench.rules(benches[lang], part)
-            todo += own
-            bad += [p for p in run_rules(own, benches[lang].jobs) if p]
+        # The examples run side by side, and a bench knows one book at a time: so each example gets a bench of its own.
+        plan.append((what, good, screens(dump), [rule for lang, part in parts_of(build, book, dump).items()
+                                                 for rule in book_bench.rules(copy.copy(benches[lang]), part)]))
+    said = iter(run_rules([rule for *_, own in plan for rule in own], min(bench.jobs for bench in benches.values())))
+    for what, good, bad, todo in plan:
+        bad += [p for p in [next(said) for _ in todo] if p]
         programs += len(todo)
         if not todo:
             problems.append(f'self-test: {what}: no program at all')
@@ -791,8 +794,9 @@ def main():
     ap.add_argument('--cache', help='folder for compiler results')
     ap.add_argument('--record', action='store_true', help='with --godbolt: save the results of the self-test for --dry-run')
     ap.add_argument('--reasons', action='store_true', help='print why the gate refuses each bad example (not for cpp)')
-    ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--jobs', type=int, help='how many programs at once (4, and one for each processor where no compiler runs)')
     args = ap.parse_args()
+    args.jobs = args.jobs or (max(4, os.cpu_count() or 4) if {*load_build().langs_of(args.book)} <= {'python', 'sql', 'javascript'} else 4)
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if args.book != 'cpp':
         return other_book(args)

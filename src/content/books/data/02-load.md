@@ -172,15 +172,20 @@ reject:
       lines = f.read().splitlines()
   print(len(lines))
   print(lines)
+reject:
+  print(13)
+  print('512,H109,2026-03-28T08:00Z,1')
+needs: Both lines are right. Now let the program read them from store.csv.
+  'store.csv'
 expect:
   13
   512,H109,2026-03-28T08:00Z,1
 coach: open\(\s*[A-Za-z] => The name of a file is a text, so it needs quote marks.
 coach: open\(\s*['"]desk\.csv => That is the file of the Desk. The task asks for store.csv.
 coach: open\(\s*['"](?!store\.csv['"]) => There is no file of that name here. It is called store.csv.
-coach: splitlines(?!\s*\() => splitlines needs its round brackets. Without them it does not run.
+coach: splitlines\b(?!\s*\() => splitlines needs its round brackets. Without them it does not run.
 coach: split\(\s*['"]\\n['"]\s*\) => That counts an empty text behind the last line, too. splitlines leaves it out.
-coach: ^(?![\s\S]*(splitlines|readlines|list\()) => Without splitlines you have one long text, so you count its letters.
+coach: ^(?![\s\S]*(splitline|readlines|list\()) => Without splitlines you have one long text, so you count its letters.
 coach: print\(\s*len\(\s*lines\s*\)\s*-\s*1|\[\s*1\s*:\s*\] => The header is a line of the file too, so count it.
 coach: print\(\s*lines\s*\) => Those are all the lines. Pick the last one by its place.
 coach: \[\s*(13|len\(\s*lines\s*\))\s*\] => The places start at 0, so 13 lines have the places 0 to 12. From the end, the first place is -1.
@@ -373,6 +378,18 @@ reject:
       rows = csv.reader(f)
       for row in rows:
           print(row[0] + ': ' + row[1])
+reject:
+  print('0007: Dapplewick School')
+  print('0012: Damp Squib Quartet')
+  print('0012: Damp Squib Quartet')
+  print('0031: Little Thunder Brass')
+  print('0044: Zoë Arklow Trio')
+  print('0058: Pike, Perch and Sons')
+  print('44: Zoe Arklow Trio')
+  print('0103: Tin Gate Choir')
+  print('0103: Tin Gate Choir')
+needs: The names are right. Now let the program read them from cards.csv.
+  'cards.csv'
 expect:
   0007: Dapplewick School
   0012: Damp Squib Quartet
@@ -393,7 +410,7 @@ coach: \[\s*['"](?!id['"]|name['"])[A-Za-z]+['"]\s*\] => The columns are called 
 coach: DictReader[\s\S]*\bnext\( => The school is missing. DictReader has taken the header by itself, so next throws the first card away.
 coach: DictReader[\s\S]*\[\s*\d\s*\] => DictReader hands you a dict, so ask it by name: id and name, in quote marks.
 coach: csv\.reader[\s\S]*\[\s*['"] => csv.reader hands you a list, so ask it by place. Or take DictReader, and ask by name.
-coach: ^(?![\s\S]*(next\(|DictReader|\[1:\]|line_num|enumerate))[\s\S]*csv\.reader => The names are whole now. But the header is not a card, so leave it out. DictReader does that for you.
+coach: ^(?![\s\S]*(next\(|DictReader|\[1:\]|line_num|enumerate))[\s\S]*csv\.reader => csv.reader hands out the header too, and that is no card. DictReader leaves it out for you.
 miss: Nine lines: the id, a colon, a space, and the whole name. No header.
 hint: Import csv, add newline='' to the open, and loop over records in place of lines.
 ```
@@ -630,6 +647,31 @@ reject:
                 newline='') as f:
           rows = csv.reader(f)
           print(next(rows)[0].strip())
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          names = next(rows)[:2]
+          print([n.lstrip('\ufeff') for n in names])
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          if name == 'store.csv':
+              f.read(1)
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+needs: The names are right. Now let the encoding take the mark away: leave the lines below open as they were.
+  ) as f:
+      rows = csv.reader(f)
+      print(next(rows)[:2])
 expect:
   ['scan', 'ref']
   ['ref', 'band']
@@ -643,7 +685,7 @@ coach: next\([\s\S]*next\( => Each next fetches one more record. The header is t
 coach: ['"][Uu][Tt][Ff][-_ ]8[-_ ][Ss][Ii][Gg]['"] => The encoding is right. Now print two names of each header, and nothing else.
 coach: ['"][Uu][Tt][Ff][-_ ]?8[-_ ]?\w+['"] => Python has no encoding of that name. Look at the last lines above the task.
 coach: encoding\s*=\s*['"](?![Uu][Tt][Ff][-_ ]?8['"]) => That is another encoding. The files are UTF-8, one of them with a mark in front.
-coach: ^(?![\s\S]*(strip\(\s*['"]|replace)) => The mark is still there: \ufeff in front of scan. Another encoding takes it away. It is named above the task.
+coach: ^(?![\s\S]*(strip\(\s*['"]|replace|=\s*[Uu][Tt][Ff])) => The mark is still there: \ufeff in front of scan. Another encoding takes it away. It is named above the task.
 miss: Two names of each header. The first list starts with scan, and nothing stands in front of it.
 hint: Change the encoding, and nothing else.
 ```
@@ -919,6 +961,15 @@ reject:
             [c for c in wanted
              if c not in header])
       print('new', [])
+reject:
+  print('desk.csv')
+  print('missing', [])
+  print('new', [])
+  print('desk_new.csv')
+  print('missing', ['fee'])
+  print('new', ['price'])
+needs: The lists are right. Now let the program make them from the header of each file.
+  open(name,
 expect:
   desk.csv
   missing []
@@ -1237,6 +1288,11 @@ reject:
   print(len(good), 'good')
   print(len(bad), 'bad',
         [r[0] for r in bad])
+reject:
+  print(2, 'good')
+  print(2, 'bad', ['H114', 'H115'])
+needs: The report is right. Now let the program count the records in desk_new.csv.
+  'desk_new.csv'
 expect:
   2 good
   2 bad ['H114', 'H115']
@@ -1249,7 +1305,7 @@ coach: bad\.append\(\s*row\s*\)\s*good\.append => Bad records land in the good l
 coach: len\(\s*row\s*\)\s*(>=|<)\s*(len\(\s*header\s*\)|6) => Too many values is as wrong as too few. H115 lost its quote marks, and its price fell in two.
 coach: len\(\s*row\s*\)\s*(<=|>)\s*(len\(\s*header\s*\)|6) => Too few values is as wrong as too many. H114 has no price at all.
 coach: ==[^:\n]*:\s*bad\.append|!=[^:\n]*:\s*good\.append => Two and two, but the lists have changed places. H113 has six values, as the header has six names.
-coach: ^(?![\s\S]*bad\.append)[\s\S]*len\(\s*row\s*\)\s*== => Two are good, and two fell off the van. Keep the bad ones too, in their own list.
+coach: ^(?![\s\S]*bad\.append)[\s\S]*len\(\s*row\s*\)\s*== => Nobody keeps the bad ones yet. Put them into their own list.
 coach: ^(?![\s\S]*\bif\b) => All four are treated alike. Ask first: has this record as many values as the header has names?
 miss: Each record goes into one of the two lists. Its length decides which.
 hint: It takes an if and an else, and each of them has an append.
@@ -1863,13 +1919,18 @@ reject:
        WHERE name = ?''',
     ("Peg O'Dell",))
   print(answer.fetchone()[0])
+reject:
+  print(10)
+  print(1)
+needs: Both numbers are right. Now let the program ask the table for them.
+  .execute(
 expect:
   10
   1
 coach: \bin\s+cards(\s*:\s*if|\s+if)\b => That leaves cards out, and nobody hears of it. All ten belong in the table. With a ?, the name O'Dell does no harm.
 coach: \.replace\( => That changes the name, and nobody finds Peg O'Dell any more. With a ? the name stays as it is.
 coach: \{\s*r\s*[\[.]|['"]\s*\+\s*r\s*\[|%s|\.format\( => The quote mark in Peg O'Dell ends the text too early, and SQL trips over it. Put a ? there.
-coach: ^(?![\s\S]*[Ii][Nn][Ss][Ee][Rr][Tt]) => The table is still empty. In the loop, an INSERT has to take the place of the print.
+coach: ^(?![\s\S]*[Ii][Nn][Ss][Ee][Rr][Tt]) => No card goes into the table yet. In the loop, an INSERT has to take the place of the print.
 coach: \ndb\.execute\(\s*['"]+\s*[Ii][Nn][Ss][Ee][Rr][Tt] => The INSERT stands below the loop, so it runs once, for the last card alone. Move it into the loop.
 coach: O'Dell['"]\s*\) => The comma behind the name is gone. Without it that is a text and no tuple, and each letter counts as a value.
 coach: \(\s*\?\s*\) => The table has two columns, so it takes two question marks.
@@ -2690,6 +2751,13 @@ reject:
       before = count()
       load(name)
       print(name, count() - before)
+reject:
+  for name, n in [('store.csv', 12),
+                  ('store_may.csv', 12),
+                  ('store.csv', 0)]:
+      print(name, n)
+needs: The numbers are right. Now let the program count them: put the last lines back as they were.
+  count() - before
 expect:
   store.csv 12
   store_may.csv 12
@@ -2699,7 +2767,7 @@ coach: [Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt] => The last lines only count the rows, s
 coach: \(\s*name\s*\)\s*\) => One value alone still needs its comma to be a tuple: (name,).
 coach: [Pp][Rr][Ii][Mm][Aa][Rr][Yy]\s+[Kk][Ee][Yy][\s\S]*[Pp][Rr][Ii][Mm][Aa][Rr][Yy]\s+[Kk][Ee][Yy] => A table has one primary key only. A key of two columns is written once, at the end: PRIMARY KEY (file, line).
 coach: [Tt][Ee][Xx][Tt]\s*\)\s*[Pp][Rr][Ii][Mm][Aa][Rr][Yy] => The key belongs inside the round brackets of the table, with a comma in front.
-coach: [Tt][Ee][Xx][Tt]\s+[Pp][Rr][Ii][Mm][Aa][Rr][Yy]\s+[Kk][Ee][Yy]\s*\( => The key is a line of its own, so it needs a comma in front.
+coach: [Tt][Ee][Xx][Tt]\s+([Pp][Rr][Ii][Mm][Aa][Rr][Yy]\s+[Kk][Ee][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee])\s*\( => The key is a line of its own, so it needs a comma in front.
 coach: raw_scans\s+[Oo][Nn]\s+[Cc][Oo][Nn][Ff][Ll][Ii][Cc][Tt] => The words are right. Their place is behind the values, at the end of the statement.
 coach: for\s+r\s+in\s+rows\s*:[\s\S]*[Dd][Ee][Ll][Ee][Tt][Ee] => The DELETE belongs in front of the loop: first the old rows out, then the new ones in.
 coach: [Dd][Ee][Ll][Ee][Tt][Ee]\s+[Ff][Rr][Oo][Mm]\s+raw_scans\s*['";] => Each load empties the whole table, the rows of the other file too. Take out only the rows of the file that you load.
@@ -2708,7 +2776,7 @@ coach: ref\s+[Tt][Ee][Xx][Tt]\s+[^,()]*([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii
 coach: line\s+[Ii][Nn][Tt][Ee][Gg][Ee][Rr]\s+([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee])|([Kk][Ee][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee])\s*\(\s*line\s*\) => May has a line 2, and so has March. A line names a row only together with its file.
 coach: file\s+[Tt][Ee][Xx][Tt]\s+([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee])|([Kk][Ee][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee])\s*\(\s*file\s*\) => Now a file may have one row only. The line belongs to the key, too.
 coach: ^(?![\s\S]*([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee]))[\s\S]*([Cc][Oo][Nn][Ff][Ll][Ii][Cc][Tt]|[Ii][Gg][Nn][Oo][Rr][Ee]) => That skips a row whose key is there already. This table has no key yet.
-coach: ^(?![\s\S]*([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee])) => The third press brings 12 rows again, for nothing in the table says that a row may come only once.
+coach: ^(?![\s\S]*([Pp][Rr][Ii][Mm][Aa][Rr][Yy]|[Uu][Nn][Ii][Qq][Uu][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee])) => Nothing in the table says yet that a row may come only once. It needs a key.
 miss: The three presses must bring 12, 12 and 0 new rows. Look at the key, and at what happens when it is taken.
 hint: Two places change: the end of the table, and the end of the INSERT.
 ```
@@ -3029,6 +3097,11 @@ reject:
   for r in rows:
       if r['piano'] == 'P09':
           print(r['customer'])
+reject:
+  print(9)
+  print('Bell; Book and Co')
+needs: Both lines are right. Now let the program read them from ludlam.csv.
+  'ludlam.csv'
 expect:
   9
   Bell; Book and Co
@@ -3707,6 +3780,12 @@ reject:
       print('loaded', n)
   except ValueError:
       print('stopped')
+reject:
+  print((8, 0))
+  print((2, 2))
+  print('stopped')
+needs: The lines are right. Now let check_file make them: put the calls at the end back as they were.
+  check_file(april,
 expect:
   (8, 0)
   (2, 2)
@@ -4444,6 +4523,12 @@ reject:
           MAX(job)
         FROM raw_moves''')
       print(answer.fetchone())
+reject:
+  print((8, '2026-03-02', 'J8'))
+  print((9, '2026-03-02', 'J8'))
+  print((8, '2026-03-01', 'J7'))
+needs: The lines are right. Now let the table give them: put the last lines back as they were.
+  answer.fetchone()
 expect:
   (8, '2026-03-02', 'J8')
   (9, '2026-03-02', 'J8')
@@ -4460,8 +4545,8 @@ coach: [Ii][Nn][Ss][Ee][Rr][Tt][\s\S]*[Dd][Ee][Ll][Ee][Tt][Ee] => The DELETE com
 coach: for\s+r\s+in\s+rows\s*:[\s\S]*[Dd][Ee][Ll][Ee][Tt][Ee] => The DELETE runs again for every record, and takes out the rows before it. Move it in front of the loop.
 coach: [Dd][Ee][Ll][Ee][Tt][Ee]\s+[Ff][Rr][Oo][Mm]\s+raw_moves\s*['";] => April goes out as well. Take out the rows of this one file, not all rows.
 coach: ^(?![\s\S]*([Dd][Ee][Ll][Ee][Tt][Ee]|[Pp][Rr][Ii][Mm][Aa][Rr][Yy])) => Both versions are in the table now. Take the old rows of this file out first.
-coach: ^(?![\s\S]*([Dd][Ee][Ll][Ee][Tt][Ee]|[Cc][Oo][Nn][Ff][Ll][Ii][Cc][Tt])) => The key refuses the new version, because the old one is still there. Take the old rows of this file out first.
-coach: ^(?![\s\S]*[Dd][Ee][Ll][Ee][Tt][Ee]) => The new version changed nothing: its lines were all taken, and skipped. Take the old rows of this file out first.
+coach: ^(?![\s\S]*([Dd][Ee][Ll][Ee][Tt][Ee]|[Cc][Oo][Nn][Ff][Ll][Ii][Cc][Tt]|raw_moves\s+[Ww]\w+\s+file)) => The key refuses the new version, because the old one is still there. Take the old rows of this file out first.
+coach: ^(?![\s\S]*([Dd][Ee][Ll][Ee][Tt][Ee]|raw_moves\s+[Ww]\w+\s+file)) => The new version changed nothing: its lines were all taken, and skipped. Take the old rows of this file out first.
 miss: In the end the table has 8 jobs. The first day is 1 March, and the last job is J7.
 hint: Delete what this file has put into the table, and only then insert.
 ```

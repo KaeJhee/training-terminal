@@ -120,6 +120,12 @@ reject:
   print(len(lines))
   print(lines)
 reply: Those are all the lines. Pick the last one by its place.
+reject:
+  print(13)
+  print('512,H109,2026-03-28T08:00Z,1')
+reply: Both lines are right. Now let the program read them from store.csv.
+needs: Both lines are right. Now let the program read them from store.csv.
+  'store.csv'
 expect:
   13
   512,H109,2026-03-28T08:00Z,1
@@ -276,7 +282,20 @@ reject:
       rows = csv.reader(f)
       for row in rows:
           print(row[0] + ': ' + row[1])
-reply: The names are whole now. But the header is not a card, so leave it out. DictReader does that for you.
+reply: csv.reader hands out the header too, and that is no card. DictReader leaves it out for you.
+reject:
+  print('0007: Dapplewick School')
+  print('0012: Damp Squib Quartet')
+  print('0012: Damp Squib Quartet')
+  print('0031: Little Thunder Brass')
+  print('0044: Zoë Arklow Trio')
+  print('0058: Pike, Perch and Sons')
+  print('44: Zoe Arklow Trio')
+  print('0103: Tin Gate Choir')
+  print('0103: Tin Gate Choir')
+reply: The names are right. Now let the program read them from cards.csv.
+needs: The names are right. Now let the program read them from cards.csv.
+  'cards.csv'
 expect:
   0007: Dapplewick School
   0012: Damp Squib Quartet
@@ -475,6 +494,33 @@ reject:
           rows = csv.reader(f)
           print(next(rows)[0].strip())
 reply: The mark is still there: \ufeff in front of scan. Another encoding takes it away. It is named above the task.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          rows = csv.reader(f)
+          names = next(rows)[:2]
+          print([n.lstrip('\ufeff') for n in names])
+reply: The names are right. Now let the encoding take the mark away: leave the lines below open as they were.
+reject:
+  import csv
+  for name in ['store.csv',
+               'desk.csv']:
+      with open(name,
+                encoding='utf-8',
+                newline='') as f:
+          if name == 'store.csv':
+              f.read(1)
+          rows = csv.reader(f)
+          print(next(rows)[:2])
+reply: The names are right. Now let the encoding take the mark away: leave the lines below open as they were.
+needs: The names are right. Now let the encoding take the mark away: leave the lines below open as they were.
+  ) as f:
+      rows = csv.reader(f)
+      print(next(rows)[:2])
 expect:
   ['scan', 'ref']
   ['ref', 'band']
@@ -713,6 +759,16 @@ reject:
              if c not in header])
       print('new', [])
 reply: The missing names are right. Now the other way round: what is in the header and was not wanted?
+reject:
+  print('desk.csv')
+  print('missing', [])
+  print('new', [])
+  print('desk_new.csv')
+  print('missing', ['fee'])
+  print('new', ['price'])
+reply: The lists are right. Now let the program make them from the header of each file.
+needs: The lists are right. Now let the program make them from the header of each file.
+  open(name,
 expect:
   desk.csv
   missing []
@@ -865,7 +921,7 @@ reject:
   print(len(good), 'good')
   print(len(bad), 'bad',
         [r[0] for r in bad])
-reply: Two are good, and two fell off the van. Keep the bad ones too, in their own list.
+reply: Nobody keeps the bad ones yet. Put them into their own list.
 reject:
   import csv
   good, bad = [], []
@@ -985,6 +1041,12 @@ reject:
   print(len(bad), 'bad',
         [r[0] for r in bad])
 reply: The last line takes the first value of each bad record. So put the whole row into the list.
+reject:
+  print(2, 'good')
+  print(2, 'bad', ['H114', 'H115'])
+reply: The report is right. Now let the program count the records in desk_new.csv.
+needs: The report is right. Now let the program count the records in desk_new.csv.
+  'desk_new.csv'
 expect:
   2 good
   2 bad ['H114', 'H115']
@@ -1277,7 +1339,7 @@ reject:
        WHERE name = ?''',
     ("Peg O'Dell",))
   print(answer.fetchone()[0])
-reply: The table is still empty. In the loop, an INSERT has to take the place of the print.
+reply: No card goes into the table yet. In the loop, an INSERT has to take the place of the print.
 reject:
   import csv, sqlite3
   db = sqlite3.connect(':memory:')
@@ -1556,6 +1618,12 @@ reject:
     ("Peg O'Dell",))
   print(answer.fetchone()[0])
 reply: The loop still prints every card, and the task wants two numbers alone. Take that print out.
+reject:
+  print(10)
+  print(1)
+reply: Both numbers are right. Now let the program ask the table for them.
+needs: Both numbers are right. Now let the program ask the table for them.
+  .execute(
 expect:
   10
   1
@@ -2370,6 +2438,14 @@ reject:
       load(name)
       print(name, count() - before)
 reply: Each load empties the whole table, the rows of the other file too. Take out only the rows of the file that you load.
+reject:
+  for name, n in [('store.csv', 12),
+                  ('store_may.csv', 12),
+                  ('store.csv', 0)]:
+      print(name, n)
+reply: The numbers are right. Now let the program count them: put the last lines back as they were.
+needs: The numbers are right. Now let the program count them: put the last lines back as they were.
+  count() - before
 expect:
   store.csv 12
   store_may.csv 12
@@ -2626,6 +2702,12 @@ reject:
       if r['piano'] == 'P09':
           print(r['customer'])
 reply: No piano P09 is in this file. The number of a rental stands in the column no.
+reject:
+  print(9)
+  print('Bell; Book and Co')
+reply: Both lines are right. Now let the program read them from ludlam.csv.
+needs: Both lines are right. Now let the program read them from ludlam.csv.
+  'ludlam.csv'
 expect:
   9
   Bell; Book and Co
@@ -3294,6 +3376,13 @@ reject:
   except ValueError:
       print('stopped')
 reply: Nobody counts the bad records yet. Add 1 to bad for each of them.
+reject:
+  print((8, 0))
+  print((2, 2))
+  print('stopped')
+reply: The lines are right. Now let check_file make them: put the calls at the end back as they were.
+needs: The lines are right. Now let check_file make them: put the calls at the end back as they were.
+  check_file(april,
 expect:
   (8, 0)
   (2, 2)
@@ -4022,6 +4111,13 @@ reject:
         FROM raw_moves''')
       print(answer.fetchone())
 reply: That mends J8 by hand, and the next file has other changes. Let load take out the old rows of its file.
+reject:
+  print((8, '2026-03-02', 'J8'))
+  print((9, '2026-03-02', 'J8'))
+  print((8, '2026-03-01', 'J7'))
+reply: The lines are right. Now let the table give them: put the last lines back as they were.
+needs: The lines are right. Now let the table give them: put the last lines back as they were.
+  answer.fetchone()
 expect:
   (8, '2026-03-02', 'J8')
   (9, '2026-03-02', 'J8')
