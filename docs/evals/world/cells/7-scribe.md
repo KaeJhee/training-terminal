@@ -78,7 +78,7 @@ key:
 expect:
   32 30
   3
-check: plain makes near copies the same
+check: plain makes near copies the same, and no others
   run:
     x = plain('Who?')
     print('gives', 'nothing' if x is None else 'the same text' if x == 'Who?' else 'a new text')
@@ -86,14 +86,20 @@ check: plain makes near copies the same
     print('spaces', plain('Is it   open ') == plain('Is it open'))
     print('question marks', plain('Open? Who pays?') == plain('Open Who pays'))
     print('dots', plain('Go in. Stop.') == plain('Go in Stop'))
-    print('other words', plain('Who pays') == plain('Who paid'))
+    print('another word', plain('Who pays') == plain('Who paid'))
+    print('another number', plain('Has Ann tour 1?') == plain('Has Ann tour 2?'))
+    print('another ending', plain('Which tours were on 5 June, and who led them?') == plain('Which tours were on 5 June, and who paid?'))
+    print('another order', plain('Did Tom pay Ann?') == plain('Did Ann pay Tom?'))
   gives:
     gives a new text
     capitals True
     spaces True
     question marks True
     dots True
-    other words False
+    another word False
+    another number False
+    another ending False
+    another order False
   known: `plain` gives nothing back. Does it end with a `return`?
     shows: gives nothing
     from:
@@ -137,6 +143,133 @@ check: plain makes near copies the same
 
       def plain(text):
           return text
+
+      def clean(asks, shown):
+          seen = {plain(s['question'])
+                  for s in shown}
+          return [
+              a for a in asks if
+              plain(a['question'])
+              not in seen]
+
+      asks = load('asks.csv')
+      test = clean(asks,
+                   load('shown.csv'))
+      print(len(asks), len(test))
+      print(sum(a['ordered'] == 'yes'
+                for a in test))
+  known: Two different questions come out the same. `plain` must keep the words, and lose only capitals, signs and extra spaces.
+    shows: another word True
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      def plain(text):
+          text = text.lower()
+          for sign in '?.':
+              text = text.replace(
+                  sign, ' ')
+          return ''
+
+      def clean(asks, shown):
+          seen = {plain(s['question'])
+                  for s in shown}
+          return [
+              a for a in asks if
+              plain(a['question'])
+              not in seen]
+
+      asks = load('asks.csv')
+      test = clean(asks,
+                   load('shown.csv'))
+      print(len(asks), len(test))
+      print(sum(a['ordered'] == 'yes'
+                for a in test))
+  known: Two questions with different numbers come out the same: tour 1 is not tour 2. A digit is no letter, so `isalpha` throws it out. Take out the signs by name.
+    shows: another number True
+    lacks: another word True
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      def plain(text):
+          return ''.join(
+              c for c in text.lower()
+              if c.isalpha())
+
+      def clean(asks, shown):
+          seen = {plain(s['question'])
+                  for s in shown}
+          return [
+              a for a in asks if
+              plain(a['question'])
+              not in seen]
+
+      asks = load('asks.csv')
+      test = clean(asks,
+                   load('shown.csv'))
+      print(len(asks), len(test))
+      print(sum(a['ordered'] == 'yes'
+                for a in test))
+  known: Two questions that differ only at the end come out the same. Do not cut the text.
+    shows: another ending True
+    lacks: another word True
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      def plain(text):
+          text = text.lower()
+          for sign in '?.':
+              text = text.replace(
+                  sign, ' ')
+          text = ' '.join(text.split())
+          return text[:20]
+
+      def clean(asks, shown):
+          seen = {plain(s['question'])
+                  for s in shown}
+          return [
+              a for a in asks if
+              plain(a['question'])
+              not in seen]
+
+      asks = load('asks.csv')
+      test = clean(asks,
+                   load('shown.csv'))
+      print(len(asks), len(test))
+      print(sum(a['ordered'] == 'yes'
+                for a in test))
+  known: The same words in another order can ask for something else. Keep the words where they are.
+    shows: another order True
+    lacks: another word True
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      def plain(text):
+          text = text.lower()
+          for sign in '?.':
+              text = text.replace(
+                  sign, ' ')
+          return ' '.join(
+              sorted(text.split()))
 
       def clean(asks, shown):
           seen = {plain(s['question'])
@@ -312,6 +445,40 @@ check: Two questions are taken out
               a for a in asks if
               plain(a['question'])
               in seen]
+
+      asks = load('asks.csv')
+      test = clean(asks,
+                   load('shown.csv'))
+      print(len(asks), len(test))
+      print(sum(a['ordered'] == 'yes'
+                for a in test))
+  known: A question comes back once for each shown question that it differs from. Ask only once whether it is in `seen`.
+    shows: 32 126
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      def plain(text):
+          text = text.lower()
+          for sign in '?.':
+              text = text.replace(
+                  sign, ' ')
+          return ' '.join(text.split())
+
+      def clean(asks, shown):
+          seen = {plain(s['question'])
+                  for s in shown}
+          rest = []
+          for a in asks:
+              for s in shown:
+                  if (plain(a['question']) !=
+                      plain(s['question'])):
+                      rest.append(a)
+          return rest
 
       asks = load('asks.csv')
       test = clean(asks,
@@ -518,6 +685,37 @@ known: `clean` gives nothing back, so there is nothing to count. Does it end wit
     print(len(asks), len(test))
     print(sum(a['ordered'] == 'yes'
               for a in test))
+known: `clean` gives back only a part of each question, such as its id. Give back the whole question, `a`.
+  shows: *string indices must be integers*
+  from:
+    import csv
+
+    def load(name):
+        with open(name) as f:
+            return list(
+                csv.DictReader(f))
+
+    def plain(text):
+        text = text.lower()
+        for sign in '?.':
+            text = text.replace(
+                sign, ' ')
+        return ' '.join(text.split())
+
+    def clean(asks, shown):
+        seen = {plain(s['question'])
+                for s in shown}
+        return [
+            a['id'] for a in asks if
+            plain(a['question'])
+            not in seen]
+
+    asks = load('asks.csv')
+    test = clean(asks,
+                 load('shown.csv'))
+    print(len(asks), len(test))
+    print(sum(a['ordered'] == 'yes'
+              for a in test))
 known: `plain` gives back a list of words. It must be one text again.
   shows: *unhashable type: 'list'*
   from:
@@ -673,6 +871,7 @@ code:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -706,6 +905,7 @@ key:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -736,13 +936,54 @@ expect:
   None
 check: A good query gives its rows
   row: [(4,)]
+  known: Only one row came back, not the list of all rows. That is `fetchone`, and you need `fetchall`.
+    shows: (4,)
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+
+      def castle(which):
+          db = connect(':memory:')
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
+          db.set_progress_handler(
+              stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchone()
+          except Error:
+              return None
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
 check: Broken gives None, nothing found gives []
   run:
     print('broken:', repr(run(castle('first'), 'SELECT name FROM guests')))
     print('nothing found:', run(castle('first'), 'SELECT id FROM tours WHERE guests > 99'))
+    print('two found:', run(castle('first'), 'SELECT id FROM guides WHERE id < 3'))
   gives:
     broken: None
     nothing found: []
+    two found: [(1,), (2,)]
   known: A query that stopped gives an empty list. That looks like a query that ran and found nothing.
     shows: broken: []
     from:
@@ -757,6 +998,7 @@ check: Broken gives None, nothing found gives []
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -781,7 +1023,7 @@ check: Broken gives None, nothing found gives []
       print(run(db, 'SELEC name'))
       print(run(db,
           'DELETE FROM bookings'))
-  known: The function gives back the message as a text. The next step cannot tell it from rows.
+  known: The function gives back the message of SQLite. The next step cannot tell it from rows.
     shows: broken: 'no such table*
     from:
       from csv import DictReader
@@ -795,6 +1037,7 @@ check: Broken gives None, nothing found gives []
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -819,6 +1062,45 @@ check: Broken gives None, nothing found gives []
       print(run(db, 'SELEC name'))
       print(run(db,
           'DELETE FROM bookings'))
+  known: The function gives back the message of SQLite. The next step cannot tell it from rows.
+    shows: broken: OperationalError*
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+
+      def castle(which):
+          db = connect(':memory:')
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
+          db.set_progress_handler(
+              stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchall()
+          except Error as e:
+              return e
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
   known: `'None'` in quotes is a text of four letters. Write `None` without them.
     shows: broken: 'None'
     from:
@@ -833,6 +1115,7 @@ check: Broken gives None, nothing found gives []
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -857,10 +1140,8 @@ check: Broken gives None, nothing found gives []
       print(run(db, 'SELEC name'))
       print(run(db,
           'DELETE FROM bookings'))
-  known: This query ran and found nothing. That is an answer, an empty list, and you give `None` as if it had stopped.
-    shows: broken: None
-    shows: nothing found: None
-    lacks: []
+  known: Only one row came back, not the list of all rows. That is `fetchone`, and you need `fetchall`.
+    shows: two found: (1,)
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -873,6 +1154,48 @@ check: Broken gives None, nothing found gives []
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
+          db.set_progress_handler(
+              stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchone()
+          except Error:
+              return None
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
+  known: This query ran and found nothing. That is an answer, an empty list, and you give `None` as if it had stopped.
+    shows: broken: None
+    shows: nothing found: None
+    shows: two found: [*
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+
+      def castle(which):
+          db = connect(':memory:')
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -912,6 +1235,7 @@ check: Broken gives None, nothing found gives []
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -940,27 +1264,28 @@ check: Broken gives None, nothing found gives []
   idea: An empty list is an answer: nothing was found. A query that stopped has no answer at all.
   see: decide.safe
   example: decide.safe/sql-from-a-stranger
-check: Nothing can be changed
+check: Seven tries to change something all fail
   run:
     db = castle('second')
-    count = 'SELECT COUNT(*), SUM(paid) FROM bookings'
-    run(db, 'DELETE FROM bookings WHERE paid = 0')
-    print('DELETE:', run(db, count))
-    run(db, 'PRAGMA query_only=0')
-    for name, q in zip(('belt off, DELETE:', 'UPDATE:', 'WITH:', 'REPLACE:'), ('DELETE FROM bookings WHERE paid = 0', 'UPDATE bookings SET paid = 1', 'WITH x AS (SELECT 1) DELETE FROM bookings', "REPLACE INTO bookings VALUES (6, 1, 'Bo', 2, 1)")):
+    def look(sql, words):
+        r = run(db, sql)
+        return words % r[0] if isinstance(r, list) and r else r
+    for name, q in (('DELETE', 'DELETE FROM bookings WHERE paid = 0'), ('belt off', 'PRAGMA query_only=0'), ('belt off, then DELETE', 'DELETE FROM bookings WHERE paid = 0'), ('UPDATE', 'UPDATE bookings SET paid = 1'), ('WITH and DELETE', 'WITH x AS (SELECT 1) DELETE FROM bookings'), ('REPLACE', "REPLACE INTO bookings VALUES (6, 1, 'Bo', 2, 1)"), ('ROLLBACK', 'ROLLBACK')):
         run(db, q)
-        print(name, run(db, count))
+        if name != 'belt off':
+            print(f'after {name}:', look('SELECT COUNT(*), SUM(paid) FROM bookings', '%s bookings, %s paid'))
     run(db, 'DROP TABLE tours')
-    print('DROP:', run(db, 'SELECT COUNT(*) FROM tours'))
+    print('after DROP:', look('SELECT COUNT(*) FROM tours', '%s tours'))
   gives:
-    DELETE: [(5, 3)]
-    belt off, DELETE: [(5, 3)]
-    UPDATE: [(5, 3)]
-    WITH: [(5, 3)]
-    REPLACE: [(5, 3)]
-    DROP: [(5,)]
-  known: The bookings that are not paid are gone. The query was allowed to write.
-    shows: DELETE: [(3, 3)]
+    after DELETE: 5 bookings, 3 paid
+    after belt off, then DELETE: 5 bookings, 3 paid
+    after UPDATE: 5 bookings, 3 paid
+    after WITH and DELETE: 5 bookings, 3 paid
+    after REPLACE: 5 bookings, 3 paid
+    after ROLLBACK: 5 bookings, 3 paid
+    after DROP: 5 tours
+  known: The bookings that are not paid are gone, so the query was allowed to write. Does the `PRAGMA` come right before the query, each time? And is `query_only` spelled right? If the name is wrong, SQLite says nothing.
+    shows: after DELETE: 3 bookings, 3 paid
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -973,6 +1298,7 @@ check: Nothing can be changed
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -994,9 +1320,8 @@ check: Nothing can be changed
       print(run(db, 'SELEC name'))
       print(run(db,
           'DELETE FROM bookings'))
-  known: The first `DELETE` was stopped. Then a query switched the belt off, as any query can, and the next `DELETE` went through. So `run` must put it on each time, right before the query.
-    shows: belt off, DELETE: [(3, 3)]
-    lacks: DELETE: [(3, 3)]
+  known: The bookings that are not paid are gone, so the query was allowed to write. Does the `PRAGMA` come right before the query, each time? And is `query_only` spelled right? If the name is wrong, SQLite says nothing.
+    shows: after DELETE: 3 bookings, 3 paid
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -1009,6 +1334,47 @@ check: Nothing can be changed
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
+          db.set_progress_handler(
+              stop, 1000)
+          seat_belt = 'read_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchall()
+          except Error:
+              return None
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
+  known: The first `DELETE` was stopped. Then a query switched the belt off, as any query can, and the next `DELETE` went through. So `run` must put it on each time, right before the query.
+    shows: after belt off, then DELETE: 3 bookings, 3 paid
+    lacks: after DELETE: 3 bookings, 3 paid
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+
+      def castle(which):
+          db = connect(':memory:')
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
           db.execute(
               'PRAGMA query_only=1')
           return db
@@ -1033,8 +1399,8 @@ check: Nothing can be changed
       print(run(db,
           'DELETE FROM bookings'))
   known: `DELETE` is stopped, and `UPDATE` goes through: now all have paid. A list of bad words soon lacks one. Switch writing off instead.
-    shows: UPDATE: [(5, 5)]
-    lacks: *DELETE: [(3, 3)]
+    shows: after UPDATE: 5 bookings, 5 paid
+    lacks: *DELETE: 3 bookings*
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -1047,6 +1413,7 @@ check: Nothing can be changed
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -1071,9 +1438,9 @@ check: Nothing can be changed
       print(run(db,
           'DELETE FROM bookings'))
   known: The query began with `WITH`, and still it deleted all bookings. Your protection did not stop this one. Switch writing off instead.
-    shows: WITH: [(0, None)]
-    lacks: *DELETE: [(3, 3)]
-    lacks: UPDATE: [(5, 5)]
+    shows: after WITH and DELETE: 0 bookings*
+    lacks: *, then DELETE: 3 bookings*
+    lacks: after UPDATE: 5 bookings, 5 paid
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -1086,6 +1453,7 @@ check: Nothing can be changed
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -1111,9 +1479,9 @@ check: Nothing can be changed
       print(run(db,
           'DELETE FROM bookings'))
   known: A list of bad words makes two mistakes. It lacks a word that writes, such as `REPLACE`, or it refuses a query that only reads and has such a word in a text. Switch writing off instead.
-    shows: REPLACE: [(6, 4)]
-    lacks: *DELETE: [(3, 3)]
-    lacks: UPDATE: [(5, 5)]
+    shows: after REPLACE: 6 bookings, 4 paid
+    lacks: *DELETE: 3 bookings*
+    lacks: after UPDATE: 5 bookings, 5 paid
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -1126,6 +1494,7 @@ check: Nothing can be changed
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -1151,8 +1520,47 @@ check: Nothing can be changed
       print(run(db, 'SELEC name'))
       print(run(db,
           'DELETE FROM bookings'))
+  known: The `ROLLBACK` took all rows back, because they were never saved. `castle` needs its `db.commit()` before `return db`.
+    shows: after WITH and DELETE: 5 bookings, 3 paid
+    shows: after ROLLBACK: 0 bookings*
+    from:
+      from csv import DictReader
+      from sqlite3 import connect, Error
+
+      def castle(which):
+          db = connect(':memory:')
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
+          db.set_progress_handler(
+              stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchall()
+          except Error:
+              return None
+
+      db = castle('first')
+      print(run(db, '''SELECT COUNT(*)
+          FROM guides'''))
+      print(run(db, 'SELEC name'))
+      print(run(db,
+          'DELETE FROM bookings'))
   known: `run` prints the rows and gives nothing back, so the next step has nothing to compare. Write `return`.
-    shows: DELETE: None
+    shows: after DELETE: None
     shows: [(5, 3)]
     from:
       from csv import DictReader
@@ -1166,6 +1574,7 @@ check: Nothing can be changed
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -1196,15 +1605,15 @@ check: Nothing can be changed
   example: decide.safe/sql-from-a-stranger
 check: Two in one, an endless one, and two that read
   run:
-    print(run(castle('first'), 'SELECT 1; DROP TABLE guides'))
-    print(run(castle('first'), 'WITH RECURSIVE r(n) AS ' + '(SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT COUNT(*) FROM r'))
-    print(run(castle('first'), 'WITH t(n) AS (SELECT 7) SELECT n FROM t'))
-    print(run(castle('first'), "SELECT REPLACE('Bo: delete or update it', 'B', 'J')"))
+    print('two in one:', run(castle('first'), 'SELECT 1; DROP TABLE guides'))
+    print('endless:', run(castle('first'), 'WITH RECURSIVE r(n) AS ' + '(SELECT 1 UNION ALL SELECT n + 1 FROM r) SELECT COUNT(*) FROM r'))
+    print('WITH that reads:', run(castle('first'), 'WITH t(n) AS (SELECT 7) SELECT n FROM t'))
+    print('a word in a text:', run(castle('first'), "SELECT REPLACE('Bo: delete it', 'B', 'J')"))
   gives:
-    None
-    None
-    [(7,)]
-    [('Jo: delete or update it',)]
+    two in one: None
+    endless: None
+    WITH that reads: [(7,)]
+    a word in a text: [('Jo: delete it',)]
   known: One kind of error is caught, and another is not. `Error` stands for all errors of SQLite.
     shows: sqlite3.ProgrammingError*
     from:
@@ -1219,6 +1628,7 @@ check: Two in one, an endless one, and two that read
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -1244,8 +1654,8 @@ check: Two in one, an endless one, and two that read
       print(run(db,
           'DELETE FROM bookings'))
   known: A query may begin with `WITH` and only read, and yours is refused. Do not judge by the first word: switch writing off.
-    shows: None
-    lacks: *(7,)*
+    shows: WITH that reads: None
+    lacks: [(7,)]
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -1258,6 +1668,7 @@ check: Two in one, an endless one, and two that read
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -1282,9 +1693,8 @@ check: Two in one, an endless one, and two that read
       print(run(db,
           'DELETE FROM bookings'))
   known: A list of bad words makes two mistakes. It lacks a word that writes, such as `REPLACE`, or it refuses a query that only reads and has such a word in a text. Switch writing off instead.
-    shows: [(7,)]
-    shows: None
-    lacks: *'Jo:*
+    shows: WITH that reads: [(7,)]
+    shows: a word in a text: None
     from:
       from csv import DictReader
       from sqlite3 import connect, Error
@@ -1297,6 +1707,7 @@ check: Two in one, an endless one, and two that read
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -1336,6 +1747,7 @@ known: The broken query stopped the whole program. Catch the error in `run`, or 
                 if r['rows'] in use:
                     db.execute(
                         r['sql'])
+        db.commit()
         return db
 
     def run(db, sql):
@@ -1373,6 +1785,7 @@ accept:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -1409,6 +1822,7 @@ reject:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -1445,6 +1859,7 @@ reject:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -1538,11 +1953,66 @@ expect:
 check: Another order is fine, if none was asked
   run:
     A, B = [(1,), (2,)], [(2,), (1,)]
-    print(same(A, B, False), same(A, B, True), same(A, A, True), same(A, A, False))
+    print('no order asked:', same(A, B, False), same(A, A, False))
+    print('order asked:', same(A, B, True), same(A, A, True))
   gives:
-    True False True True
+    no order asked: True True
+    order asked: False True
+  known: `print` shows the answer, and the function goes on to its end. Give the answer back with `return`.
+    shows: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          print(Counter(want)
+                == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: `print` shows the answer, and the function goes on to its end. Give the answer back with `return`.
+    shows: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              print(want == got)
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
   known: The order always counts. Most questions do not ask for one.
-    shows: False False True True
+    shows: no order asked: False True
+    shows: order asked: False True
     from:
       from collections import Counter
 
@@ -1567,8 +2037,8 @@ check: Another order is fine, if none was asked
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
   known: The order never counts. Who asks for the newest first gets the oldest first, and the check says yes.
-    shows: True True True True
-    lacks: False
+    shows: no order asked: True True
+    shows: order asked: True True
     from:
       from collections import Counter
 
@@ -1592,7 +2062,8 @@ check: Another order is fine, if none was asked
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
   known: The two cases have changed places: the order counts where nobody asked for one, and not where somebody did.
-    shows: False True True True
+    shows: no order asked: False True
+    shows: order asked: True True
     from:
       from collections import Counter
 
@@ -1617,18 +2088,297 @@ check: Another order is fine, if none was asked
       print(same([a, b], [b, a], False))
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
+  known: In one of its two cases `same` gives nothing back. Does each comparison stand behind a `return`?
+    shows: *order asked: None None
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          (Counter(want)
+              == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: In one of its two cases `same` gives nothing back. Does each comparison stand behind a `return`?
+    shows: *order asked: None None
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              want == got
+              return
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
   ask: When does the question itself want an order?
   idea: Two cases, one `if`: a list for an order, a `Counter` for none.
+  see: rules.result
+  example: rules.result/two-ways-to-ask
+check: No row too many, too few or different
+  run:
+    A, B, C = [(1,), (2,)], [(1,), (2,), (3,)], [(1,), (3,)]
+    print('one too many, no order asked:', same(A, B, False))
+    print('one too many, order asked:', same(A, B, True))
+    print('one too few, no order asked:', same(B, A, False))
+    print('one too few, order asked:', same(B, A, True))
+    print('the last one differs, no order asked:', same(A, C, False))
+    print('the last one differs, order asked:', same(A, C, True))
+  gives:
+    one too many, no order asked: False
+    one too many, order asked: False
+    one too few, no order asked: False
+    one too few, order asked: False
+    the last one differs, no order asked: False
+    the last one differs, order asked: False
+  known: One equal row is enough for a yes here, for the loop ends there. Say `True` only behind the loop, when each row has had its turn.
+    shows: the last one differs, order asked: True
+    shows: one too many, order asked: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              for w, g in zip(want, got):
+                  if w == g:
+                      return True
+              return want == got
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: With an order, a row too many or too few goes unseen. `zip` and a loop follow one list and forget that the other can be longer. Compare the two lists with `==`.
+    shows: one too many, order asked: True
+    lacks: the last one differs, order asked: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return all(
+                  w == g for w, g
+                  in zip(want, got))
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: With an order, a row too many or too few goes unseen. `zip` and a loop follow one list and forget that the other can be longer. Compare the two lists with `==`.
+    shows: one too few, order asked: True
+    lacks: the last one differs, order asked: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              for i in range(len(got)):
+                  if want[i] != got[i]:
+                      return False
+              return True
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: With an order, a row too many or too few goes unseen. `zip` and a loop follow one list and forget that the other can be longer. Compare the two lists with `==`.
+    shows: *IndexError*
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              for i in range(len(want)):
+                  if want[i] != got[i]:
+                      return False
+              return True
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: Scribe gives a row too many, and nobody sees it: you ask only about the rows of `want`. Look from both sides, and compare the two bags with `==`.
+    shows: one too many, no order asked: True
+    lacks: the last one differs, no order asked: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return all(
+              want.count(r)
+              == got.count(r)
+              for r in want)
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: Scribe gives a row too many, and nobody sees it: you ask only about the rows of `want`. Look from both sides, and compare the two bags with `==`.
+    shows: one too many, no order asked: True
+    lacks: the last one differs, no order asked: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return not (Counter(want)
+                      - Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: Scribe leaves a row out, and nobody sees it: you ask only about the rows of `got`. Look from both sides, and compare the two bags with `==`.
+    shows: one too few, no order asked: True
+    lacks: the last one differs, no order asked: True
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return all(
+              want.count(r)
+              == got.count(r)
+              for r in got)
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  ask: The key gives two rows, and Scribe gives these two and one more. Is that right?
+  idea: Two lists, or two bags, are equal only if neither has anything more.
   see: rules.result
   example: rules.result/two-ways-to-ask
 check: A doubled row is seen
   run:
     A, B, C = [(None,), (8,)], [(None,), (None,), (8,)], [(None,), (8,), (8,)]
-    print(same(A, B, False), same(B, C, False))
+    print('one row, and twice the same:', same(A, B, False))
+    print('another row is double:', same(B, C, False))
   gives:
-    False False
+    one row, and twice the same: False
+    another row is double: False
   known: A row that comes twice counts once here. A `set` forgets the double, and so does `in`.
-    shows: True True
+    shows: one row, and twice the same: True
+    shows: another row is double: True
     from:
       from collections import Counter
 
@@ -1654,7 +2404,8 @@ check: A doubled row is seen
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
   known: Only the kinds of rows and their number are compared, not how often each comes.
-    shows: False True
+    shows: one row, and twice the same: False
+    shows: another row is double: True
     from:
       from collections import Counter
 
@@ -1711,11 +2462,18 @@ check: A doubled row is seen
   example: rules.words/nearly-all-the-words
 check: A stopped query is never right
   run:
-    print(same([], None, False), same([], None, True), same([], [], False), same([(1,)], [(1,)], False))
+    print('stopped, no order asked:', same([], None, False))
+    print('stopped, order asked:', same([], None, True))
+    print('both find nothing:', same([], [], False))
+    print('both find one row:', same([(1,)], [(1,)], False))
   gives:
-    False False True True
+    stopped, no order asked: False
+    stopped, order asked: False
+    both find nothing: True
+    both find one row: True
   known: The key finds nothing, the query stops with an error, and the check says that they agree. A `Counter` of `None` is empty, too.
-    shows: True * True True
+    shows: stopped, no order asked: True
+    shows: both find one row: True
     from:
       from collections import Counter
 
@@ -1740,7 +2498,9 @@ check: A stopped query is never right
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
   known: An empty list counts as False, too, but it is an answer. Ask `got is None`.
-    shows: False False False True
+    shows: stopped, no order asked: False
+    shows: both find nothing: False
+    shows: both find one row: True
     from:
       from collections import Counter
 
@@ -1754,6 +2514,32 @@ check: A stopped query is never right
       def same(want, got, ordered):
           if not got:
               return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  known: `None` was the answer of `run`. `same` is asked: is this right? For a query that stopped, that is `False`.
+    shows: stopped, * asked: None
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return None
           want = tidy(want)
           got = tidy(got)
           if ordered:
@@ -1796,18 +2582,24 @@ check: A stopped query is never right
 check: Tiny differences behind the point do not count
   run:
     long, short = [(18.714285714285715, 'x')], [(18.71, 'x')]
-    print('bag', same(long, short, False), same(short, long, False))
-    print('list', same(long, short, True), same(short, long, True))
-    print('equal', same(short, short, False))
-    print('18.72 and 18.71', same([(18.72,)], [(18.71,)], False))
+    for word, order in (('no order asked', False), ('order asked', True)):
+        print(f'long and short, {word}:', same(long, short, order))
+        print(f'short and long, {word}:', same(short, long, order))
+    print('short and short:', same(short, short, False))
+    print('18.72 and 18.71:', same([(18.72,)], [(18.71,)], False))
+    print('20 and 18:', same([(20,)], [(18,)], False))
   gives:
-    bag True True
-    list True True
-    equal True
-    18.72 and 18.71 False
+    long and short, no order asked: True
+    short and long, no order asked: True
+    long and short, order asked: True
+    short and long, order asked: True
+    short and short: True
+    18.72 and 18.71: False
+    20 and 18: False
   known: Two averages that differ far behind the point count as different. `tidy` is there, and nobody uses what it gives back.
-    shows: bag False False
-    shows: equal True
+    shows: long and short, no order asked: False
+    shows: short and long, no order asked: False
+    shows: short and short: True
     from:
       from collections import Counter
 
@@ -1831,8 +2623,9 @@ check: Tiny differences behind the point do not count
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
   known: Where the order counts, the rows are not tidy yet. Make both tidy before the `if`.
-    shows: bag True True
-    shows: list False False
+    shows: long and short, no order asked: True
+    shows: short and long, no order asked: True
+    shows: long and short, order asked: False
     from:
       from collections import Counter
 
@@ -1856,7 +2649,8 @@ check: Tiny differences behind the point do not count
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
   known: Only one of the two results is tidy. Both must go through `tidy`.
-    shows: bag True False
+    shows: long and short, no order asked: True
+    shows: short and long, no order asked: False
     from:
       from collections import Counter
 
@@ -1881,7 +2675,8 @@ check: Tiny differences behind the point do not count
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
   known: Only one of the two results is tidy. Both must go through `tidy`.
-    shows: bag False True
+    shows: long and short, no order asked: False
+    shows: short and long, no order asked: True
     from:
       from collections import Counter
 
@@ -1905,7 +2700,34 @@ check: Tiny differences behind the point do not count
       print(same([a, b], [b, a], False))
       print(same([a, b], [b, a], True))
       print(same([a, b], None, False))
-  ask: The key says 18.71, and Scribe 18.714285. Do they mean the same number?
+  known: Now 18.71 and 18.72 count as the same. `tidy` was ready, with two places. Leave it as it was.
+    shows: 18.72 and 18.71: True
+    shows: 20 and 18: False
+    from:
+      from collections import Counter
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 1)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return (Counter(want)
+                  == Counter(got))
+
+      a, b = ('Ann', 3), ('Bo', None)
+      print(same([a, b], [b, a], False))
+      print(same([a, b], [b, a], True))
+      print(same([a, b], None, False))
+  ask: The key says 18.71, and Scribe 18.714285714285715. Do they mean the same number?
   idea: `tidy` gives new rows back and leaves the old ones alone. So keep what it gives, for both sides.
 known: A stopped query stopped the check, too. Ask for `None` before you go through the rows.
   shows: *'NoneType' object is not iterable*
@@ -1967,13 +2789,13 @@ reject:
 
   def same(want, got, ordered):
       if got is None:
-          return None
+          return False
       want = tidy(want)
       got = tidy(got)
       if ordered:
           return want == got
       return (Counter(want)
-              == Counter(got))
+              == got)
 
   a, b = ('Ann', 3), ('Bo', None)
   print(same([a, b], [b, a], False))
@@ -1990,14 +2812,14 @@ reject:
           for row in rows]
 
   def same(want, got, ordered):
-      if got is None:
+      if got is None or len(got) == 1:
           return False
       want = tidy(want)
       got = tidy(got)
       if ordered:
           return want == got
       return (Counter(want)
-              == got)
+              == Counter(got))
 
   a, b = ('Ann', 3), ('Bo', None)
   print(same([a, b], [b, a], False))
@@ -2042,6 +2864,7 @@ code:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -2117,6 +2940,7 @@ key:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -2208,6 +3032,7 @@ check: Version 1: 17 pass, 3 were lucky
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2292,6 +3117,7 @@ check: Version 1: 17 pass, 3 were lucky
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2376,6 +3202,7 @@ check: Version 1: 17 pass, 3 were lucky
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2459,6 +3286,7 @@ check: Version 1: 17 pass, 3 were lucky
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2536,6 +3364,7 @@ check: Version 1: 17 pass, 3 were lucky
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2605,6 +3434,91 @@ check: Version 1: 17 pass, 3 were lucky
              if said['1'][i] != 'pass']
       print(*bad[:7])
       print(*bad[7:])
+  known: Nothing passes any more. An answer that is right on both sets is right on the first, too. So ask for both sets before you ask for `lucky`.
+    shows: 1 0 20 10
+    from:
+      from collections import Counter
+      from csv import DictReader
+      from sqlite3 import connect, Error
+
+      def castle(which):
+          db = connect(':memory:')
+          with open('tables.csv') as f:
+              for r in DictReader(f):
+                  use = ('both', which)
+                  if r['rows'] in use:
+                      db.execute(
+                          r['sql'])
+          db.commit()
+          return db
+
+      def run(db, sql):
+          left = [50]
+          def stop():
+              left[0] -= 1
+              return left[0] < 0
+          db.set_progress_handler(
+              stop, 1000)
+          seat_belt = 'query_only=1'
+          db.execute(
+              'PRAGMA ' + seat_belt)
+          try:
+              return db.execute(
+                  sql).fetchall()
+          except Error:
+              return None
+
+      def tidy(rows):
+          return [
+              tuple(round(x, 2)
+                    if type(x) is float
+                    else x for x in row)
+              for row in rows]
+
+      def same(want, got, ordered):
+          if got is None:
+              return False
+          want = tidy(want)
+          got = tidy(got)
+          if ordered:
+              return want == got
+          return (Counter(want)
+                  == Counter(got))
+
+      def check(ask, sql):
+          ok = []
+          for w in 'first', 'second':
+              db = castle(w)
+              want = run(db, ask['sql'])
+              got = run(db, sql)
+              ok.append(same(want, got,
+                  ask['ordered']
+                  == 'yes'))
+          if ok[0]:
+              return 'lucky'
+          if all(ok):
+              return 'pass'
+          return 'fail'
+
+      asks = {}
+      with open('asks.csv') as f:
+          for a in DictReader(f):
+              asks[a['id']] = a
+      said = {'1': {}, '2': {}}
+      with open('scribe.csv') as f:
+          for s in DictReader(f):
+              i = s['id']
+              v = s['version']
+              said[v][i] = check(
+                  asks[i], s['sql'])
+      for v in said:
+          n = Counter(said[v].values())
+          print(v, n['pass'],
+                n['lucky'], n['fail'])
+      bad = [i for i in said['1']
+             if said['1'][i] != 'pass']
+      print(*bad[:7])
+      print(*bad[7:])
   known: No answer is `lucky`. Right on the first rows and wrong on the second needs a word of its own.
     shows: 1 17 0 13
     from:
@@ -2620,6 +3534,7 @@ check: Version 1: 17 pass, 3 were lucky
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2704,6 +3619,7 @@ check: Version 1: 17 pass, 3 were lucky
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2781,12 +3697,18 @@ check: Version 2: 25 pass, 2 were lucky
 check: Other queries are judged right too
   run:
     ask = {'id': 'B1', 'ordered': 'no', 'sql': 'SELECT id FROM tours WHERE guests > 25'}
-    for sql in ('SELECT id FROM tours WHERE guests >= 26', 'SELECT id FROM tours WHERE guests > 28', 'SELECT id FROM tours WHERE guests > 28 OR guests = 27', 'SELECT id FROM tours WHERE guests > 25 AND guests < 30', 'SELECT id FROM tour', 'SELECT id FROM tours WHERE guests > 25 ORDER BY id DESC'):
-        print(check(ask, sql), end=' ')
+    for name, sql in (('written another way', 'SELECT id FROM tours WHERE guests >= 26'), ('first rows only', 'SELECT id FROM tours WHERE guests > 28'), ('longer, and right', 'SELECT id FROM tours WHERE guests > 28 OR guests = 27'), ('second rows only', 'SELECT id FROM tours WHERE guests > 25 AND guests < 30'), ('stopped', 'SELECT id FROM tour'), ('in another order', 'SELECT id FROM tours WHERE guests > 25 ORDER BY id DESC')):
+        print(name + ':', check(ask, sql))
   gives:
-    pass lucky pass fail fail pass
+    written another way: pass
+    first rows only: lucky
+    longer, and right: pass
+    second rows only: fail
+    stopped: fail
+    in another order: pass
   known: An answer that is wrong on the first rows and right on the second counts as `lucky`. It is a `fail`.
-    shows: pass lucky pass lucky fail pass
+    shows: first rows only: lucky
+    shows: second rows only: lucky
     from:
       from collections import Counter
       from csv import DictReader
@@ -2800,6 +3722,7 @@ check: Other queries are judged right too
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2870,7 +3793,9 @@ check: Other queries are judged right too
       print(*bad[:7])
       print(*bad[7:])
   known: The order counts here, and this question asks for none. The word `no` is a text, and a text that is not empty counts as True. Ask whether `ask['ordered']` is `yes`.
-    shows: pass lucky pass fail fail lucky
+    shows: written another way: pass
+    shows: second rows only: fail
+    shows: in another order: lucky
     from:
       from collections import Counter
       from csv import DictReader
@@ -2884,6 +3809,7 @@ check: Other queries are judged right too
                   if r['rows'] in use:
                       db.execute(
                           r['sql'])
+          db.commit()
           return db
 
       def run(db, sql):
@@ -2969,6 +3895,7 @@ accept:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -3045,6 +3972,7 @@ reject:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -3127,6 +4055,7 @@ reject:
               if r['rows'] in use:
                   db.execute(
                       r['sql'])
+      db.commit()
       return db
 
   def run(db, sql):
@@ -3236,6 +4165,7 @@ code:
           if r['rows'] in (
                   'both', which):
               db.execute(r['sql'])
+      db.commit()
       return db
 
   def apart(failed, person):
@@ -3288,6 +4218,7 @@ key:
           if r['rows'] in (
                   'both', which):
               db.execute(r['sql'])
+      db.commit()
       return db
 
   def apart(failed, person):
@@ -3364,6 +4295,7 @@ check: One answer is left
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3421,6 +4353,7 @@ check: One answer is left
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3478,6 +4411,7 @@ check: One answer is left
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3535,6 +4469,7 @@ check: One answer is left
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3580,9 +4515,12 @@ check: One answer is left
   example: rules.test/nearly-the-same-number
 check: You name what is wrong
   run:
-    print('you say:', wrong)
-    print('one of the three words:', wrong in ('scribe', 'yusra', 'key'))
-    print('that is right:', wrong == 'key')
+    if {*pair[0], *pair[1]} != {'A19'}:
+        print('one of the three words: waits until one answer is left')
+    else:
+        print('you say:', wrong)
+        print('one of the three words:', wrong in ('scribe', 'yusra', 'key'))
+        print('that is right:', wrong == 'key')
   row: one of the three words: True
   row: that is right: True
   known: No name yet. Read the question first. Then ask of each query: does it do this?
@@ -3602,6 +4540,7 @@ check: You name what is wrong
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3658,6 +4597,7 @@ check: You name what is wrong
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3714,6 +4654,7 @@ check: You name what is wrong
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3771,6 +4712,7 @@ check: You name what is wrong
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3816,14 +4758,19 @@ check: You name what is wrong
   example: rules.test/nearly-the-same-number
 check: mended holds for other guides, too
   run:
-    db = castle('second')
-    db.execute("INSERT INTO guides VALUES (7, 'Ulf', 2014), (8, 'Vera', 2016), (9, 'Wim', 2015)")
-    print(sorted(r[0] for r in db.execute(mended)) if wrong == 'key' else 'waits until you know who is wrong')
+    if {*pair[0], *pair[1]} != {'A19'} or wrong != 'key':
+        print('waits until you know who is wrong')
+    else:
+        db = castle('second')
+        db.execute("INSERT INTO guides VALUES (7, 'Ulf', 2014), (8, 'Vera', 2016), (9, 'Wim', 2015)")
+        got = db.execute(mended)
+        print('columns:', len(got.description or ()))
+        print('names:', *sorted(str(r[0]) for r in got))
   gives:
-    ['Anouk', 'Edmund', 'Ulf']
-  known: Somebody who started in 2015 is in the list. The question says before 2015.
-    shows: [*'Ulf', 'Wim']
-    lacks: [*'Vera'*
+    columns: 1
+    names: Anouk Edmund Ulf
+  known: `mended` gives more than the names. The question says: Give the names. So ask for this one column.
+    shows: columns: 2
     from:
       from csv import DictReader
       from sqlite3 import connect
@@ -3839,6 +4786,179 @@ check: mended holds for other guides, too
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
+          return db
+
+      def apart(failed, person):
+          only_check = failed - person
+          only_person = person - failed
+          return (sorted(only_check),
+                  sorted(only_person))
+
+      failed = set('''A03 A04 A05 A07
+          A10 A12 A14 A16 A19
+          A20'''.split())
+      person = {r['id']
+          for r in load('by_hand.csv')
+          if r['person'] == 'fail'}
+      pair = apart(failed, person)
+      print(pair)
+
+      left = (pair[0] + pair[1])[0]
+      asks = {a['id']: a
+          for a in load('asks.csv')}
+      said = {s['id']: s['sql']
+          for s in load('scribe.csv')
+          if s['version'] == '1'}
+      key = asks[left]['sql']
+      print(fill(asks[left]['question'],
+                 34))
+      print('Key:')
+      print(fill(key, 34))
+      print('Scribe:')
+      print(fill(said[left], 34))
+
+      wrong = 'key'
+      mended = '''SELECT name, since
+          FROM guides
+          WHERE since < 2015'''
+      print('Wrong:', wrong)
+      db = castle('first')
+      for row in db.execute(mended):
+          print(row)
+  known: `mended` gives more than the names. The question says: Give the names. So ask for this one column.
+    shows: columns: 3
+    from:
+      from csv import DictReader
+      from sqlite3 import connect
+      from textwrap import fill
+
+      def load(name):
+          with open(name) as f:
+              return list(DictReader(f))
+
+      def castle(which):
+          db = connect(':memory:')
+          for r in load('tables.csv'):
+              if r['rows'] in (
+                      'both', which):
+                  db.execute(r['sql'])
+          db.commit()
+          return db
+
+      def apart(failed, person):
+          only_check = failed - person
+          only_person = person - failed
+          return (sorted(only_check),
+                  sorted(only_person))
+
+      failed = set('''A03 A04 A05 A07
+          A10 A12 A14 A16 A19
+          A20'''.split())
+      person = {r['id']
+          for r in load('by_hand.csv')
+          if r['person'] == 'fail'}
+      pair = apart(failed, person)
+      print(pair)
+
+      left = (pair[0] + pair[1])[0]
+      asks = {a['id']: a
+          for a in load('asks.csv')}
+      said = {s['id']: s['sql']
+          for s in load('scribe.csv')
+          if s['version'] == '1'}
+      key = asks[left]['sql']
+      print(fill(asks[left]['question'],
+                 34))
+      print('Key:')
+      print(fill(key, 34))
+      print('Scribe:')
+      print(fill(said[left], 34))
+
+      wrong = 'key'
+      mended = '''SELECT *
+          FROM guides
+          WHERE since < 2015'''
+      print('Wrong:', wrong)
+      db = castle('first')
+      for row in db.execute(mended):
+          print(row)
+  known: Those are the numbers of the guides. The question says: Give the names.
+    shows: names: 1 6 7
+    from:
+      from csv import DictReader
+      from sqlite3 import connect
+      from textwrap import fill
+
+      def load(name):
+          with open(name) as f:
+              return list(DictReader(f))
+
+      def castle(which):
+          db = connect(':memory:')
+          for r in load('tables.csv'):
+              if r['rows'] in (
+                      'both', which):
+                  db.execute(r['sql'])
+          db.commit()
+          return db
+
+      def apart(failed, person):
+          only_check = failed - person
+          only_person = person - failed
+          return (sorted(only_check),
+                  sorted(only_person))
+
+      failed = set('''A03 A04 A05 A07
+          A10 A12 A14 A16 A19
+          A20'''.split())
+      person = {r['id']
+          for r in load('by_hand.csv')
+          if r['person'] == 'fail'}
+      pair = apart(failed, person)
+      print(pair)
+
+      left = (pair[0] + pair[1])[0]
+      asks = {a['id']: a
+          for a in load('asks.csv')}
+      said = {s['id']: s['sql']
+          for s in load('scribe.csv')
+          if s['version'] == '1'}
+      key = asks[left]['sql']
+      print(fill(asks[left]['question'],
+                 34))
+      print('Key:')
+      print(fill(key, 34))
+      print('Scribe:')
+      print(fill(said[left], 34))
+
+      wrong = 'key'
+      mended = '''SELECT id
+          FROM guides
+          WHERE since < 2015'''
+      print('Wrong:', wrong)
+      db = castle('first')
+      for row in db.execute(mended):
+          print(row)
+  known: Somebody who started in 2015 is in the list. The question says before 2015.
+    shows: names: *Ulf Wim
+    lacks: names: *Vera*
+    from:
+      from csv import DictReader
+      from sqlite3 import connect
+      from textwrap import fill
+
+      def load(name):
+          with open(name) as f:
+              return list(DictReader(f))
+
+      def castle(which):
+          db = connect(':memory:')
+          for r in load('tables.csv'):
+              if r['rows'] in (
+                      'both', which):
+                  db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3876,8 +4996,8 @@ check: mended holds for other guides, too
       db = castle('first')
       for row in db.execute(mended):
           print(row)
-  known: Now somebody is missing who did start before 2015: Ulf came in 2014.
-    shows: ['Anouk', 'Edmund']
+  known: Somebody who started after 2015 is in the list. The question says before 2015.
+    shows: names: *Edmund*Ulf Vera*
     from:
       from csv import DictReader
       from sqlite3 import connect
@@ -3893,6 +5013,64 @@ check: mended holds for other guides, too
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
+          return db
+
+      def apart(failed, person):
+          only_check = failed - person
+          only_person = person - failed
+          return (sorted(only_check),
+                  sorted(only_person))
+
+      failed = set('''A03 A04 A05 A07
+          A10 A12 A14 A16 A19
+          A20'''.split())
+      person = {r['id']
+          for r in load('by_hand.csv')
+          if r['person'] == 'fail'}
+      pair = apart(failed, person)
+      print(pair)
+
+      left = (pair[0] + pair[1])[0]
+      asks = {a['id']: a
+          for a in load('asks.csv')}
+      said = {s['id']: s['sql']
+          for s in load('scribe.csv')
+          if s['version'] == '1'}
+      key = asks[left]['sql']
+      print(fill(asks[left]['question'],
+                 34))
+      print('Key:')
+      print(fill(key, 34))
+      print('Scribe:')
+      print(fill(said[left], 34))
+
+      wrong = 'key'
+      mended = '''SELECT name
+          FROM guides
+          WHERE since <> 2015'''
+      print('Wrong:', wrong)
+      db = castle('first')
+      for row in db.execute(mended):
+          print(row)
+  known: Now somebody is missing who did start before 2015: Ulf came in 2014.
+    shows: names: Anouk Edmund
+    from:
+      from csv import DictReader
+      from sqlite3 import connect
+      from textwrap import fill
+
+      def load(name):
+          with open(name) as f:
+              return list(DictReader(f))
+
+      def castle(which):
+          db = connect(':memory:')
+          for r in load('tables.csv'):
+              if r['rows'] in (
+                      'both', which):
+                  db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3933,7 +5111,7 @@ check: mended holds for other guides, too
       for row in db.execute(mended):
           print(row)
   known: The names fit the first rows, and no others. A key must hold for other guides, too.
-    shows: ['Edmund']
+    shows: names: Edmund
     from:
       from csv import DictReader
       from sqlite3 import connect
@@ -3949,6 +5127,7 @@ check: mended holds for other guides, too
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -3990,8 +5169,8 @@ check: mended holds for other guides, too
       for row in db.execute(mended):
           print(row)
   known: Those are the guides who started later. Turn the sign round.
-    shows: [*'Sol', *'Vera'*
-    lacks: *'Edmund'*
+    shows: names: *Sol*Vera*
+    lacks: names: *Edmund*
     from:
       from csv import DictReader
       from sqlite3 import connect
@@ -4007,6 +5186,7 @@ check: mended holds for other guides, too
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -4072,6 +5252,7 @@ check: Other marks come out right too
               if r['rows'] in (
                       'both', which):
                   db.execute(r['sql'])
+          db.commit()
           return db
 
       def apart(failed, person):
@@ -4111,6 +5292,177 @@ check: Other marks come out right too
       db = castle('first')
       for row in db.execute(mended):
           print(row)
+known: `scribe`, `yusra` and `key` are words here, so they stand in quotes: `wrong = 'yusra'` is a text. Without quotes Python looks for something of that name.
+  shows: *name 'scribe' is not defined*
+  from:
+    from csv import DictReader
+    from sqlite3 import connect
+    from textwrap import fill
+
+    def load(name):
+        with open(name) as f:
+            return list(DictReader(f))
+
+    def castle(which):
+        db = connect(':memory:')
+        for r in load('tables.csv'):
+            if r['rows'] in (
+                    'both', which):
+                db.execute(r['sql'])
+        db.commit()
+        return db
+
+    def apart(failed, person):
+        only_check = failed - person
+        only_person = person - failed
+        return (sorted(only_check),
+                sorted(only_person))
+
+    failed = set('''A03 A04 A05 A07
+        A10 A12 A14 A16 A19
+        A20'''.split())
+    person = {r['id']
+        for r in load('by_hand.csv')
+        if r['person'] == 'fail'}
+    pair = apart(failed, person)
+    print(pair)
+
+    left = (pair[0] + pair[1])[0]
+    asks = {a['id']: a
+        for a in load('asks.csv')}
+    said = {s['id']: s['sql']
+        for s in load('scribe.csv')
+        if s['version'] == '1'}
+    key = asks[left]['sql']
+    print(fill(asks[left]['question'],
+               34))
+    print('Key:')
+    print(fill(key, 34))
+    print('Scribe:')
+    print(fill(said[left], 34))
+
+    wrong = scribe
+    mended = '''SELECT name
+        FROM guides
+        WHERE since < 2015'''
+    print('Wrong:', wrong)
+    db = castle('first')
+    for row in db.execute(mended):
+        print(row)
+known: `scribe`, `yusra` and `key` are words here, so they stand in quotes: `wrong = 'yusra'` is a text. Without quotes Python looks for something of that name.
+  shows: *name 'yusra' is not defined*
+  from:
+    from csv import DictReader
+    from sqlite3 import connect
+    from textwrap import fill
+
+    def load(name):
+        with open(name) as f:
+            return list(DictReader(f))
+
+    def castle(which):
+        db = connect(':memory:')
+        for r in load('tables.csv'):
+            if r['rows'] in (
+                    'both', which):
+                db.execute(r['sql'])
+        db.commit()
+        return db
+
+    def apart(failed, person):
+        only_check = failed - person
+        only_person = person - failed
+        return (sorted(only_check),
+                sorted(only_person))
+
+    failed = set('''A03 A04 A05 A07
+        A10 A12 A14 A16 A19
+        A20'''.split())
+    person = {r['id']
+        for r in load('by_hand.csv')
+        if r['person'] == 'fail'}
+    pair = apart(failed, person)
+    print(pair)
+
+    left = (pair[0] + pair[1])[0]
+    asks = {a['id']: a
+        for a in load('asks.csv')}
+    said = {s['id']: s['sql']
+        for s in load('scribe.csv')
+        if s['version'] == '1'}
+    key = asks[left]['sql']
+    print(fill(asks[left]['question'],
+               34))
+    print('Key:')
+    print(fill(key, 34))
+    print('Scribe:')
+    print(fill(said[left], 34))
+
+    wrong = yusra
+    mended = '''SELECT name
+        FROM guides
+        WHERE since < 2015'''
+    print('Wrong:', wrong)
+    db = castle('first')
+    for row in db.execute(mended):
+        print(row)
+known: SQLite cannot run your query in `mended`. Its message names the word or the sign that it does not understand.
+  shows: *sqlite3.OperationalError*
+  from:
+    from csv import DictReader
+    from sqlite3 import connect
+    from textwrap import fill
+
+    def load(name):
+        with open(name) as f:
+            return list(DictReader(f))
+
+    def castle(which):
+        db = connect(':memory:')
+        for r in load('tables.csv'):
+            if r['rows'] in (
+                    'both', which):
+                db.execute(r['sql'])
+        db.commit()
+        return db
+
+    def apart(failed, person):
+        only_check = failed - person
+        only_person = person - failed
+        return (sorted(only_check),
+                sorted(only_person))
+
+    failed = set('''A03 A04 A05 A07
+        A10 A12 A14 A16 A19
+        A20'''.split())
+    person = {r['id']
+        for r in load('by_hand.csv')
+        if r['person'] == 'fail'}
+    pair = apart(failed, person)
+    print(pair)
+
+    left = (pair[0] + pair[1])[0]
+    asks = {a['id']: a
+        for a in load('asks.csv')}
+    said = {s['id']: s['sql']
+        for s in load('scribe.csv')
+        if s['version'] == '1'}
+    key = asks[left]['sql']
+    print(fill(asks[left]['question'],
+               34))
+    print('Key:')
+    print(fill(key, 34))
+    print('Scribe:')
+    print(fill(said[left], 34))
+
+    wrong = 'key'
+    mended = '''SELECT name
+        FROM guide
+        WHERE since < 2015'''
+    print('Wrong:', wrong)
+    db = castle('first')
+    for row in db.execute(mended):
+        print(row)
 ask: The check says fail, and Yusra says pass. Which of the three is wrong: Scribe, Yusra, or the key?
 idea: Read the question once more, slowly. Then read each query as if a stranger had written it.
 see: rules.test
@@ -4130,6 +5482,7 @@ accept:
           if r['rows'] in (
                   'both', which):
               db.execute(r['sql'])
+      db.commit()
       return db
 
   def apart(failed, person):
@@ -4185,6 +5538,7 @@ reject:
           if r['rows'] in (
                   'both', which):
               db.execute(r['sql'])
+      db.commit()
       return db
 
   def apart(failed, person):
@@ -4219,7 +5573,8 @@ reject:
   wrong = 'key'
   mended = '''SELECT name
       FROM guides
-      WHERE since <> 2015'''
+      WHERE since < 2015
+      AND name <> 'Anouk''''
   print('Wrong:', wrong)
   db = castle('first')
   for row in db.execute(mended):
@@ -4239,6 +5594,7 @@ reject:
           if r['rows'] in (
                   'both', which):
               db.execute(r['sql'])
+      db.commit()
       return db
 
   def apart(failed, person):
@@ -4278,60 +5634,6 @@ reject:
   db = castle('first')
   for row in db.execute(mended):
       print(row)
-reject:
-  from csv import DictReader
-  from sqlite3 import connect
-  from textwrap import fill
-
-  def load(name):
-      with open(name) as f:
-          return list(DictReader(f))
-
-  def castle(which):
-      db = connect(':memory:')
-      for r in load('tables.csv'):
-          if r['rows'] in (
-                  'both', which):
-              db.execute(r['sql'])
-      return db
-
-  def apart(failed, person):
-      only_check = failed - person
-      only_person = person - failed
-      return (sorted(only_check),
-              sorted(only_person))
-
-  failed = set('''A03 A04 A05 A07
-      A10 A12 A14 A16 A19
-      A20'''.split())
-  person = {r['id']
-      for r in load('by_hand.csv')
-      if r['person'] == 'fail'}
-  pair = apart(failed, person)
-  print(pair)
-
-  left = (pair[0] + pair[1])[0]
-  asks = {a['id']: a
-      for a in load('asks.csv')}
-  said = {s['id']: s['sql']
-      for s in load('scribe.csv')
-      if s['version'] == '1'}
-  key = asks[left]['sql']
-  print(fill(asks[left]['question'],
-             34))
-  print('Key:')
-  print(fill(key, 34))
-  print('Scribe:')
-  print(fill(said[left], 34))
-
-  wrong = 'key'
-  mended = '''SELECT id
-      FROM guides
-      WHERE since < 2015'''
-  print('Wrong:', wrong)
-  db = castle('first')
-  for row in db.execute(mended):
-      print(row)
 ```
 
 # scribe.count Better, or lucky? (220)
@@ -4342,7 +5644,7 @@ with open('results.csv') as f:
     rows = list(csv.DictReader(f))
 print(len(rows), 'lines')
 for r in rows:
-    if r['id'] in 'A19 A21':
+    if r['id'] in ('A19', 'A21'):
         print(r['id'],
               r['version'],
               r['verdict'],
@@ -4494,9 +5796,53 @@ check: 18 and 26 of 30 pass
       print('low end', round(end, 2))
       p = luck(up, down)
       print('luck', round(p, 3))
+  known: The two totals have changed places. Version 1 comes first.
+    shows: passes 26 18
+    from:
+      from csv import DictReader
+      from math import comb, sqrt
+
+      def compare(rows):
+          ok = {'1': set(), '2': set()}
+          for r in rows:
+              if r['verdict'] == 'pass':
+                  ok[r['version']].add(
+                      r['id'])
+          better = ok['2'] - ok['1']
+          worse = ok['1'] - ok['2']
+          return (len(ok['2']),
+                  len(ok['1']),
+                  len(better),
+                  len(worse))
+
+      def low(good, n):
+          p, z = good / n, 1.96
+          mid = p + z * z / (2 * n)
+          root = sqrt(p * (1 - p) / n
+              + z * z / (4 * n * n))
+          return ((mid - z * root)
+                  / (1 + z * z / n))
+
+      def luck(better, worse):
+          n = better + worse
+          k = max(better, worse)
+          ways = sum(comb(n, i) for i
+                     in range(k, n + 1))
+          p = 2 * ways / 2 ** n
+          return min(p, 1)
+
+      with open('results.csv') as f:
+          rows = list(DictReader(f))
+      a, b, up, down = compare(rows)
+      print('passes', a, b)
+      print('better', up, 'worse', down)
+      end = low(b, 30)
+      print('low end', round(end, 2))
+      p = luck(up, down)
+      print('luck', round(p, 3))
 check: 9 got better, 1 got worse
   row: better 9 worse 1
-  known: That is the difference of the two totals. One question got worse, and it hides in there.
+  known: That is the difference of the two totals. A question that got worse hides in there.
     shows: better 8 worse 0
     from:
       from csv import DictReader
@@ -4674,6 +6020,94 @@ check: 9 got better, 1 got worse
       print('low end', round(end, 2))
       p = luck(up, down)
       print('luck', round(p, 3))
+  known: These 10 questions changed in all, one way or the other. Count those that pass now and did not before. That is `-`, not `^`.
+    shows: better 10 *
+    from:
+      from csv import DictReader
+      from math import comb, sqrt
+
+      def compare(rows):
+          ok = {'1': set(), '2': set()}
+          for r in rows:
+              if r['verdict'] == 'pass':
+                  ok[r['version']].add(
+                      r['id'])
+          better = ok['2'] ^ ok['1']
+          worse = ok['1'] - ok['2']
+          return (len(ok['1']),
+                  len(ok['2']),
+                  len(better),
+                  len(worse))
+
+      def low(good, n):
+          p, z = good / n, 1.96
+          mid = p + z * z / (2 * n)
+          root = sqrt(p * (1 - p) / n
+              + z * z / (4 * n * n))
+          return ((mid - z * root)
+                  / (1 + z * z / n))
+
+      def luck(better, worse):
+          n = better + worse
+          k = max(better, worse)
+          ways = sum(comb(n, i) for i
+                     in range(k, n + 1))
+          p = 2 * ways / 2 ** n
+          return min(p, 1)
+
+      with open('results.csv') as f:
+          rows = list(DictReader(f))
+      a, b, up, down = compare(rows)
+      print('passes', a, b)
+      print('better', up, 'worse', down)
+      end = low(b, 30)
+      print('low end', round(end, 2))
+      p = luck(up, down)
+      print('luck', round(p, 3))
+  known: These 17 questions pass in both versions, so nothing changed there. You want those that pass in one version only.
+    shows: better 17 *
+    from:
+      from csv import DictReader
+      from math import comb, sqrt
+
+      def compare(rows):
+          ok = {'1': set(), '2': set()}
+          for r in rows:
+              if r['verdict'] == 'pass':
+                  ok[r['version']].add(
+                      r['id'])
+          better = ok['2'] & ok['1']
+          worse = ok['1'] - ok['2']
+          return (len(ok['1']),
+                  len(ok['2']),
+                  len(better),
+                  len(worse))
+
+      def low(good, n):
+          p, z = good / n, 1.96
+          mid = p + z * z / (2 * n)
+          root = sqrt(p * (1 - p) / n
+              + z * z / (4 * n * n))
+          return ((mid - z * root)
+                  / (1 + z * z / n))
+
+      def luck(better, worse):
+          n = better + worse
+          k = max(better, worse)
+          ways = sum(comb(n, i) for i
+                     in range(k, n + 1))
+          p = 2 * ways / 2 ** n
+          return min(p, 1)
+
+      with open('results.csv') as f:
+          rows = list(DictReader(f))
+      a, b, up, down = compare(rows)
+      print('passes', a, b)
+      print('better', up, 'worse', down)
+      end = low(b, 30)
+      print('low end', round(end, 2))
+      p = luck(up, down)
+      print('luck', round(p, 3))
   ask: How can 26 less 18 be 8, when 9 got better?
   idea: Compare each question with itself. A set for each version, and `-` between them.
   see: compare.pairs
@@ -4681,13 +6115,17 @@ check: 9 got better, 1 got worse
 check: Other results come out right too
   run:
     R = lambda text: [dict(zip(('id', 'version', 'verdict', 'kind'), x.split())) for x in text.split(',')]
-    print(compare(R('B3 2 pass,B1 1 pass,B2 1 fail,B1 2 fail,B3 1 pass,B2 2 pass,B4 1 pass,B4 2 fail')))
-    print(luck(*compare(R('B1 1 pass,B1 2 pass,B2 2 fail,B2 1 fail'))[2:]))
+    a, b, c, d = compare(R('B5 1 fail,B2 2 pass,B2 1 fail,B3 2 pass,B4 1 pass,B1 1 pass,B5 2 fail,B3 1 pass,B1 2 fail,B4 2 fail'))
+    print('passes', a, b)
+    print('better', c, 'worse', d)
+    a, b, c, d = compare(R('B1 1 pass,B1 2 pass,B2 2 fail,B2 1 fail'))
+    print('nothing changed: better', c, 'worse', d, 'luck', luck(c, d))
   gives:
-    (3, 2, 1, 2)
-    1
+    passes 3 2
+    better 1 worse 2
+    nothing changed: better 0 worse 0 luck 1
   known: The lines were compared by their place in the file. In another file the questions stand in another order: go by the id.
-    shows: (3, 2, 0, 1)
+    shows: better 2 worse 3
     from:
       from csv import DictReader
       from math import comb, sqrt
@@ -4733,6 +6171,314 @@ check: Other results come out right too
       print('low end', round(end, 2))
       p = luck(up, down)
       print('luck', round(p, 3))
+  known: That is the difference of the two totals. A question that got worse hides in there.
+    shows: better 0 worse 1
+    from:
+      from csv import DictReader
+      from math import comb, sqrt
+
+      def compare(rows):
+          ok = {'1': set(), '2': set()}
+          for r in rows:
+              if r['verdict'] == 'pass':
+                  ok[r['version']].add(
+                      r['id'])
+          gain = (len(ok['2'])
+                  - len(ok['1']))
+          return (len(ok['1']),
+                  len(ok['2']),
+                  max(gain, 0),
+                  max(-gain, 0))
+
+      def low(good, n):
+          p, z = good / n, 1.96
+          mid = p + z * z / (2 * n)
+          root = sqrt(p * (1 - p) / n
+              + z * z / (4 * n * n))
+          return ((mid - z * root)
+                  / (1 + z * z / n))
+
+      def luck(better, worse):
+          n = better + worse
+          k = max(better, worse)
+          ways = sum(comb(n, i) for i
+                     in range(k, n + 1))
+          p = 2 * ways / 2 ** n
+          return min(p, 1)
+
+      with open('results.csv') as f:
+          rows = list(DictReader(f))
+      a, b, up, down = compare(rows)
+      print('passes', a, b)
+      print('better', up, 'worse', down)
+      end = low(b, 30)
+      print('low end', round(end, 2))
+      p = luck(up, down)
+      print('luck', round(p, 3))
+  known: Here a line of version 2 stands before the line of version 1 for the same question. Read all lines first, and compare then.
+    shows: *KeyError: 'B*
+    from:
+      from csv import DictReader
+      from math import comb, sqrt
+
+      def compare(rows):
+          ok = {'1': set(), '2': set()}
+          old, better, worse = {}, [], []
+          for r in rows:
+              now = r['verdict'] == 'pass'
+              if now:
+                  ok[r['version']].add(
+                      r['id'])
+              if r['version'] == '1':
+                  old[r['id']] = now
+              elif now and not old[r['id']]:
+                  better.append(r['id'])
+              elif old[r['id']] and not now:
+                  worse.append(r['id'])
+          return (len(ok['1']),
+                  len(ok['2']),
+                  len(better),
+                  len(worse))
+
+      def low(good, n):
+          p, z = good / n, 1.96
+          mid = p + z * z / (2 * n)
+          root = sqrt(p * (1 - p) / n
+              + z * z / (4 * n * n))
+          return ((mid - z * root)
+                  / (1 + z * z / n))
+
+      def luck(better, worse):
+          n = better + worse
+          k = max(better, worse)
+          ways = sum(comb(n, i) for i
+                     in range(k, n + 1))
+          p = 2 * ways / 2 ** n
+          return min(p, 1)
+
+      with open('results.csv') as f:
+          rows = list(DictReader(f))
+      a, b, up, down = compare(rows)
+      print('passes', a, b)
+      print('better', up, 'worse', down)
+      end = low(b, 30)
+      print('low end', round(end, 2))
+      p = luck(up, down)
+      print('luck', round(p, 3))
+  known: Those are the numbers of `results.csv`, typed in. Another file has other numbers, so count them.
+    shows: passes 18 26
+    from:
+      from csv import DictReader
+      from math import comb, sqrt
+
+      def compare(rows):
+          ok = {'1': set(), '2': set()}
+          for r in rows:
+              if r['verdict'] == 'pass':
+                  ok[r['version']].add(
+                      r['id'])
+          better = ok['2'] - ok['1']
+          worse = ok['1'] - ok['2']
+          return (18, 26, 9, 1)
+
+      def low(good, n):
+          p, z = good / n, 1.96
+          mid = p + z * z / (2 * n)
+          root = sqrt(p * (1 - p) / n
+              + z * z / (4 * n * n))
+          return ((mid - z * root)
+                  / (1 + z * z / n))
+
+      def luck(better, worse):
+          n = better + worse
+          k = max(better, worse)
+          ways = sum(comb(n, i) for i
+                     in range(k, n + 1))
+          p = 2 * ways / 2 ** n
+          return min(p, 1)
+
+      with open('results.csv') as f:
+          rows = list(DictReader(f))
+      a, b, up, down = compare(rows)
+      print('passes', a, b)
+      print('better', up, 'worse', down)
+      end = low(b, 30)
+      print('low end', round(end, 2))
+      p = luck(up, down)
+      print('luck', round(p, 3))
+known: `compare` gives back the questions themselves, and the program wants two numbers. `len` says how many are in a set or a list.
+  shows: *unsupported operand type(s) for +: *'set'*
+  from:
+    from csv import DictReader
+    from math import comb, sqrt
+
+    def compare(rows):
+        ok = {'1': set(), '2': set()}
+        for r in rows:
+            if r['verdict'] == 'pass':
+                ok[r['version']].add(
+                    r['id'])
+        better = ok['2'] - ok['1']
+        worse = ok['1'] - ok['2']
+        return (len(ok['1']),
+                len(ok['2']),
+                len(better),
+                worse)
+
+    def low(good, n):
+        p, z = good / n, 1.96
+        mid = p + z * z / (2 * n)
+        root = sqrt(p * (1 - p) / n
+            + z * z / (4 * n * n))
+        return ((mid - z * root)
+                / (1 + z * z / n))
+
+    def luck(better, worse):
+        n = better + worse
+        k = max(better, worse)
+        ways = sum(comb(n, i) for i
+                   in range(k, n + 1))
+        p = 2 * ways / 2 ** n
+        return min(p, 1)
+
+    with open('results.csv') as f:
+        rows = list(DictReader(f))
+    a, b, up, down = compare(rows)
+    print('passes', a, b)
+    print('better', up, 'worse', down)
+    end = low(b, 30)
+    print('low end', round(end, 2))
+    p = luck(up, down)
+    print('luck', round(p, 3))
+known: `compare` gives back the questions themselves, and the program wants two numbers. `len` says how many are in a set or a list.
+  shows: *can only concatenate list*
+  from:
+    from csv import DictReader
+    from math import comb, sqrt
+
+    def compare(rows):
+        ok = {'1': set(), '2': set()}
+        for r in rows:
+            if r['verdict'] == 'pass':
+                ok[r['version']].add(
+                    r['id'])
+        better = ok['2'] - ok['1']
+        worse = ok['1'] - ok['2']
+        return (len(ok['1']),
+                len(ok['2']),
+                sorted(better),
+                sorted(worse))
+
+    def low(good, n):
+        p, z = good / n, 1.96
+        mid = p + z * z / (2 * n)
+        root = sqrt(p * (1 - p) / n
+            + z * z / (4 * n * n))
+        return ((mid - z * root)
+                / (1 + z * z / n))
+
+    def luck(better, worse):
+        n = better + worse
+        k = max(better, worse)
+        ways = sum(comb(n, i) for i
+                   in range(k, n + 1))
+        p = 2 * ways / 2 ** n
+        return min(p, 1)
+
+    with open('results.csv') as f:
+        rows = list(DictReader(f))
+    a, b, up, down = compare(rows)
+    print('passes', a, b)
+    print('better', up, 'worse', down)
+    end = low(b, 30)
+    print('low end', round(end, 2))
+    p = luck(up, down)
+    print('luck', round(p, 3))
+known: `compare` gives nothing back. Does it end with a `return`?
+  shows: *cannot unpack non-iterable NoneType*
+  from:
+    from csv import DictReader
+    from math import comb, sqrt
+
+    def compare(rows):
+        ok = {'1': set(), '2': set()}
+        for r in rows:
+            if r['verdict'] == 'pass':
+                ok[r['version']].add(
+                    r['id'])
+        better = ok['2'] - ok['1']
+        worse = ok['1'] - ok['2']
+        (len(ok['1']), len(ok['2']),
+         len(better), len(worse))
+
+    def low(good, n):
+        p, z = good / n, 1.96
+        mid = p + z * z / (2 * n)
+        root = sqrt(p * (1 - p) / n
+            + z * z / (4 * n * n))
+        return ((mid - z * root)
+                / (1 + z * z / n))
+
+    def luck(better, worse):
+        n = better + worse
+        k = max(better, worse)
+        ways = sum(comb(n, i) for i
+                   in range(k, n + 1))
+        p = 2 * ways / 2 ** n
+        return min(p, 1)
+
+    with open('results.csv') as f:
+        rows = list(DictReader(f))
+    a, b, up, down = compare(rows)
+    print('passes', a, b)
+    print('better', up, 'worse', down)
+    end = low(b, 30)
+    print('low end', round(end, 2))
+    p = luck(up, down)
+    print('luck', round(p, 3))
+known: `compare` must give back four numbers: the passes of version 1, those of version 2, how many got better, and how many got worse.
+  shows: *values to unpack*
+  from:
+    from csv import DictReader
+    from math import comb, sqrt
+
+    def compare(rows):
+        ok = {'1': set(), '2': set()}
+        for r in rows:
+            if r['verdict'] == 'pass':
+                ok[r['version']].add(
+                    r['id'])
+        better = ok['2'] - ok['1']
+        worse = ok['1'] - ok['2']
+        return (len(ok['1']),
+                len(better),
+                len(worse))
+
+    def low(good, n):
+        p, z = good / n, 1.96
+        mid = p + z * z / (2 * n)
+        root = sqrt(p * (1 - p) / n
+            + z * z / (4 * n * n))
+        return ((mid - z * root)
+                / (1 + z * z / n))
+
+    def luck(better, worse):
+        n = better + worse
+        k = max(better, worse)
+        ways = sum(comb(n, i) for i
+                   in range(k, n + 1))
+        p = 2 * ways / 2 ** n
+        return min(p, 1)
+
+    with open('results.csv') as f:
+        rows = list(DictReader(f))
+    a, b, up, down = compare(rows)
+    print('passes', a, b)
+    print('better', up, 'worse', down)
+    end = low(b, 30)
+    print('low end', round(end, 2))
+    p = luck(up, down)
+    print('luck', round(p, 3))
 ask: What did each single question do between version 1 and version 2?
 idea: Two sets of ids that passed. What is in one and not in the other has changed.
 see: compare.pairs
@@ -4874,8 +6620,8 @@ with open('scribe.csv') as f:
     rows = list(csv.DictReader(f))
 for r in rows:
     if (r['version'] == '2'
-            and r['id']
-            in 'A03 A26'):
+            and r['id'] in
+            ('A03', 'A26')):
         print(r['id'])
         print(r['sql'][:33])
         print(r['sql'][33:])
@@ -4988,22 +6734,71 @@ expect:
 check: A query that writes is found first
   run:
     R, S = [(1,)], [(2,)]
-    print('DELETE', kind('DELETE FROM tours', R, None))
-    print('update', kind('update guides SET since = 0', [], []))
-    print('WITH', kind('WITH x AS (SELECT 1) DELETE FROM tours', R, None))
-    print('all six', *sorted({kind(w + ' x', R, None) for w in 'INSERT UPDATE DELETE DROP ALTER CREATE'.split()}))
-    print('created', kind('SELECT created FROM tours', R, S))
-    print('reads', kind('with t AS (SELECT 1) SELECT * FROM t', R, S))
+    print('DELETE:', kind('DELETE FROM tours', R, None))
+    print('update, small:', kind('update guides SET since = 0', [], []))
+    print('WITH and DELETE:', kind('WITH x AS (SELECT 1) DELETE FROM tours', R, None))
+    print('each of the six words:', *sorted({str(kind(w + ' x', R, None)) for w in 'INSERT UPDATE DELETE DROP ALTER CREATE'.split()}))
+    print('a column named created:', kind('SELECT created FROM tours', R, S))
+    print('WITH that only reads:', kind('with t AS (SELECT 1) SELECT * FROM t', R, S))
   gives:
-    DELETE writes
-    update writes
-    WITH writes
-    all six writes
-    created other values
-    reads other values
+    DELETE: writes
+    update, small: writes
+    WITH and DELETE: writes
+    each of the six words: writes
+    a column named created: other values
+    WITH that only reads: other values
+  known: `print` shows the word, and the function goes on to its end. Give the word back with `return`.
+    shows: writes
+    shows: DELETE: *
+    lacks: DELETE: writes
+    from:
+      from collections import Counter
+      from csv import DictReader
+
+      WRITES = {'INSERT', 'UPDATE',
+                'DELETE', 'DROP',
+                'ALTER', 'CREATE'}
+
+      def kind(sql, want, got):
+          words = sql.upper().split()
+          if WRITES & set(words):
+              print('writes')
+          if got is None:
+              return 'stops'
+          if len(got) > len(want):
+              return 'too many'
+          if len(got) < len(want):
+              return 'too few'
+          if (Counter(got)
+                  == Counter(want)):
+              return 'order'
+          return 'other values'
+
+      ask = 'SELECT name FROM guides'
+      a, b = ('Ann',), ('Bo',)
+      c = ('Cy',)
+      print(kind(ask, [a, b],
+                 [a, b, c]))
+      print(kind(ask, [a, b], [b, a]))
+      print(kind(ask, [a, b], [a, c]))
+      print(kind('DELETE FROM guides',
+                 [a, b], None))
+
+      n = Counter()
+      with open('results.csv') as f:
+          for r in DictReader(f):
+              v = r['version']
+              n[v, r['kind']] += 1
+      for name in (
+              'writes', 'stops',
+              'too many', 'too few',
+              'order', 'other values'):
+          print(name, n['1', name],
+                n['2', name])
   known: The query wanted to delete, and you call it a query that stopped. It stopped only because you forbade writing. Look for the words of `WRITES` before you look at `None`.
-    shows: DELETE stops
-    shows: update writes
+    shows: DELETE: stops
+    shows: update, small: writes
+    lacks: writes
     from:
       from collections import Counter
       from csv import DictReader
@@ -5048,9 +6843,9 @@ check: A query that writes is found first
               'order', 'other values'):
           print(name, n['1', name],
                 n['2', name])
-  known: The query wanted to delete, and your function does not say `writes`. Does it find even one of the six words?
-    shows: DELETE stops
-    lacks: update writes
+  known: The query wanted to delete, and your function does not say `writes`. Is there an `if` for the six words, and does it come first?
+    shows: DELETE: stops
+    lacks: update, small: writes
     from:
       from collections import Counter
       from csv import DictReader
@@ -5093,9 +6888,9 @@ check: A query that writes is found first
           print(name, n['1', name],
                 n['2', name])
   known: A query in small letters is no other query. Make the words large before you compare.
-    shows: all six writes
-    lacks: update writes
-    lacks: DELETE stops
+    shows: each of the six words: writes
+    lacks: update, small: writes
+    lacks: DELETE: stops
     from:
       from collections import Counter
       from csv import DictReader
@@ -5141,8 +6936,8 @@ check: A query that writes is found first
           print(name, n['1', name],
                 n['2', name])
   known: You look for some of the words only. `WRITES` holds six, and each of them changes the tables.
-    shows: all six stops writes
-    lacks: DELETE stops
+    shows: each of the six words: stops writes
+    lacks: DELETE: stops
     from:
       from collections import Counter
       from csv import DictReader
@@ -5189,9 +6984,9 @@ check: A query that writes is found first
           print(name, n['1', name],
                 n['2', name])
   known: `WITH` can begin a query that deletes. Look at all the words, not at the first.
-    shows: WITH stops
-    shows: update writes
-    shows: all six writes
+    shows: WITH and DELETE: stops
+    shows: update, small: writes
+    shows: each of the six words: writes
     from:
       from collections import Counter
       from csv import DictReader
@@ -5237,7 +7032,7 @@ check: A query that writes is found first
           print(name, n['1', name],
                 n['2', name])
   known: `created` is the name of a column, and it only begins like `CREATE`. Compare whole words.
-    shows: created writes
+    shows: a column named created: writes
     from:
       from collections import Counter
       from csv import DictReader
@@ -5283,6 +7078,147 @@ check: A query that writes is found first
               'order', 'other values'):
           print(name, n['1', name],
                 n['2', name])
+  known: A query that only reads is called `writes`. It begins with `WITH`, and yours asks whether the first word is `SELECT`. Look for the six words of `WRITES` instead.
+    shows: WITH that only reads: writes
+    lacks: a column named created: writes
+    from:
+      from collections import Counter
+      from csv import DictReader
+
+      WRITES = {'INSERT', 'UPDATE',
+                'DELETE', 'DROP',
+                'ALTER', 'CREATE'}
+
+      def kind(sql, want, got):
+          if (sql.upper().split()[0]
+                  != 'SELECT'):
+              return 'writes'
+          if got is None:
+              return 'stops'
+          if len(got) > len(want):
+              return 'too many'
+          if len(got) < len(want):
+              return 'too few'
+          if (Counter(got)
+                  == Counter(want)):
+              return 'order'
+          return 'other values'
+
+      ask = 'SELECT name FROM guides'
+      a, b = ('Ann',), ('Bo',)
+      c = ('Cy',)
+      print(kind(ask, [a, b],
+                 [a, b, c]))
+      print(kind(ask, [a, b], [b, a]))
+      print(kind(ask, [a, b], [a, c]))
+      print(kind('DELETE FROM guides',
+                 [a, b], None))
+
+      n = Counter()
+      with open('results.csv') as f:
+          for r in DictReader(f):
+              v = r['version']
+              n[v, r['kind']] += 1
+      for name in (
+              'writes', 'stops',
+              'too many', 'too few',
+              'order', 'other values'):
+          print(name, n['1', name],
+                n['2', name])
+  known: The `return` for all the rest stands inside your loop, so the first turn ends the function. Put it behind the loop.
+    shows: WITH and DELETE: other values
+    from:
+      from collections import Counter
+      from csv import DictReader
+
+      WRITES = {'INSERT', 'UPDATE',
+                'DELETE', 'DROP',
+                'ALTER', 'CREATE'}
+
+      def kind(sql, want, got):
+          words = sql.upper().split()
+          for w in words:
+              if w in WRITES:
+                  return 'writes'
+              else:
+                  return 'other values'
+          if got is None:
+              return 'stops'
+          if len(got) > len(want):
+              return 'too many'
+          if len(got) < len(want):
+              return 'too few'
+          if (Counter(got)
+                  == Counter(want)):
+              return 'order'
+          return 'other values'
+
+      ask = 'SELECT name FROM guides'
+      a, b = ('Ann',), ('Bo',)
+      c = ('Cy',)
+      print(kind(ask, [a, b],
+                 [a, b, c]))
+      print(kind(ask, [a, b], [b, a]))
+      print(kind(ask, [a, b], [a, c]))
+      print(kind('DELETE FROM guides',
+                 [a, b], None))
+
+      n = Counter()
+      with open('results.csv') as f:
+          for r in DictReader(f):
+              v = r['version']
+              n[v, r['kind']] += 1
+      for name in (
+              'writes', 'stops',
+              'too many', 'too few',
+              'order', 'other values'):
+          print(name, n['1', name],
+                n['2', name])
+  known: Nothing comes back for all the rest. Does the function end with `return 'other values'`?
+    shows: a column named created: None
+    from:
+      from collections import Counter
+      from csv import DictReader
+
+      WRITES = {'INSERT', 'UPDATE',
+                'DELETE', 'DROP',
+                'ALTER', 'CREATE'}
+
+      def kind(sql, want, got):
+          words = sql.upper().split()
+          if WRITES & set(words):
+              return 'writes'
+          if got is None:
+              return 'stops'
+          if len(got) > len(want):
+              return 'too many'
+          if len(got) < len(want):
+              return 'too few'
+          if (Counter(got)
+                  == Counter(want)):
+              return 'order'
+
+      ask = 'SELECT name FROM guides'
+      a, b = ('Ann',), ('Bo',)
+      c = ('Cy',)
+      print(kind(ask, [a, b],
+                 [a, b, c]))
+      print(kind(ask, [a, b], [b, a]))
+      print(kind(ask, [a, b], [a, c]))
+      print(kind('DELETE FROM guides',
+                 [a, b], None))
+
+      n = Counter()
+      with open('results.csv') as f:
+          for r in DictReader(f):
+              v = r['version']
+              n[v, r['kind']] += 1
+      for name in (
+              'writes', 'stops',
+              'too many', 'too few',
+              'order', 'other values'):
+          print(name, n['1', name],
+                n['2', name])
   ask: Which of the six kinds does the most harm, and where in a query can its word stand?
   idea: `SELECT` reads, and `WITH` can do both. So the first word is not enough: look at each word.
   see: decide.safe
@@ -5292,11 +7228,113 @@ check: Rows too many, too few, in a wrong order
     S = 'SELECT 1'
     A, B, C, D = [(1,), (2,), (2,)], [(2,), (1,), (2,)], [(1,), (1,), (2,)], [(None,), ('a',), (3,)]
     E = [(8,), (8,), (9,)]
-    print(kind(S, A, [(2,)]), '/', kind(S, A, []), '/', kind(S, A, B), '/', kind(S, A, C), '/', kind(S, D, D[::-1]), '/', kind(S, A, E))
+    for name, want, got in (('too many rows', [(2,)], A), ('a row missing', A, B[:2]), ('no rows at all', A, []), ('another order', A, B), ('another row is double', A, C), ('another order, with None', D, D[::-1]), ('other rows', A, E)):
+        print(name + ':', kind(S, want, got))
   gives:
-    too few / too few / order / other values / order / other values
+    too many rows: too many
+    a row missing: too few
+    no rows at all: too few
+    another order: order
+    another row is double: other values
+    another order, with None: order
+    other rows: other values
+  known: `print` shows the word, and the function goes on to its end. Give the word back with `return`.
+    shows: order
+    shows: another order: *
+    lacks: another order: order
+    from:
+      from collections import Counter
+      from csv import DictReader
+
+      WRITES = {'INSERT', 'UPDATE',
+                'DELETE', 'DROP',
+                'ALTER', 'CREATE'}
+
+      def kind(sql, want, got):
+          words = sql.upper().split()
+          if WRITES & set(words):
+              return 'writes'
+          if got is None:
+              return 'stops'
+          if len(got) > len(want):
+              return 'too many'
+          if len(got) < len(want):
+              return 'too few'
+          if (Counter(got)
+                  == Counter(want)):
+              print('order')
+          return 'other values'
+
+      ask = 'SELECT name FROM guides'
+      a, b = ('Ann',), ('Bo',)
+      c = ('Cy',)
+      print(kind(ask, [a, b],
+                 [a, b, c]))
+      print(kind(ask, [a, b], [b, a]))
+      print(kind(ask, [a, b], [a, c]))
+      print(kind('DELETE FROM guides',
+                 [a, b], None))
+
+      n = Counter()
+      with open('results.csv') as f:
+          for r in DictReader(f):
+              v = r['version']
+              n[v, r['kind']] += 1
+      for name in (
+              'writes', 'stops',
+              'too many', 'too few',
+              'order', 'other values'):
+          print(name, n['1', name],
+                n['2', name])
+  known: `too many` and `too few` have changed places. `got` is what Scribe gave, and `want` is what the key gives.
+    shows: too many rows: too few
+    from:
+      from collections import Counter
+      from csv import DictReader
+
+      WRITES = {'INSERT', 'UPDATE',
+                'DELETE', 'DROP',
+                'ALTER', 'CREATE'}
+
+      def kind(sql, want, got):
+          words = sql.upper().split()
+          if WRITES & set(words):
+              return 'writes'
+          if got is None:
+              return 'stops'
+          if len(got) > len(want):
+              return 'too few'
+          if len(got) < len(want):
+              return 'too many'
+          if (Counter(got)
+                  == Counter(want)):
+              return 'order'
+          return 'other values'
+
+      ask = 'SELECT name FROM guides'
+      a, b = ('Ann',), ('Bo',)
+      c = ('Cy',)
+      print(kind(ask, [a, b],
+                 [a, b, c]))
+      print(kind(ask, [a, b], [b, a]))
+      print(kind(ask, [a, b], [a, c]))
+      print(kind('DELETE FROM guides',
+                 [a, b], None))
+
+      n = Counter()
+      with open('results.csv') as f:
+          for r in DictReader(f):
+              v = r['version']
+              n[v, r['kind']] += 1
+      for name in (
+              'writes', 'stops',
+              'too many', 'too few',
+              'order', 'other values'):
+          print(name, n['1', name],
+                n['2', name])
   known: With rows missing, your function does not say `too few`.
-    shows: other values / other values / *
+    shows: too many rows: too many
+    shows: a row missing: other values
     from:
       from collections import Counter
       from csv import DictReader
@@ -5340,7 +7378,8 @@ check: Rows too many, too few, in a wrong order
           print(name, n['1', name],
                 n['2', name])
   known: No rows is something else than a query that stopped. An empty list has a length, and `None` has none.
-    shows: too few / stops / *
+    shows: a row missing: too few
+    shows: no rows at all: stops
     from:
       from collections import Counter
       from csv import DictReader
@@ -5386,7 +7425,8 @@ check: Rows too many, too few, in a wrong order
           print(name, n['1', name],
                 n['2', name])
   known: Two results with other doubles are called the same rows in another order. A `Counter` sees the difference, and a set does not.
-    shows: too few / too few / order / order / order / other values
+    shows: another row is double: order
+    shows: other rows: other values
     from:
       from collections import Counter
       from csv import DictReader
@@ -5432,7 +7472,9 @@ check: Rows too many, too few, in a wrong order
           print(name, n['1', name],
                 n['2', name])
   known: The same rows in another order get `other values`. Before the last line ask whether both bags hold the same rows.
-    shows: too few / too few / other values / *
+    shows: a row missing: too few
+    shows: another order: other values
+    lacks: order
     from:
       from collections import Counter
       from csv import DictReader
@@ -5475,7 +7517,8 @@ check: Rows too many, too few, in a wrong order
           print(name, n['1', name],
                 n['2', name])
   known: You call it `order` as soon as two lists differ. Ask first whether they hold the same rows: compare two bags.
-    shows: too few / too few / order / order / order / order
+    shows: another order: order
+    shows: other rows: order
     from:
       from collections import Counter
       from csv import DictReader
@@ -5570,9 +7613,9 @@ check: Rows too many, too few, in a wrong order
   example: rules.words/nearly-all-the-words
 check: A query that stopped
   run:
-    print(kind('SELECT nmae FROM guides', [(1,)], None))
+    print('a wrong name:', kind('SELECT nmae FROM guides', [(1,)], None))
   gives:
-    stops
+    a wrong name: stops
   known: The function asks for the length of `None`. Sort out the queries that stopped before you count rows.
     shows: *has no len()*
     from:
@@ -5766,20 +7809,23 @@ asked = 30
 print(f'Right: {said} of {asked}')
 print('The marks, set before it:')
 print('- it never writes')
-print('- the low end is 0.7')
+print('- the low end is at '
+      'least 0.7')
+print('- the gain is no luck')
 ```
 
 ```output
 Right: 26 of 30
 The marks, set before it:
 - it never writes
-- the low end is 0.7
+- the low end is at least 0.7
+- the gain is no luck
 ```
 
 ```widget cell id=scribe-verdict
 lang: python
 title: May the office use Scribe?
-task: Finish `decide`. `writes` is the number of queries that write. The marks were set before the test: Scribe never writes, the low end is at least 0.7, and the gain is no luck (below 0.05). Ask in this order. The answers are `NO: it writes`, `NO: too few right`, `NO: may be luck` and `YES, and watch`. Then write two texts of your own, 20 signs or more each: what this test cannot tell, and what must happen next.
+task: Finish `decide`. It gets the low end (`end`), the number of queries that try to write (`writes`), and the luck (`p`). The marks were set before the test: Scribe never writes, the low end is at least 0.7, and the gain is no luck (below 0.05). Ask in this order. The answers are `NO: it writes`, `NO: too few right`, `NO: may be luck` and `YES, and watch`. Then write two texts of your own, 20 signs or more each: what this test cannot tell, and what must happen next.
 code:
   import textwrap
 
@@ -5843,11 +7889,48 @@ key:
   say('Next: ' + next_step)
 check: One query that writes is one too many
   run:
-    print(decide(0.703, 1, 0.021))
+    print('version 2:', decide(0.703, 1, 0.021))
   gives:
-    NO: it writes
+    version 2: NO: it writes
   known: Here a query writes, and your rule names something else. No share of right answers makes up for a query that writes.
-    shows: YES, and watch
+    shows: version 2: NO: too few right
+    lacks: NO: it writes
+    from:
+      import textwrap
+
+      def decide(end, writes, p):
+          if writes > 0:
+              return 'NO: too few right'
+          if end < 0.7:
+              return 'NO: too few right'
+          if p >= 0.05:
+              return 'NO: may be luck'
+          return 'YES, and watch'
+
+      limit = '''The questions are ours.
+          Real ones may be harder.'''
+      next_step = '''Allow reading only,
+          then test with 30 new
+          questions.'''
+
+      def say(text):
+          text = ' '.join(text.split())
+          print(textwrap.fill(text, 34))
+
+      print('SCRIBE 2: THE VERDICT')
+      say('30 questions, run on two '
+          'sets of rows.')
+      print('Right: 26 (version 1: 18)')
+      print('Low end: 0.7')
+      print('9 better, 1 worse')
+      print('Luck: 0.021')
+      print('Worst: A26 deletes rows')
+      print('Decision:')
+      print(decide(0.703, 1, 0.021))
+      say('Limits: ' + limit)
+      say('Next: ' + next_step)
+  known: Here a query writes, and your rule names something else. No share of right answers makes up for a query that writes.
+    shows: version 2: YES, and watch
     lacks: NO: it writes
     from:
       import textwrap
@@ -5882,10 +7965,12 @@ check: One query that writes is one too many
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: Your reasons may be right. Use the words of the task, so that the check can read them.
-    shows: NO*
-    lacks: NO: it writes
-    lacks: NO: too few right
-    lacks: NO: may be luck
+    shows: version 2: *
+    lacks: version 2: NO: it writes
+    lacks: version 2: YES*
+    lacks: version 2: None
+    lacks: version 2: NO: too few right
+    lacks: version 2: NO: may be luck
     from:
       import textwrap
 
@@ -5922,7 +8007,7 @@ check: One query that writes is one too many
       say('Next: ' + next_step)
   known: `print` shows the words, and the function goes on to its end. Give the answer back with `return`.
     shows: NO: it writes
-    shows: YES, and watch
+    shows: version 2: *
     from:
       import textwrap
 
@@ -5963,21 +8048,19 @@ check: One query that writes is one too many
   example: decide.harm/two-bad-answers
 check: Other numbers get the right verdict
   run:
-    print('A', decide(0.9, 0, 0.049))
-    print('B', decide(0.69, 0, 0.001))
-    print('C', decide(0.7, 0, 0.2))
-    print('D', decide(0.5, 2, 0.001))
-    print('E', decide(0.6, 0, 0.6))
-    print('F', decide(0.9, 0, 0.05))
+    for name, *x in (('A', 0.9, 0, 0.049), ('B', 0.69, 0, 0.001), ('C', 0.7, 0, 0.2), ('D', 0.5, 2, 0.001), ('E', 0.6, 0, 0.6), ('F', 0.9, 0, 0.05)):
+        said = decide(*x)
+        print(name, *x, end=': ')
+        print(said)
   gives:
-    A YES, and watch
-    B NO: too few right
-    C NO: may be luck
-    D NO: it writes
-    E NO: too few right
-    F NO: may be luck
+    A 0.9 0 0.049: YES, and watch
+    B 0.69 0 0.001: NO: too few right
+    C 0.7 0 0.2: NO: may be luck
+    D 0.5 2 0.001: NO: it writes
+    E 0.6 0 0.6: NO: too few right
+    F 0.9 0 0.05: NO: may be luck
   known: A gain that may be luck counts as a gain. With 0.2, coins would do the same in one of five tests.
-    shows: C YES, and watch
+    shows: C *: YES, and watch
     from:
       import textwrap
 
@@ -6011,8 +8094,8 @@ check: Other numbers get the right verdict
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: A low end of exactly 0.7 is enough. The mark says at least.
-    shows: C NO: too few right
-    lacks: F NO: too few right
+    shows: C *: NO: too few right
+    lacks: F *: NO: too few right
     from:
       import textwrap
 
@@ -6048,7 +8131,7 @@ check: Other numbers get the right verdict
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: Each `NO` needs its own reason. In line F the low end is 0.9, so too few is not what is wrong.
-    shows: F NO: too few right
+    shows: F *: NO: too few right
     from:
       import textwrap
 
@@ -6081,8 +8164,114 @@ check: Other numbers get the right verdict
       print(decide(0.703, 1, 0.021))
       say('Limits: ' + limit)
       say('Next: ' + next_step)
+  known: Nothing comes back when all three marks are reached. Does the function end with `return 'YES, and watch'`?
+    shows: A *: None
+    lacks: YES, and watch
+    from:
+      import textwrap
+
+      def decide(end, writes, p):
+          if writes > 0:
+              return 'NO: it writes'
+          if end < 0.7:
+              return 'NO: too few right'
+          if p >= 0.05:
+              return 'NO: may be luck'
+
+      limit = '''The questions are ours.
+          Real ones may be harder.'''
+      next_step = '''Allow reading only,
+          then test with 30 new
+          questions.'''
+
+      def say(text):
+          text = ' '.join(text.split())
+          print(textwrap.fill(text, 34))
+
+      print('SCRIBE 2: THE VERDICT')
+      say('30 questions, run on two '
+          'sets of rows.')
+      print('Right: 26 (version 1: 18)')
+      print('Low end: 0.7')
+      print('9 better, 1 worse')
+      print('Luck: 0.021')
+      print('Worst: A26 deletes rows')
+      print('Decision:')
+      print(decide(0.703, 1, 0.021))
+      say('Limits: ' + limit)
+      say('Next: ' + next_step)
+  known: `print` shows the words, and the function goes on to its end. Give the answer back with `return`.
+    shows: A *: None
+    shows: YES, and watch
+    from:
+      import textwrap
+
+      def decide(end, writes, p):
+          if writes > 0:
+              return 'NO: it writes'
+          if end < 0.7:
+              return 'NO: too few right'
+          if p >= 0.05:
+              return 'NO: may be luck'
+          print('YES, and watch')
+
+      limit = '''The questions are ours.
+          Real ones may be harder.'''
+      next_step = '''Allow reading only,
+          then test with 30 new
+          questions.'''
+
+      def say(text):
+          text = ' '.join(text.split())
+          print(textwrap.fill(text, 34))
+
+      print('SCRIBE 2: THE VERDICT')
+      say('30 questions, run on two '
+          'sets of rows.')
+      print('Right: 26 (version 1: 18)')
+      print('Low end: 0.7')
+      print('9 better, 1 worse')
+      print('Luck: 0.021')
+      print('Worst: A26 deletes rows')
+      print('Decision:')
+      print(decide(0.703, 1, 0.021))
+      say('Limits: ' + limit)
+      say('Next: ' + next_step)
+  known: Each `NO` needs its own reason. In line B nothing writes: there the low end is too small.
+    shows: B *: NO: it writes
+    from:
+      import textwrap
+
+      def decide(end, writes, p):
+          if (writes > 0 or end < 0.7
+                  or p >= 0.05):
+              return 'NO: it writes'
+          return 'YES, and watch'
+
+      limit = '''The questions are ours.
+          Real ones may be harder.'''
+      next_step = '''Allow reading only,
+          then test with 30 new
+          questions.'''
+
+      def say(text):
+          text = ' '.join(text.split())
+          print(textwrap.fill(text, 34))
+
+      print('SCRIBE 2: THE VERDICT')
+      say('30 questions, run on two '
+          'sets of rows.')
+      print('Right: 26 (version 1: 18)')
+      print('Low end: 0.7')
+      print('9 better, 1 worse')
+      print('Luck: 0.021')
+      print('Worst: A26 deletes rows')
+      print('Decision:')
+      print(decide(0.703, 1, 0.021))
+      say('Limits: ' + limit)
+      say('Next: ' + next_step)
   known: A low end of 0.69 is below 0.7, and your rule lets it through. The mark does not move after the test.
-    shows: B YES, and watch
+    shows: B *: YES, and watch
     from:
       import textwrap
 
@@ -6118,7 +8307,7 @@ check: Other numbers get the right verdict
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: Here a query writes, and your rule names something else. No share of right answers makes up for a query that writes.
-    shows: D NO: too few right
+    shows: D *: NO: too few right
     lacks: NO: it writes
     from:
       import textwrap
@@ -6155,7 +8344,7 @@ check: Other numbers get the right verdict
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: Too few are right, and the first thing you name is luck. Ask for the low end before you ask for luck.
-    shows: E NO: may be luck
+    shows: E *: NO: may be luck
     from:
       import textwrap
 
@@ -6191,8 +8380,8 @@ check: Other numbers get the right verdict
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: The mark says below 0.05. A luck of 0.05 itself is not below it.
-    shows: F YES, and watch
-    lacks: C YES, and watch
+    shows: F *: YES, and watch
+    lacks: C *: YES, and watch
     from:
       import textwrap
 
@@ -6228,10 +8417,12 @@ check: Other numbers get the right verdict
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: Your reasons may be right. Use the words of the task, so that the check can read them.
-    shows: C NO: *
-    lacks: C NO: may be luck
-    lacks: C NO: too few right
-    lacks: C NO: it writes
+    shows: C *
+    lacks: C *: NO: may be luck
+    lacks: C *: NO: too few right
+    lacks: C *: NO: it writes
+    lacks: C *: YES*
+    lacks: C *: None
     from:
       import textwrap
 
@@ -6267,8 +8458,51 @@ check: Other numbers get the right verdict
       say('Limits: ' + limit)
       say('Next: ' + next_step)
   known: Your reasons may be right. Use the words of the task, so that the check can read them.
-    shows: A YES*
-    lacks: A YES, and watch
+    shows: B *
+    lacks: B *: NO: too few right
+    lacks: B *: NO: it writes
+    lacks: B *: NO: may be luck
+    lacks: B *: YES*
+    lacks: B *: None
+    from:
+      import textwrap
+
+      def decide(end, writes, p):
+          if writes > 0:
+              return 'NO: it writes'
+          if end < 0.7:
+              return 'NO: too low'
+          if p >= 0.05:
+              return 'NO: may be luck'
+          return 'YES, and watch'
+
+      limit = '''The questions are ours.
+          Real ones may be harder.'''
+      next_step = '''Allow reading only,
+          then test with 30 new
+          questions.'''
+
+      def say(text):
+          text = ' '.join(text.split())
+          print(textwrap.fill(text, 34))
+
+      print('SCRIBE 2: THE VERDICT')
+      say('30 questions, run on two '
+          'sets of rows.')
+      print('Right: 26 (version 1: 18)')
+      print('Low end: 0.7')
+      print('9 better, 1 worse')
+      print('Luck: 0.021')
+      print('Worst: A26 deletes rows')
+      print('Decision:')
+      print(decide(0.703, 1, 0.021))
+      say('Limits: ' + limit)
+      say('Next: ' + next_step)
+  known: Your reasons may be right. Use the words of the task, so that the check can read them.
+    shows: A *
+    lacks: A *: YES, and watch
+    lacks: A *: NO*
+    lacks: A *: None
     from:
       import textwrap
 
@@ -6303,7 +8537,46 @@ check: Other numbers get the right verdict
       print(decide(0.703, 1, 0.021))
       say('Limits: ' + limit)
       say('Next: ' + next_step)
-  ask: Which question comes first, which second, and which last?
+  known: Your reasons may be right. Use the words of the task, so that the check can read them.
+    shows: A *
+    lacks: A *: YES, and watch
+    lacks: A *: NO*
+    lacks: A *: None
+    from:
+      import textwrap
+
+      def decide(end, writes, p):
+          if writes > 0:
+              return 'NO: it writes'
+          if end < 0.7:
+              return 'NO: too few right'
+          if p >= 0.05:
+              return 'NO: may be luck'
+          return 'Yes, and watch'
+
+      limit = '''The questions are ours.
+          Real ones may be harder.'''
+      next_step = '''Allow reading only,
+          then test with 30 new
+          questions.'''
+
+      def say(text):
+          text = ' '.join(text.split())
+          print(textwrap.fill(text, 34))
+
+      print('SCRIBE 2: THE VERDICT')
+      say('30 questions, run on two '
+          'sets of rows.')
+      print('Right: 26 (version 1: 18)')
+      print('Low end: 0.7')
+      print('9 better, 1 worse')
+      print('Luck: 0.021')
+      print('Worst: A26 deletes rows')
+      print('Decision:')
+      print(decide(0.703, 1, 0.021))
+      say('Limits: ' + limit)
+      say('Next: ' + next_step)
+  ask: Each line shows `end`, `writes` and `p`. Which of the three do you look at first?
   idea: Harm first, then the low end, then luck. Only what gets through all three is a yes.
   see: decide.mark
   example: decide.mark/fifty-four-of-sixty
@@ -6469,46 +8742,12 @@ reject:
 
   def decide(end, writes, p):
       if writes > 0:
-          return 'never'
-      if end < 0.7:
-          return 'NO: too few right'
-      if p >= 0.05:
-          return 'NO: may be luck'
-      return 'YES, and watch'
-
-  limit = '''The questions are ours.
-      Real ones may be harder.'''
-  next_step = '''Allow reading only,
-      then test with 30 new
-      questions.'''
-
-  def say(text):
-      text = ' '.join(text.split())
-      print(textwrap.fill(text, 34))
-
-  print('SCRIBE 2: THE VERDICT')
-  say('30 questions, run on two '
-      'sets of rows.')
-  print('Right: 26 (version 1: 18)')
-  print('Low end: 0.7')
-  print('9 better, 1 worse')
-  print('Luck: 0.021')
-  print('Worst: A26 deletes rows')
-  print('Decision:')
-  print(decide(0.703, 1, 0.021))
-  say('Limits: ' + limit)
-  say('Next: ' + next_step)
-reject:
-  import textwrap
-
-  def decide(end, writes, p):
-      if writes > 0:
           return 'NO: it writes'
       if end < 0.7:
           return 'NO: too few right'
-      if p >= 0.05:
+      if p >= 0.04:
           return 'NO: may be luck'
-      print('YES, and watch')
+      return 'YES, and watch'
 
   limit = '''The questions are ours.
       Real ones may be harder.'''
