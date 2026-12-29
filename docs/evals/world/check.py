@@ -8,7 +8,7 @@
 
 How it works: the snippets stand in the grammar of the book (docs/v5/READER.md 5, docs/data/ENGINEERING.md 3 and 11), so a writer can copy
 them. This script puts them into a throw-away book, reads it with the real parser of build.py, and runs it on the real benches of
-tests/book_bench.py: SQL in the page's own SQLite, Python in this Python. The course is made known to build.py in memory only.
+tests/book_bench.py: SQL in the page's own SQLite, Python in this Python. The chapters are those of COURSES in build.py.
 One line is added here, and a writer leaves it out: `reply:` below a `reject` is what the reader must see for that wrong answer."""
 import argparse, contextlib, csv, io, json, random, re, shutil, sqlite3, sys, tempfile
 from collections import Counter
@@ -24,8 +24,8 @@ import book_bench
 import book_gate
 import step_checks
 
-CHAPTERS = {'good': 'Say what good means', 'cases': 'Build a test set', 'rules': 'Checks in code', 'judge': 'An AI as judge',
-            'compare': 'Luck, or better?', 'decide': 'From failures to a decision', 'scribe': 'The project: test Scribe'}
+build = book_gate.load_build()
+CHAPTERS = [*build.COURSES['evals']['chapters']]
 HEAD = re.compile(r'^# ([a-z]+\.[a-z-]+) (.+?) \((\d+)\)$', re.M)
 PHONE = 34
 WRITES = {'INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE'}
@@ -42,15 +42,6 @@ choose: Who writes the two or three questions that will stand here?
   ( ) Nobody at all | COURSE.md names a question and an answer for each section. The writer adds the reasons.
 ```
 """
-
-
-def course(build):
-    """What ENGINEERING.md, job 2, will write into build.py."""
-    tiers = ('beginner', 'introductory', 'amateur', 'intermediate', 'experienced', 'master', 'master')
-    build.COURSES = {**build.COURSES, 'evals': {'langs': ('python', 'sql'), 'chapters': {s: (t, title) for (s, title), t in zip(CHAPTERS.items(), tiers)}}}
-    build.BOOKS = (*build.TRACKS, *build.COURSES)
-    build.BOOK_WORDS['evals'], build.BOOK_WORLD_SIZE['evals'] = (12_500, 17_000), 16_000
-    build.BOOK_SENTENCE_AVERAGE.update(good=14, cases=14)
 
 
 def sections():
@@ -130,9 +121,10 @@ def links(plan):
 
 
 def twice(folder):
-    """After job 2 the data stands in the book, too. The two copies must be one."""
-    return [f'{f.name} here and in {folder.relative_to(ROOT).as_posix()} are not the same' for f in [*sorted((HERE / 'files').glob('*.csv')), HERE / 'world.sql']
-            if (g := folder / f.relative_to(HERE)).is_file() and g.read_bytes() != f.read_bytes()]
+    """The data stands in the book, too. The two copies must be one, and none may have a file that the other lacks."""
+    names = lambda home: {f.relative_to(home).as_posix(): f.read_bytes() for f in [*(home / 'files').iterdir(), home / 'world.sql'] if f.is_file()}
+    here, there = names(HERE), names(folder)
+    return [f'{x} here and in {folder.relative_to(ROOT).as_posix()} are not the same' for x in sorted({*here, *there}) if here.get(x) != there.get(x)]
 
 
 def wide(dump):
@@ -373,8 +365,6 @@ def main():
     ap.add_argument('--replies', type=Path)
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
-    build = book_gate.load_build()
-    course(build)
     problems, jobs = [], 10
     benches = {t: book_bench.bench_for(t, SimpleNamespace(jobs=jobs), None) for t in ('python', 'sql')}
     with tempfile.TemporaryDirectory() as d:

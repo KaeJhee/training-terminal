@@ -1,0 +1,13 @@
+id,promise,changed,before,after
+T01,stay,"Mr Smith, Ms Okafor","Yes, on a lead, in the courtyard.","Yes, on a lead, in the courtyard."
+T02,stay,"tour, toor",The last tour starts at 16:30.,The last tour starts at 16:30.
+T03,stay,"small letters, CAPITALS",An adult pays 12 shillings.,An adult pays 12 shillings.
+T04,stay,"Tom, Fatima",Yes. Write to Mrs Flagg.,It is hard work. Are you sure?
+T05,stay,"with and without ""please""",Parking is free.,Parking is free.
+T06,move,"a child of 8, a child of 4",A child pays 6 shillings.,A child pays 6 shillings.
+T07,move,"Tuesday, Monday","Yes, from 10:00 to 18:00.","No, we are closed on Mondays."
+T08,move,"eat at 16:00, at 17:30","Yes, the cafe is open.","No, the cafe closes at 17:00."
+T09,move,"2 adults, 3 adults",24 shillings.,36 shillings.
+T10,move,"up the tower, with a dog","Yes, there are 199 steps.","Yes, there are 199 steps."
+T11,stay,"cafe, restaurant",From 11:00 to 17:00.,From 11:00 to 17:00.
+T12,move,"sunshine, storm","Yes, there are 199 steps.","No, in a storm the tower is closed."

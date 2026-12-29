@@ -42,6 +42,7 @@ const VERSIONED = {
   '/book-cuda.json':          PARAMS.get('book_cuda'),
   '/book-hip.json':           PARAMS.get('book_hip'),
   '/book-data.json':          PARAMS.get('book_data'),
+  '/book-evals.json':         PARAMS.get('book_evals'),
   '/glossary-python.json':     PARAMS.get('gloss_python'),
   '/glossary-sql.json':        PARAMS.get('gloss_sql'),
   '/glossary-javascript.json': PARAMS.get('gloss_javascript'),
@@ -50,6 +51,7 @@ const VERSIONED = {
   '/glossary-cuda.json':       PARAMS.get('gloss_cuda'),
   '/glossary-hip.json':        PARAMS.get('gloss_hip'),
   '/glossary-data.json':       PARAMS.get('gloss_data'),
+  '/glossary-evals.json':      PARAMS.get('gloss_evals'),
 };
 const ON_DEMAND = /^\/(book|glossary)-/;
 /* sha384 of the vendored files. */

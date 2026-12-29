@@ -90,8 +90,8 @@
  * the code of an exam item (B34); no text quotes 8 words of a prompt (B34, B35). The rules are in
  * tests/lib/book_leak.mjs. `--book DIR` checks only the book in that folder.
  *
- * The course (docs/data/ENGINEERING.md 8): `--track data` reads its book once for each of its languages, against the
- * questions, the beginner tier and the exam of that track. It has no lessons, hints and tier of its own.
+ * A course (docs/data/ENGINEERING.md 8): `--track data` or `--track evals` reads its book once for each of its languages,
+ * against the questions, the beginner tier and the exam of that track. It has no lessons, hints and tier of its own.
  *
  * The Absolute Beginner tiers (docs/v5/ENGINEERING.md 11.1, LEARNING.md L-5, L-7), for each
  * track with files in src/content/beginner: the code of its pages, its items and its exam
@@ -111,7 +111,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
-import { loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
+import { loadCourses, loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
 import { langFor } from './lib/book_langs.mjs';
 import { bookPieces, endless, gradingUnits, bookNearCopies, reservedNames, reservedInBook, promptLeaks } from './lib/book_leak.mjs';
 import { codesOf, examCopies, textsOf } from './lib/exam_copies.mjs';
@@ -124,13 +124,14 @@ const GRADE_HELPERS = path.join(ROOT, 'src', 'grade-helpers.js');
 const CONTENT = path.join(ROOT, 'src', 'content');
 const TIERS = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
 const VALID_TAGS = new Set(['bold', 'amber', 'teal', 'green', 'blue', 'purple', 'red', 'dim']);
+/** Books beside the tracks, and the languages of their code (COURSES in the template and in build.py). */
+const COURSES = Object.fromEntries(Object.entries(loadCourses()).map(([id, c]) => [id, c.langs]));
 const TRACK_ALIASES = {
   js: 'javascript', javascript: 'javascript', sql: 'sql',
   py: 'python', python: 'python', rs: 'rust', rust: 'rust',
-  cpp: 'cpp', 'c++': 'cpp', cuda: 'cuda', cu: 'cuda', hip: 'hip', data: 'data',
+  cpp: 'cpp', 'c++': 'cpp', cuda: 'cuda', cu: 'cuda', hip: 'hip',
+  ...Object.fromEntries(Object.keys(COURSES).map((id) => [id, id])),
 };
-/** Books beside the tracks, and the languages of their code (COURSES in build.py). */
-const COURSES = { data: ['sql', 'python'] };
 const CONCURRENCY = Math.max(2, Math.min(8, (os.cpus() || []).length || 4));
 
 // ---------------------------------------------------------------------------
@@ -162,7 +163,7 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === '--verbose' || a === '-v') {
     verbose = true;
   } else if (a === '--help' || a === '-h') {
-    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip|data] [--book DIR] [--beginner DIR] [--verbose]');
+    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip|' + Object.keys(COURSES).join('|') + '] [--book DIR] [--beginner DIR] [--verbose]');
     process.exit(0);
   } else {
     die('unknown argument: ' + a);

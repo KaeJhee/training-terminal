@@ -20,6 +20,7 @@ It works in .tmp/book_guards/, a copy of the repo. A name (`wiring`) runs those 
 from __future__ import annotations
 
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -481,7 +482,9 @@ def wiring_cases() -> None:
         for kind, key in (("book", "book"), ("glossary", "gloss")):
             line = next(x for x in keep["sw.js"].split("\n") if f"'/{kind}-{c}.json'" in x)
             red(f"{kind}-{c}.json that the service worker does not know", "sw.js", line + "\n", "", f"sw.js: VERSIONED has no `'/{kind}-{c}.json'")
-    red("a course that build.py does not know", bg.TEMPLATE, "  const COURSES = {", "  const COURSES = {\n    beer: { label: 'Beer', title: 'Beer' },", "template: const COURSES has the courses ['beer'")
+    red("a course that build.py does not know", bg.TEMPLATE, "  const COURSES = {", "  const COURSES = {\n    beer: { label: 'Beer', title: 'Beer', langs: ['sql'], about: 'Beer' },", "template: const COURSES has the courses {'beer'")
+    red("a course with other languages in the page", bg.TEMPLATE, "title: 'Testing AI Output', langs: ['python', 'sql']", "title: 'Testing AI Output', langs: ['sql', 'python']", "'evals': ('sql', 'python')}, build.py has")
+    red("a course without its line for the home screen", bg.TEMPLATE, ", about: 'Say how good an answer is, with numbers'", "", "template: const COURSES has the courses {'data'")
     red("a file of the service worker under the key of another", "sw.js", "PARAMS.get('gloss_data')", "PARAMS.get('book_data')", "sw.js: VERSIONED has no `'/glossary-data.json'")
     first = "  const KEEP = 5;\n"
     red("a template literal over two lines in the reader", src, first, first + "  const TWO = `one\n  // two`;\n", "src/book-reader.js: [E83] a template literal over more than one line: 'const TWO")
@@ -1082,13 +1085,13 @@ def course_cases() -> None:
     code, out = in_tree(sys.executable, "build.py", "--dump-book", "beer", "--content", "mutated")
     check(code == 2 and "invalid choice" in out, "`--dump-book` refuses a name that is no book", out[-600:])
     keep = {rel: bg.read(rel) for rel in (bg.TEMPLATE, "build.py")}
-    for part in ("books", "glossary"):
-        shutil.rmtree(bg.TREE / bg.CONTENT / part / "data", ignore_errors=True)
-    with_keys = re.sub(r',?"(?:book|gloss)_data":""', "", keep[bg.TEMPLATE])
+    for part, c in itertools.product(("books", "glossary"), b.COURSES):
+        shutil.rmtree(bg.TREE / bg.CONTENT / part / c, ignore_errors=True)
+    with_keys = re.sub(rf',?"(?:book|gloss)_(?:{"|".join(b.COURSES)})":""', "", keep[bg.TEMPLATE])
     bg.write(bg.TEMPLATE, with_keys)
     code, out = bg.build()
     before = bg.read("index.html")
-    check(code == 0 and "_data" not in re.search(r"/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", before).group(0),
+    check(code == 0 and not any(f"_{c}" in re.search(r"/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", before).group(0) for c in b.COURSES),
           "the page needs no key for a course that has no text", out[-600:])
     for rel, text in COURSE.items():
         bg.write(bg.CONTENT / rel, text)
@@ -1107,7 +1110,7 @@ def course_cases() -> None:
     index = json.loads(bg.read("beginner-bundle.js").partition(" = ")[2].rstrip().rstrip(";"))
     check([*index["books"]][-1] == "data" and len(index["books"]) > 1 and index["books"]["data"]["of"] == {} and "data" not in index["tracks"],
           "E84: a course stands behind the tracks in the index, with no question and no tier", str([*index["books"]]))
-    bg.write("build.py", re.sub(r'("books/book-data\.json": \()\d+', r'\g<1>1', keep["build.py"]))
+    bg.write("build.py", keep["build.py"].replace('f"books/book-{t}.json": (740, 180)', 'f"books/book-{t}.json": (1, 180)'))
     code, out = bg.build("--check")
     check(code == 1 and "books/book-data.json: [E83]" in out, "E83: a course over its budget is red", out[-600:])
     bg.write("build.py", keep["build.py"])

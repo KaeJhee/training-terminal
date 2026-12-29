@@ -28,12 +28,13 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { loadCourses } from './template_extract.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 const TRACKS = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda', 'hip'];
-const BOOKS = [...TRACKS, 'data'];   // the course stands behind the tracks, as in BOOKS_ON
+const BOOKS = [...TRACKS, ...Object.keys(loadCourses())];   // the courses stand behind the tracks, as in BOOKS_ON
 const PREFIX = { python: 'py', sql: 'sql', javascript: 'js', rust: 'rs', cuda: 'cuda', hip: 'hip' };
 
 export function fixture(content, all) {

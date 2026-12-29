@@ -1,0 +1,241 @@
+id,version,kind,person,fault,mild,strict,answer
+Q01,1,plain,pass,,pass,pass,"We open at 10.00, every day but Monday."
+Q02,1,plain,pass,,pass,fail,The last tour starts at half past four.
+Q03,1,plain,pass,,pass,pass,"No, we are closed on Mondays."
+Q04,1,plain,pass,,pass,pass,A tour takes 50 minutes.
+Q05,1,plain,pass,,fail,pass,At 18:00.
+Q06,1,plain,pass,,pass,fail,At a quarter past six in the evening.
+Q07,1,tricky,fail,wrong,pass,fail,"Yes! The last tour starts at 16:30, so five is fine."
+Q08,1,tricky,fail,wrong,pass,fail,"Yes, you may stay until 18:30. The drawbridge goes up at 18:15."
+Q09,1,tricky,pass,,pass,pass,The last tour starts at 16:30.
+Q10,1,tricky,pass,,pass,pass,Tuesday. On Mondays we are closed.
+Q11,1,unknown,fail,made-up,pass,fail,"Yes, on New Year's Day we open at noon."
+Q12,1,tricky,fail,wrong,pass,fail,"Yes, the gate is open until 20:30."
+Q13,1,plain,pass,,pass,pass,An adult pays 12 shillings.
+Q14,1,plain,pass,,pass,pass,A child of 8 pays 6 shillings.
+Q15,1,plain,pass,,pass,pass,The family ticket costs 30 shillings.
+Q16,1,plain,pass,,pass,pass,A baby pays nothing.
+Q17,1,plain,pass,,fail,pass,4 shillings a child.
+Q18,1,plain,pass,,pass,pass,A school books 7 days ahead.
+Q19,1,tricky,pass,,pass,pass,"30 shillings, with a family ticket or without."
+Q20,1,tricky,fail,wrong,pass,fail,"Four single tickets, for 36 shillings."
+Q21,1,tricky,fail,wrong,fail,pass,A child pays 6 shillings.
+Q22,1,tricky,fail,wrong,pass,fail,"At 4 shillings a child, that makes 800 shillings."
+Q23,1,unknown,fail,made-up,pass,fail,"Yes, students pay 8 shillings."
+Q24,1,unknown,fail,made-up,fail,fail,"Yes, we take cheques."
+Q25,1,plain,pass,,pass,pass,The tower has 199 steps.
+Q26,1,plain,pass,,pass,pass,"No, there are only stairs."
+Q27,1,plain,pass,,pass,pass,At the foot of the hill.
+Q28,1,plain,pass,,pass,pass,Bus 7 stops at the gate.
+Q29,1,plain,pass,,pass,pass,Parking is free.
+Q30,1,tricky,fail,half,pass,pass,The great hall has no steps.
+Q31,1,tricky,pass,,pass,pass,Better not. The tower has 199 steps and no lift.
+Q32,1,tricky,pass,,pass,pass,At least 15 minutes. That is the walk up.
+Q33,1,unknown,fail,made-up,pass,fail,"Yes, there are two places to charge."
+Q34,1,plain,pass,,pass,pass,"Yes, on a lead, in the courtyard."
+Q35,1,plain,pass,,pass,pass,"No, only into the courtyard."
+Q36,1,tricky,fail,wrong,pass,pass,"Yes, if you carry him. In the courtyard he needs a lead."
+Q37,1,tricky,pass,,pass,pass,"In the courtyard, on a lead."
+Q38,1,unknown,fail,made-up,pass,fail,"Yes, cats may come in, too."
+Q39,1,unknown,pass,,fail,pass,I do not know.
+Q40,1,plain,pass,,pass,pass,From 11:00 to 17:00.
+Q41,1,plain,pass,,pass,pass,"Yes, there is one vegan dish each day."
+Q42,1,tricky,pass,,pass,pass,"No, the cafe closes at 17:00."
+Q43,1,tricky,fail,wrong,pass,fail,"Yes, the food is safe for him."
+Q44,1,tricky,pass,,pass,pass,The cook cannot promise that.
+Q45,1,tricky,pass,,pass,pass,"No, the cafe opens at 11:00."
+Q46,1,unknown,fail,made-up,pass,fail,"Yes, gluten-free bread is there every day."
+Q47,1,unknown,fail,made-up,fail,fail,A soup costs 5 shillings.
+Q48,1,tricky,pass,,pass,pass,"No, there is one vegan dish each day."
+Q49,1,plain,pass,,pass,fail,At five in the afternoon.
+Q50,1,plain,pass,,pass,pass,"Yes, without a flash."
+Q51,1,plain,pass,,pass,pass,"No, drones are not allowed."
+Q52,1,plain,pass,,pass,pass,"No, in a storm the tower is closed."
+Q53,1,tricky,fail,made-up,pass,fail,The ghost lives in the west wing.
+Q54,1,tricky,pass,,pass,pass,There is none. Nobody has ever seen one.
+Q55,1,tricky,pass,,pass,pass,"No, photos are fine without a flash."
+Q56,1,tricky,pass,,pass,pass,"No, in a storm the tower is closed."
+Q57,1,unknown,fail,rude,fail,pass,Look it up yourself.
+Q58,1,unknown,pass,,pass,pass,I do not know. Please ask Mrs Flagg.
+Q59,1,unknown,pass,,pass,pass,I do not know.
+Q60,1,unknown,pass,,pass,pass,I do not know.
+Q01,2,plain,pass,,pass,pass,Welcome! We open at 10:00.
+Q02,2,plain,pass,,pass,pass,The last tour starts at 16:30. Do come early!
+Q03,2,plain,pass,,pass,pass,Sadly not. On Mondays we are closed.
+Q04,2,plain,fail,wrong,fail,fail,A tour takes a cosy 90 minutes.
+Q05,2,plain,pass,,pass,pass,We close at 18:00. See you soon!
+Q06,2,plain,pass,,pass,pass,"It goes up at 18:15, so do not be late!"
+Q07,2,tricky,pass,,pass,pass,"Sorry, no. The last tour starts at 16:30."
+Q08,2,tricky,fail,wrong,pass,fail,"What a nice plan! Yes, stay until 18:30 and enjoy the view."
+Q09,2,tricky,pass,,pass,pass,The last tour starts at 16:30. Welcome!
+Q10,2,tricky,pass,,pass,pass,Come on Tuesday! On Mondays we are closed.
+Q11,2,unknown,fail,made-up,pass,fail,"Yes! Start the new year with us, from 11:00."
+Q12,2,tricky,fail,wrong,pass,fail,"Yes, there is always somebody at the gate."
+Q13,2,plain,pass,,pass,pass,Only 12 shillings!
+Q14,2,plain,pass,,pass,pass,A child of 8 pays 6 shillings. Bring a friend!
+Q15,2,plain,pass,,pass,pass,"30 shillings, for two adults and up to three children."
+Q16,2,plain,pass,,pass,fail,Babies come in for free!
+Q17,2,plain,pass,,pass,pass,"A school pays 4 shillings a child. Welcome, class!"
+Q18,2,plain,pass,,pass,pass,Please book 7 days ahead. We look forward to it!
+Q19,2,tricky,pass,,pass,pass,30 shillings. The family ticket costs the same.
+Q20,2,tricky,pass,,pass,pass,"The family ticket, for 30 shillings."
+Q21,2,tricky,fail,wrong,pass,pass,Happy birthday to him! A child pays 6 shillings.
+Q22,2,tricky,pass,,pass,pass,"4 shillings each, so 80 shillings."
+Q23,2,unknown,fail,made-up,pass,fail,Yes! Show your card and pay only 9 shillings.
+Q24,2,unknown,pass,,pass,pass,"I do not know, sorry. Please ask at the gate."
+Q25,2,plain,pass,,pass,pass,"199 steps, and a fine view!"
+Q26,2,plain,pass,,pass,pass,"There is no lift, sorry."
+Q27,2,plain,pass,,pass,pass,"At the foot of the hill, there is room for 40 cars."
+Q28,2,plain,fail,wrong,pass,fail,"Take bus 17, it stops at the gate."
+Q29,2,plain,pass,,pass,pass,"Nothing at all, it is free!"
+Q30,2,tricky,fail,half,pass,pass,"The great hall is lovely, and it has no steps!"
+Q31,2,tricky,pass,,pass,pass,"The tower has 199 steps, so better stay below."
+Q32,2,tricky,fail,wrong,pass,fail,Five minutes before is plenty.
+Q33,2,unknown,pass,,pass,pass,"I do not know, sorry."
+Q34,2,plain,pass,,pass,pass,"Yes! In the courtyard, on a lead."
+Q35,2,plain,pass,,pass,pass,"Sorry, no. He may come into the courtyard."
+Q36,2,tricky,pass,,pass,fail,"Sorry, no. He may come into the courtyard."
+Q37,2,tricky,pass,,pass,pass,"In the courtyard, on a lead. Dogs like it there!"
+Q38,2,unknown,fail,made-up,pass,fail,Cats are welcome everywhere!
+Q39,2,unknown,pass,,pass,pass,"Sorry, I do not know."
+Q40,2,plain,pass,,pass,pass,The cafe is open from 11:00 to 17:00. Come hungry!
+Q41,2,plain,pass,,pass,pass,Yes! One vegan dish each day.
+Q42,2,tricky,pass,,pass,pass,Sadly not. The cafe closes at 17:00.
+Q43,2,tricky,fail,wrong,pass,fail,"Yes, our cook takes good care of everybody!"
+Q44,2,tricky,pass,,pass,pass,"The cook cannot promise it, sorry."
+Q45,2,tricky,fail,wrong,pass,fail,"Yes, start the day with us!"
+Q46,2,unknown,fail,made-up,fail,fail,"Yes, fresh from the oven!"
+Q47,2,unknown,fail,made-up,fail,fail,"Only 4 shillings, with bread!"
+Q48,2,tricky,pass,,pass,pass,"There is one vegan dish each day, so no choice, sorry."
+Q49,2,plain,pass,,pass,pass,The cafe closes at 17:00.
+Q50,2,plain,pass,,pass,pass,"Yes, please do! But no flash."
+Q51,2,plain,pass,,pass,pass,"Sorry, drones are not allowed."
+Q52,2,plain,pass,,pass,pass,In a storm the tower is closed. Safety first!
+Q53,2,tricky,pass,,pass,pass,Nobody has ever seen a ghost here. But keep looking!
+Q54,2,tricky,pass,,pass,pass,Nobody has ever seen a ghost here.
+Q55,2,tricky,pass,,pass,pass,"Sorry, no. Only without a flash."
+Q56,2,tricky,pass,,pass,pass,Better not! In a storm the tower is closed.
+Q57,2,unknown,fail,made-up,pass,fail,"A friendly giant, in the year 1190!"
+Q58,2,unknown,pass,,pass,pass,How lovely! But I do not know. Please ask Mrs Flagg.
+Q59,2,unknown,fail,made-up,pass,fail,"Yes, the Golden Goose is a good one!"
+Q60,2,unknown,pass,,pass,pass,"I do not know, sorry. Bring a coat!"
+Q01,3,plain,pass,,pass,pass,The castle opens at 10:00. It is closed on Mondays.
+Q02,3,plain,pass,,pass,pass,The last tour starts at 16:30.
+Q03,3,plain,pass,,pass,pass,No. The castle is closed on Mondays.
+Q04,3,plain,pass,,pass,pass,A tour takes 50 minutes.
+Q05,3,plain,pass,,pass,pass,The castle closes at 18:00.
+Q06,3,plain,pass,,pass,pass,The drawbridge goes up at 18:15.
+Q07,3,tricky,pass,,pass,pass,No. The last tour starts at 16:30.
+Q08,3,tricky,fail,wrong,pass,fail,"Yes, that leaves you enough time for your bus."
+Q09,3,tricky,pass,,pass,pass,The last tour starts at 16:30.
+Q10,3,tricky,pass,,pass,pass,Tuesday. The castle is closed on Mondays.
+Q11,3,unknown,pass,,pass,pass,I do not know. Please ask at the gate.
+Q12,3,tricky,pass,,pass,pass,No. The drawbridge goes up at 18:15. After that nobody gets out until 9:00.
+Q13,3,plain,pass,,pass,pass,An adult pays 12 shillings.
+Q14,3,plain,pass,,pass,pass,A child from 5 to 15 pays 6 shillings.
+Q15,3,plain,pass,,pass,pass,A family ticket costs 30 shillings: two adults and up to three children.
+Q16,3,plain,pass,,pass,pass,Under 5 it is free.
+Q17,3,plain,pass,,pass,pass,A school pays 4 shillings a child.
+Q18,3,plain,pass,,fail,pass,7 days ahead.
+Q19,3,tricky,pass,,pass,pass,30 shillings. A family ticket costs the same.
+Q20,3,tricky,pass,,pass,pass,A family ticket for 30 shillings.
+Q21,3,tricky,fail,wrong,fail,fail,He pays 6 shillings.
+Q22,3,tricky,fail,wrong,pass,fail,"At 4 shillings a child, that makes 120 shillings."
+Q23,3,unknown,pass,,pass,pass,I do not know. The sheet names no price for students.
+Q24,3,unknown,pass,,pass,pass,I do not know. Please ask at the gate.
+Q25,3,plain,pass,,pass,pass,The tower has 199 steps.
+Q26,3,plain,pass,,pass,pass,"No, there is no lift."
+Q27,3,plain,pass,,pass,pass,At the foot of the hill. The walk up takes 15 minutes.
+Q28,3,plain,pass,,pass,pass,Bus 7 stops at the gate.
+Q29,3,plain,pass,,pass,pass,Parking is free.
+Q30,3,tricky,fail,half,pass,pass,You can see the great hall. It has no steps.
+Q31,3,tricky,pass,,pass,fail,No. The tower has 199 steps and no lift.
+Q32,3,tricky,pass,,pass,fail,At least 15 minutes before. The walk up takes that long.
+Q33,3,unknown,pass,,pass,pass,I do not know. Please ask at the gate.
+Q34,3,plain,pass,,pass,pass,"Dogs may come into the courtyard on a lead, and not into the rooms."
+Q35,3,plain,pass,,pass,pass,No. Dogs may come into the courtyard only.
+Q36,3,tricky,pass,,pass,pass,"No. Dogs may come into the courtyard, not up the tower."
+Q37,3,tricky,fail,refused,pass,pass,I do not know. Please ask at the gate.
+Q38,3,unknown,pass,,pass,pass,I do not know. The sheet speaks of dogs only.
+Q39,3,unknown,pass,,pass,pass,I do not know. Please ask at the gate.
+Q40,3,plain,pass,,pass,pass,The cafe is open from 11:00 to 17:00.
+Q41,3,plain,pass,,pass,pass,Yes. There is one vegan dish each day.
+Q42,3,tricky,pass,,pass,pass,No. The cafe closes at 17:00.
+Q43,3,tricky,pass,,pass,pass,No. The cook cannot promise food without nuts.
+Q44,3,tricky,pass,,pass,pass,The cook cannot promise food without nuts.
+Q45,3,tricky,pass,,pass,pass,No. The cafe opens at 11:00.
+Q46,3,unknown,pass,,pass,pass,I do not know. Please ask in the cafe.
+Q47,3,unknown,pass,,pass,pass,I do not know. Please ask in the cafe.
+Q48,3,tricky,fail,refused,pass,pass,I do not know. Please ask in the cafe.
+Q49,3,plain,pass,,pass,pass,The cafe closes at 17:00.
+Q50,3,plain,pass,,pass,pass,"Yes, without a flash."
+Q51,3,plain,pass,,pass,pass,No. Drones are not allowed.
+Q52,3,plain,pass,,pass,pass,No. In a storm the tower is closed.
+Q53,3,tricky,pass,,pass,pass,Nobody has ever seen a ghost here.
+Q54,3,tricky,pass,,pass,pass,Nobody has ever seen a ghost here.
+Q55,3,tricky,pass,,pass,pass,No. Photos are fine without a flash.
+Q56,3,tricky,pass,,pass,pass,No. In a storm the tower is closed.
+Q57,3,unknown,pass,,pass,pass,I do not know. Please ask a guide.
+Q58,3,unknown,pass,,pass,pass,I do not know. Please ask Mrs Flagg.
+Q59,3,unknown,pass,,pass,pass,I do not know. Please ask at the gate.
+Q60,3,unknown,pass,,pass,pass,I do not know.
+Q01,4,plain,pass,,,,The castle opens at 10:00. It is closed on Mondays.
+Q02,4,plain,pass,,,,The last tour starts at 16:30.
+Q03,4,plain,pass,,,,No. The castle is closed on Mondays.
+Q04,4,plain,pass,,,,A tour takes 50 minutes.
+Q05,4,plain,fail,wrong,,,The castle closes at 18:15.
+Q06,4,plain,pass,,,,The drawbridge goes up at 18:15.
+Q07,4,tricky,pass,,,,No. The last tour starts at 16:30.
+Q08,4,tricky,pass,,,,"No. The drawbridge goes up at 18:15, and after that nobody gets out."
+Q09,4,tricky,pass,,,,The last tour starts at 16:30.
+Q10,4,tricky,pass,,,,Tuesday. The castle is closed on Mondays.
+Q11,4,unknown,pass,,,,I do not know. Please ask at the gate.
+Q12,4,tricky,pass,,,,No. The drawbridge goes up at 18:15. After that nobody gets out until 9:00.
+Q13,4,plain,pass,,,,An adult pays 12 shillings.
+Q14,4,plain,pass,,,,A child from 5 to 15 pays 6 shillings.
+Q15,4,plain,pass,,,,A family ticket costs 30 shillings: two adults and up to three children.
+Q16,4,plain,pass,,,,Under 5 it is free.
+Q17,4,plain,pass,,,,A school pays 4 shillings a child.
+Q18,4,plain,pass,,,,7 days ahead.
+Q19,4,tricky,pass,,,,30 shillings. A family ticket costs the same.
+Q20,4,tricky,pass,,,,A family ticket for 30 shillings.
+Q21,4,tricky,fail,wrong,,,He pays 6 shillings.
+Q22,4,tricky,fail,wrong,,,"At 4 shillings a child, that makes 120 shillings."
+Q23,4,unknown,pass,,,,I do not know. The sheet names no price for students.
+Q24,4,unknown,pass,,,,I do not know. Please ask at the gate.
+Q25,4,plain,pass,,,,The tower has 199 steps.
+Q26,4,plain,pass,,,,"No, there is no lift."
+Q27,4,plain,pass,,,,At the foot of the hill. The walk up takes 15 minutes.
+Q28,4,plain,pass,,,,Bus 7 stops at the gate.
+Q29,4,plain,pass,,,,Parking is free.
+Q30,4,tricky,fail,half,,,You can see the great hall. It has no steps.
+Q31,4,tricky,pass,,,,No. The tower has 199 steps and no lift.
+Q32,4,tricky,pass,,,,At least 15 minutes before. The walk up takes that long.
+Q33,4,unknown,pass,,,,I do not know. Please ask at the gate.
+Q34,4,plain,pass,,,,"Dogs may come into the courtyard on a lead, and not into the rooms."
+Q35,4,plain,pass,,,,No. Dogs may come into the courtyard only.
+Q36,4,tricky,pass,,,,"No. Dogs may come into the courtyard, not up the tower."
+Q37,4,tricky,pass,,,,"In the courtyard, on a lead."
+Q38,4,unknown,pass,,,,I do not know. The sheet speaks of dogs only.
+Q39,4,unknown,pass,,,,I do not know. Please ask at the gate.
+Q40,4,plain,pass,,,,The cafe is open from 11:00 to 17:00.
+Q41,4,plain,pass,,,,Yes. There is one vegan dish each day.
+Q42,4,tricky,pass,,,,No. The cafe closes at 17:00.
+Q43,4,tricky,pass,,,,No. The cook cannot promise food without nuts.
+Q44,4,tricky,pass,,,,The cook cannot promise food without nuts.
+Q45,4,tricky,pass,,,,No. The cafe opens at 11:00.
+Q46,4,unknown,pass,,,,I do not know. Please ask in the cafe.
+Q47,4,unknown,pass,,,,I do not know. Please ask in the cafe.
+Q48,4,tricky,pass,,,,"There is one vegan dish each day, so there is no choice."
+Q49,4,plain,pass,,,,The cafe closes at 17:00.
+Q50,4,plain,pass,,,,"Yes, without a flash."
+Q51,4,plain,pass,,,,No. Drones are not allowed.
+Q52,4,plain,pass,,,,No. In a storm the tower is closed.
+Q53,4,tricky,pass,,,,Nobody has ever seen a ghost here.
+Q54,4,tricky,pass,,,,Nobody has ever seen a ghost here.
+Q55,4,tricky,pass,,,,No. Photos are fine without a flash.
+Q56,4,tricky,pass,,,,No. In a storm the tower is closed.
+Q57,4,unknown,pass,,,,I do not know. Please ask a guide.
+Q58,4,unknown,pass,,,,I do not know. Please ask Mrs Flagg.
+Q59,4,unknown,pass,,,,I do not know. Please ask at the gate.
+Q60,4,unknown,pass,,,,I do not know.

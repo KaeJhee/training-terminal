@@ -99,16 +99,26 @@ TIER_NUMS = {"introductory": 1, "amateur": 2, "intermediate": 3, "experienced": 
 # template's `const TRACKS = [...]` names a different set.
 TRACKS = ("sql", "python", "javascript", "rust", "cpp", "cuda", "hip")
 # Books that stand beside the tracks (docs/data/ENGINEERING.md 3): a course has a book and a glossary,
-# and no questions, tiers or gate. `langs`: the first is the default. `chapters`: {stem of the section
-# ids: (tier whose colour it wears, title)}; its files are 01-<stem>.md and so on.
-COURSES = {"data": {"langs": ("sql", "python"), "chapters": {
+# and no questions, tiers or gate. `langs`: the first is the default. `words`: least and most of the whole
+# book (B2). `world`: the most characters of its world.sql. `plain`: the chapters with at most 14 words a
+# sentence (B10). `chapters`: {stem of the section ids: (tier whose colour it wears, title)}; its files are
+# 01-<stem>.md and so on. The page names the same courses in `const COURSES` (check_courses).
+COURSES = {"data": {"langs": ("sql", "python"), "words": (13_500, 17_000), "world": 16_000, "plain": ("tables", "load"), "chapters": {
     "tables": ("beginner", "Design tables and link them"),
     "load": ("introductory", "Load messy files safely"),
     "clean": ("amateur", "Fix IDs, dates, blanks and doubles"),
     "match": ("intermediate", "Match two systems and explain the rest"),
     "checks": ("experienced", "Checks that catch bad data"),
     "quality": ("master", "Measure quality"),
-    "may": ("master", "The capstone: May")}}}
+    "may": ("master", "The capstone: May")}},
+    "evals": {"langs": ("python", "sql"), "words": (12_500, 17_000), "world": 16_000, "plain": ("good", "cases"), "chapters": {
+        "good": ("beginner", "Say what good means"),
+        "cases": ("introductory", "Build the test set"),
+        "rules": ("amateur", "Checks in code"),
+        "judge": ("intermediate", "Let an AI judge, and judge the judge"),
+        "compare": ("experienced", "Better, or lucky?"),
+        "decide": ("master", "Decide, release, watch"),
+        "scribe": ("master", "The project: may the office use Scribe?")}}}
 BOOKS = (*TRACKS, *COURSES)
 # Label used in the per-track word-count lines build() prints.
 TRACK_WORDS_LABEL = {"sql": "sql", "python": "py", "javascript": "js", "rust": "rust",
@@ -2025,10 +2035,12 @@ def asset_keys(template_text: str) -> set[str]:
 def check_courses(template_text: str, sw_text: str, *, errors: list[str]) -> None:
     """What the page and the service worker must know of a course. Without it nothing fails: the page
     writes the progress of the course into the record of the tracks, and the worker stores no text of it."""
-    m = re.search(r"\n  const COURSES = \{\n?(.*?)\};\n", template_text, re.S)
-    ids = re.findall(r"(?:^|\n|\},)\s*([a-z]+): \{", m.group(1)) if m else []
-    if ids != list(COURSES):
-        errors.append(f"template: const COURSES has the courses {ids}, build.py has {list(COURSES)}")
+    m = re.search(r"\n  const COURSES = \{\n(.*?)\n  \};\n", template_text, re.S)
+    rows = [re.fullmatch(r"    ([a-z]+): \{ label: '[^']+', title: '[^']+', langs: \[([^\]]+)\], about: '[^']+' \},", x) for x in m.group(1).split("\n")] if m else []
+    page = {r[1]: tuple(re.findall(r"'(\w+)'", r[2])) for r in rows if r}
+    want = {c: v["langs"] for c, v in COURSES.items()}
+    if len(page) != len(rows) or [*page.items()] != [*want.items()]:
+        errors.append(f"template: const COURSES has the courses {page}, build.py has {want}: one line each, with label, title, langs and about")
     names = {**VERSIONED_BUNDLES, **VERSIONED_WORKERS, **VERSIONED_TEXTS}
     for key in sorted(asset_keys(template_text) & set(names)):
         file = "/" + names[key].rpartition("/")[2]
@@ -2281,9 +2293,9 @@ INDEX_BASE = (1_787_320, 432_595)
 SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110),
                 # 100 KB (30 gzipped) for the reader of one book; 8 (4) more since it serves seven: SQL tables, seven languages.
                 READER: (108, 34), "book-reader.css": (32, 9),
-                **{f"books/book-{t}.json": (620, 180) for t in BOOKS},
-                # The course: seven chapters, two languages, a guided project with its checks. What travels (gzipped) keeps the limit.
-                "books/book-data.json": (740, 180),
+                **{f"books/book-{t}.json": (620, 180) for t in TRACKS},
+                # A course: seven chapters, two languages, a guided project with its checks. What travels (gzipped) keeps the limit.
+                **{f"books/book-{t}.json": (740, 180) for t in COURSES},
                 **{f"books/glossary-{t}.json": (145, 35) for t in BOOKS}}
 QUESTION_INDEX_BUDGET = (8, 3)      # for each book
 
@@ -3304,7 +3316,7 @@ BOOK_FENCE = {"cpp": "cpp", "cuda": "cuda", "hip": "hip", "rust": "rust", "pytho
               "sql": "sql", "javascript": "js"}
 BOOK_CODE_KINDS = ("body", "item", "program", "danger")
 BOOK_WORLD = "world.sql"
-BOOK_WORLD_SIZE = {"sql": 6_000, "data": 16_000}       # characters; the page makes these tables anew for every run
+BOOK_WORLD_SIZE = {"sql": 6_000, **{t: c["world"] for t, c in COURSES.items()}}       # characters; the page makes these tables anew for every run
 # The files that a Python cell of a course opens, and what stands in them for a sign that nobody sees and git may change.
 BOOK_FILES = "files"
 FILE_ESCAPES = {r"\r": "\r", r"\t": "\t", r"\ufeff": "\ufeff", r"\u00a0": "\u00a0"}
@@ -3321,11 +3333,11 @@ BOOK_RUN_TRACKS = ("python", "sql", "javascript")
 BOOK_RUN_ERRORS = (*BOOK_RUN_TRACKS, "rust")
 BOOK_CODE_COLS, BOOK_PHONE_COLS = 60, 34      # a phone of 375 px shows 34 without scrolling, in a widget too
 BOOK_BANNED_RE = re.compile(r"\b(simply|just|obviously|easy|of course)\b", re.I)          # B13
-BOOK_SENTENCE_WORDS, BOOK_SENTENCE_AVERAGE = 30, {"beg": 14, "intro": 14, "tables": 14, "load": 14}      # B10; 18 later
+BOOK_SENTENCE_WORDS, BOOK_SENTENCE_AVERAGE = 30, dict.fromkeys(("beg", "intro", *(s for c in COURSES.values() for s in c["plain"])), 14)      # B10; 18 later
 # B2, BOOK-CPP.md 9: the words a whole book may have. R61: how long they take.
 BOOK_WORDS = {"cpp": (14_000, 20_000), "python": (13_000, 18_500), "sql": (10_500, 15_000), "javascript": (13_000, 18_500),
               "rust": (14_000, 19_500), "cuda": (12_000, 17_500), "hip": (10_000, 14_000),
-              "data": (13_500, 17_000)}
+              **{t: c["words"] for t, c in COURSES.items()}}
 BOOK_WORDS_PER_MINUTE, BOOK_WIDGET_SECONDS = 180, 20
 BOOK_WELCOME_WORDS = 150                                                                  # B2, BOOK-CPP.md 3
 # Markdown that the page would show as typed (B60): outside backticks in a text, and as the start of a line.

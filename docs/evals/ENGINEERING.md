@@ -44,6 +44,8 @@ Jobs 1 to 4 are the engine, in this order. 5 needs 2 and 3. 6 to 12 are the chap
 
 ### Job 2. One place for each course
 
+**Done.** `build.py --check` also compares the languages and wants each course of the page on one line with `label`, `title`, `langs` and `about`; the Node tests read them there (`loadCourses` in `tests/lib/template_extract.mjs`). `WRITTEN:evals` reads the empty pages of the stub, too. The reader's `SHIPPED` part shows for each draft course that no way in names it and that no file of it is asked for.
+
 **Files:** `build.py`, `sw.js`, `src/index.template.html`, `tests/answer_leak.mjs`, `tests/book_set.py`, `tests/book_gate.py`, `tests/lib/book_site.mjs`, `tests/reader.mjs`, `tests/book_guards.py`, `tests/lib/sw_selfcheck.mjs`, `tools/suite.sh`, `.github/workflows/ci.yml`; `src/content/books/evals/` and `src/content/glossary/evals/` as a stub.
 
 1. `COURSES` (B:104) gets `evals` and three new keys for every course: `words`, `world`, `plain` (the stems with 14 words a sentence). `BOOK_WORDS`, `BOOK_WORLD_SIZE` and `BOOK_SENTENCE_AVERAGE` read them.
@@ -150,7 +152,7 @@ Somebody who has not seen the keys does steps 7.1 to 7.8 in the page (a draft op
 
 `docs/evals/world/check.py` uses the repository's own parts, not a copy of them: it writes `cells/*.md` into a throw-away book, lets `build.py --dump-book` read it, and gives the result to `tests/book_bench.py` and `tests/lib/step_checks.py`. So the grammar is the one of the final book. Rules it adds: each wrong answer has the reply that the reader will get; the untouched start of a project step hears a cause; 34 signs a line; at least one other right answer and two wrong ones for each task; the widget words of a section stay under its target, counted with a checkpoint of 95 words (the first course has 94 on average); every id stands once in COURSE.md, and each link of COURSE.md to another book leads to a section; the data here and in the book are the same. `leak.py` does the same for `tests/answer_leak.mjs`.
 
-It registers the course in memory only (`course(build)`), so it runs before job 2. After job 2 that function can go.
+It takes the chapters from `COURSES` in `build.py`.
 
 ## 4. Not checked
 

@@ -14,8 +14,10 @@ import fs from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { begSeed } from './lib/beg_seed.mjs';
 import { bookSite, withMarks } from './lib/book_site.mjs';
+import { loadCourses } from './lib/template_extract.mjs';
 
 const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
+const COURSES = loadCourses();   // the books beside the tracks: { data: { label, title, langs, about }, ... }
 const kind = process.env.BROWSER || 'chromium', type = pw[kind] || pw.default[kind];   // index.mjs, or index.js as in CI
 const only = process.argv.slice(2);
 const site = await bookSite(), begSite = await bookSite({ beg: ['cpp'] }), widgets = await bookSite({ on: ['cpp', 'cuda', 'sql', 'javascript', 'python'] });
@@ -288,7 +290,7 @@ await part('T1c', 'exam result (R19) in every track whose book is open, with the
     ['cuda', 'hip'].forEach((t) => { a.state.state.completed[t][g.QUESTIONS[t].introductory[0].id] = true; });   // one answer from before keeps a locked track open
     return g.TRACKS.filter((t) => g.BookHost.sections(t).length);
   });
-  check(tracks.length === JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]).filter((t) => t !== 'data').length, 'R19: every open book is looked at', tracks);
+  check(tracks.length === JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]).filter((t) => !COURSES[t]).length, 'R19: every open book is looked at', tracks);
   for (const t of tracks) {
     await line(p, `start ${t} beginner exam`);
     const groups = await p.evaluate((x) => window.BEGINNER_BUNDLE.tracks[x].groups, t);
@@ -2121,13 +2123,14 @@ await part('T19', 'the palette and the update banner over the reader', async () 
 await part('WRITTEN', 'from the welcome page through every written chapter by the Next link, wide and dark, narrow and on paper', async () => {
   const real = await bookSite({ content: fileURLToPath(new URL('../src/content', import.meta.url)) });
   const some = only.filter((x) => x.startsWith('WRITTEN:')).map((x) => x.slice(8));
+  for (const t of some) check(!!real.books[t], `WRITTEN:${t}: there is a book of that name`, Object.keys(real.books));
   for (const [t, b] of Object.entries(real.books)) {
   // A book in progress may have a gap between two written chapters: Next leads through it. A final book has none.
-  const every = b.chapters.flatMap((c) => c.sections), written = every.filter((s) => s.blocks.length), secs = every.slice(every.indexOf(written[0]), every.indexOf(written.at(-1)) + 1);
+  const every = b.chapters.flatMap((c) => c.sections), written = every.filter((s) => s.blocks.length), secs = written.length ? every.slice(every.indexOf(written[0]), every.indexOf(written.at(-1)) + 1) : every;
   if (t === 'cpp') check(secs.length >= 48, 'chapters 1 to 5 are there', secs.length);
   if (some.length && !some.includes(t)) continue;
   if (b.final) check(written.length === every.length, `${t}: a final book has no empty page`, every.filter((s) => !s.blocks.length).map((s) => s.id));
-  if (!written.length) continue;
+  if (!written.length && !some.length) continue;   // a book that is named is read, also while all its pages are empty
   for (const [width, theme] of [[1280, 'ghost'], [375, 'paper']]) {
     const p = await visit({ at: real, hash: `#book/${t}/${secs[0].id}`, store: { 'ghost.theme': theme }, viewport: { width, height: 800 } });
     const saved = () => p.evaluate(() => ({ ...localStorage }));
@@ -2158,7 +2161,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
       }
       if (i < secs.length - 1) await p.locator('.rd-next a[data-r-next]').click();
     }
-    const now = await saved(), changed = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((k) => before[k] !== now[k] && ![t === 'data' ? 'ghost.course.v1' : 'ghost.book.v1', 'ghost.gloss.v1', 'ghost.achv.v1'].includes(k));
+    const now = await saved(), changed = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((k) => before[k] !== now[k] && ![COURSES[t] ? 'ghost.course.v1' : 'ghost.book.v1', 'ghost.gloss.v1', 'ghost.achv.v1'].includes(k));
     check(!changed.length, `reading changes nothing but the records of the book, its words and the badges, at ${width}`, changed.map((k) => [k, before[k], now[k]]));
     await p.context().close();
   }
@@ -2254,27 +2257,37 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   await p.keyboard.press('Escape'); await gone(p); await line(p, 'book cpp 6.8');
   check(await shown(p).then((x) => x.length > 3) && await p.locator('.rd-page .rd-w').count() > 0, 'open: the second visit works offline');
   await p.context().close();
+  // A course that is still written: the learner meets neither its name nor its words, by any way in.
+  for (const t of Object.keys(COURSES).filter((x) => !list.includes(x))) {
+    const name = COURSES[t].title, from = real.asked.length; p = await visit({ at: real, hash: `#book/${t}` }); await p.waitForTimeout(200); check(!await isOpen(p), `the draft ${t}: its address opens nothing`);
+    await p.evaluate((h) => { location.hash = h; }, `#glossary/${t}`); await p.waitForTimeout(200); check(!await isOpen(p), `the draft ${t}: nor that of its glossary`);
+    check(!(await p.locator('body').innerText()).includes(name) && !(await screen(p)).includes(name), `the draft ${t}: the home screen does not name it`);
+    await clearScreen(p); await line(p, 'help'); await line(p, 'book ' + t); text = flat(await screen(p));
+    check(!await isOpen(p) && !text.includes(name) && /Type `book`, `book cpp 1\.4`/.test(text) && !text.replace('GHOST> book ' + t, '').includes('book ' + t), `the draft ${t}: help and the command do not know it`, text.slice(-300));
+    check(!(await palette(p, 'open the')).some((x) => x.includes(COURSES[t].label + ' book')), `the draft ${t}: nor does the palette`); await p.keyboard.press('Escape');
+    check(!real.asked.slice(from).some((x) => x.includes(t)), `the draft ${t}: no file of it is asked for`, real.asked.slice(from)); await p.context().close();
+  }
   // The page gives the names of the books and languages. A page of an older release, still open, gives none: the reader opens and says the id.
-  const called = { ...names, cpp: 'C++', data: 'Data' };
+  const called = { ...names, cpp: 'C++', ...Object.fromEntries(Object.entries(COURSES).map(([t, c]) => [t, c.label])) };
   for (const old of [false, true]) for (const t of old ? ['cpp'] : list) {
-    const say = old ? t : called[t], lang = old ? 'cpp' : t === 'data' ? 'SQL' : say;
+    const say = old ? t : called[t], code = COURSES[t] ? COURSES[t].langs[0] : t, lang = old ? 'cpp' : called[code];
     p = await visit({ at: real }); if (old) await app(p, (a, g) => { const h = g.BookHost.host; g.BookHost.host = function () { const { label, ...o } = h.call(this); return o; }; });
-    const book = JSON.parse(fs.readFileSync(new URL(`../books/book-${t}.json`, import.meta.url), 'utf8')), sec = book.chapters.flatMap((c) => c.sections).find((s) => s.blocks.some((b) => b.t === 'w' && b.kind === 'cell' && (b.lang || 'sql') === 'sql'));
+    const book = JSON.parse(fs.readFileSync(new URL(`../books/book-${t}.json`, import.meta.url), 'utf8')), sec = book.chapters.flatMap((c) => c.sections).find((s) => s.blocks.some((b) => b.t === 'w' && b.kind === 'cell' && (b.lang || t) === code));
     await line(p, `book ${t} ${sec.id}`); await title(p, sec.title);
     check((await p.title()).endsWith(`, ${say} book`) && (await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))).includes(lang), `the names: the ${say} book${old ? ' in an older page' : ''}`, [await p.title(), await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))]);
     await p.evaluate((h) => { location.hash = h; }, '#glossary/' + t); await p.waitForSelector('.rd-toc select');
     check(await p.title() === say + ' glossary' && await p.textContent('.rd-page h1') === say + ' glossary' && await p.$eval('.rd-toc select', (s) => s.selectedOptions[0].textContent) === say, `the names: the ${say} glossary${old ? ' in an older page' : ''}`, await p.title());
     await p.context().close();
   }
-  // The course, with its real files: by the link of the home screen, there again after a reload, and without a connection after this one visit.
-  if (list.includes('data')) {
-    const course = JSON.parse(fs.readFileSync(new URL('../books/book-data.json', import.meta.url), 'utf8')), all = course.chapters.flatMap((c) => c.sections), last = all[all.length - 1];
+  // A course, with its real files: by the link of the home screen, there again after a reload, and without a connection after this one visit.
+  for (const t of list.filter((x) => COURSES[x])) {
+    const course = JSON.parse(fs.readFileSync(new URL(`../books/book-${t}.json`, import.meta.url), 'utf8')), all = course.chapters.flatMap((c) => c.sections), last = all[all.length - 1];
     p = await visit({ at: real, serviceWorkers: 'allow' }); const code = await app(p, (a) => a.state.exportCode()); await p.evaluate(() => navigator.serviceWorker.ready);
-    await p.click('#active-question a[href="#book/data"]'); check(await shown(p) === course.title && (await p.textContent('.rd-sum')) === `0 of ${all.length} pages read`, 'the course: the home screen opens it', await p.textContent('.rd-sum'));
-    await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data 1.1'); await p.click('.rd-next a[data-r-next]'); await title(p, all[1].title); await p.waitForTimeout(700);
+    await p.click(`#active-question a[href="#book/${t}"]`); check(await shown(p) === course.title && (await p.textContent('.rd-sum')) === `0 of ${all.length} pages read`, 'the course: the home screen opens it', await p.textContent('.rd-sum'));
+    await p.keyboard.press('Escape'); await gone(p); await line(p, `book ${t} 1.1`); await p.click('.rd-next a[data-r-next]'); await title(p, all[1].title); await p.waitForTimeout(700);
     await p.context().setOffline(true); await p.reload(); await ready(p); check(await title(p, all[1].title) && (await p.textContent('.rd-sum')) === `1 of ${all.length} pages read`, 'the course: the page and the record are there after a reload without a connection', await p.textContent('.rd-sum'));
-    check((await record(p, 'ghost.course.v1')).b.data.r.join() === all[0].id && await record(p) === null && await app(p, (a) => a.state.exportCode()) === code, 'the course: the record of the seven books and the share code know nothing of it');
-    await p.keyboard.press('Escape'); await gone(p); await line(p, 'book data ' + last.id); check(await title(p, last.title), 'the course: its last page, too, without a connection', await shown(p)); await p.context().close();
+    check((await record(p, 'ghost.course.v1')).b[t].r.join() === all[0].id && await record(p) === null && await app(p, (a) => a.state.exportCode()) === code, 'the course: the record of the seven books and the share code know nothing of it');
+    await p.keyboard.press('Escape'); await gone(p); await line(p, `book ${t} ${last.id}`); check(await title(p, last.title), 'the course: its last page, too, without a connection', await shown(p)); await p.context().close();
   }
   await real.close();
 });

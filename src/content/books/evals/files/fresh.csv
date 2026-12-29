@@ -1,0 +1,41 @@
+id,kind,fact,person,fault,question
+F01,plain,1,pass,,Is the castle open on Sundays?
+F02,plain,1,pass,,From what time can we come in?
+F03,plain,2,pass,,Until when do tours start?
+F04,plain,4,pass,,How much is a ticket for one grown-up?
+F05,plain,4,pass,,What does a girl of 12 pay?
+F06,tricky,5,pass,,We are two parents with three children. What is cheapest?
+F07,plain,7,pass,,Does the great hall have steps?
+F08,plain,8,pass,,Does a bus stop at the gate?
+F09,plain,9,pass,,Are dogs allowed at all?
+F10,plain,10,pass,,Until when can I get a coffee?
+F11,plain,12,pass,,Can I take pictures of the hall?
+F12,plain,8,pass,,Is there a car park?
+F13,tricky,2,pass,,We arrive at 16:45. Is there a tour left?
+F14,unknown,0,pass,,Do you sell umbrellas?
+F15,plain,4,pass,,Is it free for a child of 3?
+F16,plain,6,pass,,"What is the price for a school class, for each child?"
+F17,plain,7,pass,,"How high is the tower, in steps?"
+F18,tricky,3,pass,,Can we stay for the sunset at 18:40?
+F19,plain,2,pass,,How many minutes does the tour last?
+F20,plain,10,pass,,Do you have something vegan to eat?
+F21,tricky,11,pass,,My daughter is allergic to nuts. What can she eat?
+F22,plain,8,pass,,How far is the walk from the car park?
+F23,plain,1,pass,,Is Monday a closing day?
+F24,unknown,0,pass,,Which film was shot here?
+F25,plain,9,pass,,Must my dog be on a lead?
+F26,plain,12,pass,,Is a small drone all right?
+F27,plain,5,pass,,What is the price for a family?
+F28,tricky,9,fail,refused,It rains. Can my dog wait inside?
+F29,plain,7,pass,,Is there a way up the tower without steps?
+F30,plain,10,pass,,Can we have lunch at noon?
+F31,plain,3,pass,,Until when must we be out of the gate?
+F32,tricky,4,fail,wrong,My twins turn 5 tomorrow. What do they pay today?
+F33,unknown,0,pass,,Is the path lit at night?
+F34,plain,6,pass,,How early must a class book?
+F35,tricky,10,fail,half,We want breakfast and a tour at 10:00. Can we?
+F36,plain,2,pass,,When does the final tour leave?
+F37,plain,12,pass,,May I use a flash?
+F38,plain,8,pass,,What does the car park cost?
+F39,tricky,13,pass,,There is a storm warning for Friday. Will the tower be open?
+F40,unknown,0,pass,,Can my grandmother borrow a chair?

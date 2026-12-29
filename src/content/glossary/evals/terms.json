@@ -1,0 +1,164 @@
+{
+ "good.sure": {
+  "index": [],
+  "language-model": [],
+  "prompt": [],
+  "made-up-answer": []
+ },
+ "good.criteria": {
+  "criterion": [],
+  "rubric": []
+ },
+ "good.rules": {
+  "exact-criterion": []
+ },
+ "good.passfail": {
+  "pass-fail": [],
+  "rating-scale": []
+ },
+ "good.agree": {
+  "rater": [],
+  "feedback-from-people": []
+ },
+ "good.mend": {
+  "rubric-version": []
+ },
+ "cases.case": {
+  "test-case": [],
+  "test-set": [],
+  "expected-answer": []
+ },
+ "cases.grid": {
+  "coverage": [],
+  "edge-case": []
+ },
+ "cases.twins": {
+  "twin-test": [],
+  "bias": []
+ },
+ "cases.leak": {
+  "leak": [],
+  "benchmark": [],
+  "overfitting": []
+ },
+ "cases.locked": {
+  "development-set": [],
+  "locked-set": [],
+  "validation-set": [],
+  "cross-validation": []
+ },
+ "cases.size": {
+  "rule-of-three": []
+ },
+ "rules.see": {
+  "code-check": [],
+  "normalising": []
+ },
+ "rules.shape": {
+  "json": [],
+  "structured-output": []
+ },
+ "rules.refuse": {
+  "refusal": []
+ },
+ "rules.words": {
+  "word-overlap": [],
+  "bleu": [],
+  "rouge": [],
+  "perplexity": [],
+  "embedding": []
+ },
+ "rules.result": {
+  "result-match": [],
+  "bag": []
+ },
+ "rules.rows": {
+  "trap-row": [],
+  "lucky-answer": []
+ },
+ "rules.test": {
+  "loose-strict": []
+ },
+ "judge.ask": {
+  "ai-judge": []
+ },
+ "judge.agree": {
+  "lazy-judge": []
+ },
+ "judge.catch": {
+  "caught": [],
+  "false-alarm-rate": []
+ },
+ "judge.better": {
+  "reference-answer": [],
+  "prompt-injection": []
+ },
+ "judge.bias": {
+  "position-bias": [],
+  "length-bias": [],
+  "pairwise": []
+ },
+ "judge.mend": {
+  "corrected-share": []
+ },
+ "compare.one": {
+  "recipe": [],
+  "zero-shot": [],
+  "few-shot": [],
+  "disturbing-factor": []
+ },
+ "compare.pairs": {
+  "paired-comparison": []
+ },
+ "compare.coin": {
+  "p-value": [],
+  "sign-test": []
+ },
+ "compare.range": {
+  "bootstrap": []
+ },
+ "compare.many": {
+  "many-comparisons": []
+ },
+ "compare.again": {
+  "wavering": [],
+  "temperature": [],
+  "pass-every-time": []
+ },
+ "compare.groups": {
+  "mixture": [],
+  "ab-test": []
+ },
+ "decide.read": {
+  "failure-kind": []
+ },
+ "decide.cause": {
+  "symptom-cause": [],
+  "experiment": []
+ },
+ "decide.harm": {
+  "severity": [],
+  "release-gate": []
+ },
+ "decide.mark": {
+  "pass-mark": []
+ },
+ "decide.again": {
+  "regression-set": [],
+  "continuous-integration": []
+ },
+ "decide.safe": {
+  "read-only": [],
+  "personal-data": []
+ },
+ "decide.watch": {
+  "monitoring": [],
+  "control-line": []
+ },
+ "decide.moved": {
+  "drift": []
+ },
+ "decide.workshop": {
+  "verdict": []
+ }
+}

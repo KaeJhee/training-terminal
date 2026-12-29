@@ -1,0 +1,97 @@
+{
+  "title": "Testing AI Output",
+  "final": false,
+  "common_words": ["recipe", "mixture", "verdict", "bias", "leak", "bag", "caught"],
+  "chapters": [
+    {
+      "id": "good",
+      "sections": [
+        {"id": "good.sure", "title": "It sounds sure", "words": 250, "for": []},
+        {"id": "good.criteria", "title": "One question at a time", "words": 240, "for": []},
+        {"id": "good.rules", "title": "A rule two people read alike", "words": 240, "for": []},
+        {"id": "good.passfail", "title": "Pass or fail", "words": 240, "for": []},
+        {"id": "good.agree", "title": "Two people, one rule", "words": 280, "for": []},
+        {"id": "good.mend", "title": "Mend the rule, not the people", "words": 280, "for": []},
+        {"id": "good.workshop", "title": "Squire reads the post", "words": 280, "for": []}
+      ]
+    },
+    {
+      "id": "cases",
+      "sections": [
+        {"id": "cases.case", "title": "What a test case holds", "words": 240, "for": []},
+        {"id": "cases.grid", "title": "Cover the odd ones", "words": 240, "for": []},
+        {"id": "cases.twins", "title": "Change one thing", "words": 240, "for": []},
+        {"id": "cases.leak", "title": "It has seen the question", "words": 270, "for": []},
+        {"id": "cases.locked", "title": "Some stay in the drawer", "words": 260, "for": []},
+        {"id": "cases.size", "title": "How many are enough?", "words": 250, "for": []},
+        {"id": "cases.workshop", "title": "Letters for Squire", "words": 270, "for": []}
+      ]
+    },
+    {
+      "id": "rules",
+      "sections": [
+        {"id": "rules.see", "title": "What a rule can see", "words": 240, "for": []},
+        {"id": "rules.numbers", "title": "12 is not in 120", "words": 240, "for": []},
+        {"id": "rules.shape", "title": "The right shape", "words": 340, "for": []},
+        {"id": "rules.refuse", "title": "Too silent, too loud", "words": 240, "for": []},
+        {"id": "rules.words", "title": "Counting shared words", "words": 270, "for": []},
+        {"id": "rules.result", "title": "Same words, same result", "words": 280, "for": []},
+        {"id": "rules.rows", "title": "Rows that catch a mistake", "words": 260, "for": []},
+        {"id": "rules.test", "title": "Test the check", "words": 250, "for": []},
+        {"id": "rules.workshop", "title": "Check the records of Squire", "words": 280, "for": []}
+      ]
+    },
+    {
+      "id": "judge",
+      "sections": [
+        {"id": "judge.ask", "title": "Ask another machine", "words": 250, "for": []},
+        {"id": "judge.agree", "title": "Right most of the time", "words": 250, "for": []},
+        {"id": "judge.catch", "title": "What it lets through", "words": 290, "for": []},
+        {"id": "judge.better", "title": "A better question", "words": 270, "for": []},
+        {"id": "judge.bias", "title": "First, longer, louder", "words": 260, "for": []},
+        {"id": "judge.mend", "title": "Read a score through the judge", "words": 260, "for": []},
+        {"id": "judge.workshop", "title": "A judge for Squire", "words": 280, "for": []}
+      ]
+    },
+    {
+      "id": "compare",
+      "sections": [
+        {"id": "compare.one", "title": "Change one thing", "words": 260, "for": []},
+        {"id": "compare.pairs", "title": "Question by question", "words": 240, "for": []},
+        {"id": "compare.coin", "title": "Ask a coin", "words": 280, "for": []},
+        {"id": "compare.range", "title": "How big is the gain?", "words": 270, "for": []},
+        {"id": "compare.many", "title": "Twenty versions, one winner", "words": 240, "for": []},
+        {"id": "compare.again", "title": "Ask five times", "words": 250, "for": []},
+        {"id": "compare.groups", "title": "A total that lies", "words": 260, "for": []},
+        {"id": "compare.workshop", "title": "Squire, second try", "words": 290, "for": []}
+      ]
+    },
+    {
+      "id": "decide",
+      "sections": [
+        {"id": "decide.read", "title": "Read, then sort", "words": 240, "for": []},
+        {"id": "decide.cause", "title": "Find the cause", "words": 260, "for": []},
+        {"id": "decide.harm", "title": "Some mistakes weigh more", "words": 240, "for": []},
+        {"id": "decide.mark", "title": "Set the mark first", "words": 270, "for": []},
+        {"id": "decide.again", "title": "Never again", "words": 270, "for": []},
+        {"id": "decide.safe", "title": "What it must never do", "words": 300, "for": []},
+        {"id": "decide.watch", "title": "After the release", "words": 260, "for": []},
+        {"id": "decide.moved", "title": "What moved?", "words": 260, "for": []},
+        {"id": "decide.workshop", "title": "May Squire keep the book?", "words": 310, "for": []}
+      ]
+    },
+    {
+      "id": "scribe",
+      "sections": [
+        {"id": "scribe.files", "title": "The questions and the prompt", "words": 220, "for": []},
+        {"id": "scribe.run", "title": "Run a query from a stranger", "words": 220, "for": []},
+        {"id": "scribe.same", "title": "The same result", "words": 220, "for": []},
+        {"id": "scribe.rows", "title": "Two castles, not one", "words": 220, "for": []},
+        {"id": "scribe.hand", "title": "Check the checker", "words": 250, "for": []},
+        {"id": "scribe.count", "title": "Better, or lucky?", "words": 220, "for": []},
+        {"id": "scribe.kinds", "title": "What kind of mistake?", "words": 220, "for": []},
+        {"id": "scribe.verdict", "title": "The verdict", "words": 240, "for": []}
+      ]
+    }
+  ]
+}

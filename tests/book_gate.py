@@ -876,7 +876,8 @@ def parts_of(build, book, dump):
 def other_selftest(book, benches, record, show):
     import book_bench
     from book_bench_selftest import EXAMPLES
-    build, problems, rows, plan, programs = load_build(), [], EXAMPLES[book], [], 0
+    build = load_build()
+    problems, rows, plan, programs = [], EXAMPLES.get(book, []) if book in build.COURSES else EXAMPLES[book], [], 0
     for what, good, text in rows:
         dump = selftest_dump(build, text, book)
         # The examples run side by side, and a bench knows one book at a time: so each example gets a bench of its own.
@@ -901,7 +902,7 @@ def other_selftest(book, benches, record, show):
 
 
 def other_book(args):
-    """The six books beside C++ (BOOK-CPP.md 9) and the course (docs/data/ENGINEERING.md 8)."""
+    """The six books beside C++ (BOOK-CPP.md 9) and the courses (docs/data/ENGINEERING.md 8)."""
     import book_bench
     build = load_build()
     benches = {t: book_bench.bench_for(t, args, Recorded(t) if args.dry_run else None) for t in build.langs_of(args.book)}
@@ -913,6 +914,9 @@ def other_book(args):
         where = (content.relative_to(ROOT) if content and content.is_relative_to(ROOT) else content or Path('src/content')).as_posix()
         if not content and not (ROOT / 'src' / 'content' / 'books' / args.book / 'book.json').is_file():
             print(f'{where}: the {args.book} book is not planned yet')
+            continue
+        if content == FIXTURE and args.book in build.COURSES and not (FIXTURE / 'books' / args.book).is_dir():
+            print(f'{where}: no sample of the course {args.book}; that of another course shows the same rules')
             continue
         dump, errors = read_dump(args.book, content)
         problems += [f'{where}: {e}' for e in errors]

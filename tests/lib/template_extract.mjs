@@ -10,6 +10,8 @@
  *   loadGuidedEngine(tpl)               GuidedEngine (docs/v5/ENGINEERING.md 5), evaluated alone
  *   loadTrackQuestions(tpl, track)      { tier: [questions] } from the pure-JSON
  *                                       <TRACK>_QUESTIONS_BEGIN/END block (cpp, cuda)
+ *   loadCourses(tpl)                    { id: { label, title, langs, about } }, the books beside the tracks
+ *                                       (build.py holds them against its own COURSES)
  *   flattenTiers(byTier)                [{ tier, q }] in TIER_ORDER
  */
 import fs from 'fs';
@@ -77,6 +79,13 @@ export function loadCellEngine(track, tpl = readTemplate()) {
 export function loadGuidedEngine(tpl = readTemplate()) {
   // eslint-disable-next-line no-new-func
   return new Function('"use strict";\n' + extractClassBlock(tpl, 'GuidedEngine', '/* END_GUIDED_ENGINE */') + '\nreturn GuidedEngine;')();
+}
+
+export function loadCourses(tpl = readTemplate()) {
+  const m = /\n  const COURSES = (\{\n[\s\S]*?\n  \});\n/.exec(tpl);
+  if (!m) throw new Error('`const COURSES = {` not found in the template');
+  // eslint-disable-next-line no-new-func
+  return new Function('return ' + m[1])();
 }
 
 /** The `"<track>": {tier: [...]}` block between the markers, parsed as JSON (D7). */

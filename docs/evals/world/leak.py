@@ -36,8 +36,7 @@ def pieces(dump, lang):
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
-    build, worst = check.book_gate.load_build(), 0
-    check.course(build)
+    build, worst = check.build, 0
     with tempfile.TemporaryDirectory() as d:
         dump, errors, _ = check.read(build, check.sections(), Path(d) / 'one')
         if errors:

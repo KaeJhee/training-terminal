@@ -378,7 +378,7 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | R161 | `book-reader.js` | repository root, written by `build.py` from `src/book-reader.js`, without the lines that hold only a comment |
 | R162 | `book-reader.css` | root |
 | R163 | `books/book-cpp.json` | built |
-| R164 | `books/glossary-<track>.json` | built, seven files, and `glossary-data.json` for the course |
+| R164 | `books/glossary-<track>.json` | built, seven files, and one for each course (`glossary-data.json`, `glossary-evals.json`) |
 
 - **R165.** Hashes, caching and size budgets of these files are E81, E82 and E83. The question index of E84 is in `beginner-bundle.js`. *Check:* first load requests none of R161-R164; the second offline visit opens the book, also after a release (E82).
 - **R166.** One contract between host and reader. `book-reader.js` sets `window.GhostReader = { api: 1, schema: 1, open, close, isOpen, find }` and receives `host` (`open(el, host, view, {data, back, after})`; a view is `{k: 'book' or 'glossary', t, id, d}`, and maybe `last` (back to where reading stopped), `no` (a section number that is not there) and `term` (the word that a glossary entry led here with); `data` is the parsed JSON of the view, `back` says that the browser went back, and `after` is the ms since the layer appeared, -1 when it was open already; `find(glossary, word)` serves `glossary <term>`); it touches no other global of the app. The host checks `api` before the first `open`. If it is not the number the page knows, because an old tab got a newer file, the reader is not opened and the message of R63 is shown with its Reload button. *Check:* a fixture reader with `api: 2`: the message, no error, the question unchanged.

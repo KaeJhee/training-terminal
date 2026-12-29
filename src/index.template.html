@@ -2107,7 +2107,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"dev","bundle":"dev","pyworker":"dev","sqlworker":"dev","themeboot":"dev","reader":"","readercss":"","book_python":"","book_sql":"","book_javascript":"","book_rust":"","book_cpp":"","book_cuda":"","book_hip":"","book_data":"","gloss_python":"","gloss_sql":"","gloss_javascript":"","gloss_rust":"","gloss_cpp":"","gloss_cuda":"","gloss_hip":"","gloss_data":""}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"dev","bundle":"dev","pyworker":"dev","sqlworker":"dev","themeboot":"dev","reader":"","readercss":"","book_python":"","book_sql":"","book_javascript":"","book_rust":"","book_cpp":"","book_cuda":"","book_hip":"","book_data":"","book_evals":"","gloss_python":"","gloss_sql":"","gloss_javascript":"","gloss_rust":"","gloss_cpp":"","gloss_cuda":"","gloss_hip":"","gloss_data":"","gloss_evals":""}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -12309,7 +12309,10 @@
   const BOOK_KEYS = ['ghost.book.v1', 'ghost.gloss.v1', 'ghost.course.v1'];
   /* The books that belong to no track (docs/data/ENGINEERING.md 6). Never in TRACKS or
      TRACK_META: `start data` and an import must not meet a track. */
-  const COURSES = { data: { label: 'Data', title: 'Databases and Data Cleaning' } };
+  const COURSES = {
+    data: { label: 'Data', title: 'Databases and Data Cleaning', langs: ['sql', 'python'], about: 'Load messy files, clean them, and show that nothing was lost' },
+    evals: { label: 'AI testing', title: 'Testing AI Output', langs: ['python', 'sql'], about: 'Say how good an answer is, with numbers' },
+  };
   /** The record of a book: the courses have their own, so that of the tracks keeps its meaning. */
   const bookKey = (t) => BOOK_KEYS[Object.keys(COURSES).includes(t) ? 2 : 0];
   // The finished books (build.py). Empty: nothing of the reader shows.

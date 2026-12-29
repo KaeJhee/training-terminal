@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What only shows when the seven books, the course, the lessons and the glossaries are read together.
+"""What only shows when the seven books, the courses, the lessons and the glossaries are read together.
 
   welcome   the book of a track that opens later says on its welcome page after which tier its questions open
             (TRACK_META in src/index.template.html)
@@ -10,12 +10,16 @@
 Reads the sources, runs nothing. Exit 0 when every rule holds.   python3 tests/book_set.py [--root DIR]
 """
 import argparse
+import importlib.util
 import re
 import sys
 from pathlib import Path
 
-# Books beside the seven (COURSES in build.py). They tell no exercise and no joke of another book either.
-COURSES = {"data"}
+# Books beside the seven. They tell no exercise and no joke of another book either.
+spec = importlib.util.spec_from_file_location("ghost_build", Path(__file__).resolve().parent.parent / "build.py")
+build = sys.modules["ghost_build"] = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
+COURSES = set(build.COURSES)
 # A phrase, in small letters, that at most one book may use. A new twin: reword one of the two and add it here.
 JOKES = ("save an evening", "raised an eyebrow", "five complaints", "done this for thirty years", "note that says where to look",
          "even your typos", "does not proofread", "that reader is often you", "has no sign for much", "odd for a day or two",
