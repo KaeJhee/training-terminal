@@ -2161,7 +2161,7 @@ await part('WORK', 'the learner\'s own code: kept, brought back, taken along in 
   await area(p).fill('SELECT 3;'); await p.keyboard.press('Escape'); await gone(p); check((await kept(p)).c === 'SELECT 3;', 'nor does leaving the book', await kept(p));
   await line(p, 'book data 1.1'); await shown(p); await line(p, 'x').catch(() => {}); await p.goto(at.url + STEP); await title(p, sec.title); check(await area(p).inputValue() === 'SELECT 3;', 'nor going to another page and back');
   await area(p).fill('SELECT 4;'); await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); check((await kept(p)).c === 'SELECT 4;', 'a page that is hidden saves at once'); await p.evaluate(() => { delete document.visibilityState; });
-  await area(p).fill(start); await settled(p); check(await raw(p) === null && !await said(p), 'the start code typed again: nothing is stored', await raw(p));
+  await area(p).fill(start); await settled(p); check(!await kept(p) && !/SELECT|b":\{"/.test(await raw(p)) && !await said(p), 'the start code typed again: no code is stored', await raw(p));
 
   // Reset, and one way back.
   await area(p).fill('SELECT 5;'); await settled(p); await press(p, 'Reset'); check(await area(p).inputValue() === start && /This is the start code\. Your earlier code is still here/.test(await said(p)) && (await kept(p)).u === 'SELECT 5;' && (await kept(p)).c === undefined, 'Reset gives the start code, and keeps the other', [await said(p), await kept(p)]);
@@ -2258,6 +2258,130 @@ await part('WORK', 'the learner\'s own code: kept, brought back, taken along in 
   // The page as built, without a connection after one visit.
   const real = await bookSite({ shipped: true }); p = await visit({ at: real, serviceWorkers: 'allow' }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await ready(p); await line(p, 'book data may.load'); await title(p, 'Open both files'); await p.waitForTimeout(800); await p.context().setOffline(true);
   await area(p).fill('# offline'); await again(p); check(await area(p).inputValue() === '# offline' && (await take(p)).json.code[0].code[0] === '# offline', 'the page as built, offline: kept, there after a reload, and in the file'); await p.context().close(); await real.close();
+});
+
+/* What a second look found (READER.md R185, R187), and the first visit after a release. */
+await part('WORK', 'storage that is forbidden, files made to take long, and an old reader after a visit offline', async () => {
+  const { KEY, CELL, STEP, at, id, start, area, said, raw, kept, open, again, settled, panel, state, press, give, file } = await workRoom(), says = async (p) => flat(await panel(p).innerText());
+  const look = (p) => p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }).then(() => p.waitForTimeout(100));
+
+  // No access to the storage at all: a file that was refused does not come in by the back door, and no cell is called kept and not kept.
+  let p = await open(), text; await p.evaluate(() => { for (const f of ['getItem', 'setItem', 'removeItem']) Storage.prototype[f] = () => { throw new Error('no'); }; }); await area(p).fill('# mine'); await settled(p);
+  check(/Not kept: code in 1 cell\./.test(await says(p)) && !/Kept here now/.test(await says(p)), 'storage forbidden: what is not kept is not called kept', await says(p));
+  await give(p, file('# FROM FILE', { code: [{ cell: id, changed: '2026-01-02T12:00:00.000Z', code: ['# FROM FILE'] }, { cell: CELL + 'other', code: ['# TWO'] }] })); await panel(p).locator('[value=file]').check(); await press(p, 'Load with these choices'); text = await state(p); await look(p);
+  check(/There is no room for this file in this browser\. Nothing was changed\./.test(text) && await area(p).inputValue() === '# mine' && !/Kept here now/.test(await says(p)), 'storage forbidden: "Nothing was changed" stays true', [text, await area(p).inputValue(), await says(p)]);
+  await area(p).fill('# mine, more'); await settled(p); await press(p, 'Reset'); await press(p, 'Bring back my earlier code'); check(await area(p).inputValue() === '# mine, more', 'storage forbidden: Reset and the way back work for the visit', await area(p).inputValue()); await p.context().close();
+
+  // One cell that is named very often: the time grows with the length of the file.
+  p = await open('#book/data'); const often = (n) => ({ 'ghost-work': 1, book: 'data', code: Array.from({ length: n }, (_, i) => ({ cell: 'a.b/c', code: ['c' + i] })) }); let t0 = Date.now(); text = await give(p, often(20000)); const load = Date.now() - t0;
+  check(/code for 1 cell, 19999 versions of earlier code/.test(text) && load < 3000, 'one cell named 20,000 times: loaded in a moment', [load, text]); const e = await kept(p, 'a.b/c'); check(e.c === 'c0' && e.all.length === 19999 && e.all[0] === 'c1' && e.all.at(-1) === 'c19999', 'and all of it is there, in the order of the file', [e.c, e.all.length, e.all[0]]);
+  t0 = Date.now(); await panel(p).evaluate((x) => { x.querySelector('[role=status]').textContent = ''; }); const body = JSON.stringify(often(330000)); text = await give(p, body); const huge = Date.now() - t0; check(/no room for this file/.test(text) && huge < 15000, 'one of nearly 12 MB: refused in seconds', [body.length, huge, text]); console.log(`     one cell 20,000 times: ${load} ms; ${body.length} characters: ${huge} ms`); await p.context().close();
+
+  // Very many cells with other code: 100 of them are listed, for the others the code that is here stays.
+  p = await open('#book/data'); const many = (x) => ({ 'ghost-work': 1, book: 'data', code: Array.from({ length: 5000 }, (_, i) => ({ cell: 'a.b/c' + i, changed: x === 'q' ? '2026-01-02' : '2026-01-03', code: [x + i] })) }); await give(p, many('q')); t0 = Date.now(); text = await give(p, many('r')); const ask = Date.now() - t0;
+  check(/5000 cells have other code here than in the file/.test(text) && await panel(p).locator('[role=radiogroup]').count() === 100 && /And 4900 more\. There the code that is here stays, and the other one becomes earlier code\./.test(await says(p)) && ask < 3000, '5,000 cells with other code: 100 are listed, and the page says what happens to the others', [ask, text]);
+  t0 = Date.now(); await press(p, 'Load with these choices'); text = await state(p); const put = Date.now() - t0; const o = JSON.parse(await raw(p)).b.data; check(put < 3000 && /Loaded: code for 100 cells, 4900 versions of earlier code\. 4900 cells kept the code that was here\./.test(text) && o['a.b/c99'].c === 'r99' && o['a.b/c99'].u[0].c === 'q99' && o['a.b/c100'].c === 'q100' && o['a.b/c100'].u[0].c === 'r100', 'and so it is', [put, text, o['a.b/c100']]); console.log(`     5,000 cells with other code: listed in ${ask} ms, loaded in ${put} ms`); await p.context().close();
+
+  // A record without code is no code: `reset` does not speak of it.
+  p = await open(); await area(p).fill('# x'); await settled(p); await area(p).fill(start); await settled(p); await p.keyboard.press('Escape'); await gone(p); await line(p, 'reset'); check(!/typed in the books/.test(flat(await screen(p))), 'nothing of the learner is left: `reset` does not say that code stays', (await screen(p)).slice(-500)); await line(p, 'no'); await p.context().close(); await at.close();
+
+  // The old reader is stored, a new release is out, the book is opened offline: the old one answers. Online again, one reload brings the new one, which keeps code.
+  const real = await bookSite({ shipped: true }), html = real.files.get('/index.html'), js = fs.readFileSync(new URL('../book-reader.js', import.meta.url), 'utf8') + '\nwindow.__old = true;\n', keys = JSON.parse(/\/\*@ASSET_V\*\/(.*?)\/\*@END_ASSET_V\*\//.exec(html)[1]); real.cache = 'max-age=600';
+  real.files.set('/book-reader.js', js); real.files.set('/index.html', withMarks(html, { ASSET_V: { ...keys, reader: createHash('sha256').update(js).digest('hex').slice(0, 12) } }));
+  p = await visit({ at: real, serviceWorkers: 'allow' }); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await ready(p); await line(p, 'book data may.load'); await title(p, 'Open both files'); await p.waitForTimeout(800); check(await p.evaluate(() => window.__old === true), 'the old release runs');
+  real.files.delete('/book-reader.js'); real.files.set('/index.html', html); await p.goto(real.url + '?new'); await ready(p); await p.waitForFunction((v) => navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL.includes(v), keys.reader, { timeout: WALL }); await p.waitForTimeout(500);
+  const files = ['/', '/index.html', '/book-reader.js', '/book-reader.css', '/book-work.js']; files.forEach((f) => real.fail.add(f)); await p.context().setOffline(true);   // a service worker may still get through
+  await line(p, 'book data may.load'); await title(p, 'Open both files'); check(await p.evaluate(() => window.__old === true), 'offline after a release: the book opens, with the old reader');
+  real.fail.clear(); await p.context().setOffline(false); await p.reload(); await ready(p); await shown(p); await area(p).fill('# kept'); await settled(p); check(await p.evaluate(() => !window.__old) && /# kept/.test(await raw(p)), 'online again, one reload: the new reader, and what is typed is kept', [await p.evaluate(() => window.__old), await raw(p)]); await p.context().close(); await real.close();
+});
+
+/* Two tabs: what one does to a cell against what the other does to it, each with each, within the seconds in which a page
+   repairs what another tab may have overwritten (R186). */
+await part('WORK', 'two tabs, everything against everything: a repair ends, both tabs show what is stored, nothing is lost', async () => {
+  const { KEY, STEP, at, id, start, area, said, raw, kept, open, settled, panel, store, press } = await workRoom();
+  const counted = async (p) => p.evaluate((k) => { window.__writes = 0; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if (key === k) window.__writes++; return put.call(this, key, v); }; }, KEY), writes = (p) => p.evaluate(() => window.__writes);
+  const two = async (more) => { const p = await open(STEP, more), q = await p.context().newPage(); await q.goto(at.url + STEP); await ready(q); await shown(q); await counted(p); await counted(q); return [p, q]; };
+  const agree = async (p, q) => { const [a, b, c, d] = [await area(p).inputValue(), await area(q).inputValue(), ((await kept(p)) || {}).c, await raw(q)]; return a === b && a === (c === undefined ? start : c) && d === await raw(p); };
+
+  // By hand: typed in one tab, then taken out in the other one, before the first forgets its save.
+  for (const [what, act] of [['Reset', (q) => press(q, 'Reset')], ['the start code by hand', async (q) => { await area(q).fill(start); }]]) {
+    const [p, q] = await two(); await area(p).fill('# mine'); await settled(p); await q.waitForTimeout(300); await act(q); await settled(q); await p.waitForTimeout(800);
+    const n = [await writes(p), await writes(q)]; await p.waitForTimeout(700); check(n.join() === '1,1' && [await writes(p), await writes(q)].join() === '1,1', `${what} in the other tab: one save in each tab, and then silence`, [n, await writes(p), await writes(q)]);
+    check(await agree(p, q) && await area(p).inputValue() === start && (what === 'Reset' ? (await kept(p)).u === '# mine' : !await kept(p)), `${what} in the other tab: both show the start code, and that stands`, [await kept(p), await area(p).inputValue()]); await p.context().close();
+  }
+
+  // The table. Each pair has a cell of its own, with BASE in the box and two earlier codes; all pairs run in the same two tabs.
+  const ACTS = ['type', 'start', 'reset', 'bring', 'delete', 'pass', 'load'], pairs = ACTS.flatMap((a) => ACTS.map((b) => [a, b])), name = ([a, b]) => `x.y/${a}-${b}`;
+  const seed = { [KEY]: { v: 1, b: { data: Object.fromEntries(pairs.map((x) => [name(x), { c: 'BASE', u: [{ t: 5, c: 'OLD' }, { t: 4, c: 'OLDER' }], t: 9 }])) } } };
+  /** Makes the cells of all pairs in a tab. `side`: 0 does the first action of a pair, 1 the second. The file stands ready behind its question. */
+  const lay = async (p, side) => {
+    await p.evaluate(([list, s, key]) => {
+      const work = window.__ghost.BookHost.work, box = document.createElement('div'), F = 'START'; document.body.append(box); window.__cells = {};
+      list.forEach(([k, act]) => {
+        const area = document.createElement('textarea'), undo = document.createElement('button'); area.className = 'rd-area'; box.append(area, undo); let c;
+        c = work.cell({ book: 'data', id: k, first: F, area, undo, put(t) { area.value = t; c.typed(); }, fill(t) { area.value = t; } }); box.append(c.note, c.more); c.more.open = true;
+        const set = (t) => { area.value = t; c.typed(); }, old = () => [...c.more.querySelectorAll('pre')].map((x) => x.textContent);
+        const go = { type: () => set('NEW' + s), start: () => set(F), reset() { const was = area.value; if (was === F) return; set(F); c.reset(was); }, bring: () => c.undo(), pass: () => c.passed('PASSED' + s, 'out'), load() {},
+          delete() { const b = [...c.more.querySelectorAll('button')].find((x) => /^Delete/.test(x.textContent)); if (b) { b.click(); b.click(); } } }[act];
+        // What the tab saw when it acted: in its box, in its list, and the step that was passed.
+        window.__cells[k] = { area, go() { const e = ((JSON.parse(localStorage.getItem(key)) || { b: {} }).b.data || {})[k] || {}; this.saw = { box: area.value, old: old(), p: (e.p || {}).c }; go(); this.saw.after = area.value; } };
+      });
+    }, [pairs.map((x) => [name(x), x[side]]), side, KEY]);
+    await panel(p).locator('input[type=file]').setInputFiles({ name: 'w.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ 'ghost-work': 1, book: 'data', code: pairs.filter((x) => x[side] === 'load').map((x) => ({ cell: name(x), changed: '2026-01-02T12:00:00.000Z', code: ['FILE' + side] })) })) });
+    await panel(p).locator('[role=radiogroup]').first().waitFor(); for (const r of await panel(p).locator('[value=file]').all()) await r.check();
+  };
+  /** At the time `t`: all actions of a tab in one go, or one after the other, up to `gap` ms apart. */
+  const act = (p, t, gap) => p.evaluate(async ([when, ms]) => {
+    const wait = (n) => new Promise((ok) => { setTimeout(ok, n); }), file = [...document.querySelectorAll('.rd-keep button')].find((b) => b.textContent === 'Load with these choices'), list = Object.values(window.__cells), flush = window.__ghost.BookHost.work.flush;
+    await wait(when - Date.now());
+    list.forEach((c) => { if (!ms) c.go(); });   // the file comes last here, first there
+    file.click(); flush();
+    if (ms) for (const c of list) { c.go(); flush(); await wait(ms * Math.random()); }
+  }, [t, gap]);
+  /** What an action makes of { c: in the box, u: earlier code, p: passed }, when the tab knows all of it. */
+  const model = (e, a, s) => {
+    const box = (c) => ({ ...e, c, u: [...new Set([...(e.c === undefined ? [] : [e.c]), ...e.u])].filter((x) => x !== c) });
+    return { type: () => ({ ...e, c: 'NEW' + s }), start: () => ({ ...e, c: undefined }), reset: () => box(undefined), bring: () => (e.u.length ? box(e.u[0]) : e), delete: () => ({ ...e, u: [] }), pass: () => ({ ...e, p: 'PASSED' + s }), load: () => box('FILE' + s) }[a]();
+  };
+  /** From now on this tab sees the record as it is now, and what it writes itself: so a browser may show it to a tab for a moment. The end: `window.__see()`. */
+  const blind = (p) => p.evaluate((k) => {
+    let last = localStorage.getItem(k); const S = Storage.prototype, { getItem, setItem } = S;
+    S.getItem = function (key) { return key === k ? last : getItem.call(this, key); }; S.setItem = function (key, v) { if (key === k) last = v; return setItem.call(this, key, v); };
+    window.__see = () => { Object.assign(S, { getItem, setItem }); window.dispatchEvent(new StorageEvent('storage', { key: k })); };
+  }, KEY);
+  for (const [mode, gap, later] of [['in the same moment', 0, 0], ['side by side', 30, 0], ['the second tab a second after the first', 0, 1000], ['the second tab with the record of before', 0, 300]]) {
+    const [p, q] = await two({ store: seed }); await lay(p, 0); await lay(q, 1); await p.waitForTimeout(200); const from = [await writes(p), await writes(q)], stale = later === 300; if (stale) await blind(q);
+    const t = Date.now() + 400; await Promise.all([act(p, t, gap), act(q, t + later, gap)]); if (stale) { await p.waitForTimeout(300); await q.evaluate(() => window.__see()); } await p.waitForTimeout(1500);
+    const n = [await writes(p), await writes(q)], most = 4 * (pairs.length + 1); await p.waitForTimeout(800); const end = [await writes(p), await writes(q)];
+    check(n.join() === end.join() && end.every((x, i) => x - from[i] <= most), `${mode}: the writes end, at most four for a save`, [from, n, end]);
+    const [a, b] = await Promise.all([p, q].map((x) => x.evaluate((k) => ({ raw: localStorage.getItem(k), box: Object.fromEntries(Object.entries(window.__cells).map(([i, c]) => [i, c.area.value])), saw: Object.fromEntries(Object.entries(window.__cells).map(([i, c]) => [i, c.saw])) }), KEY))), o = JSON.parse(a.raw).b.data;
+    check(a.raw === b.raw, `${mode}: both tabs see one record`); const wrong = { show: [], lost: [], back: [], other: [] };
+    for (const x of pairs) {
+      const k = name(x), e = o[k] || {}, has = [e.c, ...(e.u || []).map((v) => v.c), (e.p || {}).c], saw = [a.saw[k], b.saw[k]], seen = [k, a.box[k], b.box[k], JSON.stringify(e), saw];
+      if (a.box[k] !== (e.c === undefined ? 'START' : e.c) || a.box[k] !== b.box[k]) wrong.show.push(seen);
+      if (later && !stale) {   // the second one knew what the first one did: the outcome is exact
+        const w = model(model({ c: 'BASE', u: ['OLD', 'OLDER'] }, x[0], 0), x[1], 1), want = JSON.stringify([w.c, w.p, w.u]), got = JSON.stringify([e.c, (e.p || {}).c, (e.u || []).map((v) => v.c)]); if (got !== want) wrong.other.push([k, 'wanted', want, 'got', got]);
+        continue;
+      }
+      // Kept is what a tab made or took out of the box, and what was there: but not what the other one saw and typed over, deleted, or passed again.
+      const takes = ['reset', 'bring', 'load'], over = (c, s) => (['type', 'start'].includes(x[s]) && saw[s].box === c) || (x[s] === 'delete' && saw[s].old.includes(c)) || (x[s] === 'pass' && saw[s].p === c);
+      const made = x.flatMap((y, s) => [...(y === 'type' ? ['NEW' + s] : y === 'pass' ? ['PASSED' + s] : y === 'load' ? ['FILE' + s] : []), ...(takes.includes(y) ? [saw[s].box] : [])].filter((c) => c !== 'START' && !over(c, 1 - s)));
+      const gone1 = [...made, ...['OLD', 'OLDER'].filter((c) => !over(c, 0) && !over(c, 1))].filter((c) => !has.includes(c)); if (gone1.length) wrong.lost.push([...seen, 'lost', gone1]);
+      if (e.c === 'BASE' && x.some((y) => !['delete', 'pass'].includes(y)) && !x.some((y, s) => y === 'bring' && saw[s].after === 'BASE')) wrong.back.push(seen);
+    }
+    check(!wrong.show.length, `${mode}: every cell shows in both tabs what is stored`, wrong.show); check(!wrong.lost.length, `${mode}: nothing is lost`, wrong.lost); check(!wrong.back.length, `${mode}: no code comes back into a box that somebody took it out of`, wrong.back); check(!wrong.other.length, `${mode}: each cell is as the second tab left it`, wrong.other);
+    await p.context().close();
+  }
+  // `reset` with `yes all` in one tab against everything in the other one: before it, in the same moment (either may win), after it.
+  for (const [mode, later] of [['a second before it', 1000], ['in the same moment', 0], ['after it', -400]]) {
+    const [p, q] = await two({ store: seed }); await lay(p, 0); await q.keyboard.press('Escape'); await gone(q); await p.waitForTimeout(200);
+    const t = Date.now() + 600; await Promise.all([act(p, t, 0), q.evaluate(async ([when, keys]) => { await new Promise((ok) => { setTimeout(ok, when - Date.now()); }); keys.forEach((k) => localStorage.removeItem(k)); window.__ghost.BookHost.work.forget(); }, [t + later, [KEY, 'ghost.work.aside.v1']])]); await p.waitForTimeout(1400);
+    const n = [await writes(p), await writes(q)]; await p.waitForTimeout(700); check(n.join() === [await writes(p), await writes(q)].join() && n[0] <= 4 * (pairs.length + 1) && n[1] === 0, `everything deleted, ${mode}: the writes end`, n);
+    const now = await p.evaluate((k) => ({ raw: localStorage.getItem(k), box: Object.fromEntries(Object.entries(window.__cells).map(([i, c]) => [i, c.area.value])) }), KEY), o = (JSON.parse(now.raw) || { b: {} }).b.data || {}; check(now.raw === await raw(q), `everything deleted, ${mode}: both tabs see one record`);
+    check(pairs.every((x) => now.box[name(x)] === ((o[name(x)] || {}).c === undefined ? 'START' : o[name(x)].c)), `everything deleted, ${mode}: every cell shows what is stored`, now); if (later > 0) check(now.raw === null, `everything deleted, ${mode}: it stays deleted`, now.raw); else if (later < 0) check(!/OLD|BASE/.test(now.raw), `everything deleted, ${mode}: what was there stays deleted`, now.raw);
+    await p.context().close();
+  }
+  await at.close();
 });
 
 /* ---------- WORK2 ---------- */

@@ -16,12 +16,12 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `e95c8b2f0c41d28709dcec68ac7d8111` (1,931,318 bytes)
+- **`index.html`** md5: `447f196dc2b695d037d7747ddd886853` (1,931,375 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `d478f5113048aaf2b5c3e7dc521ad365` (379,517 bytes)
 - **`book-reader.js`** md5: `60b618ce929c3af409415cc56c72e229` (99,027 bytes)
 - **`book-reader.css`** md5: `137744792aff796de0b1766590970697` (32,271 bytes)
-- **`book-work.js`** md5: `950163ea6223d11340cc988564af74f2` (32,629 bytes)
+- **`book-work.js`** md5: `fd38620c4ea8b4884a1cee6cd52ff320` (34,798 bytes)
 - **`books/book-sql.json`** md5: `d040b5a0fa509ab361b870f0d592a329` (424,339 bytes)
 - **`books/glossary-sql.json`** md5: `15c0320768b16a50f37d31a4d7014181` (72,275 bytes)
 - **`books/book-python.json`** md5: `0fcf4e871b62f61496dc508e3aa1879a` (514,517 bytes)
@@ -48,7 +48,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **One new storage key, `ghost.course.v1`:** place, pages read, checkpoints and bookmarks. `reset` clears it, an import keeps it. The record of the seven books stays as it was.
 - **`exit()` in a Python cell** ends that run only. Before, the next run could fail.
 - **2026-12-29, room for more courses:** the first screen has a list of the courses, each with one line about it, the greeting names them all in one sentence, and `help` says which languages each has.
-- **2026-12-29, the code you type into a book is kept.** Every cell of all books and courses, in this browser only, under one new key, `ghost.work.v1`. It is there after a reload, a closed page or an update, also when a later release has another start code. (After a crash of the browser the last seconds can be missing, in Firefox more than in Edge.) Reset can be undone, and earlier code stays in a list until you delete it. A passed project step is recorded with its first date, the code and its output. "Download my work", on the contents page of each book and below each project step, makes one readable file with code, steps, place, pages, checkpoints and bookmarks; "Load a file" checks it, shows what differs, in a cell or in a passed step, and asks before it replaces anything; what gives way stays as earlier code. The contents page names the pages with your code and the page you were last on. A private window forgets all of it, and the page says so. Full, forbidden or damaged storage and two open tabs lose nothing without a word. `reset` keeps the code, says so, and names what goes of the books; `yes all` deletes it. New file `book-work.js`, loaded with the reader (`docs/v5/READER.md` 8.4).
+- **2026-12-29, the code you type into a book is kept.** Every cell of all books and courses, in this browser only, under one new key, `ghost.work.v1`. It is there after a reload, a closed page or an update, also when a later release has another start code. (After a crash of the browser the last seconds can be missing, in Firefox more than in Edge.) Reset can be undone, and earlier code stays in a list until you delete it. A passed project step is recorded with its first date, the code and its output. "Download my work", on the contents page of each book and below each project step, makes one readable file with code, steps, place, pages, checkpoints and bookmarks; "Load a file" checks it, shows what differs, in a cell or in a passed step, and asks before it replaces anything; what gives way stays as earlier code. The contents page names the pages with your code and the page you were last on. A private window forgets all of it, and the page says so. Full, forbidden or damaged storage and two open tabs lose nothing without a word. What one tab does on purpose, such as Reset, the other takes over. Offline right after a release the book may still open with the reader of before; the next load online brings the new one, in Edge, too (`sw.js`). `reset` keeps the code, says so, and names what goes of the books; `yes all` deletes it. New file `book-work.js`, loaded with the reader (`docs/v5/READER.md` 8.4).
 - **To take the course back:** `"final": false` in `src/content/books/data/book.json`, then `python3 build.py`. Every way in disappears, the seven books stay, and a learner's record waits unread.
 - **Not tested:** a real phone, Safari, a screen reader; no person who is new to SQL has tried it.
 

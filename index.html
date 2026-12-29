@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+Fk0uMikEwc++jXWPeCuhL0Ogdn8/HRWjFwzlieDm8M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WVBVbN0rx7cG0QkCc9PXXSkBBpkkk2DAbLw46gokVKg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2111,7 +2111,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"791b6c390050","book_cpp":"32595ee2df62","book_cuda":"b0f2ca5b6c20","book_data":"c27c10245d09","book_evals":"","book_hip":"8935def21268","book_javascript":"aa402c84c90d","book_python":"71f74e5be283","book_rust":"a298db898159","book_sql":"07bd0d443757","bundle":"4255a7623eb8","gloss_cpp":"a35de99baf21","gloss_cuda":"509068fa9c6e","gloss_data":"39c7293ebdd3","gloss_evals":"e1ee031c4dfc","gloss_hip":"c37ecabb1d28","gloss_javascript":"45b3851814ac","gloss_python":"be7ae1dba63d","gloss_rust":"6a598641ebf3","gloss_sql":"7d3a9e4f14b5","pyworker":"302ab8b50071","reader":"f3709e54c6d0","readercss":"556e45a1927e","sqlworker":"2ea8a68051c5","themeboot":"e1dd6a944511","work":"52cf169179ba"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"791b6c390050","book_cpp":"32595ee2df62","book_cuda":"b0f2ca5b6c20","book_data":"c27c10245d09","book_evals":"","book_hip":"8935def21268","book_javascript":"aa402c84c90d","book_python":"71f74e5be283","book_rust":"a298db898159","book_sql":"07bd0d443757","bundle":"4255a7623eb8","gloss_cpp":"a35de99baf21","gloss_cuda":"509068fa9c6e","gloss_data":"39c7293ebdd3","gloss_evals":"e1ee031c4dfc","gloss_hip":"c37ecabb1d28","gloss_javascript":"45b3851814ac","gloss_python":"be7ae1dba63d","gloss_rust":"6a598641ebf3","gloss_sql":"7d3a9e4f14b5","pyworker":"302ab8b50071","reader":"f3709e54c6d0","readercss":"556e45a1927e","sqlworker":"2ea8a68051c5","themeboot":"e1dd6a944511","work":"46a38b1810b8"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -12357,7 +12357,7 @@
      could not be read. Not in BOOK_KEYS: `reset` keeps both, unless it is told `yes all`. */
   const WORK_KEYS = ['ghost.work.v1', 'ghost.work.aside.v1'];
   const WORK_APART = 'The code you typed in the books is not in it. The contents page of each book has a button that downloads that.';
-  const workKept = () => WORK_KEYS.some((k) => PromoStore.get(k));
+  const workKept = () => WORK_KEYS.some((k) => !/^({"v":1,"b":{}|$)/.test(PromoStore.get(k) || ''));
   /* The books that belong to no track (docs/data/ENGINEERING.md 6). Never in TRACKS or
      TRACK_META: `start data` and an import must not meet a track. */
   const COURSES = {
@@ -13500,7 +13500,7 @@
     own() {
       return this.work = this.work || window.GhostWork && window.GhostWork({
         key: WORK_KEYS[0], announce, download: (name, text) => Stats.download(name, text, /\.txt$/.test(name) ? 'text/plain' : 'application/json'),
-        read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return PromoStore.get(WORK_KEYS[n]); } },
+        read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return null; } },   // what was not stored, `book-work.js` knows
         write: (n, text) => { PromoStore.set(WORK_KEYS[n], text, true); return !PromoStore.failed[WORK_KEYS[n]]; },
         drop: (n) => PromoStore.del(WORK_KEYS[n]),
       });

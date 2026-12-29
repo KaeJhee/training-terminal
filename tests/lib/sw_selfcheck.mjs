@@ -151,6 +151,11 @@ for (const [at, lib] of [[file('books/book-cpp.json', 'book_cpp')], ...COURSES.f
 const book = file('books/book-cpp.json', 'book_cpp'), again = await visit({ [file('books/book-cpp.json') + '?v=old']: 'old' }, () => send(TEXT.book_cpp, TYPE.json), book + '&r=2', { mode: 'cors' });
 check(JSON.stringify(Object.keys(again.kept)) === JSON.stringify([book]) && again.asked === 'no-cache', 'sw: a second try is stored under the plain address, past the browser cache, and the old version goes', again);
 
+for (const [f, k] of [['books/book-cpp.json', 'book_cpp'], ['beginner-bundle.js', 'beginner']]) {
+  const old = await visit({ [file(f) + '?v=old']: 'old' }, dead, file(f, k), { mode: 'cors' });
+  check(old.before === 'old' && old.memory === 'no-store' && Object.keys(old.kept).join() === file(f) + '?v=old', `sw: ${f}, offline after a release: the old copy answers, and the tab does not keep it under the new address`, old);
+}
+
 /** Activate with these caches (name -> address -> text). `full`: the disk takes nothing more. */
 async function activate(have, full) {
   const all = new Map(Object.entries(have).map(([n, files]) => [n, new Map(Object.entries(files))])), on = {}, bare = (u) => u.split('?')[0];

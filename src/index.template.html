@@ -12316,7 +12316,7 @@
      could not be read. Not in BOOK_KEYS: `reset` keeps both, unless it is told `yes all`. */
   const WORK_KEYS = ['ghost.work.v1', 'ghost.work.aside.v1'];
   const WORK_APART = 'The code you typed in the books is not in it. The contents page of each book has a button that downloads that.';
-  const workKept = () => WORK_KEYS.some((k) => PromoStore.get(k));
+  const workKept = () => WORK_KEYS.some((k) => !/^({"v":1,"b":{}|$)/.test(PromoStore.get(k) || ''));
   /* The books that belong to no track (docs/data/ENGINEERING.md 6). Never in TRACKS or
      TRACK_META: `start data` and an import must not meet a track. */
   const COURSES = {
@@ -13459,7 +13459,7 @@
     own() {
       return this.work = this.work || window.GhostWork && window.GhostWork({
         key: WORK_KEYS[0], announce, download: (name, text) => Stats.download(name, text, /\.txt$/.test(name) ? 'text/plain' : 'application/json'),
-        read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return PromoStore.get(WORK_KEYS[n]); } },
+        read: (n) => { try { return localStorage.getItem(WORK_KEYS[n]); } catch (_) { return null; } },   // what was not stored, `book-work.js` knows
         write: (n, text) => { PromoStore.set(WORK_KEYS[n], text, true); return !PromoStore.failed[WORK_KEYS[n]]; },
         drop: (n) => PromoStore.del(WORK_KEYS[n]),
       });
