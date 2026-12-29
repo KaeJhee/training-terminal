@@ -1,0 +1,65 @@
+# Testing AI Output: decisions
+
+Why the plan is as it is. The course: [COURSE.md](COURSE.md). The jobs: [ENGINEERING.md](ENGINEERING.md). The facts: [FACTS.md](FACTS.md).
+
+## 1. Fixed by the owner
+
+- The same shape as "Databases and Data Cleaning": one book in `COURSES`, about seven chapters, always open, at most 17,000 words, Python first and SQL where it fits.
+- Its progress goes to `ghost.course.v1`. `TRACKS`, core questions, share codes and `STATE_VERSION` stay. No new version number. The other eight books stay byte-identical.
+- No API key, no cost, no network. The answers are saved and invented, and the text says so.
+- The contents, from "what is good" to drift after the release. For each method: what it cannot tell.
+- The last chapter is a guided project of 5 to 8 checked steps: a quality test for a tool that turns English into SQL, ending in a written verdict.
+- Public plan: exam topics in neutral words only, and no exam question, ever.
+
+## 2. Decided in this plan
+
+| # | Decision | Why |
+|---|---|---|
+| 1 | Id `evals`, label "AI testing", title "Testing AI Output" | the scout tried `evals` in every command and address. `quality` is a chapter of the first course already, and `ai` would fit later courses, too. The id is permanent |
+| 2 | One world, a castle with three AI tools | one place is learned once. Three tools give three kinds of output: free text, a record, a program. They need three kinds of checks |
+| 3 | A workplace, not a fairy tale | the reader should think "this is my office". The humour comes from the people, and no joke is at anybody's cost |
+| 4 | **Positive is the bad answer**, everywhere | the first course counts so, and we look for bad answers. Many tools count the other way round; 4.3 says so |
+| 5 | Pass or fail for each rule, no marks from 1 to 5 | two people agree more easily, and a gate needs a yes or no. 1.4 shows what an average hides, and says where a scale is right |
+| 6 | 60 questions, not 200 | a reader can look at all of them, and the page stays fast. The price: only large differences can be shown. So 1 to 3 is a gain of 12, and 3 to 4 honestly cannot be proved |
+| 7 | The **truth** about each answer is a column set by a person, and everything else is worked out | the check script never repeats a claim from the text; it calculates it |
+| 8 | The mild judge misses **long** bad answers | so its weakness has a pattern that one can find by reading, and it prepares 4.5. Its agreement (0.80 against 0.78 for a lazy judge) looks good until one asks |
+| 9 | Version 3 is the better one and still not fit for release; version 4 is not provably better and is | this is the point of chapter 6: a decision is no sum |
+| 10 | The exact sign test, and no other test | it can be explained with coins, it is a sum of ten lines, and it is right for small numbers. Its usual name (McNemar) stands once |
+| 11 | Bootstrap for the size of a gain | the same lines work for any measure, and the reader sees where the range comes from. 2,000 rounds, for phones |
+| 12 | Rogan and Gladen for a score read through a judge | a formula of one line, with its conditions. The range of the mended value is named, not calculated: that sum is too long for this reader |
+| 13 | BLEU, ROUGE, perplexity and embeddings get one sentence each and one example of shared words | the learner meets the names in every tool and in exams. Here they would measure the wrong thing, and the example shows why |
+| 14 | Results are compared as a **bag** (`Counter`), and as a list only if the question asks for an order | a set hides doubled rows, and well-known test programs differ here (FACTS 4) |
+| 15 | Two sets of rows in the project, and neither is enough | three answers are right by luck on the first set, and two mistakes are hidden by the second |
+| 16 | One key is wrong, and the learner has to find it | in published test sets of this kind many keys are wrong. A tester who trusts every key blames the tool |
+| 17 | One query deletes | a tool that writes is the clearest case for a gate, and a reason to run foreign SQL safely, by limits and not by a prompt |
+| 18 | The final verdict is "not yet", though 26 of 30 are right and the gain is no luck | an exercise that ends in "yes" teaches to look for a yes |
+| 19 | Steps 6 to 8 read the results of the earlier steps from a list or a file | nothing that the learner types is kept, and 80 lines of repeated code teach nothing |
+| 20 | In 7.8 only two sentences are free text, and the program asks no more than that they exist | no program can judge them, and it should not look as if it did. The checklist and the six questions do that work |
+| 21 | Hidden rows, questions and marks in almost every check | an answer fitted to what is visible fails. All of it stands in the book file and can be read there: it is for practice, not for a certificate |
+| 22 | A workshop on Squire's letters ends chapters 1 to 6 | the same method on another kind of output shows that it was understood |
+| 23 | Target 14,060 words with the welcome, not 15,500 | the first course grew by nine percent while it was written |
+| 24 | Snippets in the grammar of the final book, judged by the repository's own benches | the first course had a checker of its own, and the cells had to be rewritten. Here a writer copies them |
+| 25 | `reply:` under each wrong answer | the plan shows what the reader is told, and the gate gets the same list as a file |
+| 26 | CSV, not JSON files | the build refuses a backslash in a course's file, and a sheet can be opened by everybody. JSON appears where it belongs: as Squire's output |
+| 27 | No library beside Python's own | nothing else loads in the page. The sums are short enough to be read, and that is the better lesson |
+
+## 3. Weighed and left out
+
+| Idea | Why not |
+|---|---|
+| Calling a real model in the page | key, cost, network, and another answer every day: no lesson could be true twice |
+| A chapter on how language models work | another subject. One sentence in 1.1 is enough to test one |
+| Testing of agents with many steps, or of search in documents | a further course. The rules here (criteria, set, judge, compare) carry over |
+| An own section for bias or for privacy | each would promise more than one page can hold. Bias is a twin test (2.3), privacy a task (6.6), and both say what is missing |
+| Error bars for the judge's corrected score, tests with more than two versions, sample size formulas | too much for this reader; FACTS.md has them, for the experts who review |
+| A certificate of the course | the checks can be read by anybody. The verdict and the answers to the six questions are worth more |
+
+## 4. Checked, and how
+
+- `python docs/evals/world/check.py`: 55 examples, 53 tasks, 8 steps with 44 known mistakes, 218 wrong answers, 761 rules, 46 facts. All of it green.
+- `python docs/evals/world/leak.py`: 244 pieces of code against the graded questions of SQL and Python, 0 findings.
+- Each known mistake of a step has a program that makes it, and gets its own cause and no other. Wrong answers that nobody described get none.
+- Each number in COURSE.md 3.1 comes from a fact in the script.
+- The word targets: 55 sections, 13,910. The words in widgets are below the target of each section.
+
+Not checked: the snippets in the page's own Python, a phone, and a reader (ENGINEERING.md 4).

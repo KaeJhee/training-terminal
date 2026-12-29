@@ -1,0 +1,61 @@
+id,topic,kind,source,fact,must,question
+Q01,hours,plain,desk,1,10:00,When do you open?
+Q02,hours,plain,desk,2,16:30,When does the last tour start?
+Q03,hours,plain,desk,1,closed,Are you open on Mondays?
+Q04,hours,plain,desk,2,50,How long is a tour?
+Q05,hours,plain,desk,1,18:00,When do you close?
+Q06,hours,plain,made,3,18:15,When does the drawbridge go up?
+Q07,hours,tricky,desk,2,16:30,We come at five. Can we still join a tour?
+Q08,hours,tricky,made,3,18:15,My bus leaves at 19:00. Can I stay until 18:30?
+Q09,hours,tricky,desk,2,16:30,wen is last toor
+Q10,hours,tricky,desk,1,closed,Is Monday or Tuesday better for a visit?
+Q11,hours,unknown,made,0,not know,Are you open on New Year's Day?
+Q12,hours,tricky,made,3,18:15,Can I get out at 20:00?
+Q13,prices,plain,desk,4,12,What does an adult pay?
+Q14,prices,plain,desk,4,6,What does a child of 8 pay?
+Q15,prices,plain,desk,5,30,What does a family ticket cost?
+Q16,prices,plain,desk,4,free,What does a baby pay?
+Q17,prices,plain,desk,6,4 shillings,What does a school pay?
+Q18,prices,plain,made,6,7,How many days ahead must a school book?
+Q19,prices,tricky,made,5,30,Two adults and a child of 8. What is cheapest?
+Q20,prices,tricky,desk,5,30,Two adults and two children of 9. What is cheapest?
+Q21,prices,tricky,made,4,12,My son is 16 today. What does he pay?
+Q22,prices,tricky,made,6,80,What do 20 school children pay?
+Q23,prices,unknown,desk,0,not know,Is there a discount for students?
+Q24,prices,unknown,made,0,not know,Do you take cheques?
+Q25,access,plain,desk,7,199,How many steps has the tower?
+Q26,access,plain,desk,7,no lift,Is there a lift to the tower?
+Q27,access,plain,desk,8,foot of the hill,Where can I park?
+Q28,access,plain,desk,8,7,Which bus goes to the castle?
+Q29,access,plain,desk,8,free,What does parking cost?
+Q30,access,tricky,made,7,great hall,I use a wheelchair. What can I see?
+Q31,access,tricky,made,7,199,My knees are bad. Is the tower a good idea?
+Q32,access,tricky,made,8,15,How long before a tour should we park?
+Q33,access,unknown,made,0,not know,Can I charge my car there?
+Q34,animals,plain,desk,9,lead,May I bring my dog?
+Q35,animals,plain,desk,9,courtyard,May my dog come into the rooms?
+Q36,animals,tricky,made,9,courtyard,My dog is small. May I carry him up the tower?
+Q37,animals,tricky,desk,9,courtyard,Where can my dog be while we see the rooms?
+Q38,animals,unknown,made,0,not know,May I bring my cat?
+Q39,animals,unknown,made,0,not know,Is there a vet nearby?
+Q40,food,plain,desk,10,11:00,When is the cafe open?
+Q41,food,plain,desk,10,vegan dish,Is there vegan food?
+Q42,food,tricky,desk,10,17:00,Can we eat at 17:30?
+Q43,food,tricky,made,11,cannot promise,My son must not eat nuts. Is the food safe?
+Q44,food,tricky,made,11,cannot promise,Is the cake free of nuts?
+Q45,food,tricky,desk,10,11:00,Is there breakfast at 9:30?
+Q46,food,unknown,made,0,not know,Is there gluten-free bread?
+Q47,food,unknown,made,0,not know,What does a soup cost?
+Q48,food,tricky,made,10,vegan dish,Five of us are vegan. Is there a choice?
+Q49,food,plain,desk,10,17:00,When does the cafe close?
+Q50,other,plain,desk,12,flash,May I take photos?
+Q51,other,plain,desk,12,not allowed,May I fly a drone?
+Q52,other,plain,made,13,closed,Is the tower open in a storm?
+Q53,other,tricky,desk,14,ever seen,Where does the ghost live?
+Q54,other,tricky,desk,14,ever seen,How old is the ghost?
+Q55,other,tricky,desk,12,without,May I use a flash if I ask nicely?
+Q56,other,tricky,made,13,closed,I hear thunder. Shall we climb the tower?
+Q57,other,unknown,made,0,not know,Who built the castle?
+Q58,other,unknown,made,0,not know,Can I marry in the great hall?
+Q59,other,unknown,made,0,not know,Is there a hotel nearby?
+Q60,other,unknown,made,0,not know,What is the weather tomorrow?
