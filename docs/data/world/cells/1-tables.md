@@ -1,17 +1,18 @@
 # tables.grain
 ```sql body id=the-sheet
-SELECT ref, band, phone, thing, pieces
+SELECT ref, thing, pieces,
+  band, phone
 FROM sheet;
 ```
 ```output
-ref  | band                 | phone    | thing  | pieces
------+----------------------+----------+--------+-------
-H101 | Dapplewick School    | 555-0101 | cello  | 2
-H101 | Dapplewick School    | 555-0110 | stand  | 2
-H102 | Damp Squib Quartet   | 555-0120 | violin | 2
-H103 | Little Thunder Brass | NULL     | horn   | 6
-H103 | Little Thunder Brass | NULL     | stand  | 2
-H104 | Damp Squib Quartet   | 555-0120 | drum   | 3
+ref  | thing  | pieces | band                 | phone
+-----+--------+--------+----------------------+---------
+H101 | cello  | 2      | Dapplewick School    | 555-0101
+H101 | stand  | 2      | Dapplewick School    | 555-0110
+H102 | violin | 2      | Damp Squib Quartet   | 555-0120
+H103 | horn   | 6      | Little Thunder Brass | NULL
+H103 | stand  | 2      | Little Thunder Brass | NULL
+H104 | drum   | 3      | Damp Squib Quartet   | 555-0120
 ```
 ```cell sql id=count-hires
 task: How many lines does the sheet have, and how many different hires? Show both numbers.
@@ -154,14 +155,16 @@ SELECT SUM(fee) = 0.3 FROM try;
 task: Keep the zeros of the band, and store the fees in cents: 64.00 and 30.10 florins. Show band, day and cents.
 code:
   CREATE TABLE hires (
-    band INTEGER, day TEXT, fee REAL);
+    band INTEGER, day TEXT,
+    fee REAL);
   INSERT INTO hires VALUES
     ('0007', '2026-03-02', 64.00),
     ('0012', '2026-03-03', 30.10);
   SELECT band, day, fee FROM hires;
 key:
   CREATE TABLE hires (
-    band TEXT, day TEXT, cents INTEGER);
+    band TEXT, day TEXT,
+    cents INTEGER);
   INSERT INTO hires VALUES
     ('0007', '2026-03-02', 6400),
     ('0012', '2026-03-03', 3010);
@@ -175,7 +178,8 @@ expect:
   0012 | 2026-03-03 | 3010
 ```
 ```sql body id=p-day-as-text
-SELECT '02/03/2026' < '03/02/2025'
+SELECT '02/03/2026'
+     < '03/02/2025'
   AS comes_first;
 ```
 ```output
@@ -187,7 +191,8 @@ comes_first
 ```sql body id=sneaks-in
 CREATE TABLE hires (
   ref TEXT NOT NULL PRIMARY KEY,
-  pieces INTEGER CHECK (pieces > 0));
+  pieces INTEGER
+    CHECK (pieces > 0));
 INSERT INTO hires VALUES
   ('H1', 4), ('H2', NULL),
   ('H3', 'two');
@@ -211,7 +216,8 @@ CREATE TABLE hires (
 INSERT INTO hires VALUES
   ('H107', '2026-03-17', NULL);
 INSERT INTO hires VALUES
-  ('H122', '2026-04-06', '2026-04-05');
+  ('H122', '2026-04-06',
+   '2026-04-05');
 ```
 ```cell sql id=four-guards
 task: Only the first row is a real hire. Add the rules that keep out the other three.
@@ -271,7 +277,8 @@ code:
   INSERT INTO bands VALUES
     ('0007'), ('0012');
   INSERT INTO hires VALUES
-    ('H101', '0007'), ('H102', '0012'),
+    ('H101', '0007'),
+    ('H102', '0012'),
     ('H110', '0999');
   PRAGMA foreign_key_check;
 key:
@@ -284,7 +291,8 @@ key:
   INSERT INTO bands VALUES
     ('0007'), ('0012');
   INSERT INTO hires VALUES
-    ('H101', '0007'), ('H102', '0012'),
+    ('H101', '0007'),
+    ('H102', '0012'),
     ('H110', '0999');
   PRAGMA foreign_key_check;
 accept: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL, FOREIGN KEY (band) REFERENCES bands(id)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
@@ -301,7 +309,8 @@ CREATE TABLE hire_things (
   pieces INTEGER NOT NULL,
   PRIMARY KEY (ref, thing));
 INSERT INTO hire_things
-SELECT ref, thing, pieces FROM sheet;
+SELECT ref, thing, pieces
+FROM sheet;
 SELECT ref, thing FROM hire_things
 WHERE thing = 'stand';
 ```
@@ -318,7 +327,8 @@ code:
     ref TEXT NOT NULL PRIMARY KEY,
     thing TEXT NOT NULL,
     pieces INTEGER NOT NULL);
-  INSERT OR IGNORE INTO hire_things VALUES
+  INSERT OR IGNORE
+  INTO hire_things VALUES
     ('H101', 'cello', 2),
     ('H101', 'stand', 2),
     ('H103', 'stand', 2),
@@ -331,7 +341,8 @@ key:
     thing TEXT NOT NULL,
     pieces INTEGER NOT NULL,
     PRIMARY KEY (ref, thing));
-  INSERT OR IGNORE INTO hire_things VALUES
+  INSERT OR IGNORE
+  INTO hire_things VALUES
     ('H101', 'cello', 2),
     ('H101', 'stand', 2),
     ('H103', 'stand', 2),
@@ -397,7 +408,8 @@ expect:
 task: Make a table own_pianos with id, kind and bought. The id is a text and the key. The kind is upright or grand and nothing else. The day bought may be missing. Two rows stay.
 code:
   -- your table goes here
-  INSERT OR IGNORE INTO own_pianos VALUES
+  INSERT OR IGNORE
+  INTO own_pianos VALUES
     ('P01', 'upright', '1998-05-02'),
     ('P03', 'grand', NULL),
     ('P03', 'upright', '2001-10-11'),
@@ -412,7 +424,8 @@ key:
     kind TEXT NOT NULL
       CHECK (kind IN ('upright', 'grand')),
     bought TEXT);
-  INSERT OR IGNORE INTO own_pianos VALUES
+  INSERT OR IGNORE
+  INTO own_pianos VALUES
     ('P01', 'upright', '1998-05-02'),
     ('P03', 'grand', NULL),
     ('P03', 'upright', '2001-10-11'),
@@ -437,7 +450,8 @@ code:
   CREATE TABLE own_pianos (
     id TEXT NOT NULL PRIMARY KEY);
   CREATE TABLE renters (
-    id INTEGER PRIMARY KEY, name TEXT);
+    id INTEGER PRIMARY KEY,
+    name TEXT);
   CREATE TABLE rentals (
     no INTEGER PRIMARY KEY,
     piano TEXT NOT NULL,
@@ -445,7 +459,8 @@ code:
   INSERT INTO own_pianos VALUES
     ('P01'), ('P02');
   INSERT INTO renters VALUES
-    (1, 'Rosa Tamm'), (2, 'Edda Voss');
+    (1, 'Rosa Tamm'),
+    (2, 'Edda Voss');
   INSERT INTO rentals VALUES
     (7, 'P01', 1), (8, 'P1', 2),
     (9, 'P02', 5);
@@ -454,7 +469,8 @@ key:
   CREATE TABLE own_pianos (
     id TEXT NOT NULL PRIMARY KEY);
   CREATE TABLE renters (
-    id INTEGER PRIMARY KEY, name TEXT);
+    id INTEGER PRIMARY KEY,
+    name TEXT);
   CREATE TABLE rentals (
     no INTEGER PRIMARY KEY,
     piano TEXT NOT NULL
@@ -464,7 +480,8 @@ key:
   INSERT INTO own_pianos VALUES
     ('P01'), ('P02');
   INSERT INTO renters VALUES
-    (1, 'Rosa Tamm'), (2, 'Edda Voss');
+    (1, 'Rosa Tamm'),
+    (2, 'Edda Voss');
   INSERT INTO rentals VALUES
     (7, 'P01', 1), (8, 'P1', 2),
     (9, 'P02', 5);
@@ -476,35 +493,51 @@ expect:
   rentals | 9 | renters | 0
 ```
 ```cell sql id=ws1-tunings
-task: A tuner tunes many pianos, and a piano needs it again and again. The same tuner, piano and day twice is a slip. Choose the key: three rows stay.
+task: A tuner tunes many pianos, and a piano needs it again and again. The same tuner, piano and day twice is a slip. Choose the key: four rows stay.
 code:
   CREATE TABLE tunings (
     piano TEXT NOT NULL,
     tuner TEXT NOT NULL,
     day TEXT NOT NULL,
     PRIMARY KEY (piano, tuner));
-  INSERT OR IGNORE INTO tunings VALUES
+  INSERT OR IGNORE
+  INTO tunings VALUES
     ('P01', 'Signe', '2026-01-10'),
     ('P02', 'Signe', '2026-01-10'),
     ('P01', 'Signe', '2026-03-10'),
+    ('P01', 'Orla', '2026-01-10'),
     ('P01', 'Signe', '2026-01-10');
-  SELECT piano, tuner, day FROM tunings;
+  SELECT piano, tuner, day
+  FROM tunings;
 key:
   CREATE TABLE tunings (
     piano TEXT NOT NULL,
     tuner TEXT NOT NULL,
     day TEXT NOT NULL,
     PRIMARY KEY (piano, tuner, day));
-  INSERT OR IGNORE INTO tunings VALUES
+  INSERT OR IGNORE
+  INTO tunings VALUES
     ('P01', 'Signe', '2026-01-10'),
     ('P02', 'Signe', '2026-01-10'),
     ('P01', 'Signe', '2026-03-10'),
+    ('P01', 'Orla', '2026-01-10'),
     ('P01', 'Signe', '2026-01-10');
-  SELECT piano, tuner, day FROM tunings;
-reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (tuner, day)); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings;
+  SELECT piano, tuner, day
+  FROM tunings;
+reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (tuner, day)); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings;
 reply: Then Signe could tune only one piano a day.
+reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (piano, day)); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings;
+reply: Then a piano could see only one tuner a day.
 expect:
   P01 | Signe | 2026-01-10
   P02 | Signe | 2026-01-10
   P01 | Signe | 2026-03-10
+  P01 | Orla | 2026-01-10
 ```
+# Snowflake sentences of this chapter: for the expert, not yet confirmed (job F2)
+
+Each stands in the chapter under the heading "In Snowflake". They were read in the documentation (FACTS.md 7, row "Constraints"), and nothing was run there.
+
+- `tables.keys`: `PRIMARY KEY` and `UNIQUE` can be written on a standard table, but they are not enforced, so doubles get in.
+- `tables.rules`: `NOT NULL` and `CHECK` are enforced on a standard table. What a `CHECK` does when its answer is NULL is open, and the chapter says nothing about it.
+- `tables.links`: `FOREIGN KEY` is not enforced on a standard table. Hybrid tables enforce it.
