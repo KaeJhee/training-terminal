@@ -2,7 +2,7 @@ id: recipe
 term: recipe
 also: recipes
 section: compare.one
-def: All that makes one version of an AI tool: the prompt, the examples, the model, the settings and the sheet. Change one part, and it is another version. Write the recipe beside each score, with the date.
+def: All that makes one version of an AI tool: the prompt, the examples, the model, the settings and the sheet. Change one part, and it is another version. Write it beside each score, with the date and the exact versions of model, questions and rules.
 lang: python
 example:
   a = {'prompt': 1, 'model': 'x'}
@@ -59,9 +59,9 @@ see: sign-test, bootstrap
 
 id: p-value
 term: p-value
-also: p-values, chance of luck
+also: p-values
 section: compare.coin
-def: It is not the chance that the new version is no better. It says how often luck alone would give a difference at least as large as yours, if there were none. Below 0.05 many people stop calling it luck. That line is a custom.
+def: It is not the chance that the new version is no better. It says how often luck alone would give a difference at least as large as yours, if there were none. Many people draw a line at 0.05. That is a custom.
 lang: python
 example:
   # Five changes, all better.
@@ -83,7 +83,7 @@ id: bootstrap
 term: bootstrap
 also: bootstrapping
 section: compare.range
-def: A way to get a range from the data you have. Draw as many rows as there are, putting each back, and work out your number. Do so thousands of times, and keep the middle 95 of 100. It is rough with few rows.
+def: A way to get a range from the data you have. Draw as many rows as there are, putting each back, and take the average. Do so thousands of times, and keep the middle 95 of 100. It is a range for the true number.
 lang: python
 example:
   from random import random, seed
@@ -96,7 +96,7 @@ id: many-comparisons
 term: many comparisons
 also: multiple comparisons, Bonferroni correction
 section: compare.many
-def: Whoever tries many versions finds a lucky winner. Divide the limit for the p-value by the number of tries, which is called the Bonferroni correction. Or test the one winner on questions that nobody has used. Always say how many you tried.
+def: Whoever tries many versions finds a lucky winner. Divide the limit for the p-value by the number of tries, which is called the Bonferroni correction. Or test the one winner on enough questions that nobody has used. Always say how many you tried.
 lang: python
 example:
   tries = 20

@@ -2,15 +2,15 @@
 
 Version 3 of Herald gives twelve more good answers than version 1. "What did you change?" asks Mrs Flagg. "Nearly everything," says Yusra. "That is the trouble."
 
-Herald is an AI tool that answers the visitors of Castle Drizzle from a sheet of 14 facts. Mrs Flagg runs the castle and decides whether it may stay. Yusra tests it: she asked each version the same 60 questions, and marked each answer pass or fail. All answers, marks and prices are invented and saved.
+Herald, an AI tool, answers visitors of Castle Drizzle from a sheet of 14 facts. Yusra tests it for Mrs Flagg, who runs the castle. She asked each version the same 60 questions, and marked each answer pass or fail. All answers, marks and prices are invented.
 
-Before it: <<sec:evals:good.sure>> shows how a program opens our files. In Python you need <<sec:python:ama.functions|functions>>, <<sec:python:ama.zip|zip>> and <<sec:python:int.comprehensions|lists in one line>>, in SQL <<sec:sql:ama.case|CASE>> and <<sec:sql:int.groups|GROUP BY>>. Chance and ranges come from the first course, <<sec:data:quality.sample|6.5>> and <<sec:data:quality.range|6.6>>.
+Before it: <<sec:evals:good.sure>> for our files. In Python <<sec:python:ama.functions|functions>>, <<sec:python:ama.zip|zip>> and <<sec:python:int.comprehensions|lists in one line>>, in SQL <<sec:sql:ama.case|CASE>> and <<sec:sql:int.groups|GROUP BY>>. For chance and ranges, <<sec:data:quality.sample|6.5>> and <<sec:data:quality.range|6.6>> of the first course.
 
 ### The recipe
 
-A version is more than its prompt, the text that says what to do. The examples in it, the model, the settings and the sheet belong to it. All of that is the [[recipe]].
+A version is more than its prompt, the text that says what to do. Prompt, examples, model, settings and sheet are its [[recipe]].
 
-Here are two prompts. The second shows two good answers.
+The second prompt shows two good answers.
 
 ```python body id=few-and-many
 bare = 'Answer from the sheet.'
@@ -27,7 +27,7 @@ for prompt in (bare, shown):
 18 1080
 ```
 
-`split()` cuts a text into words, and `len` counts them. Without an example, a prompt is called [[zero-shot|zero-shot]]. With a few it is [[few-shot|few-shot]]. Examples travel with every question, so 60 questions cost 1080 words, not 240. None of our 60 is about a moat or gloves, or the prompt would <<sec:evals:cases.leak|give answers away>>.
+Without an example, a prompt is called [[zero-shot|zero-shot]]. With a few it is [[few-shot|few-shot]]. Examples travel with every question, so 60 questions cost 1080 words, not 240. None of our 60 is about a moat or gloves: that would <<sec:evals:cases.leak|give answers away>>.
 
 So put price and time beside the score: shillings for 100 answers, and seconds for one.
 
@@ -38,12 +38,14 @@ version  good      price  time
 3        54 of 60      6     3
 ```
 
-Are twelve good answers worth 5 shillings and 2 seconds more? No test can say. Mrs Flagg must.
+In 100 answers, version 3 gives about 20 more good ones than version 1. Are they worth 5 shillings, and 2 seconds more for each answer? Mrs Flagg must say, not a test.
+
+Note the recipe, too, with the date and the exact versions of model, questions and rules. A model can change under the same name.
 
 ```widget cell id=what-was-changed
 lang: python
 title: What was changed?
-task: Each version of Herald has a recipe. Print, for each step from one version to the next, the names of the parts that changed. Keep the loop. Which step cannot tell why the score moved?
+task: Each version of Herald has a recipe. Print a list for each step from one version to the next: the names of the parts that changed. Keep the loop, and print only the two lists. Then look at them: which step cannot tell why the score moved?
 code:
   v1 = {'prompt': 'short',
         'examples': 0,
@@ -97,6 +99,8 @@ accept:
       print(out)
 needs: Those are the right names. Now let the loop find them, with each version beside the one before it: `v2, v3`.
   v2, v3
+needs: Those are the right names. Now let the loop find them: compare the values of `a` with those of `b`, such as `b[part]`.
+  b[
 reject:
   print(['prompt'])
   print(['prompt', 'examples', 'model'])
@@ -387,6 +391,57 @@ reject:
   for a, b in (v1, v2), (v2, v3):
       print([part for part in a
              if a[part] != b[part] and part != 'model'])
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      for part in a:
+          if a[part] != b[part]:
+              print(part)
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      print([part for part in a
+             if a[part] != b[part]])
+  print('the step from 2 to 3')
+reject:
+  v1 = {'prompt': 'short',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v2 = {'prompt': 'warm',
+        'examples': 0,
+        'model': 'small',
+        'sheet': '14 facts'}
+  v3 = {'prompt': 'say if unsure',
+        'examples': 4,
+        'model': 'large',
+        'sheet': '14 facts'}
+  for a, b in (v1, v2), (v2, v3):
+      pass
+  print(['prompt'])
+  print(['prompt', 'examples', 'model'])
 expect:
   ['prompt']
   ['prompt', 'examples', 'model']
@@ -399,16 +454,18 @@ coach: \]\s*[<>]=?\s*b\[ => This asks which value is larger. You ask whether the
 coach: (\[|append\()\s*[ab]\[part\]\s*(\)|for\b) => This collects what stands behind the name, such as `large`. Collect the name itself, `part`.
 coach: ^(?![\s\S]*(!=|\bnot\b))[\s\S]*== => This test keeps the parts that stayed the same. You want the others.
 coach: ^(?![\s\S]*(!=|==|\bis\b|\s-\s|\]\s*[<>])) => Nothing here compares the two recipes yet, so every part is kept. Keep a part only if its value in `a` is not the one in `b`.
+coach: print\(\s*part\s*\) => This prints the names one below the other. Collect the names of a step in one list, and print the list.
+coach: print\(\s*f?['"][^'"\n]*['"]\s*\) => Print only the two lists. The question at the end of the task is for you to answer, not for the program.
 syntax: =! => The sign for not the same is `!=`, with the `!` in front.
 syntax: \]\s*=\s*b\[ => One `=` puts a value away. To compare, Python wants two signs: `==` or `!=`.
-miss: Two lists: one name in the first, three names in the second.
+miss: Two lists of names such as `prompt`, and nothing else: one name in the first, three in the second.
 hint: A list like this can end with an `if`.
 hint: The value of a part is `a[part]` in one version, and `b[part]` in the next.
 ```
 
-From 1 to 2, one thing changed. From 2 to 3 there were three at once. Whatever changes along with the thing you look at is a [[disturbing-factor|disturbing factor]].
+From 2 to 3, three things changed at once. Whatever changes along with what you look at is a [[disturbing-factor|disturbing factor]].
 
-What it cannot tell: which of the three did it. For that, change them one by one.
+What it cannot tell: which of the three did it. Change them one by one. But parts can also work together, and only a test of both shows that.
 
 You can now tell when a comparison has a clear cause.
 
@@ -419,8 +476,8 @@ choose: A new prompt and a new model bring 12 more right answers. Thanks to the 
   (x) Not known | Yes. Two things changed, so either may have done it.
 choose: What do you write down beside each score?
   lang: python
-  ( ) The prompt | It is one part. The same prompt with another model is another version.
-  (x) The whole recipe, and the date | Yes. Then somebody can cook it again.
+  (x) The whole recipe, the versions of questions and rules, and the date | Yes. Then somebody can repeat the test.
+  ( ) The prompt and the date | The prompt is one part. With another model or other questions, it gets another score.
 ```
 
 ## Question by question {#compare.pairs}
@@ -449,7 +506,7 @@ Now look at one question instead of the total. Version 2 was told to be warm.
 
 The sheet says 50 minutes. So this answer became warmer, and wrong. The total does not show it, for some other answer got better.
 
-Put the two marks of each question side by side, and count what changed. That is a [[paired-comparison|paired comparison]]. It is fair because both versions got the same questions. A question that anybody can answer helps both.
+Put the two marks of each question side by side, and count what changed. That is a [[paired-comparison|paired comparison]]. It is fair because both versions got the same questions.
 
 ```widget cell id=better-and-worse
 lang: sql
@@ -474,8 +531,8 @@ accept:
     COUNT(CASE WHEN v1 = 'pass' AND v2 = 'fail' THEN 1 END),
     COUNT(CASE WHEN v1 = v2 THEN 1 END)
   FROM cases;
-needs: The numbers fit. Now let SQL count them in the table `cases`.
-  FROM cases
+needs: The numbers fit. Now let SQL count them in the table `cases`, from the columns `v1` and `v2`.
+  v1
 reject:
   SELECT 7, 5, 48;
 reject:
@@ -596,11 +653,23 @@ reject:
     SUM(v2 = 'pass')
       - SUM(v1 = 'pass') AS better
   FROM cases;
+reject:
+  SELECT 7, 5, 48
+  FROM cases
+  LIMIT 1;
+reject:
+  SELECT
+    SUM(v1 = 'fail'
+        AND v3 = 'pass') AS better,
+    SUM(v1 = 'pass'
+        AND v3 = 'fail') AS worse,
+    SUM(v1 = v3) AS same
+  FROM cases;
 expect:
   7 | 5 | 48
 coach: [Uu][Nn][Ii][Oo][Nn]|;\s*[Ss][Ee][Ll] => The task wants one row. Put all three behind one SELECT, with commas between them.
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy] => GROUP BY makes a row for each group. The task wants one row, so leave it out and write three sums.
-coach: \bv[34]\b => Leave versions 3 and 4 out of it. The task asks about `v1` and `v2`.
+coach: \bv[34]\b => Only versions 1 and 2 count here. Take the columns `v1` and `v2`.
 coach: \)\s*-\s*[Ss][Uu][Mm] => This takes one total from the other, so better and worse cancel out. Give each direction a sum of its own.
 coach: =\s*(pass|fail)\b => A mark is a text, so it needs quote marks: `'pass'`.
 coach: '(?!(pass|fail)')\w+' => The table knows two marks, `pass` and `fail`, in small letters.
@@ -609,16 +678,17 @@ coach: [Cc][Oo][Uu][Nn][Tt]\s*[(]\s*[(]?\s*v[12] => COUNT counts a 0 as well as 
 coach: [Ss][Uu][Mm]\(\s*v[12]\s*(<>|!=)\s*v[12]\s*\) => This counts every change, whichever way it went. Better and worse need a sum each.
 coach: ^(?![\s\S]*\(\s*[Ss][Ee][Ll])[\s\S]*[Ww][Hh][Ee][Rr][Ee] => WHERE drops questions, and the third number needs them all. Put the tests into the sums.
 coach: [Ss][Uu][Mm]\(\s*v[12]\s*=\s*'\w+'\s*\) => One mark alone shows no change. Ask for both: the mark in `v1` and the mark in `v2`.
+coach: v1\s*=\s*v2\b[\s\S]*,[\s\S]*v[12]\s*=\s*' => The questions with the same mark come last. The order is: better, worse, the same.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+[Ss][Uu][Mm]\(\s*(v1\s*=\s*'pass'\s+[Aa][Nn][Dd]\s+v2\s*=\s*'fail'|v2\s*=\s*'fail'\s+[Aa][Nn][Dd]\s+v1\s*=\s*'pass') => Your first sum counts a pass that became a fail. That is worse. Better comes first: a fail that became a pass.
 coach: v1\s*=\s*'(\w+)'\s+[Aa][Nn][Dd]\s+v2\s*=\s*'\1' => The same mark can be two passes or two fails. Compare the two columns with each other: `v1 = v2`.
 coach: ^(?![\s\S]*(v1\s*=\s*v2|v2\s*=\s*v1|v1\s*(<>|!=)\s*v2|60)) => No sum here asks where the two versions have the same mark. That is the third number: `v1 = v2`.
-miss: One row with three numbers. Together they are the 60 questions.
+miss: One row with three numbers, in this order: better, worse, the same. Together they are the 60 questions.
 hint: Better is `v1 = 'fail' AND v2 = 'pass'`. In SQLite, SUM can add up such tests.
 ```
 
-Seven better, five worse. Twelve answers changed, and two more are good.
+Seven better, five worse: twelve answers changed.
 
-What it cannot tell: whether 7 against 5 is more than luck. That comes next. And from the totals alone nobody can see any of this: two better and none worse is plus 2 as well.
+What it cannot tell: whether 7 against 5 is more than luck. That comes next. And two totals alone would show none of this.
 
 You can now look behind a total and count both directions.
 
@@ -635,9 +705,9 @@ choose: Version 2 got 60 other questions. May you compare the two in pairs?
 
 ## Ask a coin {#compare.coin}
 
-Version 2 made 7 answers better and 5 worse. Did it get better, or was it lucky?
+Version 2 made 7 answers better and 5 worse. Better, or lucky?
 
-Suppose for a moment that it is neither better nor worse. Then each of the 12 changed questions could have gone either way, like a coin: heads is better, tails is worse. The 48 others say nothing here. So toss 12 coins, many times. How often do they split 7 to 5, or more unevenly?
+Suppose that it is neither better nor worse. Then each of the 12 changed questions could have gone either way, like a coin: heads is better, tails is worse. The 48 others say nothing here. So toss 12 coins, many times. How often do they split 7 to 5, or more unevenly?
 
 ```python body id=twelve-coins
 from random import random, seed
@@ -656,13 +726,13 @@ print(far / 2000)
 0.762
 ```
 
-`random()` gives a number from 0 up to 1, and in half of all cases it is below 0.5. That is our heads. `seed(1)` starts chance at the same place each time, so you get the same number as this page.
+`random()` gives a number from 0 up to 1, and in half of all cases it is below 0.5. That is our heads. In a sum, True counts as 1 and False as 0, so `+=` counts them. `seed(1)` starts chance at the same place each time, so you get this number, too.
 
-In about 0.76 of the games, fair coins look at least as uneven. This share is the chance of luck. Its usual name is [[p-value|p-value]]. Here it is large: luck does such a thing all the time.
+In about 0.76 of the games, fair coins split 7 to 5 or more unevenly. This share says how often luck alone would do at least this. Its usual name is [[p-value|p-value]]. Here it is large: luck does such things all the time.
 
 ### Without tossing
 
-You can work it out, too. `comb(12, 7)` is the number of ways in which 7 of 12 coins show heads. All ways together are `2 ** 12`, for each coin doubles them. This is the exact [[sign-test|sign test]]. For pass and fail, books also call it the exact McNemar test.
+You can work it out, too. `comb(12, 7)` is the number of ways in which 7 of 12 coins show heads. All ways together are `2 ** 12`, for each coin doubles them. This is the exact [[sign-test|sign test]]. Books also call it the exact McNemar test.
 
 ```widget cell id=sign-test
 lang: python
@@ -714,6 +784,8 @@ accept:
   print(luck(3, 3) == 1)
 needs: The four lines fit. Now finish the function `luck`, and let it work them out.
   def luck(better, worse):
+needs: The four lines fit. Now finish the function `luck`, and let it work out each `p`.
+  7, 5
 reject:
   print('0.774')
   print('0.004')
@@ -1031,6 +1103,113 @@ reject:
   print(luck(14, 2))
   print(luck(0, 6))
   print(luck(3, 3) == 1)
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      for i in range(k, n + 1):
+          ways += comb(n, i)
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      for i in range(k, n + 1):
+          ways = ways + comb(n, i)
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(0.774)
+  print(0.004)
+  print(0.031)
+  print(True)
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      print(round(min(p, 1), 3))
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      for i in range(k, n + 1):
+          ways = 0
+          ways += comb(n, i)
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = 0
+      for i in range(k, n + 1):
+          ways += comb(n, i)
+          p = 2 * ways / 2 ** n
+          return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = (comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print(luck(7, 5))
+  print(luck(14, 2))
+  print(luck(0, 6))
+  print(luck(3, 3) == 1)
 expect:
   0.774
   0.004
@@ -1041,6 +1220,11 @@ coach: \b2\s*\^\s*n\b => In Python the sign `^` does something else. A power has
 coach: ^(?=[\s\S]*k\s*=\s*min\()[\s\S]*range\(\s*k\s*, => Here `k` is the smaller number, so nearly all splits are added up. Take the larger one: `max(better, worse)`.
 coach: k\s*=\s*(better|worse)\b => Either of the two can be the larger one. Let Python choose: `max(better, worse)`.
 coach: range\(\s*k\s*\+\s*1\s*, => This range begins too late. Your own split counts, too, so begin at `k`.
+coach: ^(?![\s\S]*\bways\s*=(?!=|\s*ways\b))[\s\S]*\bways\s*(\+=|=\s*ways\s*\+) => `+=` adds to a number that must be there already. Before the loop, start with `ways = 0`.
+coach: ^(?![\s\S]*\breturn\b) => Nothing comes back from `luck`. Its last line gives the answer back with `return`.
+coach: for\s+\w+\s+in[^\n]*:\s*\n\s*ways\s*=\s*0 => This line stands in the loop, so each round starts at 0 again. Put `ways = 0` in front of the loop.
+coach: \bfor\s+\w+\s+in[^\n]*:\s*\n[\s\S]*\n[ ]{8}return => This `return` stands in the loop, so the function ends after the first round. Move it out to the left.
+coach: =\s*[(\[]\s*comb\([^)]*\)\s*for\b => Brackets alone do not add up. Write `sum` in front of them: `sum(comb(n, i) for i in ...)`.
 coach: for\s+i\s+in[^\n]*:\s*\n\s*ways\s*=\s*comb => With `=`, each round pushes the one before out. Add them up: `ways += comb(n, i)`.
 coach: sum\(\s*range|sum\(\s*i\s+for => This adds up the numbers from `k` on. Add up the ways for each of them: `comb(n, i)`.
 coach: comb\(\s*[ik]\s*, => First all coins, then how many of them agree: `comb(n, i)`.
@@ -1048,8 +1232,8 @@ coach: comb\(n,\s*k\)\s*\n?\s*for\b => `k` does not move, so each round adds the
 coach: ^(?=[\s\S]*max\(better)[\s\S]*range\(\s*(0\s*,|1\s*,|n\b|k\s*\)|k\s*\+\s*1\s*\)) => This range starts too low. Begin at `k`, for only splits as uneven as yours count.
 coach: range\(\s*k\s*,\s*n\s*\) => `range` stops before its end, so the case where all coins agree is missing. Go up to `n + 1`.
 coach: ^(?![\s\S]*(range\(|while\b)) => This takes one split only, exactly `k`. More uneven ones count too: add up from `k` to `n`.
-coach: max\(\s*(p\s*,\s*1|1\s*,\s*p)\s*\) => `max` takes the larger of the two. A chance ends at 1, so take the smaller: `min(p, 1)`.
-coach: ^(?![\s\S]*\bround\() => Keep `round(..., 3)`, so that each chance has three places.
+coach: max\(\s*(p\s*,\s*1|1\s*,\s*p)\s*\) => `max` takes the larger of the two. A `p` ends at 1, so take the smaller: `min(p, 1)`.
+coach: ^(?![\s\S]*\bround\() => Keep `round(..., 3)`, so that each `p` has three places.
 coach: ^(?![\s\S]*(\b2\s*\*(?!\*)|[^*\s]\s*\*=?\s*2\b|n\s*-\s*1)) => This asks for luck in one direction only. Luck could also have made the new version that much worse: double it.
 coach: ^(?![\s\S]*(min\([^()]*\b1\b|min\(\s*1\s*,|>\s*1)) => Nothing here stops `p` at 1. With 3 and 3 the middle is counted twice, so write `min(p, 1)`.
 miss: Four lines. The first is 0.774, the next two are below 0.05, and the last is True.
@@ -1057,19 +1241,19 @@ hint: `comb(12, 7)` is the number of ways to get 7 heads from 12 coins.
 hint: `sum(comb(n, i) for i in range(k, n + 1))` adds up the ways from `k` to `n`.
 ```
 
-From version 1 to 2, `p` is 0.774. The tossed coins came close. From 1 to 3, with 14 better and 2 worse, it is 0.004: luck does that in 4 of 1000 games. Many people draw the line at 0.05. That is a custom, not a law.
+From version 1 to 2, `p` is 0.774. From 1 to 3, with 14 better and 2 worse, it is 0.004: luck alone does that in 4 of 1000 games. Many people draw the line at 0.05. That is a custom, not a law. One doubt about version 3 is left: see <<sec:evals:compare.range|5.4>>.
 
 The third line is six changes, all for the worse: 0.031. With five it would be 0.062. So fewer than six changed questions never get below that line.
 
-What it cannot tell: `p` is not the chance that the new version is no better. It says how often luck alone would look like this. And a large `p` does not show that two versions are the same. Perhaps you asked too few questions.
+What it cannot tell: `p` is not the chance that the new version is no better. And a large `p` does not show that two versions are the same. Perhaps you asked too few questions.
 
 You can now say how often luck would do the same.
 
 ```checkpoint
 choose: From version 1 to 2, `p` is 0.77. Are they equally good?
   lang: python
-  ( ) Yes, that is shown now | Not seeing a difference is not the same as seeing that there is none.
   (x) Not shown | Yes. This test could not tell them apart.
+  ( ) Yes, that is shown now | Not seeing a difference is not the same as seeing that there is none.
 choose: From version 1 to 3, `p` is 0.004. How much better is version 3?
   lang: python
   ( ) A great deal, since `p` is so small | A small `p` speaks against luck. It does not measure the gain.
@@ -1078,9 +1262,9 @@ choose: From version 1 to 3, `p` is 0.004. How much better is version 3?
 
 ## How big is the gain? {#compare.range}
 
-"So version 3 is better," says Mrs Flagg. "How much?" It gained 12 of 60, or 0.2. With 60 other questions it would be a little more or less. How much is a little?
+"So version 3 is better," says Mrs Flagg. "How much?" It gained 12 of 60: 0.2. Other questions would give another number. So how large may the true gain be, over all questions of this kind?
 
-Lay the marks of both versions side by side. In a sum, True counts as 1 and False as 0. So `b - a` is 1 for better, -1 for worse, and 0 for no change.
+Lay the marks of both versions side by side. True counts as 1 and False as 0, so `b - a` is 1 for better, -1 for worse, and 0 for no change.
 
 ```python body id=from-1-to-3
 import csv
@@ -1103,13 +1287,15 @@ print(sum(change) / len(change))
 0.2
 ```
 
-`good` gives a list of True and False, one for each question. The questions stand in the same order for each version, so `zip` puts the right ones together. The ten changes shown are those of questions 7 to 16.
+`good` gives True or False for each question, always in the same order, so `zip` makes the right pairs. You see the changes of questions 7 to 16.
 
 ### Draw from what you have
 
-We have no other questions. So we draw from these 60. Write each change on a slip, and put the slips into Edmund's hat. Draw one, note it, and put it back. Do that 60 times and take the average. Some slips came twice, some never, so the average is a little different.
+We have no other questions, so we draw from these 60. Write each change on a slip, and put them into Edmund's hat. Draw one, note it, put it back. Do that 60 times, and take the average. Some come twice, some never.
 
-Do it 2000 times, sort the averages, and leave out 50 at either end. The middle 95 of 100 are the range of the gain. This is called the [[bootstrap]].
+`at = int(random() * 60)` is a random place in a list of 60. `random()` is below 1, and `int` cuts off what stands behind the point, so `at` goes from 0 to 59. The slip is `change[at]`.
+
+Do it 2000 times, sort the averages, and leave out 50 at either end. The middle 95 of 100 are the range. This is the [[bootstrap]].
 
 ```widget cell id=draw-again
 lang: python
@@ -1118,8 +1304,8 @@ task: From version 1 to 3 the test gains 12 of 60. In each of the 2000 rounds, d
 code:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1133,8 +1319,8 @@ code:
 key:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1149,8 +1335,8 @@ key:
 accept:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1161,13 +1347,15 @@ accept:
         round(means[1949], 2))
 needs: The numbers fit. Now draw 2000 times, and read them from the list.
   range(2000)
+needs: The numbers fit. Now read them from the sorted list, at the places 50 and 1949.
+  means[1949]
 reject:
   print('0.08 0.32')
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1181,8 +1369,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1196,8 +1384,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1212,8 +1400,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1228,8 +1416,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1244,8 +1432,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1260,8 +1448,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1276,8 +1464,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1292,8 +1480,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1308,8 +1496,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1324,8 +1512,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1340,8 +1528,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1357,8 +1545,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1373,8 +1561,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1389,8 +1577,8 @@ reject:
 reject:
   from random import random, seed
   seed(1)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1405,8 +1593,8 @@ reject:
 reject:
   from random import sample, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1418,8 +1606,8 @@ reject:
 reject:
   from random import random, seed
   seed(4)
-  change = ([1] * 14 + [-1] * 2
-            + [0] * 44)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
   n = len(change)
   means = []
   for k in range(2000):
@@ -1431,52 +1619,255 @@ reject:
   means.sort()
   print(round(means[50], 2),
         round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(0.08, 0.32)
+reject:
+  from random import randint, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = randint(0, n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import randint, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = randint(1, n - 1)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * (n - 1))
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          if random() < 0.2:
+              total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random.random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * (n + 1))
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          total += change(at)
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = int(random * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  total = 0
+  for k in range(2000):
+      for i in range(n):
+          at = int(random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(2000):
+      total = 0
+      for i in range(n):
+          at = randint(0, n - 1)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
+reject:
+  from random import random, seed
+  seed(4)
+  change = ([-1] + [1] * 14
+            + [0] * 44 + [-1])
+  n = len(change)
+  means = []
+  for k in range(100):
+      total = 0
+      for i in range(n):
+          at = int(random() * n)
+          total += change[at]
+      means.append(total / n)
+  means.sort()
+  print(round(means[50], 2),
+        round(means[1949], 2))
 expect:
   0.08 0.32
+coach: random\.\w => Here `random` is the function itself. Write `random()`, without a second `random` in front.
+coach: \bchange\( => The place in a list stands in square brackets: `change[at]`.
+coach: \brandom\s*\*|\*\s*random\b(?!\() => Without its brackets, `random` is only the name of the function. Write `random()`.
+coach: \ntotal\s*=\s*0 => `total` must begin at 0 in each round. So `total = 0` belongs into the loop.
+coach: ^(?![\s\S]*import[^\n]*(randint|randrange|choice))[\s\S]*\b(randint|randrange|choice|choices)\( => This tool is not imported in the first line. `int(random() * n)` draws a place without it.
+coach: for\s+k\s+in\s+range\((?!2000\)) => Keep the 2000 rounds. The last line reads the list at place 1949.
 coach: change\[i\] => Each round takes the same 60 changes, so nothing varies. Take one at a random place: `int(random() * n)`.
 coach: int\(\s*random\(\)\s*\) => `int(random())` is always 0. Multiply first: `int(random() * n)`.
 coach: \brandom\(\s*[^)\s] => Nothing goes into the brackets of `random()`. Multiply behind them: `int(random() * n)`.
 coach: \*\s*(n|60)\s*\)\s*\+\s*1 => This gives places from 1 to 60. The list has the places 0 to 59, so leave out the `+ 1`.
 coach: round\(\s*random\(\) => `round` can go up to 60, and there is no place 60. `int` cuts the rest off, so it ends at 59.
 coach: change\[\s*random\(\)|at\s*=\s*random\(\) => A place must be a whole number. Put `int(...)` around it.
-coach: \b(sample|shuffle)\( => This puts nothing back, so each change comes once. Draw each of the 60 anew: `int(random() * n)`.
+coach: \b(sample|shuffle|pop)\( => This puts nothing back, so each change comes once. Draw each of the 60 anew: `int(random() * n)`.
 coach: \n[ ]+seed\( => `seed` inside the loop starts chance at the same place each time. Leave it in the second line only.
 coach: ^(?![\s\S]*\bseed\(\s*4\s*\)) => Keep `seed(4)`, so that chance starts where it does on this page.
 coach: (\+=|=\s*total\s*\+)\s*(at|int\() => This adds up the places. Add the change that stands there: `change[at]`.
 coach: total\s*=\s*change => With `=`, each change pushes the one before out. Add them up: `total += ...`
+coach: randint\(\s*\w+\s*,\s*(n|60|len\(\w+\))\s*\) => `randint` can give its last number, too, and there is no place 60. The last place is `n - 1`.
+coach: (randint|randrange)\(\s*1\s*, => The first place in a list is 0, not 1. So the first change is never drawn here.
+coach: random\(\)\s*\*\s*(59\b|\(\s*(n|60)\s*-\s*1)|(59|\(\s*(n|60)\s*-\s*1\s*\))\s*\*\s*random\(\) => This never draws the last change. `int` cuts the rest off, so `int(random() * n)` ends at 59 already.
+coach: \n[ ]+if\b => Draw in every round. With an `if` in front, some of the 60 draws are lost, and the average is too small.
+coach: random\(\)\s*\*\s*(\(\s*(n|60)\s*\+|2000|61) => That can give place 60 or more, and the last place is 59. `int(random() * n)` is enough.
 coach: random\(\)[^\n]*\n\s*for\s+i\s+in => Each round draws one place and takes it 60 times. Draw anew inside the inner loop.
 coach: ^(?![\s\S]*(\.sort\(|sorted\()) => Nothing here sorts the list, so place 50 could hold any value. Sort the averages first.
 coach: means\[(0|-1|1999)\]|(min|max)\(means => These are the two ends of all rounds, and they move out with each round. Leave 50 out at either end.
 coach: append\(\s*total\s*\) => These are sums of 60 changes. Divide by `n` for the average.
-miss: Two numbers, and 0.2 lies between them. Both are above 0.
+miss: Each round makes 60 draws, each from all 60 places, 0 to 59, and every draw counts. The lines below the loop stay as they are.
 hint: `int(random() * n)` is a random place from 0 to `n - 1`.
 hint: The change at that place is `change[at]`.
 ```
 
-The gain is 0.2, and its range goes from 0.08 to 0.32. On 60 questions that is 5 to 19 more good answers. Zero is not in it.
+So the true gain is probably between 0.08 and 0.32: 5 to 19 more good answers in every 60. Zero is not in it. A new test of 60 has luck of its own, so it can still land outside.
 
-Try 7 better, 5 worse and 48 the same in the first lines, as from 1 to 2. The page says "Not yet", for that is not its task. But look at the range: it goes from below zero to above it.
+From 1 to 2, the range goes from below zero to above it.
 
-What it cannot tell: whether these questions are like the real ones. Drawing them again makes no new questions. And with few questions, such a range is only rough.
+What it cannot tell: whether these questions are like the real ones. Drawing makes no new ones, and with few the range is rough. One more doubt: Yusra mended version 3 while looking at these very questions, so its gain is probably too large. An honest number needs new ones, like those in the drawer of <<sec:evals:cases.locked|2.5>>.
 
 You can now give a gain together with its range.
 
 ```checkpoint
 choose: The range of a gain goes from -0.08 to 0.13. What do you report?
   lang: python
-  ( ) A small gain | It may be one. It may also be a loss.
   (x) Perhaps worse, perhaps better | Yes. This test cannot tell.
+  ( ) A small gain | It may be one. It may also be a loss.
 choose: A gain of 0.02 has a `p` of 0.01. Is it worth its price?
   lang: python
-  ( ) Yes, `p` is small | So it is hardly luck. That does not make it large.
   (x) That is not a question for a test | Yes. Somebody must weigh the gain against what it costs.
+  ( ) Yes, `p` is small | So it is hardly luck. That does not make it large.
 ```
 
 ## Twenty versions, one winner {#compare.many}
 
-Yusra writes twenty new prompts in one evening, and compares each with the old one. Prompt 14 wins, with a `p` of 0.03, its chance of luck from <<sec:evals:compare.coin|5.3>>. Edmund, the oldest guide, goes to fetch the good biscuits.
+Yusra writes twenty new prompts in one evening, and compares each with the old one. Prompt 14 wins, with a `p` of 0.03, worked out as in <<sec:evals:compare.coin|5.3>>. Edmund, the oldest guide, goes to fetch the good biscuits.
 
-Too early. Suppose that all twenty are exactly as good as the old one. In one comparison, luck gets below 0.05 in at most 5 of 100 cases, and stays above in the others. How often does it stay above in all of them? Multiply 0.95 by itself, once for each try: `0.95 ** tries`. The rest is the chance that luck shows up at least once.
+Too early. Suppose that all twenty are exactly as good as the old one. In one comparison, `p` falls below 0.05 in at most 5 of 100 cases, by luck alone. How often does it stay above in all twenty? Multiply 0.95 by itself, once for each try: `0.95 ** tries`. The rest is the chance that luck shows up at least once.
 
 ```python body id=one-of-twenty
 for tries in (5, 20, 100):
@@ -1492,208 +1883,315 @@ for tries in (5, 20, 100):
 100 0.99 0.92
 ```
 
-The second number counts every `p` below 0.05. About half of these lucky versions look worse, not better. So the last number counts only the false winners. With twenty tries, that is up to 0.4.
+The second number counts every `p` below 0.05. But about half of these lucky versions look worse, not better. The last number counts only the false winners: with twenty tries, up to 0.4.
 
-"Up to", because this counts twenty separate tests. Here all are compared with the same old version, and then it is somewhat less. It is bad enough. This is the trouble with [[many-comparisons|many comparisons]].
+"Up to", because this counts twenty separate tests. Here all meet the same old version, so it is somewhat less, and still bad enough. This is the trouble with [[many-comparisons|many comparisons]].
 
 ### Two cures
 
 - Share the luck: divide 0.05 by the number of tries. This rule is named after the mathematician Bonferroni.
-- Better: take the one winner to the [[locked-set|locked set]], the questions in the drawer of <<sec:evals:cases.locked|2.5>>, once. That is one new test with one try.
+- Better, if the drawer of <<sec:evals:cases.locked|2.5>> holds enough questions: take the one winner to this [[locked-set|locked set]], once. That is one new test with one try. With few questions, even a true gain can stay hidden.
 
 ```widget cell id=share-the-luck
 lang: python
 title: Share the luck
-task: Five new versions each did better than the old one, and here are their chances of luck. The cautious rule: with five tries, `p` must be below 0.05 / 5. Print the names that pass, and then how many would pass without the rule.
+task: Five new versions each did better than the old one, and here are their p-values. The cautious rule: with five tries, `p` must be below 0.05 / 5. Print the names that pass, and then how many would pass without the rule.
 code:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0.05
   for name in p:
       if p[name] < limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
+  loose = [n for n in p
+           if p[n] < 0.05]
   print(len(loose), 'without it')
 key:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0.05 / len(p)
   for name in p:
       if p[name] < limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
+  loose = [n for n in p
+           if p[n] < 0.05]
   print(len(loose), 'without it')
 accept:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0.05
   for name in p:
       if p[name] * 5 < limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
+  loose = [n for n in p
+           if p[n] < 0.05]
   print(len(loose), 'without it')
-needs: The lines fit. Now keep the loop, and let `limit` decide which names it prints.
-  for name in p
-reject:
-  print('B passes')
-  print('4 without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
-  limit = 0.05
-  for name in p:
-      if p[name] < limit:
-          print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
-  print(len(loose), 'without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
-  limit = 0.05 * len(p)
-  for name in p:
-      if p[name] < limit:
-          print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
-  print(len(loose), 'without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
-  limit = len(p) / 0.05
-  for name in p:
-      if p[name] < limit:
-          print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
-  print(len(loose), 'without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
-  limit = 0.05 / 6
-  for name in p:
-      if p[name] < limit:
-          print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
-  print(len(loose), 'without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
-  limit = 0.05 / 4
-  for name in p:
-      if p[name] < limit:
-          print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
-  print(len(loose), 'without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
-  limit = 0.05
-  for name in p:
-      if p[name] / 5 < limit:
-          print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
-  print(len(loose), 'without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
-  limit = 0.05 / len(p)
-  for name in p:
-      if p[name] * 5 < limit:
-          print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
-  print(len(loose), 'without it')
-reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+accept:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0.05 / len(p)
   for name in p:
       if p[name] <= limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+needs: The lines fit. Now keep the loop, and let it compare each `p[name]` with the limit.
+  p[name]
+needs: The lines fit. Now keep the last lines as they were, so that the program counts.
+  len(loose)
+reject:
+  print('B passes')
+  print('E passes')
+  print('4 without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
   print(len(loose), 'without it')
 reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 * len(p)
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = len(p) / 0.05
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / 6
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / 4
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05
+  for name in p:
+      if p[name] / 5 < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / len(p)
+  for name in p:
+      if p[name] * 5 < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0.05 / len(p)
   for name in p:
       if p[name] > limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
+  loose = [n for n in p
+           if p[n] < 0.05]
   print(len(loose), 'without it')
 reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0.05 / len(p)
   for name in p:
       if p[name] < limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < limit]
+  loose = [n for n in p
+           if p[n] < limit]
   print(len(loose), 'without it')
 reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0.05 / 2
   for name in p:
       if p[name] < limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
+  loose = [n for n in p
+           if p[n] < 0.05]
   print(len(loose), 'without it')
 reject:
-  p = {'A': 0.03, 'B': 0.009,
-       'C': 0.6, 'D': 0.045,
-       'E': 0.01}
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
   limit = 0,05 / 5
   for name in p:
       if p[name] < limit:
           print(name, 'passes')
-  loose = [name for name in p
-           if p[name] < 0.05]
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / 20
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / p
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / len(p)
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] / 5 < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / len(p)
+  for name in p:
+      if name in ('B', 'E'):
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / len(p)
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  print(4, 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.5 / len(p)
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05
+  for name in p:
+      limit = limit / 5
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 / len(p)
+  for name in p:
+      if name < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
+  print(len(loose), 'without it')
+reject:
+  p = {'A': 0.012, 'B': 0.009,
+       'C': 0.2, 'D': 0.045,
+       'E': 0.004}
+  limit = 0.05 // len(p)
+  for name in p:
+      if p[name] < limit:
+          print(name, 'passes')
+  loose = [n for n in p
+           if p[n] < 0.05]
   print(len(loose), 'without it')
 expect:
   B passes
+  E passes
   4 without it
+coach: 0\.05\s*/\s*(1\d|20)\b => Twenty tries were in the story above. Here five versions were tried, so divide by `len(p)`.
+coach: /\s*p\s*\n => `p` holds all the names and numbers, and Python cannot divide by that. Divide by how many there are: `len(p)`.
+coach: \b0?\.5\b => The limit is 0.05, not 0.5.
+coach: \n[ ]+limit\s*(=|/=) => This line stands in the loop, so the limit shrinks with each name. Set it once, before the loop.
+coach: \bname\s*[<>] => `name` is only the letter of a version. Its p-value is `p[name]`.
+coach: // => Two slashes cut off all that stands behind the point. Take one: `/`.
 coach: 0\.05\s*\*|\*\s*0\.05 => That makes the limit larger, so more would get through. Five tries must share the 0.05: divide.
 coach: (len\(p\)|\b5)\s*/\s*0\.05 => The division is upside down. The 0.05 is shared among the tries, so it stands in front.
 coach: 0\.05\s*/\s*(6|\(\s*len\(p\)\s*\+\s*1\s*\)) => With the old one there are six versions, but only five comparisons. Divide by 5.
 coach: 0\.05\s*/\s*(4|[(]?\s*len\((p\)\s*-|loose)) => Divide by all the tries, also by those that did not come near the limit. There were five.
 coach: p\[name\]\s*/ => A smaller `p` gets through more often. Divide the limit instead.
 coach: ^(?=[\s\S]*limit\s*=\s*0\.05\s*/)[\s\S]*p\[name\]\s*\* => Here the five tries count twice: once in the limit, and once in `p`. Once is enough.
-coach: <=\s*limit => The rule says below the limit. A `p` of 0.01 lies on it, not below: `<`.
 coach: >=?\s*limit => This picks the versions above the limit, where luck may explain the gain. You want those below it.
-coach: if\s+p\[name\]\s*<\s*limit\s*\] => The last line counts without the rule. So its list keeps the 0.05.
+coach: p\[n\]\s*(<=?\s*limit|[*/])|<=?\s*0\.05\s*/[^\n]*\] => The last list counts without the rule. So it compares `p[n]` itself with 0.05.
 coach: limit\s*=\s*0?\.05\s*\n => Here each version has the full 0.05 to itself. Divide the limit by the number of tries.
 syntax: \b0,0?5 => Python writes a point where you may write a comma: `0.05`.
-miss: Two lines: one name with `passes`, then `4 without it`.
+miss: Three lines: two names with `passes`, then `4 without it`.
 hint: `len(p)` is the number of tries.
 ```
 
-Four would have won, and one is left. The rule is strict, so it can also stop a version that is truly better.
+Four would have won, and two are left. The rule is strict, so it can also stop a version that is truly better.
 
 What it cannot tell: anything, if nobody says how many tries there were. So write them all down, also those that lost.
 
@@ -1714,7 +2212,7 @@ choose: What is the drawer with the locked questions good for here?
 
 "Can I get out at 20:00?" Yusra asked Herald 3 this five times. Four answers were good, and one was not. The question was the same, and so was the recipe.
 
-A language model picks among likely words, and chance has a hand in it. So the tool is [[wavering]]. A low [[temperature]], one of its settings, makes it waver less. Even the lowest does not promise the same answer each time.
+A language model picks among likely words, and chance has a hand in it. So the tool is [[wavering]]. A low [[temperature]], a setting of many models, makes it waver less. Even the lowest does not promise the same answer each time.
 
 Yusra asked 20 of the 60 questions five times each. `tries` has a letter for each answer, `P` for pass and `F` for fail. `count('P')` counts the passes.
 
@@ -1739,7 +2237,7 @@ How good is Herald 3 on these questions? That depends on what you count.
 ```widget cell id=once-always-usually
 lang: python
 title: Which number do you report?
-task: Herald 3 was asked 20 questions, five times each. `P` is a pass. Print four numbers of 20: how many pass the first time, how many every time, how many at least once, and how many in the mean of the five tries. For the last one, count every single `P` in `p`.
+task: Herald 3 was asked 20 questions, five times each. `P` is a pass. Print four numbers, each out of 20: how many questions pass the first time, how many every time, how many at least once, and the mean of the five tries. For the mean, count every single `P` in `p`.
 code:
   import csv
   with open('tries.csv') as f:
@@ -1772,6 +2270,8 @@ accept:
         ''.join(t).count('P') / 5)
 needs: The numbers fit. Now let the program count them in the file.
   'tries.csv'
+needs: The numbers fit. Now let the program work out the last one, too: every single `P`, divided by 5.
+  / 5
 reject:
   print('15 11 19 16.0')
 reject:
@@ -1975,11 +2475,147 @@ reject:
       p += t.count('P')
   print(first, always, once,
         p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+  always += t == 'PPPPP'
+  once += 'P' in t
+  p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('P')
+      print(first, always, once,
+            p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      if t == 'PPPPP':
+          always += 1
+      elif 'P' in t:
+          once += 1
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('P') / 5
+  print(first, always, once,
+        p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += len(t)
+  print(first, always, once,
+        p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['Tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('P')
+  print(first, always, once,
+        p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+  print(first, 11, 19, 16.0)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('p')
+  print(first, always, once,
+        p / 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('P')
+  print(first, always, once,
+        p // 5)
+reject:
+  import csv
+  with open('tries.csv') as f:
+      rows = list(csv.DictReader(f))
+  first = always = once = p = 0
+  for r in rows:
+      t = r['tries']
+      first += t[0] == 'P'
+      always += t == 'PPPPP'
+      once += 'P' in t
+      p += t.count('P')
+  print(first, once, always,
+        p / 5)
 expect:
   15 11 19 16.0
+coach: \br\[\s*['"](?!(id|tries)['"]) => The file has two columns, `id` and `tries`, both in small letters.
+coach: ['"]p+['"] => In the file, a pass is a capital `P`.
+coach: // => Two slashes cut off all that stands behind the point. Take one: `/`.
+coach: \n(always|once|p)\s*(\+=|=\s*(always|once|p)\s*\+) => This line stands outside the loop, so it runs only once, for the last question. Give it four spaces in front.
+coach: \n[ ]+print\( => `print` stands in the loop, so there is a line for each question. Move it to the left edge.
+coach: \n[ ]*(elif\b[^\n]*|else\s*):\s*once => After an `else` or `elif`, only the questions that failed the test before are left. But a question that passes every time also passes at least once. Give `once` an `if` of its own.
+coach: ^(?=[\s\S]*\bp\s*/\s*5)[\s\S]*\n[ ]+p\s*(\+=|=\s*p\s*\+)[^\n]*/\s*(5|len\() => This divides by 5 twice: in the loop, and in the last line. Once is enough.
+coach: \bp\s*(\+=|=\s*p\s*\+)\s*len\(\s*t\s*\) => `len(t)` counts all five tries, also those that failed. `t.count('P')` counts the passes.
 coach: \b(always|once|p)\s*=\s*(t\b|\'P\') => With `=`, each question pushes the one before out. Add them up with `+=`.
 coach: always\s*\+=\s*['\"]P['\"]\s+in => `always` asks for one `P` here, and that is at least once. Every time means `PPPPP`.
-coach: (always|once)\s*\+=\s*t\s*==\s*['\"]P['\"] => `t` holds five signs, so it is never the same as a single `P`.
+coach: (always|once)\s*\+=\s*t\s*==\s*['\"]P['\"](?!\s*\*) => `t` holds five signs, so it is never the same as a single `P`.
 coach: always\s*\+=\s*t\.count\(['\"]P['\"]\)\s*>=?\s*[1-4]\b => Most of the time is not every time. That is all five.
 coach: once\s*\+=\s*t\.count\(['\"]P['\"]\)\s*(>\s*1|>=\s*[2-5])\b => At least once begins with a single `P`. Is there one in `t`?
 coach: \bp\s*/\s*(20|100)\b => All four numbers are out of 20. Each question had five tries, so divide by 5.
@@ -1989,7 +2625,8 @@ coach: \bp\s*\+=\s*(['\"]P['\"]\s+in|t\b(?!\.)) => This adds 1 for a question at
 coach: ^(?![\s\S]*\b(always|sum)\b\s*(\+=|=\s*(always|sum|len)|\()) => `always` is never counted. Look at all five signs of `t`: are they `PPPPP`?
 coach: ^(?![\s\S]*\b(once|sum)\b\s*(\+=|=\s*(once|sum|len)|\()) => `once` is never counted. It asks whether a `P` stands anywhere in `t`.
 coach: ^(?![\s\S]*(\bp\s*(\+=|=\s*(p|sum))|\.count\()) => `p` is never counted. Add up every single pass: `t.count('P')`.
-miss: One line with four numbers. The second is the smallest, and the third the largest.
+coach: print\(\s*(first\s*,\s*once|always|once|p\b) => The task wants another order: the first try, every time, at least once, the mean.
+miss: Look at each number again: `t[0]` is the first try. Every time means five times `P`, at least once means one `P` or more, and the mean needs every single `P`.
 hint: `t == 'PPPPP'` is every time. `'P' in t` is at least once.
 hint: `t.count('P')` says how many of the five tries passed.
 ```
@@ -2000,21 +2637,21 @@ hint: `t.count('P')` says how many of the five tries passed.
 - A tool that works alone all day needs a [[pass-every-time|pass every time]]: 11.
 - "At least once" gives 19. It sounds best, and helps nobody who asks once.
 
-The question stays the unit. These are 100 answers, but still only 20 questions. More tries show how much the tool wavers. Only more questions show what else it gets wrong.
+The question stays the unit. These are 100 answers, but still only 20 questions. More tries show how much the tool wavers, and make the share of each question steadier. Only more questions show what else it gets wrong.
 
 What it cannot tell: what the sixth try gives. Five passes are no promise.
 
 You can now test a tool that does not always say the same.
 
 ```checkpoint
-choose: "Right in 0.95 of all cases, at least once in five tries." Who should not write that?
+choose: A sign says: "Right in 0.95 of all cases, at least once in five tries." Whom does it promise too much?
   lang: python
-  (x) Somebody whose guests ask once | Yes. They need the mean.
-  ( ) Nobody, for it is true | True, but it answers a question that no guest has.
+  (x) Guests who ask once | Yes. They get one try, so they need the mean.
+  ( ) Guests who ask five times | To them it says what they get. But somebody must tell them which answer is right.
 choose: 20 questions were asked five times each. How large is the test?
   lang: python
   ( ) 100 questions | There are 100 answers. The same question five times is still one.
-  (x) 20 questions | Yes. For what guests ask, only new questions count.
+  (x) 20 questions | Yes. More tries make the share of each question steadier. But only new questions widen the test.
 ```
 
 ## A total that lies {#compare.groups}
@@ -2063,8 +2700,8 @@ accept:
     ROUND(good * 1.0 / asked, 2)
   FROM live
   ORDER BY version, kind;
-needs: The shares fit. Now let SQL work them out from the table `live`.
-  FROM live
+needs: The shares fit. Now let SQL work them out from the table `live`: `good` through `asked`.
+  asked
 reject:
   SELECT * FROM (VALUES
     ('new', 'plain', 0.85),
@@ -2175,11 +2812,46 @@ reject:
   FROM live
   GROUP BY version, kind
   ORDER BY version, kind;
+reject:
+  SELECT 'new', 'plain', 0.85 FROM live
+  UNION SELECT 'new', 'tricky', 0.35
+  UNION SELECT 'old', 'plain', 0.9
+  UNION SELECT 'old', 'tricky', 0.4
+  ORDER BY 1, 2;
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(asked)
+          / SUM(good), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY good;
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 2) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind DESC;
+reject:
+  SELECT version, kind,
+    ROUND(1.0 * SUM(good)
+          / SUM(asked), 1) AS good
+  FROM live
+  GROUP BY version, kind
+  ORDER BY version, kind;
 expect:
   new | plain | 0.85
   new | tricky | 0.35
   old | plain | 0.9
   old | tricky | 0.4
+coach: \basked\s*\)?\s*/ => The division is upside down. The good answers stand in front, and how many were asked behind the `/`.
 coach: \b100(\.0)?\s*\*|\*\s*100\b => Leave out the 100. This page shows shares, such as 0.85.
 coach: /\s*100\b => Each group was asked another number of questions. Divide by its own `SUM(asked)`.
 coach: [Cc][Oo][Uu][Nn][Tt]\( => COUNT counts the rows of the table, not the questions. `SUM(asked)` adds those up.
@@ -2192,6 +2864,8 @@ coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+kind\s*(;|$|[Oo][Rr][Dd]) => This puts 
 coach: [Gg][Rr][Oo][Uu][Pp]\s+[Bb][Yy]\s+version\s*(;|$|[Oo][Rr][Dd]) => This makes one row for each version. The task wants one for each version and kind: `GROUP BY version, kind`.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+version\s*,(?!\s*kind) => Nobody can see which group a row is. Show the kind behind the version.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+kind|[Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+kind => The task names the version first, then the kind. Keep that order in the columns and in ORDER BY.
+coach: [Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy]\s+([Rr][Oo][Uu][Nn][Dd]|good|asked|3)\b|\b[Dd][Ee][Ss][Cc]\b => The task wants the rows sorted by version, then by kind: `ORDER BY version, kind`.
+coach: ,\s*[013-9]\s*\) => The task wants two places behind the point: `ROUND(..., 2)`.
 miss: Four rows: version, kind, share. Then compare plain with plain, and tricky with tricky.
 hint: `GROUP BY version, kind` makes a group of each pair.
 ```
@@ -2212,7 +2886,7 @@ step: Let a coin decide for each guest who answers. Then both versions meet near
   tile old "49 plain, 51 tricky"
 ```
 
-The new version got 80 plain questions, and 68 of its answers to them were good. With 7 good ones of 20 tricky ones, that makes 75 of 100. The old one had to live mostly on tricky questions. So each version met another [[mixture]]. If every group says the opposite of the total, it is called Simpson's paradox. The hour of the day was the disturbing factor.
+The new version had 68 good answers to 80 plain questions, and 7 to 20 tricky ones: 75 of 100. The old one got mostly tricky questions. So each version met another [[mixture]]. If every group says the opposite of the total, it is called Simpson's paradox. The hour of the day was the disturbing factor.
 
 Is the new one worse, then? That is not shown either. Two of the groups have only 20 questions, and there 0.05 is one answer. What is shown: this total misleads.
 
@@ -2229,17 +2903,17 @@ choose: Why did the new version look so much better?
   (x) It got most of the plain questions | Yes. Plain ones are easier for both.
 choose: Is it worse, then?
   lang: sql
-  ( ) Yes, in both kinds | With 20 questions in a group, that is one answer.
   (x) Perhaps. Ask both the same questions | Yes. Then the mixture is the same.
+  ( ) Yes, in both kinds | With 20 questions in a group, that is one answer.
 choose: What does the coin do in an A/B test?
   lang: sql
-  ( ) It picks the better version | It knows nothing about versions.
   (x) It gives both nearly the same mixture | Yes, give or take luck.
+  ( ) It picks the better version | It knows nothing about versions.
 ```
 
 ## Squire, second try {#compare.workshop}
 
-This page has no new idea. You do to Squire what you did to Herald. Squire is the second AI tool: it reads letters from groups and makes a record of each, with the day, the people and lunch. In <<sec:evals:good.workshop>>, Yusra judged 24 of its records.
+No new idea here: you do to Squire what you did to Herald. Squire is the second AI tool: it reads letters from groups and makes a record of each, with the day, the people and lunch. In <<sec:evals:good.workshop>>, Yusra judged 24 of its records.
 
 Now Squire has a new prompt, and has read the same 24 letters again. Her old marks stand in the column `yusra`, the new ones in `second`.
 
@@ -2258,6 +2932,8 @@ for who in ('yusra', 'second'):
 yusra 13 of 24
 second 19 of 24
 ```
+
+In the next task, the star in `print(*better)` hands over the ids one by one. So they stand in a line, without brackets.
 
 ```widget cell id=ws5-which-letters
 lang: python
@@ -2299,8 +2975,8 @@ accept:
           worse.append(r['id'])
   print(*better)
   print(*worse)
-needs: Those are the right letters. Now let the program find them in the file.
-  'squire.csv'
+needs: Those are the right letters. Now let the program find them: in each row, compare `yusra` with `second`.
+  'yusra'
 reject:
   print('L01 L05 L10 L11 L14 L15 L17 L20')
   print('L09 L13')
@@ -2413,9 +3089,128 @@ reject:
               worse.append(r['id'])
   print(*worse)
   print(*better)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['Yusra'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(*better)
+  print(*worse)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['first'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(*better)
+  print(*worse)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better = ['L01', 'L05', 'L10',
+            'L11', 'L14', 'L15',
+            'L17', 'L20']
+  worse = ['L09', 'L13']
+  print(*better)
+  print(*worse)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r)
+          else:
+              worse.append(r)
+  print(*better)
+  print(*worse)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r['second']:
+          if r['second'] == 'Pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(*better)
+  print(*worse)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+      print(*better)
+      print(*worse)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r.second:
+          if r.second == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(*better)
+  print(*worse)
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+          else:
+              worse.append(r['id'])
+  print(len(better))
+  print(len(worse))
+reject:
+  import csv
+  with open('squire.csv') as f:
+      rows = list(csv.DictReader(f))
+  better, worse = [], []
+  for r in rows:
+      if r['yusra'] != r['second']:
+          if r['second'] == 'pass':
+              better.append(r['id'])
+      else:
+          worse.append(r['id'])
+  print(*better)
+  print(*worse)
 expect:
   L01 L05 L10 L11 L14 L15 L17 L20
   L09 L13
+coach: \br\[\s*['"](?!(id|letter|day|people|lunch|yusra|edmund|again|judge|second|output)['"]) => The file has no such column. The old marks are in `yusra`, the new ones in `second`, all in small letters.
+coach: append\(\s*r\s*\) => `r` is the whole row. The id of the letter is `r['id']`.
+coach: ['"](Pass|PASS|Fail|FAIL)['"] => The marks are written in small letters: `pass` and `fail`.
+coach: \n[ ]+print\( => `print` stands in the loop, so there are lines for each row. Move both to the left edge.
+coach: \br\.(id|yusra|second)\b => A row is a dictionary. Ask for a column with square brackets: `r['second']`.
 coach: r\[['\"](edmund|again|judge)['\"]\] => That column holds other marks. The old marks of Yusra are in `yusra`, and the new ones in `second`.
 coach: ^(?![\s\S]*yusra) => This looks at the new mark only, so letters that were good before get in as well. Ask for the old mark, too.
 coach: if r\[['\"]yusra['\"]\] == ['\"]pass['\"]:\s*\n\s*better => A letter with a pass in `yusra` was good before, so it cannot become good. The new mark is `second`.
@@ -2423,7 +3218,9 @@ coach: \band\b[^\n]*:\s*\n[^\n]*append[^\n]*\n\s*else: => `else` takes all the o
 coach: print\(\s*(better|worse)\s*\) => Keep the star in `print(*better)`. It hands over the ids one by one, without brackets.
 coach: ^(?![\s\S]*worse(\.append|\s*=\s*\[\s*r)) => Nothing goes into `worse` yet. A letter belongs there if a pass became a fail.
 coach: r\['yusra'\] == r\['second'\]:(?!\s*\n\s*continue) => This picks the letters whose mark stayed the same. You want those where the two marks differ: `!=`.
-miss: Two lines of ids: eight letters got better, and two worse.
+coach: print\(\s*len\( => The task wants the ids of the letters, not how many there are.
+coach: \n    if[^\n]*!=[^\n]*:\s*\n\s*if[\s\S]*\n    else: => This `else` belongs to the first `if`, so it takes all letters that did not change. Move it under the second `if`.
+miss: Two lines of ids. In the first stand the eight that got better, in the second the two that got worse.
 hint: A letter that got better: `yusra` is `fail`, and `second` is `pass`.
 ```
 
@@ -2432,16 +3229,16 @@ Eight better, two worse. Read those two first:
 ```file name=squire.csv ids=L09,L13 fields=letter
 ```
 
-In both, a number takes some thought: how many come, and how many want lunch. That is a guess to follow up, and no more.
+In both, a number takes some thought: how many come, or want lunch. That is only a guess to follow up.
 
 Now ask the coin of <<sec:evals:compare.coin|5.3>>. `luck(8, 2)` gives 0.109. So luck can do this, in about one game of nine. That does not mean that nothing was gained. The test is small.
 
-How large would it have to be? Suppose that a larger test has the same mixture: 8 better and 2 worse in every 24 letters.
+How large would it have to be? Suppose that the mixture stays the same.
 
 ```widget cell id=ws5-how-many-letters
 lang: python
 title: How many letters would do?
-task: 8 better and 2 worse could be luck. Let the test grow to twice and to three times as many letters, with the same mixture of better and worse. Print the number of letters and `p` for each size. From which of the three on is `p` below 0.05?
+task: 8 better and 2 worse could be luck. Let the test grow to twice and to three times as many letters, with the same mixture of better and worse. Print the number of letters and `p` for each size, and nothing else. Then look: from which size on is `p` below 0.05?
 code:
   from math import comb
 
@@ -2485,8 +3282,8 @@ accept:
   for times in (1, 2, 3):
       print(24 * times,
             luck(times * 8, times * 2))
-needs: The lines fit. Now let `luck` work them out.
-  def luck(better, worse):
+needs: The lines fit. Now let `luck` work out each `p`, inside `print` as at the start.
+  , luck(
 reject:
   print('24 0.109')
   print('48 0.012')
@@ -2623,21 +3420,98 @@ reject:
   for times in (1, 2, 3):
       print(24 * times,
             luck(16, 4))
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(8 * times,
+                 2 * times))
+  print('from 48')
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  print('24 0.109')
+  print('48 0.012')
+  print('72 0.001')
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in range(3):
+      print(24 * times,
+            luck(8 * times,
+                 2 * times))
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in range(1, 3):
+      print(24 * times,
+            luck(8 * times,
+                 2 * times))
+reject:
+  from math import comb
+
+  def luck(better, worse):
+      n = better + worse
+      k = max(better, worse)
+      ways = sum(comb(n, i) for i
+                 in range(k, n + 1))
+      p = 2 * ways / 2 ** n
+      return round(min(p, 1), 3)
+
+  for times in (1, 2, 3):
+      print(24 * times,
+            luck(16, 4))
 expect:
   24 0.109
   48 0.012
   72 0.001
-coach: luck\(8,\s*2\)\s*[/*] => You cannot go on from a finished chance. Work it out anew, with more letters on both sides.
+coach: luck\(8,\s*2\)\s*[/*] => You cannot go on from a finished `p`. Work it out anew, with more letters on both sides.
 coach: luck\(8,\s*2\) => `luck` gets 8 and 2 in each round. Let both numbers grow with `times`.
 coach: (8\s*\*\s*times|times\s*\*\s*8),\s*2\)|luck\(8, => More letters bring more of both kinds. The better and the worse ones grow by the same factor.
 coach: \+\s*times => Twice as many letters means times 2, not plus 2. Multiply with `*`.
 coach: luck\([^\n]*\*\* => Two stars make a power: `8 ** 2` is 64. Twice as many is `8 * 2`, with one star.
 coach: luck\(\s*(24|19|13|10)\b => `luck` wants the letters that changed: first the 8 that got better, then the 2 that got worse.
-miss: Three lines: 24, 48 and 72 letters, each with its `p`.
+coach: print\(\s*f?['"] => Print only the three lines. The question at the end of the task is for you to answer, not for the program.
+coach: \bin\s+range\((?!k\b) => `range` begins at 0 or at its first number, and stops before the last. Keep `(1, 2, 3)`.
+coach: \(24\s*\*\s*times\s*,\s*luck\(\s*\d+\s*,\s*\d+\s*\) => These numbers are the same in each round. Let both grow with `times`.
+miss: Three lines and nothing else: 24, 48 and 72 letters, each with its `p`.
 hint: Twice as many letters: 16 better and 4 worse.
 ```
 
-With 48 letters `p` would be 0.012. But luck changes the mixture, too. Suppose that the gain is truly this large. Then 48 new letters get below 0.05 in about seven tests of ten, and 72 in nine of ten. So plan for more than the least.
+With 48 letters, `p` would be 0.012, so below 0.05. But luck changes the mixture, too. Suppose that the gain is truly this large. Then 48 new letters get below 0.05 in about seven tests of ten, and 72 in nine. So plan for more than the least.
 
 Fix the number before you start, and take new letters. Do not add them to the 24 that gave you the idea.
 
@@ -2649,10 +3523,10 @@ You can now say what a small test shows, and plan the next one.
 choose: "Is the new Squire better?" asks Mrs Flagg. What do you say?
   lang: python
   ( ) Yes, 19 instead of 13 | It looks so. But luck can do that.
-  ( ) No, `p` is above 0.05 | A small test is no proof that nothing is there.
   (x) Probably, but it is not shown | Yes. Say also how many new letters you want.
+  ( ) No, `p` is above 0.05 | A small test is no proof that nothing is there.
 choose: May you add a few letters to these 24, look at `p`, and go on until it is small?
   lang: python
-  ( ) Yes, more letters are always better | More are better if you fix the number first.
   (x) No | Yes. Whoever looks again and again gives luck a new try each time.
+  ( ) Yes, more letters are always better | More are better if you fix the number first.
 ```
