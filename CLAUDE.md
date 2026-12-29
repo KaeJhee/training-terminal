@@ -30,7 +30,7 @@ Use the `verify` skill (`.claude/skills/verify/SKILL.md`). `sh tools/suite.sh qu
 
 - Graded questions: `QUESTIONS` in `src/index.template.html`. "Reframe Q26" or "add a question" is a change there.
 - Teaching text: `src/content/`. "Edit the cheatsheet" or "add an example" is a change there. Beginner tier, books and glossary: `src/content/{beginner,books,glossary}/<track>/`.
-- Built and committed: `index.html`, `content-bundle.js`, `beginner-bundle.js`, `books/*`, and the helper region of `pyodide-worker.js`. Run `python3 build.py` and commit the result; CI diffs it. After a merge conflict in a built file, rebuild.
+- Built and committed: `index.html`, `content-bundle.js`, `beginner-bundle.js`, `book-reader.js`, `books/*`, and the helper region of `pyodide-worker.js`. Run `python3 build.py` and commit the result; CI diffs it. After a merge conflict in a built file, rebuild.
 
 ## Hard rules
 
@@ -54,7 +54,7 @@ Use the `verify` skill (`.claude/skills/verify/SKILL.md`). `sh tools/suite.sh qu
 - `history` and the URL hash belong to `BookHost`; nothing else touches them.
 - Text files stay LF (`.gitattributes`); a CRLF checkout breaks the page.
 - `SANDBOX_DELETIONS` in `src/js-worker.js` and `JS_SANDBOX_DELETIONS` in `build.py` change together. So do `theme-boot.js` and `GhostSettings`.
-- Edit `src/grade-helpers.js` and `src/js-worker.js`, never their built-in copies.
+- Edit `src/grade-helpers.js` and `src/js-worker.js`, never their built-in copies. Edit `src/book-reader.js`, never the built copy.
 - A new file loaded by URL needs entries in `VERSIONED_WORKERS`, `ASSET_V` and `sw.js` (`docs/ARCHITECTURE.md`, "Asset versions").
 - `index.html` has a size budget (`SIZE_BUDGETS` in `build.py`, E83). Trim; do not raise it.
 

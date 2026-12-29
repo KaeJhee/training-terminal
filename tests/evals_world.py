@@ -1,4 +1,4 @@
-"""What the course "Testing AI Output" says about its invented data, for tests/book_gate.py --book evals and docs/evals/world/check.py.
+"""What the course "Testing AI Output" says about its invented data, for tests/book_gate.py --book evals.
 
     facts(files, world)     [(what the course says, a function that gives True or False)], each worked out from the files and world.sql
     rules(dump, bench)      the same in the form of the gate: a function gives the problem or None

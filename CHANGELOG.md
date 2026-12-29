@@ -16,7 +16,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `7988000e4818cc1fdd831639d6a382fe` (1,931,330 bytes)
+- **`index.html`** md5: `05f6461b0cfa23bb9671ed7d678f0cc2` (1,931,338 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `b3f7d2d695b5162ea8c8ab5a0faf64d8` (379,515 bytes)
 - **`book-reader.js`** md5: `ba2e4cf6a9c52dd9385cb29ab6419b7d` (100,637 bytes)
@@ -38,21 +38,24 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **`books/glossary-hip.json`** md5: `2ef5d767e6ca685de34de21bd8856125` (94,609 bytes)
 - **`books/book-data.json`** md5: `6e1ab918adf9147a1755bc56fcf2bc06` (716,476 bytes)
 - **`books/glossary-data.json`** md5: `16baef0d786c5f1abd772d843393b5fb` (65,204 bytes)
-- **`books/book-evals.json`** md5: `badb175bfb250b2cc742d98fe935a91c` (665,426 bytes)
+- **`books/book-evals.json`** md5: `7135db1b4a3967a32d95d8ed4b68ce89` (665,431 bytes)
 - **`books/glossary-evals.json`** md5: `3705589898078ede683752937c095d0f` (71,333 bytes)
 
 ### Added after the release, same version
 
-- **2026-12-29, a course: Databases and Data Cleaning.** Seven chapters with 58 pages and 84 glossary words, in SQL and Python, both run in the page: design tables, load messy files, fix them, match two systems, write checks, measure quality. All its data is invented. Notes say where Snowflake differs; they were checked against its documentation, and nothing was run there.
+- **2026-12-29, a second course: Testing AI Output.** Seven chapters with 55 pages and 81 glossary words, in Python and SQL, both run in the page: say what a good answer is, build a test set, write checks in code, let an AI judge and judge the judge, tell better from lucky, decide and watch after the release. For each method the text says what it cannot tell. **No AI runs in the page:** all answers, marks and verdicts are invented and saved, nothing is sent, nothing costs anything, and no number says anything about a real product.
+- **Its chapter 7 is a guided project of eight steps:** a whole test for a tool that turns questions into SQL, with a written verdict at the end. 210 known mistakes have their own cause.
+- **Ways in:** its link on the first screen, `book evals`, the palette and `help`. Always open, nothing in it is graded. Its record stands beside that of the first course in `ghost.course.v1`; what stood there before stays as it was.
+- **2026-12-29, the first course: Databases and Data Cleaning.** Seven chapters with 58 pages and 84 glossary words, in SQL and Python, both run in the page: design tables, load messy files, fix them, match two systems, write checks, measure quality. All its data is invented. Notes say where Snowflake differs; they were checked against its documentation, and nothing was run there.
 - **Chapter 7 is a guided project of seven steps.** Each step has named checks. A failed one shows what was expected, what came, and the likely cause if the page knows it, never a guess. Hints open one at a time; the answer of the step comes last.
 - **Ways in:** the link on the first screen, `book data`, the palette and `help`. Always open, nothing in it is graded. It is a book and no eighth track: the 350 questions, `STATE_VERSION` 4 and the share codes are unchanged, and the files of the seven books are the same, byte for byte.
 - **One new storage key, `ghost.course.v1`:** place, pages read, checkpoints and bookmarks. `reset` clears it, an import keeps it. The record of the seven books stays as it was.
 - **`exit()` in a Python cell** ends that run only. Before, the next run could fail.
 - **2026-12-29, room for more courses:** the first screen has a list of the courses, each with one line about it, the greeting names them all in one sentence, and `help` says which languages each has.
-- **2026-12-29, the code you type into a book is kept.** Every cell of all books and courses, in this browser only, under one new key, `ghost.work.v1`. It is there after a reload, a closed page or an update, also when a later release has another start code. (After a crash of the browser the last seconds can be missing, in Firefox more than in Edge.) Reset can be undone, and earlier code stays in a list until you delete it. A passed project step is recorded with its first date, the code and its output. "Download my work", on the contents page of each book and below each project step, makes one readable file with code, steps, place, pages, checkpoints and bookmarks; "Load a file" checks it, shows what differs, in a cell or in a passed step, and asks before it replaces anything; what gives way stays as earlier code. The contents page names the pages with your code and the page you were last on. A private window forgets all of it, and the page says so. Full, forbidden or damaged storage and two open tabs lose nothing without a word. `reset` keeps the code, says so, and names what goes of the books; `yes all` deletes it. The first page of the course says it in one line. New file `book-work.js`, loaded with the reader (`docs/v5/READER.md` 8.4).
+- **2026-12-29, the code you type into a book is kept.** Every cell of all books and courses, in this browser only, under one new key, `ghost.work.v1`. It is there after a reload, a closed page or an update, also when a later release has another start code. (After a crash of the browser the last seconds can be missing, in Firefox more than in Edge.) Reset can be undone, and earlier code stays in a list until you delete it. A passed project step is recorded with its first date, the code and its output. "Download my work", on the contents page of each book and below each project step, makes one readable file with code, steps, place, pages, checkpoints and bookmarks; "Load a file" checks it, shows what differs, in a cell or in a passed step, and asks before it replaces anything; what gives way stays as earlier code. The contents page names the pages with your code and the page you were last on. A private window forgets all of it, and the page says so. Full, forbidden or damaged storage and two open tabs lose nothing without a word. `reset` keeps the code, says so, and names what goes of the books; `yes all` deletes it. The first page of each course says it in one line. New file `book-work.js`, loaded with the reader (`docs/v5/READER.md` 8.4).
 - **2026-12-29, five things in the books and courses:** lines of 34 signs fit on a phone of 360 px. "Copy the output" stands below each program, and "Copy this text" above the coach file. A project step sees a line too many, shows it and says to take the print out. A program that was stopped after 5 seconds, also inside a check of a step, can hear its likely cause. In a course that begins with Python a scene can show a table.
-- **To take the course back:** `"final": false` in `src/content/books/data/book.json`, then `python3 build.py`. Every way in disappears, the seven books stay, and a learner's record waits unread.
-- **Not tested:** a real phone, Safari, a screen reader; no person who is new to SQL has tried it.
+- **To take a course back:** `"final": false` in its `book.json` (`src/content/books/data/` or `src/content/books/evals/`), then `python3 build.py`. Every way in disappears, the other books stay, and a learner's record waits unread. Pages of the second course link to the first, so take the second back with it.
+- **Not tested, in both courses:** a real phone, Safari, a screen reader; no person who is new to SQL or to programming has tried them.
 
 ### Absolute Beginner
 

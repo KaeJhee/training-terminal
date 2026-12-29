@@ -2818,13 +2818,6 @@ reject:
   ORDER BY 1, 2;
 reject:
   SELECT version, kind,
-    ROUND(1.0 * SUM(asked)
-          / SUM(good), 2) AS good
-  FROM live
-  GROUP BY version, kind
-  ORDER BY version, kind;
-reject:
-  SELECT version, kind,
     ROUND(1.0 * SUM(good)
           / SUM(asked), 2) AS good
   FROM live
@@ -3476,20 +3469,6 @@ reject:
       print(24 * times,
             luck(8 * times,
                  2 * times))
-reject:
-  from math import comb
-
-  def luck(better, worse):
-      n = better + worse
-      k = max(better, worse)
-      ways = sum(comb(n, i) for i
-                 in range(k, n + 1))
-      p = 2 * ways / 2 ** n
-      return round(min(p, 1), 3)
-
-  for times in (1, 2, 3):
-      print(24 * times,
-            luck(16, 4))
 expect:
   24 0.109
   48 0.012

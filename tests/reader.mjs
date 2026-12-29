@@ -1949,29 +1949,30 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
 /* ---------- PROJECT ---------- */
 await part('PROJECT', 'a guided project: its checks, known and unknown mistakes, the hints, by keyboard, by ear and on a phone (docs/data/ENGINEERING.md 11)', async () => {
   const PASS = /^Step (\d+) of (\d+): (\d+) of \3 checks passed/, COUNT = 'Count the coats', PEGS = 'Build the table pegs', UNKNOWN = 'This page does not know this mistake, so it names no cause.';
-  const dumpOf = (dir) => {
-    const r = ['python', 'python3'].map((py) => spawnSync(py, ['build.py', '--dump-book', 'data', '--content', dir], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } })).find((x) => x.status === 0);
+  const dumpOf = (dir, book = 'data') => {
+    const r = ['python', 'python3'].map((py) => spawnSync(py, ['build.py', '--dump-book', book, '--content', dir], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } })).find((x) => x.status === 0);
     return JSON.parse(r.stdout).widgets.filter((w) => w.d.checks);
   };
   const res = (w) => words(w.locator('.rd-res')), hints = (w) => w.locator('.rd-help button'), area = (w) => w.locator('textarea');
   const over = async (w) => { await w.locator('.rd-w-body[aria-busy], [aria-busy=true]').first().waitFor({ state: 'detached', timeout: 90000 }).catch(() => {}); await w.page().waitForFunction((e) => !e.querySelector('[aria-busy=true]') && !/^Stop$/.test(e.querySelector('.rd-main-btn').textContent), await w.elementHandle(), { timeout: 90000 }); };
   const go = async (w, code) => { if (code !== undefined) await area(w).fill(code); await w.locator('.rd-main-btn').click(); await over(w); return res(w); };
   const failedLines = (w) => w.locator('.rd-checks li').evaluateAll((l) => l.map((x) => { const [state, name] = [x.querySelector('b').textContent.trim(), x.childNodes[1].textContent], [want, got] = [...x.querySelectorAll('pre')].map((e) => e.textContent), last = x.querySelector('pre ~ p:last-child'); return { state, name, want, got, cause: last && /^Likely cause/.test(last.textContent) ? last.textContent : '' }; }));
-  const open = async (at, id, name, more = {}) => { const p = await visit({ at, hash: '#book/data/' + id, ...more }); await shown(p); await p.waitForTimeout(80); await listen(p); return [p, box(p, name)]; };
+  const open = async (at, id, name, more = {}, book = 'data') => { const p = await visit({ at, hash: `#book/${book}/${id}`, ...more }); await shown(p); await p.waitForTimeout(80); await listen(p); return [p, box(p, name)]; };
 
   // Every step of every project: the answer passes, each mistake that the author describes is recognised, and the others are not.
   const at = await bookSite({ all: true }), real = fs.existsSync(new URL('../src/content/books/data/07-may.md', import.meta.url)) ? await bookSite({ content: 'src/content' }) : null;
-  for (const [home, dir] of [[at, 'tests/fixtures/book'], ...(real ? [[real, 'src/content']] : [])]) {
-    const steps = dumpOf(dir);
-    check(steps.length > 1 && steps.flatMap((s) => s.known).length > 2, dir + ': at least two steps and three planted mistakes', steps.length);
+  for (const [home, dir, book] of [[at, 'tests/fixtures/book', 'data'], ...(real ? Object.keys(COURSES).map((c) => [real, 'src/content', c]) : [])]) {
+    const steps = dumpOf(dir, book);
+    check(steps.length > 1 && steps.flatMap((s) => s.known).length > 2, `${dir}, ${book}: at least two steps and three planted mistakes`, steps.length);
     for (const s of steps) {
-      const [p, w] = await open(home, s.section, s.title), name = s.section + '/' + s.id;
+      const shows = (t) => flat(t.replace(/`([^`]*)`/g, '$1'));      // code in a cause stands there without its marks
+      const [p, w] = await open(home, s.section, s.title, {}, book), name = s.section + '/' + s.id;
       for (const code of [s.key, ...(s.accept || [])]) { const said = await go(w, code); check(PASS.test(said) && !/Failed|Not checked|cause/.test(said) && !await hints(w).count(), `${name}: a right answer passes every check, and there is no hint`, said); }
       for (const m of s.known) {
-        const said = await go(w, m.code), hit = m.check ? (await failedLines(w)).find((x) => x.name === m.check) : { state: 'Failed.', cause: said };
-        check(!PASS.test(said) && hit.state === 'Failed.' && hit.cause.includes('Likely cause: ' + m.text) && said.split('Likely cause: ').every((x, k) => !k || x.startsWith(m.text)) && !said.includes(UNKNOWN) && await hints(w).count() === 1, `${name}: the mistake "${m.text.slice(0, 40)}" is recognised at its check, and no other`, said);
+        const text = shows(m.text), said = await go(w, m.code), hit = m.check ? (await failedLines(w)).find((x) => x.name === m.check) : { state: 'Failed.', cause: said };
+        check(!PASS.test(said) && hit.state === 'Failed.' && flat(hit.cause).includes('Likely cause: ' + text) && said.split('Likely cause: ').every((x, k) => !k || x.startsWith(text)) && !said.includes(UNKNOWN) && await hints(w).count() === 1, `${name}: the mistake "${m.text.slice(0, 40)}" is recognised at its check, and no other`, said);
       }
-      const forbids = ((s.d.needs || [])[1] || []).map(([, say]) => say), refused = [];
+      const forbids = ((s.d.needs || [])[1] || []).map(([, say]) => shows(say)), refused = [];
       for (const code of s.reject || []) {
         const said = await go(w, code), lack = forbids.find((x) => said.includes(x));
         if (lack) { refused.push(lack); check(!PASS.test(said) && !/Likely cause|Expected|does not know/.test(said) && (said.match(/Failed\./g) || []).length === 1 && await hints(w).count() === 1, `${name}: the right output without the work is refused, with the reply of the author`, said); continue; }

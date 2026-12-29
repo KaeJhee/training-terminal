@@ -1,6 +1,6 @@
 {
   "title": "Testing AI Output",
-  "final": false,
+  "final": true,
   "common_words": ["recipe", "mixture", "verdict", "bias", "leak", "bag", "caught"],
   "chapters": [
     {

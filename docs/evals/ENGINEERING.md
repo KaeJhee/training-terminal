@@ -1,6 +1,6 @@
 # Testing AI Output: what to build
 
-The course is one more book with the id `evals`. The engine of the first course carries it: two languages in one book, files, a world, the judge of a guided project, the ladder of hints. That is described in `docs/data/ENGINEERING.md` and not repeated here. This file holds only what is missing, as numbered jobs.
+The course is one more book with the id `evals`. The engine of the first course carries it: two languages in one book, files, a world, the judge of a guided project, the ladder of hints. That is described in `docs/data/ENGINEERING.md` and not repeated here. This file holds only what was missing, as numbered jobs. All of them are done, and the course is open since job 15 (2026-12-29). `docs/evals/world/`, which many of them name, was the place of the snippets until then.
 
 T = `src/index.template.html`, B = `build.py`, R = `book-reader.js`. Line numbers are those of commit `3c83f9c`. "Tried" means that a scout built it in a throw-away copy with a stub course; the rest was read in the code.
 
@@ -163,24 +163,31 @@ Somebody who has not seen the keys does steps 7.1 to 7.8 in the page (a draft op
 
 ### Job 15. Release
 
-`"final": true`; `CHANGELOG.md` under v5.0.0, without a new number; `README.md` (21, 50, 137 to 139, 176, 186, 218, 229, 233), `docs/PRODUCT.md`, `docs/COMMANDS.md`, `docs/ARCHITECTURE.md` (116, 212), `docs/v5/READER.md` 424, the comment at B:5741. The full suite. Then `docs/evals/world/` may go, as with the first course: first a script finds each snippet of `cells/` in the chapters, and the facts live in the gate already (`tests/evals_world.py`).
+**Done.** `final` is on: the course opens from the first screen, the greeting, the palette, `help`, `book evals` and its address. No new version number, and this job changed no byte of another book. `docs/evals/world/` is gone. Before that, a script looked for each of its snippets in the chapters, as text and as the build reads them: all 134 blocks were there, letter by letter, and the chapters have no others. Its programs ran in the page once more, 2,858 of them, without a difference. And `reader.mjs PROJECT`, which knew only the project of the first course, now does the steps of every course in the reader itself: each right answer, all 210 known mistakes with their causes, and the wrong answers that nobody described.
 
-**Proof:** `tools/suite.sh full`; offline after one visit; the page of version 5.0.0 with an old record in `ghost.course.v1` keeps it.
+What `check.py` alone had proved, and where it is proved now:
 
-## 3. How a snippet is judged today
+| It proved | Now |
+|---|---|
+| each wrong answer of a task has its reply | `tests/fixtures/book_replies.evals.json`, run by the gate. The script found two wrong answers that stood twice, with an old reply that no reader could get; the second copies are out |
+| the untouched start of each project step hears a cause | the eight starts stand in the same file, each with its reply |
+| 68 facts about the data | `tests/evals_world.py`, since job 5 |
+| the examples and their outputs, all answers, all known mistakes | `tests/book_gate.py --book evals` |
+| words of a section, links to the glossary and to other books | `build.py`, as errors, since the book is `final` |
 
-`docs/evals/world/check.py` uses the repository's own parts, not a copy of them: it writes `cells/*.md` into a throw-away book, lets `build.py --dump-book` read it, and gives the result to `tests/book_bench.py` and `tests/lib/step_checks.py`. So the grammar is the one of the final book. Rules it adds: each wrong answer has the reply that the reader will get; the untouched start of a project step hears a cause; 34 signs a line; at least one other right answer and two wrong ones for each task; the widget words of a section stay under its target, counted with a checkpoint of 95 words (the first course has 94 on average); every id stands once in COURSE.md, and each link of COURSE.md to another book leads to a section; the data here and in the book are the same. `leak.py` does the same for `tests/answer_leak.mjs`.
+Not carried over: that COURSE.md names every id, that a task has at least one other right answer and two wrong ones, that no line has more than 34 signs (`build.py` says so as a notice; this course has none), and that the example `few-and-many` shows no test question. Whoever changes a cell looks at these by hand.
 
-It takes the chapters from `COURSES` in `build.py`.
+To take the course back: `"final": false` in `src/content/books/evals/book.json`, then `python build.py`. A learner's record waits unread.
+
+**Proof:** `tools/suite.sh full`; offline after one visit; a page of the release before, with a record in `ghost.course.v1`, and then this page: the record is as it was.
+
+## 3. How a snippet was judged before job 15
+
+`docs/evals/world/check.py` used the repository's own parts, not a copy of them: it wrote `cells/*.md` into a throw-away book, let `build.py --dump-book` read it, and gave the result to `tests/book_bench.py` and `tests/lib/step_checks.py`. So the grammar was the one of the final book. Rules it added: each wrong answer has the reply that the reader will get; the untouched start of a project step hears a cause; 34 signs a line; at least one other right answer and two wrong ones for each task; the widget words of a section stay under its target, counted with a checkpoint of 95 words (the first course has 94 on average); every id stands once in COURSE.md, and each link of COURSE.md to another book leads to a section; the data here and in the book are the same. `leak.py` did the same for `tests/answer_leak.mjs`.
 
 ## 4. In the page, and not checked
 
-Checked in job 5: every example, start, key, right and wrong answer, planted mistake and check of a step ran in the page's own Python and SQLite in Edge, with the files and tables of the course laid out as for a cell. Page: Python 3.14.2 with SQLite 3.39.0, and SQLite 3.54.1 for SQL cells. Here: CPython 3.14.4 and the SQL bench. 1,063 Python and 72 SQL programs gave the same output and the same error in both; 354 of them stand beside an output of the book and gave that. The slowest took 46 ms. Run it again when cells have changed:
-
-```
-python docs/evals/world/check.py --programs FILE
-PLAYWRIGHT_MODULE=... CHANNEL=msedge node docs/evals/world/page.mjs FILE
-```
+Checked in job 5: every example, start, key, right and wrong answer, planted mistake and check of a step ran in the page's own Python and SQLite in Edge, with the files and tables of the course laid out as for a cell. Page: Python 3.14.2 with SQLite 3.39.0, and SQLite 3.54.1 for SQL cells. Here: CPython 3.14.4 and the SQL bench. 1,063 Python and 72 SQL programs gave the same output and the same error in both; 354 of them stand beside an output of the book and gave that. The slowest took 46 ms. The last run, in job 15, had 2,639 Python and 219 SQL programs, and no difference. The script is in the history of the repository (`docs/evals/world/page.mjs`).
 
 Not checked:
 

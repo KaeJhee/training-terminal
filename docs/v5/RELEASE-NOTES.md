@@ -39,6 +39,15 @@ There is a book for SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Each has s
 - It uses SQL and Python, and both really run. New to SQL? The first page tells you what to read before.
 - The last chapter is a project that you do alone, in seven steps. If a step is not right yet, the page shows what it expected and what came. If it knows your mistake, it names the likely cause. If not, it says so. Hints open one at a time.
 
+## New since the release: a course on testing AI
+
+**Testing AI Output** came on 29 December, too. An AI tool always sounds sure. Is it right? You find out with numbers, in seven chapters: say what a good answer is, build a set of test questions, write checks in code, use a second AI as a judge and test that judge, tell a better version from a lucky one, and decide.
+
+- Type `book evals`, or use the link on the first screen. It is always open, and nothing in it is graded.
+- It uses Python and SQL, and both really run. The first page tells you where to start and what to read before.
+- **No AI runs in this page.** All answers in the course are invented and saved. Nothing is sent anywhere, and nothing costs money.
+- The last chapter is a project of eight steps. You test a tool that turns questions into SQL, and you write the verdict: may the office use it?
+
 ## Better: the questions you know
 
 All 350 questions were read again, with their hints and lessons. Where a question used a word that nobody had explained, the text is new. The first questions of every track also answer more kindly now: they say what is right, and what to change.
@@ -58,7 +67,7 @@ Do you think your right answer was refused? That can happen, most of all in an u
 ## Good to know
 
 - **Progress codes.** `share` gives a longer code once you have done some of the first steps. It starts with `GT2-`. An older version of this page cannot read it. Old codes that start with `GT1-` work here as before.
-- **No internet?** After your first visit the page also works offline. Python needs the internet the first time you use it, about 10 MB. So does each book and each glossary, and the course, the first time you open it.
+- **No internet?** After your first visit the page also works offline. Python needs the internet the first time you use it, about 10 MB. So does each book, each glossary and each course, the first time you open it.
 - **Two windows open?** Reload the older one when it offers that.
 - **Private, as before.** No account and no tracking. Your progress stays in your browser.
 
@@ -70,4 +79,4 @@ We would rather tell you than let you find out.
 - **No Safari.** We tested WebKit, the engine inside Safari, on a Windows computer, also without a connection. Safari itself, on a Mac, iPhone or iPad, was not tried.
 - **No screen reader.** The page is built for one, and programs checked the parts that a program can check. Nobody has listened to it.
 - **No graphics card.** Real compilers checked the CUDA and HIP code of the books. It has never run on a GPU. What those programs print was worked out on an ordinary processor.
-- **No real beginner.** AI helpers read every book, and the lessons of the first tiers, in the role of somebody who has never coded. That is not the same as a person. If you are that person and get stuck, the text is to blame, not you.
+- **No real beginner.** AI helpers read every book, both courses, and the lessons of the first tiers, in the role of somebody who has never coded. That is not the same as a person. If you are that person and get stuck, the text is to blame, not you.

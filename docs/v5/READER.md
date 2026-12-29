@@ -1,7 +1,7 @@
 # v5.0.0 Foundations: the book reader, glossary and transition
 
 Section owner: READER. Base: `d6ea028`. Requirement ids start with **R**. The look is shown in `docs/v5/mock-reader.html` (section 11).
-Sibling sections: `ENGINEERING.md` (E.., storage, build, GuidedEngine), `BOOK-CPP.md` (B.., content), `LEARNING.md` (L..). [README.md](README.md) has the contracts and the build plan. This file owns the fence and markup syntax, the reader's commands, look and behaviour, and the fields of `ghost.book.v1`. The course Databases and Data Cleaning (`docs/data/`) is one more book in this reader, with the id `data`: what is different there is in 8.3.
+Sibling sections: `ENGINEERING.md` (E.., storage, build, GuidedEngine), `BOOK-CPP.md` (B.., content), `LEARNING.md` (L..). [README.md](README.md) has the contracts and the build plan. This file owns the fence and markup syntax, the reader's commands, look and behaviour, and the fields of `ghost.book.v1`. The courses Databases and Data Cleaning (`docs/data/`) and Testing AI Output (`docs/evals/`) are two more books in this reader, with the ids `data` and `evals`: what is different there is in 8.3.
 Code is cited by function or constant name in `src/index.template.html` unless another file is named. "Shell" means the terminal page as it is today.
 
 ## 0. Decisions in one page
@@ -446,9 +446,9 @@ Keys and caps are E's (section 8.1 there): `ghost.book.v1` 65,536 characters, cl
 
 ### 8.3 A course
 
-A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there is one, `data`. Reader, history, widgets and rules are those of this file. The differences:
+A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there are two, `data` and `evals`. Reader, history, widgets and rules are those of this file. The differences:
 
-- **Ways in:** the list of the courses on the first screen (from `COURSES`: a link and one line for each), the greeting, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
+- **Ways in:** the list of the courses on the first screen (from `COURSES`: a link and one line for each), the greeting, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`, and the same with `evals`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
 - **Two languages:** each block, widget and question names its own (docs/data/ENGINEERING.md 3.2), and the tag of a cell shows it.
 - **The world of a cell:** the course's tables for SQL, its files for Python, laid out anew before each run (4 there).
 - **Steps:** a cell with named checks, known mistakes and hints that open one at a time (R171-R175, 11 there).
@@ -514,12 +514,12 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T17 | Reset clears, import keeps, two tabs, broken storage | R170 |
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T20 | The fixture books of the other six tracks, at 1280 dark and 375 paper: every widget, contrast, targets, no sideways scrolling; cells, tables, thread numbers, who stops the code, links between books | R62, R81, R84, R85, R106, R107 |
-| PROJECT | The steps of a guided project, on the sample of the course and on its chapter 7: answers, known and unknown mistakes, the report, the hints, keyboard, what is announced, 360 px | R171-R175 |
+| PROJECT | The steps of a guided project, on the sample of the course `data` and on chapter 7 of each course: answers, known and unknown mistakes, the report, the hints, keyboard, what is announced, 360 px | R171-R175 |
 | T23 | What the writers of a course asked for: 34 signs at 360 px in every box, a line too many in a step, the copy buttons, a reply for a program without an end | R73, R85, R171, R178 |
 | WORK | The learner's own code: kept, reset, passed, the file out and in, two tabs, full and broken storage, limits, `reset`, a phone, offline | R180-R189 |
 | WORK2 | Ways to lose it that two people found: Reset twice, a file over a passed step or over long code, a clock set back, a tab without room, steps passed at the same moment, a file of 20,000 cells; and whether every sentence about what is kept is true | R183-R187, R190, R191 |
 | COURSE | A course on its sample: every way in, two languages on one page, its tables and files, its own record, `reset` and import, a draft shows nothing | 8.3 |
-| SHIPPED | The page as built: with no book, with the C++ book, and the course from the first screen to a reload without a connection | 8, 8.3 |
+| SHIPPED | The page as built: with no book, with the C++ book, and each course from the first screen to a reload without a connection | 8, 8.3 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |
 | WRITTEN | Each real book as far as it is written (`WRITTEN:python` for one), by the Next link, at 1280 dark and 360 paper: every page, widget, scene and word card; no sideways scrolling, code included; only the records of the book, its words and the badges change | R59, R101 |
 

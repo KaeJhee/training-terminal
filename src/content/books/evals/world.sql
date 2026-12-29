@@ -1,4 +1,4 @@
--- The tables of every SQL cell. `python docs/evals/world/check.py` compares them with the files.
+-- The tables of every SQL cell. `python tests/book_gate.py --book evals` compares them with the files.
 CREATE TABLE cases (id TEXT, topic TEXT, kind TEXT, source TEXT, v1 TEXT, v2 TEXT, v3 TEXT, v4 TEXT);
 INSERT INTO cases VALUES
 ('Q01','hours','plain','desk','pass','pass','pass','pass'),

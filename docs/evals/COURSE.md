@@ -1,18 +1,21 @@
 # Testing AI Output: the course
 
-The plan for the second course beside the books. Facts and sources: [FACTS.md](FACTS.md). What the engine still needs, and the jobs: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets: as in the first course (`docs/v5/LEARNING.md` 7, `READER.md` 5, `docs/data/ENGINEERING.md` 4 and 11).
+The plan of the second course beside the books. The course is built and open since job 15 (2026-12-29); `src/content/books/evals/` is what counts now. Facts and sources: [FACTS.md](FACTS.md). What was built, and the jobs: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets: as in the first course (`docs/v5/LEARNING.md` 7, `READER.md` 5, `docs/data/ENGINEERING.md` 4 and 11).
 
-**Every snippet stands in `world/cells/`**, not here: 60 examples (`body id=`), 53 tasks, 8 project steps, 7 scenes, 6 predicts and anatomies. A task there has its start, key, other right answers, wrong answers, the reply to each of them, and its output. This file names them by id. The invented data is in `world/files/` and `world/world.sql`.
+**Every snippet stands in the chapters**, not here: 60 examples (`body id=`), 53 tasks, 8 project steps, 7 scenes, 6 predicts and anatomies. A task there has its start, key, other right answers, wrong answers and its output. This file names them by id. The invented data is in `files/` and `world.sql` beside the chapters.
+
+While the text was written, the snippets stood in `docs/evals/world/cells/`, with a copy of the data and three scripts. That folder is gone: before it was removed, a script found each of its snippets in the chapters, letter by letter. The scripts are in the history of the repository, and these do their work now:
 
 | Command | Does |
 |---|---|
-| `python docs/evals/world/check.py` | runs every example, task, right and wrong answer and project step with the repository's own benches (SQLite of the page and Python), compares each reply, checks widths and word budgets, and proves 68 facts about the data (`tests/evals_world.py`), and follows the links of this file |
-| `python docs/evals/world/check.py --write` | the same, and writes the `output` and `expect` blocks anew |
-| `python docs/evals/world/check.py --only judge` | one chapter or section; `--words` lists the words in widgets beside each target; `--replies FILE` writes the wrong answers with their replies and keeps the right ones; `--programs FILE` writes all programs for `page.mjs` |
-| `node docs/evals/world/page.mjs FILE` | runs these programs in the page's own Python and SQLite, and compares |
-| `python docs/evals/world/leak.py` | the repository's leak test over all snippets, against the graded questions of SQL and Python (about four minutes) |
+| `python tests/book_gate.py --book evals` | runs every example, task, right and wrong answer and project step (SQLite of the page and Python), compares each reply, and proves 68 facts about the data, each red on a broken copy (`tests/evals_world.py`) |
+| `python build.py` | takes the rows of a file that the text shows from the file itself, counts the words, asks for each link, and puts every text through the voice lint. `python build.py --dump-book evals` prints what it read |
+| `node tests/answer_leak.mjs --track evals` | 0 findings against the graded questions of SQL and Python |
+| `node tests/reader.mjs WRITTEN:evals SHIPPED` | walks through every page in a browser, at 1280 and 360 px; then opens the course as a learner does, and without a connection |
 
-`p-...` ids are small programs behind a `predict`. `reply:` lines exist only in `world/cells/`: a writer copies a cell **without** them, and `check.py --replies` keeps them for the gate.
+What a reader types, and the reply that it must get, stands in `tests/fixtures/book_replies.evals.json`: right answers in other words, all wrong ones of the tasks, and the untouched start of each project step. `p-...` ids are small programs behind a `predict`.
+
+Where a section below names `world/`, `check.py` or `leak.py`, it tells how the course was made.
 
 ## 1. The reader, and what they can do at the end
 
@@ -29,7 +32,7 @@ At the end the reader can, without help:
 7. notice after the release that something has moved, and find out what;
 8. build a whole test for a tool that turns English into SQL, and explain it to somebody else.
 
-That is the daily work of a junior AI quality analyst. The course promises the work, not the job title.
+That is what testing the output of an AI is about, day by day.
 
 **Said openly, on the welcome page and in 1.1:** all answers, marks and verdicts in this course are invented and saved. No AI runs in the page, nothing is sent anywhere, nothing costs anything. What the tools say was written by hand so that each lesson is true. The numbers say nothing about any real product.
 
@@ -302,7 +305,7 @@ Before it: chapters 1 to 6; p:exp.exceptions. Every step starts from the state i
 
 ### 5.1 The checks, the known mistakes and the hints
 
-Their words, and the program that makes each mistake, stand in `world/cells/7-scribe.md`; the gate proves that each program gets its own cause and no other, and that the untouched start of each step hears a cause, too. `expect` adds "Nothing is missing, and nothing is left over" as the last check, except in 7.8.
+Their words, and the program that makes each mistake, stand in `src/content/books/evals/07-scribe.md`; the gate proves that each program gets its own cause and no other, and that the untouched start of each step hears a cause, too. `expect` adds "Nothing is missing, and nothing is left over" as the last check, except in 7.8.
 
 | Step | Checks | Known mistakes |
 |---|---|---|

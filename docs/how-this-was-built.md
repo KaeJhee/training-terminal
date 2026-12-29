@@ -23,7 +23,7 @@ reviewed by a person before they shipped.
   Rust's accept and reject cases run through the same grader the page uses
   (`tests/qa_harness.py` and a browser parity check).
 - **The books are run, not only read.** The code blocks, exercises and outputs
-  of the seven books go through a program: the real language for Python, SQL
+  of the seven books and of both courses go through a program: the real language for Python, SQL
   and JavaScript, a real compiler for Rust, C++, CUDA and HIP. CUDA and HIP
   code then runs on an ordinary processor, because there is no GPU here. Only
   code that a book shows as dangerous is never run. Each
