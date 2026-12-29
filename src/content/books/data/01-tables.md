@@ -2,7 +2,7 @@
 
 New to SQL? Then read chapters 1 and 2 of the <<sec:sql:beg.tables|SQL book>> first, and its page <<sec:sql:ama.null>>. Making tables comes late in that book, so <<sec:data:tables.once>> explains it here in short.
 
-Winnie Wimpernel hires out musical instruments. She writes every hire on one big sheet. Her father Cuthbert, who runs the storeroom, looks over her shoulder. "Six hires," he says. "Four," says Winnie. Both of them have counted, and both can count.
+Winnie Wimpernel hires out musical instruments. She writes every hire on one big sheet. Her father Cuthbert, who runs the storeroom, looks over her shoulder. "Six hires," he says. "Four," says Winnie. Both have counted, and both can count.
 
 ```sql body id=the-sheet
 SELECT ref, thing, pieces,
@@ -21,7 +21,7 @@ H103 | stand  | 2      | Little Thunder Brass | NULL
 H104 | drum   | 3      | Damp Squib Quartet   | 555-0120
 ```
 
-`H101` is the number of a hire. Winnie calls it the ref. Look down that column: H101 stands there twice. The school took cellos and music stands, and each thing got a line. So Cuthbert counted lines, and Winnie counted hires.
+`H101` is the number of a hire. Winnie calls it the ref. H101 stands there twice. The school took cellos and music stands, and each thing got a line. So Cuthbert counted lines, and Winnie counted hires.
 
 ### Say it in one sentence
 
@@ -49,13 +49,15 @@ step: The second try fits every row.
     H102 violin
 ```
 
-The sentence is a promise. While it holds, you know what you count and what a sum adds up. When it breaks, every number from the table is in doubt. So write it down first, before you think about any column.
+The sentence is a promise. While it holds, you know what you count and what a sum adds up. When it breaks, every number from the table is in doubt. So write it down first, before any column.
 
 ### Test the sentence
 
 `COUNT(*)` counts <<sec:sql:intro.counting|the rows>>. `DISTINCT` shows <<sec:sql:intro.distinct|each value once>>. Put them together, and `COUNT(DISTINCT band)` tells you how many different bands there are. Empty places do not count.
 
-Here that gives 3 bands in 6 rows. So "one row is one band" is wrong as well. Only when both numbers are equal can the sentence be right. And even then it may break tomorrow, unless the table itself takes care. That comes in <<sec:data:tables.keys>>.
+Here that gives 3 bands in 6 rows, so "one row is one band" is wrong as well. If one column names the row, both numbers must be equal.
+
+Our sentence needs two columns. Then show each pair once: `SELECT DISTINCT ref, thing FROM sheet`. That gives 6 rows, as many as the sheet has, so the sentence holds. It may still break tomorrow, unless the table itself takes care: see <<sec:data:tables.keys>>.
 
 ```widget predict id=p-rows-of-h103
 lang: sql
@@ -65,6 +67,9 @@ code:
   SELECT COUNT(*) FROM sheet
   WHERE ref = 'H103';
 answer: 2
+wrong: 2 rows => Yes, two rows. The answer itself is the bare number.
+wrong: two rows => Yes, two rows. The answer itself is the bare number.
+wrong: Two rows => Yes, two rows. The answer itself is the bare number.
 wrong: 1 => One hire, yes. But the star counts rows.
 wrong: 8 => Those are the pieces. The star counts rows.
 why: Two things on one hire, so two rows.
@@ -144,7 +149,7 @@ step: Then the next customer rings, and she forgets the other. Now the list says
     stand School 555-0110 read
 ```
 
-The phone of the school is one fact, and it stands in many rows. That is a [[repeated-fact|repeated fact]]. Each copy is one more place to forget. Winnie is exact, and it happened to her all the same. The more hires the school has, the longer she has to search.
+The phone of the school is one fact, and it stands in many rows. That is a [[repeated-fact|repeated fact]]. Each copy is one more place to forget. Winnie is exact, and it happened to her all the same.
 
 ### Give it a table of its own
 
@@ -195,15 +200,32 @@ key:
 accept: SELECT DISTINCT band, phone FROM sheet WHERE phone IS NULL OR phone <> '555-0110';
 reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands SELECT DISTINCT band, phone FROM sheet; SELECT name, phone FROM bands;
 reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('Dapplewick School', '555-0110'); SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('Dapplewick', '555-0101'); SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('School', '555-0101'); SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('dapplewick school', '555-0101'); SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('Dapplewick School', '5550101'); SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('Dapplewick School', '555 0101'); SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('555-0101', 'Dapplewick School'); SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'), ('Dapplewick School', '555-0101'), SELECT name, phone FROM bands;
+reject: CREATE TABLE bands (name TEXT, phone TEXT); INSERT INTO bands VALUES ('Little Thunder Brass', NULL), ('Damp Squib Quartet', '555-0120'); ('Dapplewick School', '555-0101'); SELECT name, phone FROM bands;
+reject: SELECT DISTINCT band, phone FROM sheet WHERE phone <> '555-0110';
 expect:
   Little Thunder Brass | NULL
   Damp Squib Quartet | 555-0120
   Dapplewick School | 555-0101
 coach: ,\s*555- => Without quote marks, 555-0101 is a sum: 555 minus 101.
+coach: '\s*\)\s*,?\s*[Ss][Ee][Ll][Ee][Cc][Tt] => Behind the last row goes a semicolon. It ends the list.
+coach: ;\s*\(\s*' => The list ended at the semicolon. Put a comma there, and the semicolon behind your row.
 coach: \)\s*\(\s*' => Between two rows goes a comma.
+coach: (<>|!=|[Nn][Oo][Tt])[^;]*555-0110 => That leaves out Little Thunder Brass too. Its phone is NULL, and NULL gives no clear yes.
 coach: 555-0110 => 0110 is the slip of the pen. The school said 0101.
-coach: [Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt] => The school is there twice. Which phone is right?
-miss: One band is missing. Give it a row like the other two.
+coach: [Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt](?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => The school is there twice. Which phone is right?
+coach: '555-0101'\s*,\s*' => The name comes first, then the phone.
+coach: ^(?![\s\S]*'Dapplewick School')[\s\S]*\(\s*'[^()]*\)\s*,\s*\(\s*'[^()]*\)\s*,\s*\(\s*' => The name must match the sheet, letter for letter: Dapplewick School.
+coach: ^(?=[\s\S]*[Ii][Nn][Ss][Ee][Rr][Tt])(?![\s\S]*[Ss][Cc][Hh][Oo][Oo][Ll]) => One band is missing. Give it a row like the other two.
+coach: ^(?=[\s\S]*[Ii][Nn][Ss][Ee][Rr][Tt])(?![\s\S]*'Dapplewick School') => The name must match the sheet, letter for letter: Dapplewick School.
+coach: ^(?=[\s\S]*[Ii][Nn][Ss][Ee][Rr][Tt])(?![\s\S]*'555-0101') => Three bands, good. Now copy the phone sign by sign, with its line: 555-0101.
+miss: The list needs three rows: each band once, with its phone.
 hint: The semicolon ends the list. Put a comma there, then your row.
 ```
 
@@ -220,7 +242,7 @@ choose: A hire in March cost 64.00. Prices go up in April. Must that row change?
 
 ## A number that never changes {#tables.keys}
 
-The hire has to say which band it is for. How should it do that? By name? In Dapplewick, two choirs call themselves Tin Gate Choir, and they do not speak to each other.
+The hire has to say which band it is for. By name? In Dapplewick, two choirs call themselves Tin Gate Choir, and they do not speak to each other.
 
 ```widget scene id=three-names
 title: Three ways to name a band
@@ -253,7 +275,7 @@ INSERT INTO bands VALUES
   ('0007', 'Tin Gate Choir');
 ```
 
-0007 is taken, so the whole `INSERT` is refused. Not even the school gets in. The message calls a rule a constraint. To notice a double quickly, the database keeps all keys in a sorted list, an [[index]].
+0007 is taken, so the whole `INSERT` is refused. The message calls a rule a constraint. To notice a double quickly, SQLite keeps the keys of this table in a sorted list, an [[index]].
 
 `NOT NULL` means that the place may not stay empty. SQLite, the database behind this page, has a gap here: `PRIMARY KEY` alone lets in a text key that is missing. So write both.
 
@@ -285,12 +307,14 @@ output:
 
 ### Skip it, and go on
 
-`INSERT OR IGNORE` skips a row that breaks a rule of the table, and takes the rest. It does so without a word. That is fine for a test like the next one. In a real load you want to hear about it: see <<sec:data:load.twice>> and <<sec:data:checks.stop>>. One rule it cannot skip, the link in <<sec:data:tables.links>>.
+`INSERT OR IGNORE` skips a row that breaks a rule of the table, and takes the rest. It does so without a word. That is fine for a test like the next one. When you fill a table from a real file, you want to hear about it: see <<sec:data:load.twice>> and <<sec:data:checks.stop>>.
+
+Two rules still stop the whole `INSERT`. You meet them in <<sec:data:tables.rules>> and <<sec:data:tables.links>>.
 
 ```widget cell id=turn-away
 lang: sql
 title: Two must stay outside
-task: Two of these four rows must not get in. Give the table a key, so that it skips them by itself.
+task: Two of these four rows must not get in. Give the table a key, so that it skips them by itself. Change only the table.
 code:
   CREATE TABLE bands (
     id TEXT,
@@ -314,19 +338,26 @@ key:
 accept: CREATE TABLE bands (id TEXT NOT NULL UNIQUE, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
 reject: CREATE TABLE bands (id TEXT PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
 reject: CREATE TABLE bands (id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL); INSERT INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id INT NOT NULL PRIMARY KEY, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
+reject: CREATE TABLE bands (id TEXT NOT NULL, name TEXT NOT NULL); INSERT OR IGNORE INTO bands VALUES ('0007', 'Dapplewick School'), ('0007', 'Tin Gate Choir'), (NULL, 'Little Thunder Brass'), ('0012', 'Damp Squib Quartet'); SELECT id, name FROM bands;
 expect:
   0007 | Dapplewick School
   0012 | Damp Squib Quartet
-coach: \bid\s+[Ii][Nn][Tt] => As a number, 0007 became 7. And the band without a number was given one.
+coach: ^(?![\s\S]*[Ii][Gg][Nn][Oo][Rr][Ee]) => Keep OR IGNORE. A plain INSERT stops at the first bad row and takes none.
+coach: \w\s+name\s+[Tt][Ee][Xx][Tt] => There is no comma in front of name.
+coach: \bid\s+[Ii][Nn][Tt][Ee][Gg][Ee][Rr]\s[^,]*[Pp][Rr][Ii][Mm][Aa][Rr][Yy] => As a number, 0007 became 7. And the band without a number was given one.
+coach: \bid\s+[Ii][Nn][Tt] => As a number, 0007 became 7. A card number is a text.
 coach: ^(?![\s\S]*([Pp][Rr][Ii][Mm]|[Uu][Nn][Ii][Qq])) => Nothing says yet that a number may not repeat.
-coach: \bid\s+[Tt]\w+\s+(?![^,]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => A band without a number got in. SQLite wants NOT NULL as well.
+coach: \bid\s+[Tt]\w+(?![^,]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => A band without a number got in. SQLite wants NOT NULL as well.
 miss: The number may not repeat, and it may not be missing.
 hint: Two rules go behind id TEXT, one for each bad row.
 ```
 
 ### In Snowflake
 
-Many companies keep their data in a database called Snowflake. You can write `PRIMARY KEY` and `UNIQUE` on a standard table there, but they are not enforced: doubles get in. So look for them yourself, as in <<sec:data:checks.links>>.
+Many companies use a database called Snowflake. You can write `PRIMARY KEY` and `UNIQUE` on a standard table there, but they are not enforced: doubles get in. So look for them yourself, as in <<sec:data:checks.links>>.
 
 You can now choose a key, and you know what it does not promise.
 
@@ -338,7 +369,7 @@ choose: The same band gets two cards, 0103 and 0110. Does the primary key notice
   ( ) Yes, a band is there once | The key only looks at the numbers.
   (x) No, the numbers are different | Yes. UNIQUE on something else can help.
 choose: What does `INSERT OR IGNORE` do with a row that breaks a rule of the table?
-  (x) It skips the row and says nothing | Yes. Good for a test, risky in a real load.
+  (x) It skips the row and says nothing | Yes. Good for a test, risky with a real file.
   ( ) It lets the row in | The rule still holds.
   ( ) It stops at that row | That is a plain INSERT.
 ```
@@ -362,21 +393,21 @@ SELECT SUM(fee) = 0.3 FROM try;
 0
 ```
 
-Two things went wrong. The school had card 0007, and now it has a 7. The last line adds up the two fees, 0.1 and 0.2, and asks whether that makes 0.3. The answer 0 means no.
+The school had card 0007, and now it has a 7. The last line asks whether 0.1 and 0.2 make 0.3. The answer 0 means no.
 
-### An ID is a text
+### A card number is a text
 
-An ID is the number that names a thing, like the one on a card. You never add two of them. So it is a name that happens to be made of digits. A number column throws the zeros in front away, even if you wrote <<sec:sql:beg.values|quote marks>>. Only `TEXT` keeps them. Phone numbers belong there too.
+An ID is a name, even if it is made of digits. You never add two of them. A number column throws the zeros in front away, even if you wrote <<sec:sql:beg.values|quote marks>>. Only `TEXT` keeps them, for phone numbers too. If the database counts the IDs up by itself, 1, 2, 3, there is no zero to lose, and `INTEGER` is fine.
 
 ### Money is a whole number
 
-`REAL` is for numbers with a point. The computer stores most of them only nearly, as you would write 0.33 for a third. 0.1 is one of them. The slips are tiny, but a sum collects them, and `=` sees each one.
+`REAL` is for numbers with a point. The computer stores most of them, such as 0.1, only nearly, as you would write 0.33 for a third. The slips are tiny, but a sum collects them, and `=` may stumble over them.
 
-So count in the [[smallest-unit|smallest unit]] there is. A florin has 100 cents, and 64.00 florins are 6400 cents. Whole numbers in an `INTEGER` column are exact. Put the unit into the name of the column: `cents`, not `fee`. Then nobody has to guess.
+So count in the [[smallest-unit|smallest unit]] there is. A florin has 100 cents, and 64.00 florins are 6400 cents. Whole numbers in an `INTEGER` column are exact. Put the unit into the name of the column: `cents`, not `fee`.
 
 ### A day starts with the year
 
-SQLite has no type for days, so a day is a text. Two texts are compared from the left, <<sec:sql:ama.ranges|sign by sign>>. Write `2026-03-02`: year, month, day, each with all its digits. Then the earlier day is also the smaller text, and sorting works by itself. Winnie writes the day first. See what that does:
+SQLite has no type for days, so here we keep a day as a text. Two texts are compared from the left, <<sec:sql:ama.ranges|sign by sign>>. Write `2026-03-02`: year, month, day, each with all its digits. Then the earlier day is also the smaller text, and sorting works by itself. Winnie writes the day first. See what that does:
 
 ```widget predict id=p-day-as-text
 lang: sql
@@ -387,14 +418,20 @@ code:
        < '03/02/2025'
     AS comes_first;
 answer: 1
+wrong: yes => Yes is right, and SQL writes it as 1.
+wrong: Yes => Yes is right, and SQL writes it as 1.
+wrong: no => By the calendar you are right. But these are texts, and 02 is less than 03.
+wrong: No => By the calendar you are right. But these are texts, and 02 is less than 03.
 wrong: 0 => By the calendar you are right. But these are texts, and 02 is less than 03.
 why: The text looks at the 02 and the 03, and never gets to the year.
 ```
 
+One helper for the task: `typeof(cents)` names the kind of a value, such as `integer` or `real`.
+
 ```widget cell id=right-types
 lang: sql
 title: Repair the tidy table
-task: Keep the zeros of the band, and store the fees in cents: 64.00 and 30.10 florins. Show band, day and cents.
+task: Keep the zeros of the band, and store the fees in a column cents: 64.00 and 30.10 florins. Leave the SELECT as it is.
 code:
   CREATE TABLE hires (
     band INTEGER, day TEXT,
@@ -402,7 +439,8 @@ code:
   INSERT INTO hires VALUES
     ('0007', '2026-03-02', 64.00),
     ('0012', '2026-03-03', 30.10);
-  SELECT band, day, fee FROM hires;
+  SELECT band, day, cents,
+    typeof(cents) FROM hires;
 key:
   CREATE TABLE hires (
     band TEXT, day TEXT,
@@ -410,18 +448,42 @@ key:
   INSERT INTO hires VALUES
     ('0007', '2026-03-02', 6400),
     ('0012', '2026-03-03', 3010);
-  SELECT band, day, cents FROM hires;
-reject: CREATE TABLE hires (band TEXT, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 64.00), ('0012', '2026-03-03', 30.10); SELECT band, day, cents FROM hires;
-reject: CREATE TABLE hires (band INTEGER, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 3010); SELECT band, day, cents FROM hires;
+  SELECT band, day, cents,
+    typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 64.00), ('0012', '2026-03-03', 30.10); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band INTEGER, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 3010); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, fee REAL); INSERT INTO hires VALUES ('0007', '2026-03-02', 64.00), ('0012', '2026-03-03', 30.10); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, fee REAL); INSERT INTO hires VALUES ('0007', '2026-03-02', 64.00), ('0012', '2026-03-03', 30.10); SELECT band, day, fee FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, fee REAL); INSERT INTO hires VALUES ('0007', '2026-03-02', 64.00), ('0012', '2026-03-03', 30.10); SELECT band, day, fee * 100 AS cents, typeof(fee * 100) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, fee REAL); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 3010); SELECT band, day, fee, typeof(fee) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, cents REAL); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 3010); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, cents TEXT); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 3010); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 310); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, fee REAL, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 64.00), ('0012', '2026-03-03', 30.10); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 64), ('0012', '2026-03-03', 30); SELECT band, day, cents, typeof(cents) FROM hires;
+reject: CREATE TABLE hires (band TEXT, day TEXT, cents INTEGER); INSERT INTO hires VALUES ('0007', '2026-03-02', 6400), ('0012', '2026-03-03', 3010); SELECT band, cents FROM hires;
 expect:
-  0007 | 2026-03-02 | 6400
-  0012 | 2026-03-03 | 3010
+  0007 | 2026-03-02 | 6400 | integer
+  0012 | 2026-03-03 | 3010 | integer
 coach: \(\s*0\d => An ID needs its quote marks, or it is a number.
-coach: ^(?=[\s\S]*\b6400\b)[\s\S]*\bband\s+[Ii][Nn][Tt] => The fees are right. The band is still a number, and numbers have no zeros in front.
-coach: \bcents\b[\s\S]*64\.00 => The column says cents, and the values are still florins.
-miss: Two columns need work: the band loses its zeros, and the fee is still in florins.
+coach: ,\s*2026\s*- => A day is a text here, so it needs quote marks.
+coach: ^(?![\s\S]*\bcents\s+[A-Za-z]+\s*[,)])[\s\S]*\bband\s+[Ii][Nn][Tt] => Two columns need work. The band loses its zeros, and the money needs a column cents.
+coach: ^(?![\s\S]*\bcents\s+[A-Za-z]+[^,]*[,)]) => The band keeps its zeros now. Next the money: it needs a column cents, for whole numbers.
+coach: ^(?=[\s\S]*\b6400\b)(?=[\s\S]*\b3010\b)[\s\S]*\bband\s+[Ii][Nn][Tt][\s\S]*\bcents\s+[Ii][Nn][Tt] => The fees are right. The band is still a number, and numbers have no zeros in front.
+coach: \bband\s+([Ii][Nn][Tt]|[Rr][Ee][Aa][Ll]|[Nn][Uu][Mm]) => The band is still a number, and numbers have no zeros in front.
+coach: \bcents\s+([Rr][Ee][Aa][Ll]|[Ff][Ll][Oo][Aa][Tt]|[Dd][Oo][Uu][Bb][Ll][Ee]) => REAL is for numbers with a point. Whole cents belong in an INTEGER column.
+coach: \bcents\s+([Tt][Ee][Xx][Tt]|[Cc][Hh][Aa][Rr]|[Vv][Aa][Rr][Cc][Hh][Aa][Rr]) => Cents get added up, so they are a number and no text.
+coach: ^[^;]*\bfee\b[^;]*\bcents\s => cents takes the place of fee. Each row has three values, so the table has three columns.
+coach: ,\s*'?(64|30)(\.\d+)?'?\s*\) => The column says cents, and the values are still florins.
+coach: ^(?![\s\S]*\b6400\b[\s\S]*\b3010\b) => Check the amounts. A florin is 100 cents, so 30.10 is 30 times 100, and 10 more.
+coach: ^(?![\s\S]*[Ss][Ee][Ll][Ee][Cc][Tt]\s+band\s*,\s*day\s*,\s*cents\s*,\s*[Tt][Yy][Pp][Ee][Oo][Ff]) => The table looks right. Put the SELECT back: band, day, cents and typeof(cents).
+miss: Go column by column: the band and the day are texts, the cents are whole numbers.
 hint: One florin is 100 cents, so 2.50 florins would be 250.
 ```
+
+### In Snowflake
+
+There, `NUMBER(10, 2)` keeps 64.10 as it is, with two places behind the point. `DATE` is a type for days, so use it in place of a text.
 
 You can now store an ID, a price and a day so that nothing gets lost.
 
@@ -431,8 +493,8 @@ choose: A hire costs 64.00 florins. What goes into the column `cents`?
   ( ) 64.00 | Still florins, and with a point in it.
   (x) 6400 | Yes. A whole number, and it is exact.
 choose: In which form do days sort by time, although they are text?
-  ( ) 02/03/2026 | The day comes first, so all the seconds of a month stand together.
-  ( ) 2 March 2026 | Then April comes before March, by the alphabet.
+  ( ) 02/03/2026 | The day comes first, so the 2nd of May stands beside the 2nd of March.
+  ( ) 2 March 2026 | The day comes first again. 10 April stands before 2 March, because 1 is less than 2.
   (x) 2026-03-02 | Yes. The year first, then the month, then the day.
 ```
 
@@ -461,7 +523,7 @@ H2  | NULL   | null
 H3  | two    | text
 ```
 
-It does not. [[check-rule|CHECK]] holds a test, and each new row must take it. The test here is `pieces > 0`. H1 passes, as it should. H2 has no number at all. H3 has a word. `typeof` tells you what kind of value really sits there. Why did they get in?
+It does not. [[check-rule|CHECK]] holds a test, and each new or changed row must take it. The test here is `pieces > 0`. H1 passes. H2 has no number at all. H3 has a word. `typeof` tells you what kind of value really sits there. Why did they get in?
 
 ### No answer is not a no
 
@@ -488,7 +550,9 @@ step: Is NULL more than 0? No answer. So nobody stops H103, and it walks in.
     H103 NULL read
 ```
 
-So put `NOT NULL` beside the test. And the word? SQLite puts every text above every number, so for SQLite "two" is more than 0. Ask for the kind as well: `typeof` answers `integer` for a whole number. There is a shorter way. The word `STRICT` behind the closing bracket makes SQLite refuse a word in a number column, and most other databases always do.
+So put `NOT NULL` beside the test. And the word? SQLite puts every text above every number, so for SQLite "two" is more than 0. Ask for the kind as well. In a column `name`, this lets in texts only: `CHECK (typeof(name) = 'text')`. The answer of `typeof` is itself a text, so what you compare it with needs quote marks. A column may have two tests: write the second `CHECK` behind the first, without a comma.
+
+`STRICT` behind the closing bracket is a shorter way: SQLite then refuses a word in a number column, as most other databases always do. But it stops the whole `INSERT`, even with `OR IGNORE`. The task below wants the bad rows skipped, so it needs `typeof`.
 
 ```widget anatomy id=column-rules
 lang: sql
@@ -521,14 +585,14 @@ INSERT INTO hires VALUES
    '2026-04-05');
 ```
 
-H107 is still out, so its `back` is NULL. No answer, no refusal, and this time that is what we want. H122 would come back a day before it leaves, so it is refused.
+H107 is still out, so its `back` is NULL. No answer, no refusal: here that is what we want. H122 would come back a day before it leaves, so it is refused.
 
-A rule knows what is possible. It does not know what happened. If Cuthbert writes 4 and sent 5, no `CHECK` will notice. More about rules is in <<sec:sql:mas.upsert>>.
+A rule knows what is possible, not what happened. If Cuthbert writes 4 and sent 5, no `CHECK` will notice. The SQL book says more about rules, on its page <<sec:sql:mas.upsert>>.
 
 ```widget cell id=four-guards
 lang: sql
 title: Keep three of them out
-task: Only the first row is a real hire. Add the rules that keep out the other three.
+task: Only the first row is a real hire. Add the rules that keep out the other three. Change only the table.
 code:
   CREATE TABLE hires (
     ref TEXT NOT NULL PRIMARY KEY,
@@ -555,16 +619,41 @@ accept: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NU
 reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
 reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
 reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)) STRICT; INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer' OR pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer', pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = integer AND pieces > 0)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = integer)); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) AND typeof(pieces) = 'integer'); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) typeof(pieces) = 'integer'); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0 typeof(pieces) = 'integer')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = 'number')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0) CHECK (typeof(pieces) = 'text')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (typeof(pieces) = 'integer')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER CHECK (pieces > 0) CHECK (typeof(pieces) <> 'text')); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK pieces > 0); INSERT OR IGNORE INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
+reject: CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL CHECK (pieces > 0)) STRICT; INSERT INTO hires VALUES ('H101', 4), ('H102', 0), ('H103', NULL), ('H104', 'two'); SELECT ref, pieces FROM hires;
 expect:
   H101 | 4
-coach: \)\s*[Ss][Tt][Rr][Ii][Cc][Tt] => STRICT refuses the word, and it stops the whole load. This table has to skip that row and go on: ask with typeof.
-coach: typeof[^']*'[^']*[A-Z] => The answer of typeof has small letters only, such as 'text'.
-coach: [Tt][Yy][Pp][Ee][Oo][Ff] => The kind is checked. Now go through the rows that are still wrong, one by one.
-coach: ^(?=[\s\S]*[Cc][Hh][Ee][Cc][Kk])(?![\s\S]*\bpieces\s[^;]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => The 0 is out. CHECK lets a NULL pass, and SQLite puts a word above every number.
-coach: [Cc][Hh][Ee][Cc][Kk] => One left. Ask for the kind of value with typeof(pieces).
+coach: ^(?![\s\S]*[Ii][Gg][Nn][Oo][Rr][Ee]) => Keep OR IGNORE. A plain INSERT stops at the first bad row and takes none.
+coach: \)\s*[Ss][Tt][Rr][Ii][Cc][Tt] => STRICT refuses the word, and it stops the whole INSERT. This table has to skip that row and go on: ask with typeof.
+coach: [Cc][Hh][Ee][Cc][Kk]\s+[^(\s] => The test behind CHECK stands in brackets.
+coach: [Cc][Hh][Ee][Cc][Kk]\s*\([^()]*(\([^()]*\)[^()]*)?\)\s*; => One bracket closes the CHECK, and one more closes the table.
+coach: [Cc][Hh][Ee][Cc][Kk]\s*\([^()]*(\([^()]*\)[^()]*)?\)\s*([Aa][Nn][Dd]|&|,?\s*[Tt][Yy][Pp][Ee][Oo][Ff]|,?\s*\(|,?\s*pieces) => The two tests are not joined yet. Give the second one a CHECK of its own, behind the first.
+coach: (\d|')\s*,?\s*([Tt][Yy][Pp][Ee][Oo][Ff]|pieces\s*[<>]) => The two tests are not joined yet. Give the second one a CHECK of its own, behind the first.
+coach: [Tt][Yy][Pp][Ee][Oo][Ff]\s*\([^)]*\)\s*(=|==|<>|!=|[Ii][Ss])\s*[A-Za-z] => typeof answers with a text. So the kind behind the = needs quote marks.
+coach: [Tt][Yy][Pp][Ee][Oo][Ff][^']*'[^']*[A-Z] => The answer of typeof has small letters only, such as 'text'.
+coach: [Tt][Yy][Pp][Ee][Oo][Ff]\s*\([^)]*\)\s*==?\s*'(?!integer') => typeof has its own words. Which one stands beside the 4 of H1, in the answer further up?
+coach: [Tt][Yy][Pp][Ee][Oo][Ff][\s\S]*\b[Oo][Rr]\s+(?![Ii][Gg][Nn][Oo][Rr][Ee])|\b[Oo][Rr]\s+[Tt][Yy][Pp][Ee][Oo][Ff] => With OR, one yes is enough. Here both tests must say yes.
+coach: >=\s*0 => 0 is at least 0, so it still gets in.
+coach: ^(?=[\s\S]*[Tt][Yy][Pp][Ee][Oo][Ff])(?![\s\S]*(>|<|[Bb][Ee][Tt][Ww][Ee][Ee][Nn]|[Ii][Nn]\s*\()) => The kind is checked. But 0 is a whole number too, so it needs a test of its own.
+coach: ^(?=[\s\S]*([Tt][Yy][Pp][Ee][Oo][Ff]|[Bb][Ee][Tt][Ww][Ee][Ee][Nn]))(?![\s\S]*\bpieces\s[^;]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => The empty place still needs its rule, NOT NULL.
+coach: [Tt][Yy][Pp][Ee][Oo][Ff] => The kind is there. Now check the names and the brackets: typeof has a pair, and each CHECK has one.
+coach: ^(?=[\s\S]*[Cc][Hh][Ee][Cc][Kk]\s*\(\s*(pieces\s*(>\s*0|>=\s*1|<>\s*0|!=\s*0)|0\s*<))(?![\s\S]*\bpieces\s[^;]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => The 0 is out. CHECK lets a NULL pass, and SQLite puts a word above every number.
+coach: [Cc][Hh][Ee][Cc][Kk]\s*\(\s*(pieces\s*(>\s*0|>=\s*1|<>\s*0|!=\s*0)|0\s*<) => One left. Ask for the kind of value with typeof(pieces).
 miss: Three rows are wrong in three ways: a 0, an empty place, and a word.
 hint: A column may have more than one CHECK, one behind the other, without a comma.
-hint: typeof gives a text, so compare it with a text in quote marks.
+hint: You want whole numbers only. Look up the kind of the 4 in the answer further up.
 ```
 
 ### In Snowflake
@@ -577,7 +666,7 @@ You can now write rules that keep out what cannot be true.
 choose: A column has `CHECK (n > 0)` and no other rule. A row comes with NULL. What happens?
   (x) It gets in | Yes. NULL gives no answer, and only a clear no keeps a row out.
   ( ) It is refused | For that you need NOT NULL as well.
-  ( ) It becomes 0 | SQL does not fill in a value by itself.
+  ( ) It becomes 0 | A CHECK only tests a value. It never changes one.
 choose: The van took 5 stands, and somebody typed 4. Can a `CHECK` notice?
   ( ) Yes, if the test is good enough | No test inside the table has seen the van.
   (x) No, 4 is allowed | Yes. Allowed is not the same as true.
@@ -585,9 +674,9 @@ choose: The van took 5 stands, and somebody typed 4. Can a `CHECK` notice?
 
 ## A signpost to another row {#tables.links}
 
-Hire H110 is for band 0999. Winnie goes through her cards, twice. There is no 0999. A guitar is on its way to nobody.
+Hire H110 is for band 0999. Winnie goes through her cards, twice. No 0999. A guitar is on its way to nobody.
 
-Let us put the two tables side by side. The band in a hire is a signpost: it points at a row in another table.
+The band in a hire is a signpost: it points at a row in another table.
 
 ```widget scene id=signpost-to-nobody
 title: Where does it point?
@@ -629,13 +718,13 @@ INSERT INTO hires VALUES
   ('H110', '0999');
 ```
 
-`REFERENCES bands(id)` says where the signpost points: at the column `id` of `bands`.
-
 ### The switch
 
-In SQLite this rule sleeps until you wake it. That is the first line. `PRAGMA` is SQLite's word for a setting, or for a question about the database itself. From then on, every new row is checked.
+In SQLite this rule sleeps until you wake it. That is the first line. `PRAGMA` is SQLite's word for a setting, or for a question about the database itself. From then on, every new or changed link is checked. And a band that still has hires cannot be deleted.
 
-The rows that are already there are not. If you want to know about them, ask `PRAGMA foreign_key_check;`. It gives one row for each orphan: the table, the number of the row, the table it points at, and the number of the link. Links are counted from 0.
+The switch is not stored in the database. Every program that opens the database must turn it on again, each time.
+
+Old rows are not checked. To ask about them, write `PRAGMA foreign_key_check;`. It gives one row for each broken link: the table, the number of the row, the table it points at, and the number of the link. Links are counted from 0.
 
 ### On which side?
 
@@ -659,7 +748,7 @@ piece: bands(id) | where to | The table, and in brackets its key.
 ```widget cell id=who-is-this
 lang: sql
 title: Find the orphan
-task: One hire belongs to nobody. Say in the table that hires.band points at bands.id. Then the last line finds it.
+task: One hire belongs to nobody. Say in the table hires that the column band points at the id in bands. Then the last line finds it.
 code:
   CREATE TABLE bands (
     id TEXT NOT NULL PRIMARY KEY);
@@ -689,12 +778,27 @@ key:
   PRAGMA foreign_key_check;
 accept: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL, FOREIGN KEY (band) REFERENCES bands(id)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
 reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY REFERENCES bands(id), band TEXT NOT NULL); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCE bands(id)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES cards(id)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES band(id)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES bands.id); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL, REFERENCES bands(id)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES bands(id); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
+reject: CREATE TABLE bands (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE hires (ref TEXT NOT NULL PRIMARY KEY, band TEXT NOT NULL REFERENCES bands(ref)); INSERT INTO bands VALUES ('0007'), ('0012'); INSERT INTO hires VALUES ('H101', '0007'), ('H102', '0012'), ('H110', '0999'); PRAGMA foreign_key_check;
 expect:
   hires | 3 | bands | 0
-coach: [Ff][Oo][Rr][Ee][Ii][Gg][Nn]_[Kk][Ee][Yy][Ss] => With the switch on, the row is refused, and nothing is left to find. Leave the switch out here.
+coach: ^(?=[\s\S]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss])[\s\S]*[Ff][Oo][Rr][Ee][Ii][Gg][Nn]_[Kk][Ee][Yy][Ss] => With the switch on, the row is refused, and nothing is left to find. Leave the switch out here.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+\w+\s*\. => The link is nearly there. Behind the table goes no dot: its column stands in brackets.
+coach: \b[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee]\b => Nearly: the word is REFERENCES, with an s at the end.
+coach: ,\s*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss] => No comma in front of REFERENCES. It belongs to the column before it.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+\w+\s*\([^)]*\)\s*; => One bracket closes the column, and one more closes the table.
 coach: \bref\s[^,]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn] => Now the refs look for a band. The link belongs behind the column band.
 coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+hires => That points at the hires. The bands are in the other table.
-miss: No link, no orphan. Say behind the column band where it points.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+[Bb][Aa][Nn][Dd]\b => The link is there, but the table is called bands, with an s.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+(?![Bb][Aa][Nn][Dd][Ss]\b) => Behind REFERENCES goes the table bands, then its key in brackets.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+[Bb][Aa][Nn][Dd][Ss]\s*\(\s*(?![Ii][Dd]\b) => The link is there. In its brackets goes the key of bands.
+coach: ^(?![\s\S]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]) => No link, no orphan. Say behind the column band where it points.
+miss: Compare your line with the picture above: the column, its rules, the link.
 hint: The word is REFERENCES. Behind it go a table, and its key in brackets.
 ```
 
@@ -715,7 +819,7 @@ choose: Every hire must have a band. Is `REFERENCES` enough?
   (x) No, it needs `NOT NULL` as well | Yes. A link alone may be empty.
 choose: A table is full of old orphans. You turn the switch on. What happens to them?
   ( ) They are deleted | The switch deletes nothing.
-  ( ) You get an error at once | It watches new rows only.
+  ( ) You get an error at once | It does not look back. It checks what is added, changed or deleted from now on.
   (x) Nothing happens to them | Yes. Ask PRAGMA foreign_key_check to find them.
 ```
 
@@ -790,9 +894,9 @@ H101 | stand
 H103 | stand
 ```
 
-`INSERT INTO` with a `SELECT` behind it fills a table from a question. No `VALUES` this time.
+`INSERT INTO` with a `SELECT` behind it fills a table from a question.
 
-The line with the key says: a ref may repeat, a thing may repeat, but the pair may not.
+The line with the key says: a ref may repeat, a thing may repeat, but the pair may not. In a real database both columns also get `REFERENCES`, or orphans come in. We leave that out here, so that you see the key.
 
 Where does the number of pieces live? "Two stands" is no fact about H101 alone, for it has cellos as well. It is none about stands either, since another hire may take six. It belongs to the pair, so it stands in the link table.
 
@@ -857,14 +961,23 @@ key:
   FROM hire_things;
 reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing, pieces)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, PRIMARY KEY (ref, thing), pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL PRIMARY KEY, thing TEXT NOT NULL PRIMARY KEY, pieces INTEGER NOT NULL); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL PRIMARY KEY, thing TEXT NOT NULL, pieces INTEGER NOT NULL, PRIMARY KEY (ref, thing)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
+reject: CREATE TABLE hire_things (ref TEXT NOT NULL, thing TEXT NOT NULL, pieces INTEGER NOT NULL PRIMARY KEY (ref, thing)); INSERT OR IGNORE INTO hire_things VALUES ('H101', 'cello', 2), ('H101', 'stand', 2), ('H103', 'stand', 2), ('H101', 'cello', 5); SELECT ref, thing, pieces FROM hire_things;
 expect:
   H101 | cello | 2
   H101 | stand | 2
   H103 | stand | 2
+coach: [Pp][Rr][Ii][Mm][Aa][Rr][Yy][\s\S]*[Pp][Rr][Ii][Mm][Aa][Rr][Yy] => A table has only one PRIMARY KEY. Here it is one line of its own, for both columns.
+coach: \bpieces\s+[^,()]*[Pp][Rr][Ii][Mm][Aa][Rr][Yy]\s+[Kk][Ee][Yy]\s*\( => The line with the key needs a comma in front of it.
+coach: [Kk][Ee][Yy]\s*\([^()]*\)\s*; => One bracket closes the key, and one more closes the table.
+coach: [Kk][Ee][Yy]\s*\([^()]*\)\s*, => The line with the key comes last, behind all the columns.
 coach: [Kk][Ee][Yy]\s*\([^)]*pieces => With pieces in the key, 2 cellos and 5 cellos are two different facts.
 coach: \bthing\s[^,]*[Pp][Rr][Ii][Mm][Aa][Rr][Yy] => Now only one hire may have a stand.
 coach: \bref\s[^,(]*[Pp][Rr][Ii][Mm][Aa][Rr][Yy] => With ref alone as the key, a hire may have one thing only.
-miss: The key is a pair. Which two columns name one row together?
+miss: The key is a pair, on the last line of the table. Which two columns name one row together?
 hint: A key of two columns stands on a line of its own, behind the last column.
 ```
 
@@ -885,7 +998,7 @@ choose: Three hires have two different things each. How many rows does the link 
 
 Old Mr Ludlam has rented out pianos for forty years. Now he retires, and the Wimpernels take over his notebook. His nephew typed it into a file. Fermata, the goat, has already eaten the cover.
 
-The file lies in the table `raw_ludlam` as it came, all of it text. The column `line` says where in the file a row stood. Line 1 held the names of the columns. Look at lines 4 to 7. `BETWEEN` takes both ends and all that lies in the middle:
+The file lies in the table `raw_ludlam` as it came, each column a text. We added `line`, a number: it says where in the file a row stood. Line 1 held the names of the columns. Look at lines 4 to 7. `BETWEEN` takes both ends and all in the middle:
 
 ```sql body id=ludlams-lines
 SELECT line, no, piano, customer
@@ -902,9 +1015,9 @@ line | no | piano | customer
 7    | 11 | P1    | Dapplewick Baths
 ```
 
-Rental 10 is there twice, and P1 looks shorter than its neighbours. Keep both in mind.
+Rental 10 is there twice, and P1 looks shorter than its neighbours.
 
-You have four tasks, and nothing in them is new. If one resists, go back to the page it names.
+You have four tasks, and each names the page to go back to.
 
 ### What is one line?
 
@@ -922,22 +1035,25 @@ key:
   FROM raw_ludlam;
 reject: SELECT COUNT(*), COUNT(DISTINCT customer) FROM raw_ludlam;
 reject: SELECT COUNT(*), MAX(no) FROM raw_ludlam;
+reject: SELECT MAX(line), COUNT(DISTINCT no) FROM raw_ludlam;
 expect:
   9 | 8
-coach: [Tt]\s*[(]?\s*customer => That counts the customers. Which column names the rental?
-coach: [Mm][Aa][Xx] => The highest number is not how many there are. Here it is even a text.
+coach: [Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\s*[(]?\s*customer => That counts the customers. Which column names the rental?
+coach: [Mm][Aa][Xx] => The highest number is not how many there are. COUNT counts.
 miss: Two numbers: all lines, then each no once.
 hint: It works as with the refs.
 ```
 
 ### A home for the pianos
 
-A rental points at a piano, so the pianos come first. Each has a number on its back: P and two digits. That is the key, and <<sec:data:tables.keys>> says what a key needs in SQLite. The other rules are in <<sec:data:tables.rules>>. A list of allowed words goes into a `CHECK` with `IN`, as in `CHECK (size IN ('small', 'big'))`. Nobody knows when some pianos were bought. That is a gap, and no mistake. The line with `--` in front is a note for you, and SQL skips it.
+A rental points at a piano, so the pianos come first. Each has a number on its back: P and two digits. That is the key, and <<sec:data:tables.keys>> says what a key needs in SQLite. The other rules are in <<sec:data:tables.rules>>. Nobody knows when some pianos were bought: a gap, and no mistake.
+
+Two things are new. `IN` checks a list of words, each in quote marks: `CHECK (size IN ('small', 'big'))`. And SQL skips a line that starts with `--`: it is a note for you. This book has a table `pianos` already, so yours is called `own_pianos`.
 
 ```widget cell id=ws1-pianos
 lang: sql
 title: A table from nothing
-task: Make a table own_pianos with id, kind and bought. The id is a text and the key. The kind is upright or grand and nothing else. The day bought may be missing. Two rows stay.
+task: Make a table own_pianos with id, kind and bought. The id is a text and the key. The kind is upright or grand and nothing else. The day bought may be missing. Two rows stay. Leave the INSERT as it is.
 code:
   -- your table goes here
   INSERT OR IGNORE
@@ -969,26 +1085,46 @@ key:
 reject: CREATE TABLE own_pianos (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT NOT NULL); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN (upright, grand)), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind = 'upright' OR 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('Upright', 'Grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand'), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE new_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT) INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('upright', 'grand')), bought TEXT); INSERT OR IGNORE INTO own_pianos VALUES ('P01', 'upright', '1998-05-02'), ('P03', 'grand', NULL), ('P03', 'upright', '2001-10-11'), ('P08', 'banjo', '2003-03-20'), (NULL, 'upright', '2005-07-07'), ('P09', NULL, '2010-01-15'); SELECT id, kind, bought FROM own_pianos;
 expect:
   P01 | upright | 1998-05-02
   P03 | grand | NULL
 coach: ^(?![\s\S]*[Cc][Rr][Ee][Aa][Tt][Ee]) => The table is not there yet. CREATE TABLE goes above the INSERT.
+coach: [Tt][Aa][Bb][Ll][Ee]\s+(?!own_pianos\b|[Ii][Ff]\b) => The INSERT looks for a table called own_pianos.
+coach: \)\s*[Ii][Nn][Ss][Ee][Rr][Tt] => The table ends with a semicolon, in front of the INSERT.
+coach: [Cc][Hh][Ee][Cc][Kk]\s+[^(\s] => The test behind CHECK stands in brackets.
+coach: [\w)]\s+(kind|bought)\s+[Tt][Ee][Xx][Tt] => There is a comma missing between two columns.
+coach: [Tt][Ee][Xx][Tt]\s*; => The bracket of the table is not closed yet.
+coach: [Nn][Uu][Ll][Ll]\s+[Ii][Nn]\b => The list goes into a CHECK, as in the example above.
+coach: [Ii][Nn]\s*\([^()]*'\s+' => Between two words of the list goes a comma.
+coach: [Ii][Nn]\s*\(\s*[A-Za-z] => The words in the list are texts, so each needs quote marks.
+coach: [Ii][Nn]\s*\([^()]*\)\s*,\s*bought => Two brackets close there: one for the list, one for the CHECK.
+coach: [Oo][Rr]\s+' => Each side of OR needs a whole test. IN with a list is shorter.
+coach: [Cc][Hh][Ee][Cc][Kk][^;]*'[A-Z] => Small and capital letters count in a text. The rows say upright and grand.
+coach: \bid\s+[Ii][Nn][Tt] => P01 is no number, so the id is a text.
 coach: \bbought\s+[Tt]\w+\s[^;]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll] => The day bought may be missing, so NOT NULL is too strict there.
-coach: \bid\s+[Tt]\w+\s+(?![^,]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll])[^,]*[Kk][Ee][Yy] => A piano without an id got in. Most databases refuse that in a key. SQLite does not, unless you add NOT NULL: see 1.3, A number that never changes.
+coach: ^(?![\s\S]*([Pp][Rr][Ii][Mm]|[Uu][Nn][Ii][Qq])) => P03 is there twice. The id must be the key.
+coach: \bid\s+[Tt]\w+(?![^,]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => A piano without an id got in. Most databases refuse that in a key. SQLite does not, unless you add NOT NULL: see 1.3, A number that never changes.
 coach: ^(?![\s\S]*[Cc][Hh][Ee][Cc][Kk]) => Nothing keeps the banjo out yet.
-coach: \bkind\s+[Tt]\w+\s(?![^;]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => A piano without a kind got in. The CHECK gives no answer for NULL, and that counts as a pass.
+coach: \bkind\s+[Tt]\w+(?![^;]*[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll]) => A piano without a kind got in. The CHECK gives no answer for NULL, and that counts as a pass.
 miss: Go column by column. What must each one refuse?
 hint: Two columns may not be empty.
 ```
 
 ### Who has which piano?
 
-Each rental points at a piano and at a renter, so its table has two links. They work as in <<sec:data:tables.links>>. One wrong piano has slipped in, and one renter whom nobody knows. Leave the switch off: you want to find both, not to be stopped by the first.
+Each rental points at a piano and at a renter, so its table has two links. They work as in <<sec:data:tables.links>>. One wrong piano has slipped in, and one renter whom nobody knows. Leave the switch off, or the first orphan stops you. This time the check is a `SELECT`: it shows the row, and the table it points at.
 
 ```widget cell id=ws1-rentals
 lang: sql
 title: Two links
-task: Each rental has one piano and one renter. Add both links. Two rentals point at nothing: let the last line find them.
+task: Each rental has one piano and one renter. Add both links. Two rentals point at nothing: let the check at the end find them.
 code:
   CREATE TABLE own_pianos (
     id TEXT NOT NULL PRIMARY KEY);
@@ -1007,7 +1143,8 @@ code:
   INSERT INTO rentals VALUES
     (7, 'P01', 1), (8, 'P1', 2),
     (9, 'P02', 5);
-  PRAGMA foreign_key_check;
+  SELECT rowid, parent
+  FROM pragma_foreign_key_check;
 key:
   CREATE TABLE own_pianos (
     id TEXT NOT NULL PRIMARY KEY);
@@ -1028,20 +1165,39 @@ key:
   INSERT INTO rentals VALUES
     (7, 'P01', 1), (8, 'P1', 2),
     (9, 'P02', 5);
-  PRAGMA foreign_key_check;
-reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); PRAGMA foreign_key_check;
+  SELECT rowid, parent
+  FROM pragma_foreign_key_check;
+accept: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL, renter INTEGER NOT NULL, FOREIGN KEY (renter) REFERENCES renters(id), FOREIGN KEY (piano) REFERENCES own_pianos(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+accept: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL, renter INTEGER NOT NULL, FOREIGN KEY (piano) REFERENCES own_pianos(id), FOREIGN KEY (renter) REFERENCES renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL, renter INTEGER NOT NULL REFERENCES renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id) renter INTEGER NOT NULL REFERENCES renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters(name)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES pianos(id), renter INTEGER NOT NULL REFERENCES renters(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES customers(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES renters(id), renter INTEGER NOT NULL REFERENCES own_pianos(id)); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters(id); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
+reject: CREATE TABLE own_pianos (id TEXT NOT NULL PRIMARY KEY); CREATE TABLE renters (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE rentals (no INTEGER PRIMARY KEY, piano TEXT NOT NULL REFERENCES own_pianos(id), renter INTEGER NOT NULL REFERENCES renters.id); INSERT INTO own_pianos VALUES ('P01'), ('P02'); INSERT INTO renters VALUES (1, 'Rosa Tamm'), (2, 'Edda Voss'); INSERT INTO rentals VALUES (7, 'P01', 1), (8, 'P1', 2), (9, 'P02', 5); SELECT rowid, parent FROM pragma_foreign_key_check;
 expect:
-  rentals | 8 | own_pianos | 1
-  rentals | 9 | renters | 0
-coach: [Ff][Oo][Rr][Ee][Ii][Gg][Nn]_[Kk][Ee][Yy][Ss] => With the switch on, the first orphan stops everything. Leave it out here.
-coach: ^(?=[\s\S]*[Rr][Ee][Ff]\w*\s+own_pianos)(?=[\s\S]*[Rr][Ee][Ff]\w*\s+renters) => Both links are there. Write each behind its own column.
-coach: [Rr][Ee][Ff]\w*\s+own_pianos => That finds P1. Nobody checks the renter yet.
-coach: [Rr][Ee][Ff]\w*\s+renters => That finds renter 5. Nobody checks the piano yet.
+  8 | own_pianos
+  9 | renters
+coach: ^(?=[\s\S]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss])[\s\S]*[Ff][Oo][Rr][Ee][Ii][Gg][Nn]_[Kk][Ee][Yy][Ss] => With the switch on, the first orphan stops everything. Leave it out here.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+\w+\s*\. => The link is nearly there. Behind the table goes no dot: its column stands in brackets.
+coach: \b[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee]\b => Nearly: the word is REFERENCES, with an s at the end.
+coach: ,\s*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss] => No comma in front of REFERENCES. It belongs to the column before it.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+\w+\s*(\([^)]*\))?\s*renter\b => A comma is missing in front of renter.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+\w+\s*\([^)]*\)\s*; => One bracket closes the column, and one more closes the table.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+(?!own_pianos\b|renters\b) => One link names another table. The two you need are own_pianos and renters.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+\w+\s*\(\s*(?!id\b) => In the brackets goes the key of that table. Both keys are called id.
+coach: \bpiano\b[^,]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+renters|\brenter\b[^,]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+own_pianos|\bno\s[^,]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss] => A link stands behind the wrong column. The piano points at own_pianos, and the renter at renters.
+coach: ^(?=[\s\S]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+own_pianos)(?=[\s\S]*[Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+renters) => Both links are there. Now compare the commas and brackets with 1.6, A signpost to another row.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+own_pianos => That finds P1. Nobody checks the renter yet.
+coach: [Rr][Ee][Ff][Ee][Rr][Ee][Nn][Cc][Ee][Ss]\s+renters => That finds renter 5. Nobody checks the piano yet.
 miss: Two columns point somewhere, so both need a link.
 hint: The key of the renters is called id too.
 ```
 
-A key of whole numbers is also the number of the row, so 8 and 9 are the rentals. The last number is the link. SQLite counts the links from the last one up, so 0 is the renter.
+In SQLite, a column that is `INTEGER PRIMARY KEY` is also the number of the row. So 8 and 9 are the rentals.
 
 ### The tuner comes again
 
@@ -1083,11 +1239,13 @@ key:
   FROM tunings;
 reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (tuner, day)); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings;
 reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (piano, day)); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings;
+reject: CREATE TABLE tunings (piano TEXT NOT NULL, tuner TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (piano, tuner, day); INSERT OR IGNORE INTO tunings VALUES ('P01', 'Signe', '2026-01-10'), ('P02', 'Signe', '2026-01-10'), ('P01', 'Signe', '2026-03-10'), ('P01', 'Orla', '2026-01-10'), ('P01', 'Signe', '2026-01-10'); SELECT piano, tuner, day FROM tunings;
 expect:
   P01 | Signe | 2026-01-10
   P02 | Signe | 2026-01-10
   P01 | Signe | 2026-03-10
   P01 | Orla | 2026-01-10
+coach: [Kk][Ee][Yy]\s*\([^()]*\)\s*; => One bracket closes the key, and one more closes the table.
 coach: [Kk][Ee][Yy]\s*\(\s*(tuner\s*,\s*day|day\s*,\s*tuner)\s*\) => Then Signe could tune only one piano a day.
 coach: [Kk][Ee][Yy]\s*\(\s*(piano\s*,\s*day|day\s*,\s*piano)\s*\) => Then a piano could see only one tuner a day.
 coach: [Kk][Ee][Yy]\s*\(\s*(piano\s*,\s*tuner|tuner\s*,\s*piano)\s*\) => Then Signe could never come back to the same piano.

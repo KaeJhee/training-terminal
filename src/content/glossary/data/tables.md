@@ -49,7 +49,7 @@ id: surrogate-key
 term: surrogate key
 also: surrogate keys
 section: tables.keys
-def: A key that is made up only to name the row. It has no other meaning, so it never has to change. Here SQLite counts by itself, because the key is a whole number.
+def: A key that is made up only to name the row. It has no other meaning, so it never has to change. Here SQLite counts by itself, because the column is INTEGER PRIMARY KEY.
 lang: sql
 example:
   CREATE TABLE visits (
@@ -62,7 +62,7 @@ id: index
 term: index
 also: indexes, indices
 section: tables.keys
-def: A sorted list of the values in a column, kept beside the table, so that a value is found quickly. A key gets one by itself. For other columns you make one.
+def: A sorted list of the values in a column, kept beside the table, so that a value is found quickly. In SQLite a primary key made of text gets one by itself, and so does UNIQUE. For a [[foreign-key|foreign key]] you make one.
 lang: sql
 example:
   CREATE INDEX store_day
@@ -83,7 +83,7 @@ id: check-rule
 term: CHECK
 also: check rule, CHECK constraint
 section: tables.rules
-def: A test inside a table that every new row must take. A clear no keeps the row out. A test that gives no answer, because of NULL, lets it in.
+def: A test inside a table that every new or changed row must take. A clear no keeps the row out. A test that gives no answer, because of NULL, lets it in.
 lang: sql
 example:
   CREATE TABLE tunes (
@@ -96,7 +96,7 @@ id: foreign-key
 term: foreign key
 also: foreign keys, REFERENCES
 section: tables.links
-def: A column whose value must stand in another table as a key. It is on the side with the many rows, and it may be empty. SQLite checks it only after PRAGMA foreign_keys = ON.
+def: A column whose value must stand in another table as a key. It is on the side with the many rows, and it may be empty. SQLite checks it only after PRAGMA foreign_keys = ON, said again each time the database is opened.
 lang: sql
 example:
   CREATE TABLE notes (
@@ -125,7 +125,7 @@ def: The table in the middle when many rows here belong to many rows there. One 
 lang: sql
 example:
   CREATE TABLE plays (
-    player TEXT NOT NULL,
-    song TEXT NOT NULL,
+    player TEXT NOT NULL REFERENCES players(id),
+    song TEXT NOT NULL REFERENCES songs(id),
     PRIMARY KEY (player, song));
 see: foreign-key, primary-key, grain
