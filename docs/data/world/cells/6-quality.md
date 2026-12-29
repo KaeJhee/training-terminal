@@ -38,7 +38,9 @@ accept: SELECT CASE WHEN wrong AND flagged THEN 'caught' WHEN wrong THEN 'missed
 accept: SELECT CASE WHEN flagged AND wrong THEN 'caught' WHEN flagged THEN 'false alarm' WHEN wrong THEN 'missed' ELSE 'left alone' END AS box, COUNT(*) AS n FROM audit GROUP BY flagged, wrong;
 needs: Those numbers were typed by hand. Let SQL count the slips of the table audit.
   FROM audit
-made: SELECT 'caught', 3 UNION SELECT 'false alarm', 1 UNION SELECT 'missed', 2 UNION SELECT 'left alone', 14;
+reject:
+  SELECT 'caught', 3 UNION SELECT 'false alarm', 1 UNION SELECT 'missed', 2 UNION SELECT 'left alone', 14;
+reply: Those numbers were typed by hand. Let SQL count the slips of the table audit.
 reject: SELECT CASE WHEN flagged AND wrong THEN 'caught' WHEN flagged THEN 'missed' WHEN wrong THEN 'false alarm' ELSE 'left alone' END AS box, COUNT(*) AS n FROM audit GROUP BY box;
 reply: Two names have changed places. A false alarm is flagged, and the slip was right.
 reject: SELECT CASE WHEN flagged THEN 'caught' WHEN wrong THEN 'missed' ELSE 'left alone' END AS box, COUNT(*) AS n FROM audit GROUP BY box;
@@ -120,7 +122,9 @@ accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(0 = wrong
 accept: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(wrong = 0) AS lazy FROM audit GROUP BY id > 'B10';
 needs: Those lines were typed by hand. Let SQL read the table audit.
   FROM audit
-made: SELECT 0, 0.8, 0.7 UNION SELECT 1, 0.9, 0.8;
+reject:
+  SELECT 0, 0.8, 0.7 UNION SELECT 1, 0.9, 0.8;
+reply: Those lines were typed by hand. Let SQL read the table audit.
 reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(wrong) AS lazy FROM audit GROUP BY summer;
 reply: That is the share of wrong slips. The lazy check is right about all the others.
 reject: SELECT id > 'B10' AS summer, AVG(flagged = wrong) AS ours, AVG(flagged = 0) AS lazy FROM audit GROUP BY summer;
@@ -216,11 +220,21 @@ needs: The numbers are right. But let SUM work out what stands behind the first 
   SUM(flagged AND wrong) * 1.0 / SUM(flagged
 needs: The numbers are right. But let SUM work out what stands behind the second / sign.
   AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong
-made: SELECT 0.75, 0.6;
-made: SELECT SUM(flagged AND wrong) * 1.0 / 4 AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS recall FROM audit;
-made: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, SUM(flagged AND wrong) * 1.0 / 5 AS recall FROM audit;
-made: SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, 0.6 AS recall FROM audit;
-made: SELECT AVG(wrong) FILTER (WHERE flagged), AVG(flagged) FILTER (WHERE wrong) FROM audit;
+reject:
+  SELECT 0.75, 0.6;
+reply: The numbers are right. But let SUM work out what stands behind the first / sign.
+reject:
+  SELECT SUM(flagged AND wrong) * 1.0 / 4 AS prec, SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS recall FROM audit;
+reply: The numbers are right. But let SUM work out what stands behind the first / sign.
+reject:
+  SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, SUM(flagged AND wrong) * 1.0 / 5 AS recall FROM audit;
+reply: The numbers are right. But let SUM work out what stands behind the second / sign.
+reject:
+  SELECT SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS prec, 0.6 AS recall FROM audit;
+reply: The numbers are right. But let SUM work out what stands behind the second / sign.
+reject:
+  SELECT AVG(wrong) FILTER (WHERE flagged), AVG(flagged) FILTER (WHERE wrong) FROM audit;
+reply: The numbers are right. But let SUM work out what stands behind the first / sign.
 reject: SELECT SUM(flagged AND wrong) * 1.0 / SUM(wrong) AS prec, SUM(flagged AND wrong) * 1.0 / SUM(flagged) AS recall FROM audit;
 reply: The two have changed places. Precision looks at what was flagged.
 reject: SELECT SUM(flagged AND wrong) / SUM(flagged) AS prec, SUM(flagged AND wrong) / SUM(wrong) AS recall FROM audit;
@@ -381,11 +395,12 @@ accept:
             + missed * 30)
 needs: Those minutes were typed by hand. Let Python count in the list slips.
   in slips
-made:
+reject:
   print(1, 55)
   print(2, 65)
   print(3, 90)
   print(4, 150)
+reply: Those minutes were typed by hand. Let Python count in the list slips.
 reject:
   slips = (
     [(3, 1), (3, 1), (2, 1),
@@ -856,9 +871,10 @@ accept:
 needs: Those ids were typed by hand. Leave the last two lines as they are, and let draw choose the slips.
   print(draw(web, 7))
   print(draw(phone, 8))
-made:
+reject:
   print(['W106', 'W119', 'W141', 'W150', 'W183'])
   print(['P101', 'P103', 'P105', 'P106', 'P107'])
+reply: Those ids were typed by hand. Leave the last two lines as they are, and let draw choose the slips.
 reject:
   import random
   web = [
@@ -1406,9 +1422,10 @@ accept:
       print(round(share, 3))
 needs: Those shares were typed by hand. Leave the line with the four counts as it was, and let Python do the sum.
   (2, 15), (15, 2)
-made:
+reject:
   print(0.066)
   print(0.274)
+reply: Those shares were typed by hand. Leave the line with the four counts as it was, and let Python do the sum.
 reject:
   for web_wrong, phone_wrong in (
           (2, 15), (15, 2)):
@@ -1642,7 +1659,7 @@ accept:
   print(found)
 needs: That range is right, but typed by hand. Let the function work it out: wilson(), with the two numbers in the brackets.
   wilson(3
-made:
+reject:
   from math import sqrt
 
   def wilson(k, n, z=1.96):
@@ -1658,6 +1675,7 @@ made:
               round(high, 2))
 
   print((0.23, 0.88))
+reply: That range is right, but typed by hand. Let the function work it out: wilson(), with the two numbers in the brackets.
 reject:
   from math import sqrt
 
@@ -2021,9 +2039,10 @@ accept:
             round(kappa, 3))
 needs: Those lines were typed by hand. Leave the loop as it was, and mend the line of luck.
   (5, 6, 17), (10, 11, 17)
-made:
+reject:
   print(0.85, 0.6, 0.625)
   print(0.85, 0.5, 0.7)
+reply: Those lines were typed by hand. Leave the loop as it was, and mend the line of luck.
 reject:
   n = 20
   for winnie, cuthbert, same in (
@@ -2459,7 +2478,9 @@ accept: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 
 accept: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT (SELECT ROUND(AVG(truth), 2) FROM pairs WHERE said), (SELECT ROUND(AVG(said), 2) FROM pairs WHERE truth);
 needs: Those shares were typed by hand. Let SQL count in the table pairs.
   FROM pairs
-made: SELECT 0.67, 0.8;
+reject:
+  SELECT 0.67, 0.8;
+reply: Those shares were typed by hand. Let SQL count in the table pairs.
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(1.0 * SUM(said AND truth) / SUM(truth), 2) AS prec, ROUND(1.0 * SUM(said AND truth) / SUM(said), 2) AS recall FROM pairs;
 reply: Precision first: of the pairs it named, how many were real?
 reject: WITH pairs(said, truth) AS ( VALUES (1, 1), (1, 1), (1, 1), (1, 1), (1, 0), (1, 0), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)) SELECT ROUND(SUM(said AND truth) / SUM(said), 2) AS prec, ROUND(SUM(said AND truth) / SUM(truth), 2) AS recall FROM pairs;
@@ -2580,12 +2601,13 @@ accept:
 needs: Those lines were typed by hand. Leave the five calls as they are, and mend the function.
   print(measures(0, 0, 16))
   print(measures(0, 3, 0))
-made:
+reject:
   print((0.67, 0.5))
   print((1.0, 1.0))
   print((None, 0.0))
   print((0.0, None))
   print((None, None))
+reply: Those lines were typed by hand. Leave the five calls as they are, and mend the function.
 reject:
   def measures(caught, alarms,
                missed):
@@ -3328,10 +3350,11 @@ accept:
 needs: Those lines were typed by hand. Leave the loop as it is, and mend the line of bad_quiet.
   shares = (0.02, 0.0055, 0.07)
   for share in shares:
-made:
+reject:
   print(0.02, 260, 0.63)
   print(0.0055, 190, 0.86)
   print(0.07, 500, 0.33)
+reply: Those lines were typed by hand. Leave the loop as it is, and mend the line of bad_quiet.
 reject:
   flagged, quiet = 200, 4800
   bad_flagged = flagged * 41 / 50
@@ -3509,9 +3532,10 @@ accept:
       print(round(agree, 2), round(kappa, 2))
 needs: Those lines were typed by hand. Leave the loop with its counts as it was.
   (2, 4, 6, 88), (45, 5, 5, 45)
-made:
+reject:
   print(0.9, 0.23)
   print(0.9, 0.8)
+reply: Those lines were typed by hand. Leave the loop with its counts as it was.
 reject:
   for both, first, second, fine in [
           (2, 4, 6, 88),
