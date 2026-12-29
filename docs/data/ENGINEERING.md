@@ -172,7 +172,7 @@ Pyodide 314.0.8, Python 3.14.2. Imported and run in the page: `csv`, `io`, `date
 | `ASSET_V` | `book_data`, `gloss_data` in the template default (T:2110); `check_template_tokens` fails if one side forgets. The `sw.js` registration query follows by itself |
 | `sw.js` | two lines in `VERSIONED`. `ON_DEMAND` matches the names. `CACHE` keeps its name: the script's bytes and its query change, so the new worker installs |
 | Offline | the reader and book are stored at the first opening; SQL works offline then. Python cells need the network once. Say so on the welcome page |
-| Sizes | `book-data.json` 740 KB, 180 gzipped: the raw limit is higher than that of the others (620 KB) since chapter 7 was written, the gzipped one is the same; the SQL book is 424 KB, 92 KB gzipped). Room left (measured, in bytes): `index.html` 27,533, gzipped 12,478; `beginner-bundle.js` 55,164, gzipped 20,010 |
+| Sizes | `book-data.json` 740 KB, 180 gzipped: the raw limit is higher than that of the others (620 KB) since chapter 7 was written, the gzipped one is the same (the SQL book is 424 KB, 92 KB gzipped). Room left (measured, in bytes): `index.html` 27,533, gzipped 12,478; `beginner-bundle.js` 55,164, gzipped 20,010 |
 
 ## 7. Finished sections
 
