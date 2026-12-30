@@ -2688,8 +2688,8 @@ key:
 expect:
   all 19 16 0.82
   old 2 2 0.75
-  meaning 7 7 1.0
-  words 4 4 1.0
+  meaning 6 6 1.0
+  words 5 5 1.0
   code 6 3 0.52
 check: The first number counts hits at 3
   run:

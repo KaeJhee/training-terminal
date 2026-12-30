@@ -1,4 +1,4 @@
-# seeds.cut Cut the papers (340)
+# seeds.cut Cut the papers (390)
 
 ```python body id=three-kinds-of-lines
 text = '# Bees\n## Hives\nTwo.'
@@ -1130,7 +1130,7 @@ reject:
       print(p[3][:29])
 ```
 
-# seeds.find Find the pieces (290)
+# seeds.find Find the pieces (310)
 
 ```python body id=first-day-last-day
 today = '2026-04-12'
@@ -2496,7 +2496,7 @@ reject:
   print(*find('A21', 3, 'staff'))
 ```
 
-# seeds.score Measure the search (300)
+# seeds.score Measure the search (310)
 
 ```python body id=a-place-in-a-list
 ids = ['K15', 'K18', 'K16', 'K14']
@@ -2583,8 +2583,8 @@ key:
 expect:
   all 19 16 0.82
   old 2 2 0.75
-  meaning 7 7 1.0
-  words 4 4 1.0
+  meaning 6 6 1.0
+  words 5 5 1.0
   code 6 3 0.52
 check: The first number counts hits at 3
   run:
@@ -3837,7 +3837,7 @@ reject:
             *score(some, found))
 ```
 
-# seeds.mend Mend the weak spot (300)
+# seeds.mend Mend the weak spot (310)
 
 ```python body id=two-sets-of-codes
 asked = {'sl-41'}
@@ -6502,7 +6502,7 @@ reject:
       print(line[:29])
 ```
 
-# seeds.answers Judge the answers (300)
+# seeds.answers Judge the answers (350)
 
 ```python body id=one-bad-answer
 import csv
@@ -7904,7 +7904,7 @@ reject:
           print(r['id'], 'loose')
 ```
 
-# seeds.report Decide, and tell the others (400)
+# seeds.report Decide, and tell the others (480)
 
 ```python body id=rounding-hides
 for good, n in ((9, 10),

@@ -1,4 +1,4 @@
-# near.place A place for a meaning (400)
+# near.place A place for a meaning (440)
 
 ```widget scene id=a-map-of-meaning
 title: Neighbours by meaning
@@ -467,7 +467,7 @@ miss: Three lines. The two questions about dogs stand closer than the one about 
 hint: `zip(a, b)` gives pairs of numbers. The list wants `x - y` for each pair.
 ```
 
-# near.cosine The angle, not the length (340)
+# near.cosine The angle, not the length (380)
 
 ```python body id=three-arrows
 from math import hypot, sumprod
@@ -880,7 +880,7 @@ miss: Four lines. P03, the rule about dogs, has the highest number. The last lin
 hint: First the two lengths, multiplied. Then `sumprod(a, b)` divided by that.
 ```
 
-# near.search Search by meaning (310)
+# near.search Search by meaning (320)
 
 ```python body id=puppy-finds-dogs
 import csv
@@ -1378,7 +1378,7 @@ miss: Three lines, with three pieces, two and one. The best are P28 for the berr
 hint: Rank `ids`, not rows: `sorted(ids, key=lambda i: ...)`, with minus the cosine. Then take the first `k`.
 ```
 
-# near.wrong Near is not true (330)
+# near.wrong Near is not true (340)
 
 ```python body id=opposites
 import csv
@@ -1863,7 +1863,7 @@ miss: Two lines: 5 questions are lost, and their ids.
 hint: `max(ids, key=lambda i: cosine(vec[q['id']], vec[i]))` is the nearest piece.
 ```
 
-# near.index A shelf for a million vectors (340)
+# near.index A shelf for a million vectors (400)
 
 ```python body id=seven-groups
 import csv
@@ -2574,7 +2574,7 @@ miss: Four lines: how many groups are opened, for how many of 40 questions the b
 hint: Sort `guides` by minus the cosine with `v`, and cut with `[:many]`.
 ```
 
-# near.own Count your own numbers (300)
+# near.own Count your own numbers (290)
 
 ```python body id=three-letters-each
 import re
@@ -3127,7 +3127,7 @@ miss: Four lines: 0.3, 0.12 and 0.0, then a 2. The spelling mistake costs more t
 hint: A loop over `bits(text)`; in it, one line with `+= 1`.
 ```
 
-# near.kinds Who wins where? (290)
+# near.kinds Who wins where? (350)
 
 ```python body id=a-tie-on-top
 import csv

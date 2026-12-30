@@ -1,4 +1,4 @@
-# mix.two Two lists, one list (350)
+# mix.two Two lists, one list (420)
 
 ```python body id=what-a-place-is-worth
 for n in (1, 2, 3, 10):
@@ -541,7 +541,7 @@ miss: Four lines. The best sum is 0.0325 both times, and P17 is first, for it st
 hint: One sign and one fraction: `+=`, and 1 divided by `n`.
 ```
 
-# mix.pays Does the mix pay? (310)
+# mix.pays Does the mix pay? (300)
 
 ```python body id=four-numbers
 import csv
@@ -667,7 +667,8 @@ key:
   for i, r in ranks.items():
       words[i] = r['words'].split()
       near[i] = r['meaning'].split()
-      mixed[i] = mix(words[i], near[i])
+      mixed[i] = mix(
+          words[i], near[i])
 
   for lists in (words, near, mixed):
       print(hits(lists, 1),
@@ -1354,7 +1355,7 @@ hint: `mix` stands above, and it wants two lists. Which two belong to question `
 hint: Give it `words[i]` and `near[i]`.
 ```
 
-# mix.today Only what counts today (320)
+# mix.today Only what counts today (330)
 
 ```python body id=yesterdays-rule
 import csv
@@ -1488,9 +1489,10 @@ key:
 
   def allowed(p, asker):
       d = docs[p['doc']]
-      return (d['start'] <= today
-              and (not d['until']
-                   or today < d['until'])
+      begun = d['start'] <= today
+      over = (d['until'] and
+              d['until'] <= today)
+      return (begun and not over
               and d['readers']
               in ('all', asker))
 
@@ -3283,7 +3285,7 @@ miss: Seven lines. Three show the question, how many pieces are allowed, and the
 hint: Three questions joined by `and`. The second one needs brackets, for it holds an `or`.
 ```
 
-# mix.again A second look (330)
+# mix.again A second look (320)
 
 ```python body id=the-code-is-there
 import csv
@@ -3375,9 +3377,10 @@ key:
   def again(question, ids):
       codes = re.findall(
           r'QG-\d+|E\d+', question)
-      first = [i for i in ids
-               if any(c in text[i]
-                      for c in codes)]
+      first = [
+          i for i in ids if any(
+              c in text[i]
+              for c in codes)]
       return first + [i for i in ids
           if i not in first]
 
@@ -4193,7 +4196,7 @@ hint: Go through `ids`, and look at the text of each piece. One of the codes is 
 hint: Keep `i` if `any(c in text[i] for c in codes)`.
 ```
 
-# mix.luck Better, or lucky? (330)
+# mix.luck Better, or lucky? (390)
 
 ```python body id=who-moved
 from math import comb
@@ -4795,7 +4798,7 @@ hint: `a` is the old mark and `b` the new one. Which of them is larger if the qu
 hint: `a < b` is True if the old one missed and the new one hit.
 ```
 
-# mix.ask Ask again, in better words (270)
+# mix.ask Ask again, in better words (320)
 
 ```python body id=and-is-it-free
 import csv, re

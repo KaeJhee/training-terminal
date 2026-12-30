@@ -1,4 +1,4 @@
-# cut.out Text out of a page (330)
+# cut.out Text out of a page (380)
 
 ```python body id=raw-page
 from html.parser import (
@@ -1515,7 +1515,7 @@ miss: Six lines: two headings, two lines about the gates, one about bus 12, and 
 hint: Two questions with `and` between them: is the tag not in `OUT`, and is `hidden` not in `attrs`?
 ```
 
-# cut.clean Text out of a PDF (310)
+# cut.clean Text out of a PDF (360)
 
 ```python body id=raw-heating
 with open('heating.txt') as f:
@@ -2316,7 +2316,7 @@ miss: Two things to look for. If `water` is False, a word is still broken. If `t
 hint: First `replace` the dash and the line end behind it with nothing. Then `' '.join(text.split())`.
 ```
 
-# cut.size How long is a piece? (310)
+# cut.size How long is a piece? (330)
 
 ```python body id=every-twelve-words
 from textwrap import fill
@@ -3571,7 +3571,7 @@ miss: Four lines: the size, the number of pieces, and how many of the five answe
 hint: Go through the pieces. As soon as one holds the text, count it and stop with `break`.
 ```
 
-# cut.overlap A little twice (340)
+# cut.overlap A little twice (330)
 
 ```python body id=a-lost-exception
 text = ('Dogs may not come in. '
@@ -4126,7 +4126,7 @@ option: 10
   why: The last start would be word 90, and those ten words stand in the ninth piece already.
 ```
 
-# cut.heads Cut where the writer cut (310)
+# cut.heads Cut where the writer cut (360)
 
 ```python body id=a-row-alone
 table = [
@@ -4624,7 +4624,7 @@ miss: Four lines. Each begins with its heading, a dot and a space: Animals, Phot
 hint: Join three things: `head`, a dot with a space, and `rest`.
 ```
 
-# cut.beside What stands beside a piece (320)
+# cut.beside What stands beside a piece (340)
 
 ```sql body id=a-paper-and-its-pieces
 SELECT p.id, p.doc,

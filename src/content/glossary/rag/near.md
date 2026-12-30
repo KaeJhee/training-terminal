@@ -114,7 +114,7 @@ id: ivf
 term: IVF
 also: inverted file index
 section: near.index
-def: An index that sorts the vectors into groups. Each group has a middle that stands for it. A search opens only the groups whose middles are nearest. More open groups mean more work and fewer misses.
+def: An index that sorts the vectors into groups. Each group has a guide, a row that stands for it. A search opens only the groups whose guides are nearest. More open groups mean more work and fewer misses.
 lang: python
 example:
   groups = {'P01': 9, 'P08': 10}
@@ -147,7 +147,7 @@ id: framework
 term: framework
 also: frameworks, LangChain, LlamaIndex
 section: near.index
-def: A package that joins the parts of a program for you. LangChain and LlamaIndex do it for a RAG: reading papers, cutting, searching, asking a model. It saves typing. You still have to know what each part does.
+def: A package that joins the parts of a program for you. LlamaIndex does it for a RAG: reading papers, cutting, searching, asking a model. LangChain has such parts, too, and helps above all with [[agent|agents]]. You still have to know what each part does.
 lang: python
 example:
   parts = ['cut', 'search', 'ask']

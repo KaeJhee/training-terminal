@@ -24,7 +24,7 @@ Not open in any job: the id `rag`; a title with RAG in it; one book of about sev
 
 **8. Ties in the mix are broken by the id.** Otherwise the result depends on which list is handed over first, and a learner with a right program gets another number.
 
-**9. No workshops.** The earlier courses have one for each chapter. Here the project repeats every chapter on other papers, with 102 known mistakes and their causes. A workshop of the course on testing has 260 to 350 words of text, so seven would cost about 2,000. With 14,480 words planned and nine percent growth, that is more than the 17,000 allowed.
+**9. No workshops.** The earlier courses have one for each chapter. Here the project repeats every chapter on other papers, with 202 known mistakes and their causes. A workshop of the course on testing has 260 to 350 words of text, so seven would cost about 2,000. The text as written has about 16,000 words, so that would be more than the 17,000 allowed.
 
 **10. A plain rule in place of a second model** (5.4). A cross-encoder cannot run in the page, and saved marks from one would be a table to look at. The rule "the asked code is in the piece" is real, can be typed, and mends a real fault. The text says that it only stands in.
 
@@ -61,6 +61,19 @@ Not open in any job: the id `rag`; a title with RAG in it; one book of about sev
 | the names of tools that measure | they define the same word differently; the course prints its formula |
 | a lesson on agents | one short passage in 6.7; it is a subject of its own |
 
+## Decided in job 11
+
+| Question | Decision, and why |
+|---|---|
+| a visible tag with an attribute in `visit.html` | The file stays. The cell of 2.1 tries two more tags with `id`, one hidden, so a program that leaves out every tag with an attribute fails already. In the file it would stand in the rows that the page shows before attributes are explained |
+| the kind of A05, "Is the oven good for drying the pods?" | Changed from `meaning` to `words`, in both copies: K07 has "drying" and "pods", so by the rule that 7.3 gives, `meaning` was wrong. The table of 7.3 now has 6 and 5 questions there; all of them were at place 1, so no hit and no MRR changes |
+| `Palm` alone passes in `count-not-search` (1.3) | Stays. A piece about another palm would change the vectors and most numbers of the course, for a slip that does no harm |
+| hint 3 of steps 4 and 5 shows a program of the same page | Stays, as in most steps of the two other courses: it is the nearest twin of the task on other data. The link above it leads to the lesson |
+| who is who, told at the start of each chapter | Only 1.1 tells it now, and the chapters link there. 7.1 keeps two sentences, and 6.5 one, for the welcome page sends readers straight to them |
+| the welcome page and 1.1 both say what is real | Both stay, short: whoever skips the welcome page must still read it once before the first answer of Ivy |
+| targets of the words | Raised to what was written. The added words are conditions ("a search that ranks all pieces"), and cutting them would make the claims false again |
+| the sign test and questions that hang together | 5.5 says it here. The course on testing says it nowhere, but the nine finished books stay as they are in every job |
+
 ## After the review of the plan: cured in another way than proposed
 
 Three readers looked at the plan: a learner, an expert and a builder. Every finding was tried first. Nearly all held. These were mended in another way, or not at all:
@@ -69,12 +82,12 @@ Three readers looked at the plan: a learner, an expert and a builder. Every find
 |---|---|
 | Q14 is marked right, and part of it is invented | The data stays. Right and backed now have a rule each (6.4): Q14 is the clean case of "right, not backed", for nothing speaks against the addition. Q35 is the lucky one, Q07 the one that goes against a paper. The word "lucky" is gone from the column and from the id |
 | precision divides by what came back | The task divides by 3, as the text says. The other formula is a wrong answer with a reply of its own, for some tools use it |
-| no trial of the size of a piece | One was made, as a second example in 3.5, where the measures are known, and not in 2.3. The result is as it came: 20, 40 and 80 words find about the same once the same number of words is handed over. The questions got a column `proof` for it |
+| no trial of the size of a piece | One was made, as a second example in 3.5, where the measures are known, and not in 2.3. The result is as it came: once the same number of words is handed over, 20, 40 and 80 words find 18, 20 and 22 of 33, which may be luck, and 10 words find 11. (The first count was 15, 22, 23, 23; it filled up with pieces that share no word with the question.) The questions got a column `proof` for it |
 | no program joins the parts | It is the last example of 7.7, for one guest and one of the staff, and no new task |
 | the leaks in the report are typed in | The given code counts them. A secret told without its piece cannot be counted, and 7.7 says so |
 | A19 is called "missing" though K23 holds it | The cause stays, and its name now says for whom: no paper that *this asker* may read. A cause of its own would need a second list of right pieces |
 | two mistakes in 7.1 get the wrong cause | Both end in the same error message, so the page cannot tell them apart. One cause now names both |
-| `start` cannot be seen in the output of 2.6 | There it is asked for in words (`needs`). 5.3 tries the borders with made-up papers. New papers in the data would have changed every number of the course |
+| `start` cannot be seen in the output of 2.6 | Mended while chapter 2 was written: the task of 2.6 now takes three days, so its output shows it. 5.3 tries the borders with made-up papers. No new paper was needed; one would have changed every number of the course |
 | 7.1 and 4.1 have room for about 80 or 110 words only | Not so. The targets count the running text alone, and widget words come on top. The note that said otherwise is gone. The two got 30 and 40 words more, for what they now explain |
 | 7.4 accepts a look through the whole library | Two answers: 5.4 has a line in its output that shows it, 7.4 a check of its own |
 | the list of small words should throw "not" away, as many do | The file stays, and 3.2 says that ours differs and why |
@@ -85,4 +98,4 @@ Three readers looked at the plan: a learner, an expert and a builder. Every find
 ## Still open, and not in the way
 
 - **The cutting into word pieces** in `embed.py` was not run beside another program; its list of pieces and its rules are those of `tokenizer.json`, and the texts are plain English. A mistake there would move a vector a little and no fact of the course, for the facts are proved on the numbers as they are.
-- The word count after writing. The plan has 14,480, and the limit of 17,000 leaves room for a growth of seventeen percent.
+- **The sizes of context windows, the names of the packages and the shortest beginning that can be kept** (1.4, 4.5, 6.8; FACTS 12 and S62 to S65) age within months. Look at them again in job 13.

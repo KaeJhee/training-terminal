@@ -37,10 +37,10 @@ A study shows what happened with *its* models, documents and questions. So say "
 
 | Trouble | Why it stays |
 |---|---|
-| The answer stands in no document | The search still returns its "best" pieces. It always returns something, unless a limit forbids it |
+| The answer stands in no document | A search that ranks all pieces still returns its "best" ones, unless a limit forbids it. A search by words can come back empty, but one shared small word is enough to bring something |
 | The documents are wrong, old or contradict each other | The model repeats them, now with a citation |
 | Questions about *everything* ("how many complaints this year?", "what is the main theme?") | Five pieces are not the whole. Counting belongs to SQL. General questions and questions in several steps are known failures of RAG [S2] |
-| Invented answers | Fewer, not none. Two commercial legal research tools with RAG still gave false information in 17 % to 33 % of answers in 2024, although makers had promised none [S3] |
+| Invented answers | Fewer, not none. Three paid legal research tools with RAG, of two makers, still gave answers that were false, or named a source that does not back them, in 17 % to 33 % of cases in 2024, although makers had promised none [S3]. The questions were made hard on purpose, so this is no rate for daily use |
 | Bad reasoning, style, manners | Not a matter of knowledge |
 
 **Cannot tell:** whether a document is true.
@@ -84,10 +84,10 @@ The last two lines: a table read out row by row loses its meaning as soon as it 
 
 - **Why cut at all?** (1) A model for embeddings reads only so much: all-MiniLM-L6-v2 cuts off after 256 word pieces by default [S6], and what is cut off is simply not searched; the model of section 13 reads 512. (2) One vector for ten subjects stands for none of them well [practice]. (3) Fewer words in the prompt cost less and distract less (section 7).
 - **Ways to cut:** a fixed number of words; at sentences and paragraphs up to a limit; at headings (the document's own order); by change of subject ("semantic chunking").
-- **There is no best size.** A study with six kinds of texts and pieces of 64 to 1,024 tokens: for short factual answers 64 was best (64.1 % found at place 1, falling with size); for technical texts 512 found 61.3 % where 128 found 16.5 %. The best size also changed with the embedding model [S7].
+- **There is no best size.** A study with six kinds of texts and pieces of 64 to 1,024 tokens: for short factual answers 64 was best (64.1 % found at place 1, falling with size); but for two other sets of questions with short answers 512 or 1,024 was best, depending on the embedding model; for technical texts 512 found 61.4 % where 128 found 16.5 % [S7, table 2, read again on 2026-12-30]. 64 was the smallest size tried.
 - **Overlap: habit more than knowledge [disputed].** Makers advise very different values: 512 tokens with 128 overlap, and on the same page "10-15 %" (Microsoft) [S8]; 800 with 400 (OpenAI's default) [S9]. A test by a vendor of a vector database found that very default slightly *below* average in recall and lowest on the other measures; 200 tokens without overlap were good throughout; in one case overlap helped (82.4 % against 77.1 % recall) [S10]. Another study: one sentence of overlap made no notable difference [S11]. **What overlap certainly does: it multiplies the store** (block).
 - **Cutting by meaning: not clearly worth its price.** Its gains were not consistent enough to justify the cost [S11]. In [S10] the best of these methods did win, on a small set of made-up questions. So measure on your own documents.
-- "20 %", "500 tokens" = **[convention]**. A token is about 4 bytes of English text [S12], so roughly 3/4 of a word [convention]. The page has no tokenizer: count words, and say so.
+- "20 %", "500 tokens" = **[convention]**. A token is about 4 bytes of English text [S12], so roughly 3/4 of a word [convention]. **[lately]** Some newer models cut finer: one maker says that its tokenizer of 2026 makes about 30 % more tokens of the same text, so about five for three words [S63]. Each model has its own count. The page has no tokenizer: count words, and say so.
 
 ```python
 from math import ceil
@@ -113,7 +113,7 @@ Number of pieces = round up (n - o) / (s - o), for n words, size s, overlap o. T
 
 - **Give the piece its surroundings back.** Put title and heading in front of it. A maker let a model write a short context for each piece and saw failed searches (right piece not among the first 20) fall from 5.7 % to 3.7 %, with word search added to 2.9 %, with a second ranking to 1.9 % [S13]. *Its own* tests; the order of the steps is plausible, the size is theirs.
 - **Search small, hand over large** [practice]: find by the small piece, put the whole section into the prompt.
-- **Our own trial** (COURSE.md 3.5; 33 questions, 927 words of papers, search by words): cut into 10, 20, 40 and 80 words, the best piece alone holds the whole answer for 10, 13, 17 and 21 questions; with 160 words handed over each time it is 15, 22, 23 and 23. A long piece wins the first count because it hands over more. True for this small world only.
+- **Our own trial** (COURSE.md 3.5; 33 questions, 927 words of papers, search by words): cut into 10, 20, 40 and 80 words, leaving out pieces that share no word with the question: the best piece alone holds the whole answer for 10, 13, 17 and 20 questions; with 160 words handed over each time it is 11, 18, 20 and 22. A long piece wins the first count because it hands over more. (An earlier count, 15, 22, 23 and 23, filled up the 160 words with pieces that share no word.) True for this small world only.
 
 ### Beside each piece
 
@@ -191,15 +191,15 @@ What the block teaches, and where the course can trip:
 
 **Good at:** names, codes, numbers, rare words, exact quotes; free, fast, and one can see *why*. **Blind to:** other words for the same thing (`puppy`, `dog`), other forms (`boat`, `boats`; a stemmer such as FTS5's `porter` helps a little and is made for English [S17]), other languages, typing errors, order ("dog bites man"), and *not*.
 
-**Still a strong opponent.** On 18 collections, BM25 was "a robust baseline"; four vector models of 2020 and 2021 were on average 3 % to 48 % *worse* than it on collections they were not trained for [S19]. Newer models are better [lately], but "try BM25 first" stands [practice].
+**Still a strong opponent.** On 18 collections, BM25 was "a robust baseline"; four vector models of 2020 and 2021 were on average 3 % to 48 % *worse* than it [S19]. Most were trained on other texts, not all: GenQ was tuned on questions made from each collection, and one collection is part of what DPR learned from. So do not say "on collections they were not trained for". Newer models are better [lately], but "try BM25 first" stands [practice].
 
-**Cannot tell:** that two texts mean the same. The score has no upper limit and says nothing outside its own question: 12 is not "good".
+**Cannot tell:** that two texts mean the same. The score has no *fixed* upper end (within one question there is a bound, for the part with f never exceeds k1 + 1) and says nothing outside its own question: 12 is not "good".
 
 ## 4. Meaning as numbers
 
 **Must be able to:** explain an embedding without magic; compute a cosine; name three things it gets wrong.
 
-- An **embedding** is a row of numbers that a trained model gives to a text. Trained on pairs of texts that belong together, it puts such texts close to each other. One number alone means nothing that a person could name.
+- An **embedding** is a row of numbers that a trained model gives to a text. Trained on pairs of texts that belong together, it puts such texts close to each other and pushes others apart. One number alone means nothing that a person could name.
 - **Dot product** = multiply in pairs, add. **Cosine** = dot product / (length x length), from -1 to 1, blind to length. **For rows of length 1, dot product, cosine and distance give the same order** (block). So many stores make all rows 1 long and use the fast dot product [S20].
 
 ```python
@@ -220,7 +220,7 @@ a million texts of 1024 numbers, 4 bytes each: 4.1 GB; of 384 numbers, 1 byte ea
 
 Second question of the first line: the long row `[30, 5]` wins by dot product and loses by cosine.
 
-- **Rows of two different models cannot be compared**, not even if they are equally long. A new model means computing every piece again.
+- **Rows of two different models cannot be compared**, not even if they are equally long, unless their maker says that they share one map (some families of models are made that way). A new model means computing every piece again.
 - **The number has no fixed meaning.** One family of models puts nearly every pair between 0.6 and 1, and its makers say that only the order counts [S21]. "Over 0.8 is relevant" is therefore false in general. A limit is tuned on your own labelled questions, for one model.
 - Some models want a fixed sentence in front of the *question* (not of the pieces) [S21, S22]. Forgetting it is a quiet mistake.
 - Question and piece are not alike in form: a short question, a long answer. A model has to be made for that ("asymmetric search") [S23].
@@ -301,7 +301,7 @@ for probes in (1, 2, 5, 10, 40):
 **Must be able to:** join two lists; explain why scores cannot simply be added; put filter, search and second ranking in order.
 
 - **Why mix:** the two searches fail on different questions (sections 3 and 4).
-- Scores of BM25 (no upper limit) and cosine (at most 1) have different units. Adding them raw lets one of them win always.
+- Scores of BM25 (no fixed upper end, often far above 1) and cosine (at most 1) have different units. Adding them raw lets the larger numbers win nearly always. Bringing both to one scale first is a real way, too ("RRF or weighted scores?" below): it needs a weight, and that needs marked questions.
 - **Reciprocal rank fusion (RRF):** forget the scores, take the places: sum of 1 / (k + place) over the lists. k = 60 was fixed in a small first trial of 2009 and kept [S30]: **[convention]**. RRF then beat the best single system in most of its tests [S30].
 - **RRF or weighted scores? [disputed]** A later study: weighted, rescaled scores beat RRF, need only few labelled questions to set the weight, and RRF *does* depend on its k [S31]. RRF needs no labels, which is why it is the usual start.
 
@@ -472,7 +472,7 @@ filter, then top 3: ['Boat fees', 'Ferry times', 'Quiet hours']
 ### Orders hidden in a document
 
 - **Indirect prompt injection:** a text that the model reads as *data* holds an order, and the model follows it. Shown in 2023 for applications that fetch web pages [S52]. With RAG, everybody who can write into a document can speak to the model. White text on white, hidden HTML and comments are enough [S51].
-- **Why no prompt cures it.** For the model, the rules and the piece are one stream of text. The British NCSC (8 December 2025): there is no boundary between instructions and data inside the model, and the problem may never be fully solved as SQL injection was [S53]. OWASP: it is unclear whether fool-proof prevention exists, and RAG does not remove the danger (LLM01:2025) [S54]. Twelve published defences were broken again by attackers who adapted, most of them in over 90 % of tries, though many had reported nearly none [S55].
+- **Why no prompt cures it.** For the model, the rules and the piece are one stream of text. The British NCSC (8 December 2025): there is no boundary between instructions and data inside the model, and the problem may never be fully solved as SQL injection was [S53]. OWASP: it is unclear whether fool-proof prevention exists, and RAG does not remove the danger (LLM01:2025) [S54]. Twelve published defences, some against hidden orders, others against people who talk a model out of its rules (jailbreaks), were attacked by researchers who adapted: against most of the twelve, over 90 % of the test cases succeeded, though most had reported nearly none [S55]. That is a share of cases, each with many tries, not a share of tries.
 - **SQL is the good comparison:** a question mark keeps a value apart from the command (`data:load.database`). A prompt has no such question mark.
 - **Poisoned knowledge:** five planted texts per question among millions led to the attacker's answer in 90 % of cases [S56]. No order is needed for that, only a false text that is easily found.
 - **What helps (none alone):** decide who may add documents; look for hidden text on loading; mark pieces as foreign text; **give the model no power**: no sending, no deleting, no access beyond the asking person's rights; check the output by code; a person agrees to anything that matters; log and test [S51, S53, S54].
@@ -514,7 +514,7 @@ a cache that is hit in 30 % of the questions, 2.0 s without and 0.1 s with it: 1
 
 | Way | Better when | Cost, danger |
 |---|---|---|
-| **Everything into the prompt** ("long context") | Few documents, questions about the whole. One maker's advice in 2024: under about 200,000 tokens (500 pages) skip RAG [S13]. **[lately]** windows of a million tokens are common with that maker [S38] | Paid with each question (block: 88 times the tokens; 9 times with a cache), slower, "context rot", no filter by reader unless you build it |
+| **Everything into the prompt** ("long context") | Few documents, questions about the whole. One maker's advice in 2024: under about 200,000 tokens (500 pages) skip RAG [S13]. **[lately]** Looked up on 2026-12-30: the current large models of three big makers take about a million tokens [S62]; the older models of one of them 200,000 [S62], a family of small open models 128,000 to 256,000 [S64]. The answer counts, too, with at least one maker [S38] | Paid with each question (block: 88 times the tokens; 9 times with a cache), slower, "context rot", no filter by reader unless you build it |
 | **Plain search** | People want the document, not a text about it; codes and names | No joined-up answer |
 | **SQL** | Counting, sums, lists, "all" | Needs tables |
 | **Fine-tuning** (training the model further) | Form, tone, fixed tasks | Poor for facts: RAG beat it on knowledge questions in one study, with small models and multiple choice [S59]. New facts were learned slowly and raised the share of invented answers in another [S60]. No deletion, no rights by reader, no citation |
@@ -609,7 +609,7 @@ For people who prepare for an exam on language models. Neutral list, no real que
 | Curate and embed content; ETL (extract, transform, load); data quality | 2, 12; courses on data |
 | Tokens, tokenisation; context window | 2, 7 |
 | Text embeddings, cosine similarity, vector database, ANN, HNSW, IVF | 4, 5, 13 |
-| Python packages: NumPy (rows of numbers), spaCy (sentences, words, names), FAISS (index of vectors), LangChain and LlamaIndex (ready parts for RAG) | name them, with one line on what each takes off your hands. The page has none of them |
+| Python packages: NumPy (rows of numbers), spaCy (sentences, words, names), FAISS (index of vectors), LlamaIndex ("the original open-source toolkit for RAG and agents") and LangChain (has loaders, splitters, stores and retrievers, but presents itself first as a tool for agents) [S65] **[lately]** | name them, with one line on what each takes off your hands. The page has none of them |
 | Hybrid search, re-ranking, query rewriting | 6 |
 | Prompt engineering, grounding, citations | 7, 8 |
 | Recall@k, MRR, nDCG, faithfulness, relevance | 9, 10 |
@@ -724,6 +724,11 @@ All read on 2026-12-30. **T** = the paper's own text was searched and the passag
 - **S60** A. Gekhman et al. 2024, "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?". <https://arxiv.org/abs/2405.05904>
 - **S61** T. Li and Li 2023, "AnglE-optimized Text Embeddings". <https://arxiv.org/abs/2309.12871>
 
+- **S62** W. Context windows, makers' own lists of models, read on 2026-12-30: <https://platform.claude.com/docs/en/models/overview>, <https://developers.openai.com/api/docs/models>, <https://aistudio.google.com/docs/models>. **Look again before each release: these pages change within months.**
+- **S63** W. Anthropic, "Token counting" and "Models overview" (a million tokens is about 555,000 words with the newer tokenizer, 750,000 with the older). <https://platform.claude.com/docs/en/build-with-claude/token-counting>
+- **S64** W. Google, Gemma 4. <https://gemma.ai/models/gemma-4/>
+- **S65** W. LangChain, overview and retrieval; LlamaIndex, framework. <https://docs.langchain.com/oss/python/langchain/overview>, <https://docs.langchain.com/oss/python/langchain/retrieval>, <https://developers.llamaindex.ai/python/framework/>
+
 ## 17. Do not claim
 
 - "RAG stops hallucinations", "with sources, so it is true".
@@ -733,5 +738,6 @@ All read on 2026-12-30. **T** = the paper's own text was searched and the passag
 - "Vector search is exact", "you need a vector database".
 - "Models ignore the middle" (true of models of 2023, no general law), "long context has made RAG useless", "RAG has made fine-tuning useless".
 - "Our prompt protects against injection", "vectors are anonymous", "deleted in the folder is deleted".
+- A size of a context window without "at the end of 2026", or as a number for all models.
 - Any price or any "model X is best": both age within months.
 - That a saved, invented answer in this course came from a model. That a reduced vector is the model's own output.

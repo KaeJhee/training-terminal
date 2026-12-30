@@ -1,4 +1,4 @@
-# why.shut An exam with the books shut (420)
+# why.shut An exam with the books shut (450)
 
 ```python body id=three-answers
 import csv
@@ -1195,7 +1195,7 @@ hint: Take one answer. Which version gave it? Was the question one of the eight?
 hint: `r['id'] in asked` is True if the set holds that id. Join three such questions with `and`.
 ```
 
-# why.open With the books open (300)
+# why.open With the books open (290)
 
 ```python body id=smallest-one
 papers = [
@@ -2782,7 +2782,7 @@ hint: First `n`: count the shared words as in the program above. Then ask: is th
 hint: If `n` is more than `most`, then `best` becomes `p`, and `most` becomes `n`.
 ```
 
-# why.cure What it does not cure (290)
+# why.cure What it does not cure (340)
 
 ```python body id=always-something
 papers = [
@@ -3556,7 +3556,7 @@ hint: `hits` needs every piece that names the house. `papers` needs each paper o
 hint: `if name in p['text']` keeps the pieces that name the house. A set of their `doc` counts each paper once.
 ```
 
-# why.which Which way fits? (300)
+# why.which Which way fits? (380)
 
 ```python body id=what-it-costs
 rule = 200          # tokens

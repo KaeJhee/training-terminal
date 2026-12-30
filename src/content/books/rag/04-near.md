@@ -1,10 +1,8 @@
 ## A place for a meaning {#near.place}
 
-"Can I bring my puppy?" asks a visitor. The search by words hands over the rule about picnics, because "bring" stands in it. The rule about dogs never says "puppy". So we need a search that goes by meaning.
+"Can I bring my puppy?" The search by words found the rule about picnics, for the rule about dogs never says "puppy". So we need a search that goes by meaning.
 
-New here? Quillwort Gardens is a botanical garden that we made up. Nilufar, from its information desk, builds Ivy, an assistant that answers from the garden's papers: 49 pieces, P01 to P49. She tests with 40 questions, Q01 to Q40.
-
-Before it: <<sec:rag:why.shut>> says who is who, and what `load` does. <<sec:rag:words.blind>> shows what words cannot see. From Python you need <<sec:python:ama.zip|zip>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.map-filter|map>>.
+Before it: <<sec:rag:why.shut>> says who is who, and what `load` does. The papers of the gardens are cut into 49 pieces, P01 to P49. Nilufar tests with 40 questions, Q01 to Q40. <<sec:rag:words.blind>> tells of the puppy. From Python you need <<sec:python:ama.zip|zip>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.map-filter|map>>.
 
 ### A row of numbers
 
@@ -40,9 +38,9 @@ A paper map has two directions. Ours has 96. Only all 96 numbers together are a 
 
 The gardens are invented, but these numbers are real. A model called UAE-Large-V1 made them once, on another computer. No model runs in this page.
 
-The model gave each text 1,024 numbers. To save room, we packed each row into 96 new ones, brought all rows to the same length (see page 4.2), and rounded.
+The model gave each text 1,024 numbers. To save room, we packed each row into 96 new ones, brought all rows to the same length (see <<sec:rag:near.cosine|page 4.2>>), and rounded.
 
-Does that spoil the map? Not here, for we have only 96 texts: 49 pieces, 40 questions, and 7 loose sentences for page 4.4. The nearest piece stayed the same for every question. With a million texts you can shorten rows, too, but something gets lost, so measure how much.
+Does that spoil the map? Not here, for we have only 96 texts: 49 pieces, 40 questions, and 7 loose sentences for <<sec:rag:near.wrong|page 4.4>>. The nearest piece stayed the same for every question. With a million texts you can shorten rows, too, but something gets lost, so measure how much.
 
 ```python body id=one-vector
 import csv
@@ -2051,7 +2049,7 @@ P36 4
 P43 10
 ```
 
-`ids[::7]` takes every seventh piece as a guide: P01, P08 and so on. Each piece goes into the group of its nearest guide. That is a crude choice: a real index works out good middles first. In the task, `found += groups[g]` puts all ids of a group behind those in `found`.
+`ids[::7]` takes every seventh piece as a guide: P01, P08 and so on. Each piece goes into the group of its nearest guide. That is a crude choice: a real index works out good guides first. In the task, `found += groups[g]` puts all ids of a group behind those in `found`.
 
 ```widget cell id=open-some-groups
 lang: python
@@ -2720,7 +2718,8 @@ A real index has a setting like `many`: more groups, more work, fewer misses.
 
 - [[hnsw|HNSW]] is the other common index. The name is short for "hierarchical navigable small world", a net in layers. A search jumps from neighbour to neighbour towards the question. It keeps a short list of the best rows so far. A longer list means more work and fewer misses.
 - A [[vector-database|vector database]] holds rows, index, filters and updates together. Many ordinary databases hold vectors, too.
-- FAISS is a library for the index alone. LangChain and LlamaIndex are each a [[framework]]: they join the parts of a RAG for you.
+- FAISS is a library for the index alone.
+- LlamaIndex and LangChain are each a [[framework]]. LlamaIndex joins the parts of a RAG for you. LangChain has such parts, too, but its makers now speak first of [[agent|agents]], models that plan steps by themselves.
 
 For 49 pieces you need none of them.
 
@@ -3320,7 +3319,7 @@ choose: A program shows you a row of 512 numbers for each text. What do you ask?
 
 ## Who wins where? {#near.kinds}
 
-"Words or meaning, which search is better?" asks Dr Thorne, the director. Among the first three pieces, meaning was ahead, by 31 to 23 (page 4.3). Now Nilufar looks at place 1 alone. Of the 36 questions with a right piece, words have it there for 20, and meaning for 20. A tie!
+"Words or meaning, which search is better?" asks Dr Thorne, the director. Among the first three pieces, meaning was ahead, by 31 to 23 (<<sec:rag:near.search|page 4.3>>). Now Nilufar looks at place 1 alone. Of the 36 questions with a right piece, words have it there for 20, and meaning for 20. A tie!
 
 Before it: <<sec:rag:words.enough>> and <<sec:rag:near.search>>, the two searches. The file `ranks.csv` holds what both found for each question, up to ten ids.
 
@@ -3819,7 +3818,7 @@ The tie is gone.
 - `words`: a surprise. The search by meaning is ahead, 7 of 7 against 6.
 - `version`: both fail, with 0 and 1 of 5. Often the old rule stands in front, for neither search knows a date. Sometimes, above all with words, it is a piece about something else.
 
-A total hides all this (<<sec:evals:compare.groups|page 5.7 of the course on testing>>). With 5 to 11 questions in a drawer, one more or less can be luck. 8 against 3 is worth following up. Can we have both? See chapter 5.
+A total hides all this (<<sec:evals:compare.groups|page 5.7 of the course on testing>>). With 5 to 11 questions in a drawer, one more or less can be luck. 8 against 3 is worth following up. Can we have both? See <<sec:rag:mix.two|chapter 5>>.
 
 What it cannot tell: which kinds your visitors ask. Count them.
 

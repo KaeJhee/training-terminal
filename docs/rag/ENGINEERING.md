@@ -12,7 +12,7 @@ T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit 
 
 | | Limit | Today |
 |---|---|---|
-| `book-rag.json` | 740 KB raw, 180 KB gzipped | `book-evals.json` has 650 and 158. The files of this course take 63 KB raw and 22 gzipped, most of it vectors. Look at the size after each chapter |
+| `book-rag.json` | 740 KB raw, 180 KB gzipped | `book-evals.json` has 650 and 158. The files of this course take 63 KB raw and 22 gzipped, most of it vectors. Written, this course has 675 and 170: about 10 KB are left, so no new file |
 | `index.html`, gzipped | 432,595 bytes + 48 KB | 472,270, so 9,477 left; a course costs about 150 |
 | `beginner-bundle.js`, gzipped | 110 KB | 92 KB; the index of a course costs about 1.1 |
 | `book-reader.js`, gzipped | 34 KB | 32.1; no job touches it |
@@ -42,7 +42,7 @@ T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit 
 
 A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well, with the same rules for signs that nobody sees. A line `-- load` in `world.sql` still takes a `.csv` only. A `file` fence with `rows=` works on all three; one with `ids=` on a `.csv` only. The message "a file of the course is `name.csv`" names all three. The guard at `book_guards.py` :1267 wants `caps.txt` refused today: put `caps.js` in its place. The files are never opened as a page: they are text inside `book-rag.json`, and all output goes through the build's escaping.
 
-`heating.txt` holds two joined signs that are easily lost, `ffi` (U+FB03) and `ff` (U+FB00). Both can be printed, so no escape is needed. Do not "clean" them. Every line of the three texts and the page has at most 60 signs, so a `file` fence shows it whole (R73).
+`heating.txt` holds two joined signs that are easily lost, `ffi` (U+FB03) and `ff` (U+FB00). Both can be printed, so no escape is needed. Do not "clean" them. Every line of the three texts and the page has at most 60 signs, but a phone of 360 px shows about 34: a `file` fence with a longer line scrolls sideways, and `WRITTEN:rag` fails. So a fence shows short rows only (`rows=`).
 
 **Proof:** guards: `.txt` and `.html` pass; `.js`, `.HTML` and `a.b.txt` are refused; `-- load rules.txt as raw_rules` is refused; `ids=` on a `.txt` is refused; `<script>` in `visit.html` comes out as text in a `file` fence and in the page. `check.py` is green before and after.
 
@@ -68,7 +68,7 @@ A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well,
 4. The stub: `book.json` with the 44 sections of COURSE.md 4 and 5, `"final": false`; `terms.json` with **all 80 ids** and their sections (from `docs/rag/world/terms.json`); one entry, `index`, in the glossary. `common_words` as in COURSE.md 8.
 5. The data: copy `docs/rag/world/files/` and `world.sql`. `check.py` gets a comparison of the two copies, so that nobody changes one alone.
 
-**Proof:** `python build.py`; `python tests/book_gate.py --book rag`; `node tests/answer_leak.mjs --track rag`; `python tests/book_set.py`; `reader.mjs COURSE` and `WRITTEN:rag`; `sw_selfcheck`. As a draft no way in names it, and no file of it is asked for. With `node tests/lib/book_site.mjs --serve 8000 --content src/content` it opens under `#book/rag`, and a page that was read goes to `ghost.course.v1` and not to `ghost.book.v1` (the stub has no task yet; a passed one is looked at in job 4). An export from the live version, imported here and back, loses nothing.
+**Proof:** `python build.py`; `python tests/book_gate.py --book rag`; `node tests/answer_leak.mjs --track rag`; `python tests/book_set.py`; `reader.mjs COURSE` and `WRITTEN:rag`; `sw_selfcheck`. As a draft no way in names it, and no file of it is asked for. With `node tests/lib/book_site.mjs --serve 8000 --content src/content` it opens under `#book/rag`, and a page that was read goes to `ghost.course.v1` and not to `ghost.book.v1` (the record holds the place, the pages read, the checkpoints and the bookmarks; a passed task is not kept in it, as `docs/ARCHITECTURE.md` says). An export from the live version, imported here and back, loses nothing.
 
 ### Job 3. The facts as a proof of the gate
 
@@ -82,7 +82,7 @@ A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well,
 
 A second look then took each row away, wrote it twice, moved it, emptied each field, put a wrong word into each column of marks and changed the form of each file, 8,800 copies with checksums, `hits.csv` and `world.sql` made anew. 2,651 of them were seen by no fact, among them any one of the 15 right answers of the project taken away, and an empty `fits`. Six facts came for that: the columns and what may be empty, the words of the marks, the same ids in files that belong together, the end of a paper, the headings, the lines of the texts; and the fact on the 15 of 21 counts them now. What stays unseen is the order of the small words.
 
-`check.py` wants two or more right answers in other words for each task and step, and all wrong ones of `cells/`, in `tests/fixtures/book_replies.rag.json`: 110 right ones and 226 wrong ones stand there. No task refused a right answer. One hint in 4.7 spoke of a wrong cause when a loop left out the other kinds with `!=`; it now looks at a list only. The programs ran in the page, too (`page.mjs`, Edge): 1,055 in Python and 26 in SQL, 0 differences.
+`check.py` wants two or more right answers in other words for each task and step, and all wrong ones of `cells/`, in `tests/fixtures/book_replies.rag.json`: 110 right ones and 226 wrong ones stood there after this job, 177 and 1,541 after the chapters. No task refused a right answer. One hint in 4.7 spoke of a wrong cause when a loop left out the other kinds with `!=`; it now looks at a list only. The programs ran in the page, too (`page.mjs`, Edge): 1,055 in Python and 26 in SQL, 0 differences.
 
 **Files:** `tests/rag_world.py`, `tests/book_gate.py` (`world_of`), `tests/fixtures/book_replies.rag.json`.
 
@@ -94,27 +94,31 @@ A second look then took each row away, wrote it twice, moved it, emptied each fi
 
 ### Jobs 4 to 10. The seven chapters
 
+**Done.** The words in the table are those of the finished text.
+
 One job for each chapter, one writer each, side by side in separate checkouts. **Files:** `src/content/books/rag/0N-<stem>.md`, `src/content/glossary/rag/<stem>.md`, `docs/rag/world/cells/N-<stem>.md`, and the entries of this chapter in `tests/fixtures/book_replies.rag.json`. Nothing else. A cell that must change is changed in `cells/` first; then `check.py --only <stem> --replies tests/fixtures/book_replies.rag.json`, then it is copied. A writer who must change shared data stops and says so.
 
 The writer reads COURSE.md 1 to 3, their chapter, 8 and 9; FACTS.md 17 and the sections for the chapter; and one finished chapter of `src/content/books/evals/` for the tone. Cells are copied from `world/cells/`; as soon as a chapter is there, `check.py` compares each block with them, letter by letter. The number of words is the running text alone, without the widgets (COURSE.md 9).
 
 | Job | Chapter | Sections, words | Look at |
 |---|---|---|---|
-| 4 | `why` | 4, 1,310 | what is invented and what is real, said once and clearly; `load` in three sentences; a passed task lands in `ghost.course.v1` |
-| 5 | `cut` | 6, 1,920 | the class of 2.1; the joined `ffi` and `ff` must be seen in the text, not only in the cell |
-| 6 | `words` | 6, 1,950 | the trial of sizes in 3.5, with its two ways to count; logarithm; the formula of BM25 in words before the code |
-| 7 | `near` | 7, 2,310 | the scene with the map; where the numbers come from |
-| 8 | `mix` | 6, 1,910 | "the mix does not pay here" must not sound like a law |
-| 9 | `answer` | 8, 2,700 | the longest; the causes in 6.5 are a table |
-| 10 | `seeds` | 7, 2,230 | hints 1 to 3; the whole program at the end; also `node tests/reader.mjs PROJECT` |
+| 4 | `why` | 4, 1,460 | what is invented and what is real, said once and clearly; `load` in three sentences; a page read and a checkpoint done land in `ghost.course.v1` |
+| 5 | `cut` | 6, 2,100 | the class of 2.1; the joined `ffi` and `ff` must be seen in the text, not only in the cell |
+| 6 | `words` | 6, 2,210 | the trial of sizes in 3.5, with its two ways to count; logarithm; the formula of BM25 in words before the code |
+| 7 | `near` | 7, 2,520 | the scene with the map; where the numbers come from |
+| 8 | `mix` | 6, 2,080 | "the mix does not pay here" must not sound like a law |
+| 9 | `answer` | 8, 3,010 | the longest; the causes in 6.5 are a list |
+| 10 | `seeds` | 7, 2,450 | hints 1 to 3; the whole program at the end; also `node tests/reader.mjs PROJECT` |
 
 **Proof of each:** `build.py` without a lint line; `check.py --only <stem>`; gate, leak test and `reader.mjs WRITTEN:rag` for this chapter; the chapter in the page at 1280 and 375 px, dark and light; then a **fresh expert** who has not seen the plan checks each statement against the cells, the files and FACTS.md, and types each task wrongly in three ways. The second look checks only what was changed; there is no fourth round.
 
 ### Job 11. The frame
 
-**Files:** `book.json` (welcome, before, concepts), glossary links across chapters.
+**Done**, but for the read in one sitting by somebody who did not write it. What was decided is in DECISIONS.md, "Decided in job 11". `book.json` has no field for what comes before a chapter; the line "Before it" in the text says it.
 
-The welcome page with the three ways in of COURSE.md 7, and what is saved and what is real. The words at the seams: does chapter 5 use a word that 4 has explained? Is each of the 80 entries linked where `terms.json` says? Count the words: 12,500 to 17,000. If it is over, cut text in chapters 4 and 6, not a check.
+**Files:** `book.json` (targets), `00-welcome.md`, glossary links across chapters.
+
+The welcome page with the ways in of COURSE.md 7, and what is saved and what is real. The words at the seams: does chapter 5 use a word that 4 has explained? Is each of the 80 entries linked where `terms.json` says? Count the words: 12,500 to 17,000. If it is over, cut text in chapters 4 and 6, not a check.
 
 **Proof:** the build with all rules for a whole book, on a copy with `"final": true`; size of `book-rag.json`; a read from 1.1 to 7.7 in one sitting by somebody who did not write it, with a list of each place where they stopped.
 
@@ -135,9 +139,11 @@ Two fresh readers without the plan do chapter 7 in the page, from the text alone
 
 ## 4. What was tried for this plan
 
+The first line is as of job 11, the others are from before the chapters.
+
 | | Result |
 |---|---|
-| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 102 known mistakes, 233 wrong answers with their replies; 1,087 rules, those of the typed answers among them; 73 facts, and the gate shows each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
+| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 202 known mistakes, 1,042 wrong answers with their replies; 4,274 rules, those of the typed answers among them; 73 facts, and the gate shows each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
 | `page.mjs`, Edge | 1,055 Python and 26 SQL programs in the page's own engines: the same output and the same errors as here, 0 differences. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
 | `leak.py` | 180 pieces against the graded questions of both tracks: nothing found; the most alike is at 0.80 |
 | `embed.py`, run again | the three files with numbers come out byte for byte |

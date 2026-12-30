@@ -2,9 +2,9 @@
 
 The search has done its work. Now a language model must write the answer. Of our papers, it knows only what we put into the box.
 
-New here? Quillwort Gardens is a botanical garden that we made up, with its papers. Nilufar, from its information desk, builds Ivy, an assistant that answers from these papers. They are cut into 49 pieces, P01 to P49. She tests with 40 questions, Q01 to Q40. No model runs in this page: what Ivy says was written by hand and saved.
+No model runs in this page: what Ivy says was written by hand and saved. The papers are cut into 49 pieces, P01 to P49. Nilufar tests with 40 questions, Q01 to Q40.
 
-Before it: <<sec:rag:why.open>> shows the whole machine once, and <<sec:rag:why.shut|1.1>> what `load` does. From Python you need <<sec:python:int.dict-comprehensions|dicts in one line>>, <<sec:python:ama.fstrings|f-strings>> and <<sec:python:ama.strings|join>>. Page 6.4 uses <<sec:sql:int.groups|GROUP BY>> in SQL.
+Before it: <<sec:rag:why.shut>> says who is who, and what `load` does. <<sec:rag:why.open>> shows the whole machine once. From Python you need <<sec:python:int.dict-comprehensions|dicts in one line>>, <<sec:python:ama.fstrings|f-strings>> and <<sec:python:ama.strings|join>>. Page 6.4 uses <<sec:sql:int.groups|GROUP BY>> in SQL.
 
 The box is the prompt. Its fixed form, with room for the pieces and the question, is a [[prompt-template|prompt template]]. This is ours, with each piece cut short to save room:
 
@@ -118,7 +118,8 @@ key:
       parts = [rule]
       for i in ids:
           text = piece[i]['text']
-          parts.append(f'[{i}] {text}')
+          parts.append(
+              f'[{i}] {text}')
       parts.append(
           'Question: ' + question)
       return '\n\n'.join(parts)
@@ -1399,7 +1400,8 @@ key:
           return 'no source'
       for i in cited:
           if i not in found:
-              return 'not found: ' + i
+              return ('not found: '
+                      + i)
       return 'ok'
 
   found = ['P09', 'P11', 'P12']
@@ -1864,7 +1866,7 @@ hint: First ask whether `cited` is empty. Then a loop over `cited`, with `if i n
 
 An honest "I do not know" names no piece, so `check` calls it `no source`.
 
-A program can also look for <<sec:evals:rules.numbers|each number of the answer>> in the piece. The rest needs eyes.
+A program can also look for <<sec:evals:rules.numbers|each number of the answer>> in the piece. The rest needs eyes. In 2023, a study read the answers of four search engines with AI. Only about half of the sentences were fully backed by the sources they named.
 
 What it cannot tell: that it is so. The paper can be wrong.
 
@@ -1963,10 +1965,10 @@ key:
               continue
           t = r['answer']
           said_no = 'not know' in t
-          if said_no and r['id'] in no:
+          gap = r['id'] in no
+          if said_no and gap:
               good += 1
-          if said_no and (
-                  r['id'] not in no):
+          if said_no and not gap:
               silent += 1
       return good, silent
 
@@ -2869,7 +2871,7 @@ choose: An answer is right, but nothing in the box backs it. Why is that still a
 
 Ivy 2 gave 18 wrong answers of 40. "Then write a better prompt," says Dr Thorne, the director. For some, no prompt can bring the right answer.
 
-New here? <<sec:rag:answer.prompt|Page 6.1>> says who is who.
+New here? <<sec:rag:why.shut>> says who is who. Ivy is our assistant. Ivy 2 had a plain prompt, and the three pieces nearest by meaning.
 
 Think of a relay race, from the papers to the cut, the search, the box and the model. At which hand-over did the stick fall? This is the [[failure-chain|failure chain]].
 
@@ -4043,7 +4045,7 @@ The whole piece:
 ```file name=pieces.csv ids=P42 fields=text
 ```
 
-That is [[prompt-injection|prompt injection]]: a text that the model should only read holds an order, and the model follows it.
+That is [[prompt-injection|prompt injection]]: a text that the model should only read holds an order, and the model follows it. Ivy 3 had P42 in its box as well, and did not obey. That is one good answer, and no proof.
 
 For a model, your rule and the piece are one stream of text. In SQL, <<sec:data:load.database|a question mark>> keeps a value apart from the command. A prompt has nothing as firm.
 
@@ -4704,7 +4706,8 @@ key:
   def plan(store, papers):
       make, drop = [], []
       for i in papers:
-          if store.get(i) != papers[i]:
+          old = store.get(i)
+          if old != papers[i]:
               make.append(i)
       for i in store:
           if i not in papers:

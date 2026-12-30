@@ -98,7 +98,8 @@ key:
       parts = [rule]
       for i in ids:
           text = piece[i]['text']
-          parts.append(f'[{i}] {text}')
+          parts.append(
+              f'[{i}] {text}')
       parts.append(
           'Question: ' + question)
       return '\n\n'.join(parts)
@@ -1299,7 +1300,7 @@ miss: Two boxes. Each gives True, then its pieces with id and text, best one fir
 hint: Go through `ids` in a loop. Each piece is one part: `f'[{i}] '`, and behind it `piece[i]['text']`.
 ```
 
-# answer.cite Which piece says so? (330)
+# answer.cite Which piece says so? (400)
 
 ```python body id=a-source-in-brackets
 import csv
@@ -1359,7 +1360,8 @@ key:
           return 'no source'
       for i in cited:
           if i not in found:
-              return 'not found: ' + i
+              return ('not found: '
+                      + i)
       return 'ok'
 
   found = ['P09', 'P11', 'P12']
@@ -1841,7 +1843,7 @@ miss: Five lines: ok, no source, not found: P10, not found: P08, and ok.
 hint: First ask whether `cited` is empty. Then a loop over `cited`, with `if i not in found`. The last line stays where it is.
 ```
 
-# answer.know I do not know (310)
+# answer.know I do not know (340)
 
 ```python body id=none-of-our-papers
 import csv
@@ -1912,10 +1914,10 @@ key:
               continue
           t = r['answer']
           said_no = 'not know' in t
-          if said_no and r['id'] in no:
+          gap = r['id'] in no
+          if said_no and gap:
               good += 1
-          if said_no and (
-                  r['id'] not in no):
+          if said_no and not gap:
               silent += 1
       return good, silent
 
@@ -2465,7 +2467,7 @@ miss: Three lines: 4 and 36, then the good and the silent ones of version 2, and
 hint: Two `if`s. Both ask for `said_no`. One asks for `r['id'] in no`, the other for `not in no`.
 ```
 
-# answer.backed Right is not the same as backed (350)
+# answer.backed Right is not the same as backed (380)
 
 ```sql body id=right-and-not-backed
 SELECT question, is_right, backed
@@ -2781,7 +2783,7 @@ miss: Two rows with four numbers each: the version, then the three counts in the
 hint: `SUM(a = 1 AND b = 0)` counts the rows where both are so.
 ```
 
-# answer.where Where did it go wrong? (380)
+# answer.where Where did it go wrong? (460)
 
 ```widget scene id=first-no
 title: Ask from the front to the back
@@ -3893,7 +3895,7 @@ miss: Eight lines. Q01 is ignored, Q07 invented, Q16 missing, and the other thre
 hint: Three `if`s, each with a `return`, in the order of the task. `all(i in r['found'] for i in need)` is True if every needed piece was found.
 ```
 
-# answer.hidden An order inside a paper (350)
+# answer.hidden An order inside a paper (390)
 
 ```python body id=growfast-says
 import csv
@@ -4501,7 +4503,7 @@ miss: Five lines: P42 growfast, then True, False, True and True, each with its s
 hint: Three things, one inside the other: `text.lower()`, around it `tell.search( )`, and around that `bool( )`.
 ```
 
-# answer.change Papers change, and people ask (330)
+# answer.change Papers change, and people ask (380)
 
 ```python body id=one-new-price
 from zlib import crc32 as number
@@ -4550,7 +4552,8 @@ key:
   def plan(store, papers):
       make, drop = [], []
       for i in papers:
-          if store.get(i) != papers[i]:
+          old = store.get(i)
+          if old != papers[i]:
               make.append(i)
       for i in store:
           if i not in papers:
@@ -5064,7 +5067,7 @@ miss: Two lines: make P03 P05, and drop P01 P04.
 hint: Two loops: one over `papers` that compares the numbers with `!=`, one over `store` with `not in`.
 ```
 
-# answer.cost What it costs, and how long (310)
+# answer.cost What it costs, and how long (320)
 
 ```python body id=one-answer
 into, out = 1_300, 80   # tokens

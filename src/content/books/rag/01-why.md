@@ -20,7 +20,7 @@ The people, papers, questions, answers and marks are invented. No AI runs in thi
 
 Searching, cutting, ranking and measuring are real, in plain Python. A real model once made the numbers of chapter 4. Nothing is sent or paid.
 
-For the tasks you need chapters 1 to 4 of the <<sec:python:beg.program|Python book>>, above all <<sec:python:intro.dicts|dicts>>, <<sec:python:ama.functions|functions>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.sets|sets>>. No Python? Read on without the tasks.
+Before it, for the tasks: chapters 1 to 4 of the <<sec:python:beg.program|Python book>>, above all <<sec:python:intro.dicts|dicts>>, <<sec:python:ama.functions|functions>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.sets|sets>>. No Python? Read on without the tasks.
 
 ### Likely is not true
 
@@ -2804,7 +2804,7 @@ for p in papers:
 1 Eat on the long meadow.
 ```
 
-It brings the meadow, for `on` stands in both. A search that ranks all papers always has one on top, even if none fits. A search by words can also come back empty, but one small shared word is enough to bring something. You can set a limit, but where? <<sec:rag:answer.know|Chapter 6>> tries it.
+It brings the meadow, for `on` stands in both. A search that ranks all papers always has one on top, even if none fits. A [[lexical-search|search by words]] can also come back empty, but one small shared word is enough to bring something. You can set a limit, but where? <<sec:rag:answer.know|Chapter 6>> tries it.
 
 Ivy 2 ranks all pieces, so three always come. None names a pool. Ivy 2 says:
 
@@ -3551,7 +3551,7 @@ You can now name three troubles that RAG does not cure.
 ```checkpoint
 choose: Nobody ever wrote about a pool. A search ranks all pieces and takes the best three. What does it bring?
   lang: python
-  ( ) No piece at all | A search by words can come back empty. This one ranks all pieces, so without a limit three always come.
+  ( ) No piece at all | Some searches can come back empty. This one ranks all pieces, so without a limit three always come.
   (x) Three pieces all the same | Yes, the three that come nearest, and none of them fits.
 choose: "How many of our papers name the pond?" What do you take?
   lang: python
@@ -3563,7 +3563,7 @@ choose: "How many of our papers name the pond?" What do you take?
 
 "So now everything gets a search in front," says Dr Thorne. Not everything.
 
-Models count in [[token|tokens]]: a token is a short word, a sign, or a bit of a long word. Makers often charge by them. How many a model can take in at once is its [[context-window|context window]]. At the end of 2026, large models often take 200,000 to a million. With many, the answer must fit in there, too.
+Models count in [[token|tokens]]: a token is a short word, a sign, or a bit of a long word. Makers often charge by them. How many a model can take in at once is its [[context-window|context window]]. At the end of 2026, the new large models of the big makers take about a million. Older and smaller ones often take 128,000 to 256,000. With many, the answer must fit in there, too.
 
 Say you have 150,000 tokens of papers, cut into pieces of 300 (invented numbers). What does a model read for one question?
 
@@ -3597,7 +3597,7 @@ To sum up a text that is too long, cut it, sum up each part, then sum up the res
 
 ### Would ours fit?
 
-Each model cuts in its own way, and this page has no real counter. So the task takes a rule of thumb for English.
+Each model cuts in its own way, and this page has no real counter. So the task takes a rule of thumb for English. Some newer models cut finer: there, three words are about five tokens.
 
 ```widget cell id=when-all-fits
 lang: python

@@ -1,4 +1,4 @@
-# words.list The list at the back of the book (270)
+# words.list The list at the back of the book (300)
 
 ```python body id=three-lines-of-a-list
 import re
@@ -1677,7 +1677,7 @@ miss: Four lines with a word and its ids, and one with the number of words. `pup
 hint: Two loops: one over the pieces, and in it one over `set(words(p['text']))`.
 ```
 
-# words.rare Rare words count more (290)
+# words.rare Rare words count more (300)
 
 ```python body id=in-how-many-pieces
 import csv, re
@@ -3336,7 +3336,7 @@ miss: Four lines: three words with their weights, the rare one highest, and the 
 hint: `log(N / n)`: if a word stands in all pieces, `N / n` is 1, and its logarithm is 0.
 ```
 
-# words.enough Enough is enough: BM25 (360)
+# words.enough Enough is enough: BM25 (430)
 
 ```python body id=enough-is-enough
 def part(f, long):
@@ -6917,7 +6917,7 @@ hint: `weight` on page 3.2 did the same with `text.count(w) * idf(w)`. Here `par
 hint: The length, where 1 is the average, is `len(t) / usual`.
 ```
 
-# words.blind What words cannot see (290)
+# words.blind What words cannot see (320)
 
 ```python body id=puppy-is-no-dog
 import csv, re
@@ -9059,7 +9059,7 @@ miss: Two lines: how many words stand in no piece, and how many questions are lo
 hint: A set can take another one away: `mine - known`.
 ```
 
-# words.hits Was the right one among them? (450)
+# words.hits Was the right one among them? (540)
 
 ```python body id=hit-or-miss
 import csv
@@ -10988,7 +10988,7 @@ size alone together
 80    20     22
 ```
 
-# words.place How far up? (290)
+# words.place How far up? (320)
 
 ```python body id=best-on-top
 from math import log2

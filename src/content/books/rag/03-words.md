@@ -1,6 +1,6 @@
 ## The list at the back of the book {#words.list}
 
-"Where do I read about the roof?" asks Nilufar. She sits at the information desk of Quillwort Gardens, and visitors ask her everything. The answers stand in papers, and the papers are cut into 49 short [[chunk|pieces]], P01 to P49.
+"Where do I read about the roof?" asks Nilufar. The papers of Quillwort Gardens are cut into 49 short [[chunk|pieces]], P01 to P49. Which one is it?
 
 Before it: <<sec:rag:why.shut>> says who is who, what is invented, and how our files are read. In Python <<sec:python:int.sets|sets>>, <<sec:python:int.sort-key|sorting by one part>>, <<sec:python:int.lambdas|lambda>> and <<sec:python:exp.enumerate|enumerate>>. A star in front of a list hands over its things <<sec:python:mas.star-arguments|one by one>>.
 
@@ -6821,7 +6821,7 @@ hint: The length, where 1 is the average, is `len(t) / usual`.
 
 The first piece is right each time. But P01 behind the first aid is about dogs, and has a score of 0. We asked for three, so we get three.
 
-BM25 is decades old and hard to beat. In a study of 2021 on 18 collections of texts, it did better on average than four models that search by meaning. Most of them had been trained on other texts. Many newer models do better on average, but not on every kind of text or question. So try BM25 first. SQLite can do it, too: look for FTS5 and `bm25()`, where the smallest number is the best. Not every SQLite has it, and the SQL cells here do not.
+BM25 is decades old and hard to beat. In a study of 2021 on 18 collections of texts, it did better on average than four models for [[dense-retrieval|search by meaning]]. Most of them had been trained on other texts. Many newer models do better on average, but not on every kind of text or question. So try BM25 first. SQLite can do it, too: look for FTS5 and `bm25()`, where the smallest number is the best. Not every SQLite has it, and the SQL cells here do not.
 
 What it cannot tell: whether a score is good. Here 8.41 and 3.17 both stand beside the piece with the answer. Compare scores only within one question.
 

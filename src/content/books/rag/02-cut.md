@@ -2,11 +2,11 @@
 
 Before it: <<sec:rag:why.open>>, and Python's <<sec:python:ama.strings|text methods>>. A <<sec:python:exp.classes|class>> you only have to read. Page 2.6 uses SQL's <<sec:sql:int.join|JOIN>> and <<sec:sql:ama.null|NULL>>.
 
-Nilufar sits at the information desk of Quillwort Gardens, a botanical garden. We made it up, with all its papers. She builds Ivy, an assistant that is to answer visitors from these papers. First the text must come out, and be cut into pieces.
+New here? <<sec:rag:why.shut>> says who is who. Nilufar builds Ivy, an assistant that is to answer visitors from the papers of Quillwort Gardens. First the text must come out, and be cut into pieces.
 
-Data people call this [[etl|ETL]]: extract, transform, load. In RAG, where a model answers from pieces that a search has found, many say [[ingestion]].
+Data people call this [[etl|ETL]]: extract, transform, load. In RAG, many say [[ingestion]].
 
-Here is part of a page from its website:
+Here is part of a page from the gardens' website:
 
 ```file name=visit.html rows=6-10
 ```
@@ -1552,7 +1552,7 @@ False
 - `water` was broken at the end of a line. Now a dash and a line end stand in it.
 - `office` is there, in the last line but one. Look closely at `oﬃce`: the `ﬃ` is one single sign, made for nicer print. `oﬀ` has another.
 
-So a visitor's word and the word of the paper do not fit, and a search by words finds nothing. What is broken here stays broken in every later step. That is why [[data-quality]] comes first.
+So a visitor's word and the word of the paper do not fit, and a [[lexical-search|search by words]] finds nothing. What is broken here stays broken in every later step. That is why [[data-quality]] comes first.
 
 ### Mend it, in the right order
 
@@ -2333,7 +2333,7 @@ choose: Which comes first?
 
 Now cut. The trade calls a piece a [[chunk]]. There are three reasons to cut at all:
 
-- A search by meaning makes one row of numbers from each piece (<<sec:rag:near.place>>). One row cannot stand well for ten subjects.
+- A [[dense-retrieval|search by meaning]] makes one row of numbers from each piece (<<sec:rag:near.place>>). One row cannot stand well for ten subjects.
 - The models that make these rows read only so much. Some leave out the rest, and nobody is told.
 - The found pieces go to the model that writes, and a short text costs less than a long one.
 
@@ -4157,7 +4157,7 @@ But a heading only helps if it goes along. Here are two pieces from the paper "E
 ```file name=pieces.csv ids=P31,P49 fields=head,text
 ```
 
-What is 650? The price of a wedding in summer. But P49 does not say so, for its heading stayed behind in P31. "What would you charge to marry us in July?" asks a visitor. A search by meaning compares question and piece, and gives a number: the nearer to 1, the closer (<<sec:rag:near.cosine>>). P49 gets 0.48. With "Weddings" in front it would get 0.65.
+What is 650? The price of a wedding in summer. But P49 does not say so, for its heading stayed behind in P31. "What would you charge to marry us in July?" asks a visitor. A [[dense-retrieval|search by meaning]] compares question and piece, and gives a number: the nearer to 1, the closer (<<sec:rag:near.cosine>>). P49 gets 0.48. With "Weddings" in front it would get 0.65.
 
 We leave P49 as it is, so you can see what follows. Ivy will tell this visitor 400 crowns, the price in P31. (We wrote all her answers by hand and saved them.) That answer stays wrong to the end of the course. Later the search does bring her P49, too, but P49 never says what costs 650.
 

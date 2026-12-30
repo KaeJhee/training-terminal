@@ -381,8 +381,8 @@ def facts(files, world):
             {r['id']: r['answer'] for r in d.seed_answers if r['ok'] == 'no'} == {'A05': 'Yes, at 40 degrees.', 'A07': 'Yes, if the bag is dry.', 'A14': 'The tomato Black Nose.', 'A18': 'I do not know.', 'A19': 'SL-214 is on shelf A.', 'A20': 'Yes, in the tool shed.'}
             and not any('40' in p['text'] or 'bag' in p['text'] for p in d.seeds.values()) and 'SL-124 tomato Black Nose' in d.seeds['K16']['text'] and 'tool shed' in d.seeds['K20']['text']
             and {r['id']: r['cites'] for r in d.seed_answers if r['ok'] == 'no'} == {'A05': 'K07', 'A07': 'K07', 'A14': 'K16', 'A18': '', 'A19': 'K14', 'A20': 'K20'}),
-        ('the questions of the project by kind, 21 and 10 new ones: meaning 7 and 2, code 6 and 5, words 4 and 2, old 2 and 1, one secret, one without an answer', lambda:
-            [Counter(r['kind'] for r in rows) for rows in (d.seed_asks, d.seed_new)] == [dict(meaning=7, code=6, words=4, old=2, secret=1, none=1), dict(meaning=2, code=5, words=2, old=1)]
+        ('the questions of the project by kind, 21 and 10 new ones: meaning 6 and 2, code 6 and 5, words 5 and 2, old 2 and 1, one secret, one without an answer', lambda:
+            [Counter(r['kind'] for r in rows) for rows in (d.seed_asks, d.seed_new)] == [dict(meaning=6, code=6, words=5, old=2, secret=1, none=1), dict(meaning=2, code=5, words=2, old=1)]
             and [r['id'] for r in d.seed_asks if not r['right']] == ['A19', 'A20'] == [r['id'] for r in d.seed_asks if r['kind'] in ('secret', 'none')]),
         ('a question of the project with a code: its right piece holds the code', lambda:
             all(set(CODE.findall(r['question'].lower())) & set(CODE.findall(d.seeds[r['right']]['text'].lower())) for r in seed_ask if r['kind'] == 'code')),
@@ -551,7 +551,7 @@ BROKEN = [
      'seed_answers.csv', 'A blue poppy.', 'The bean Little Monk.'),
     ('the six wrong answers of the project: 40 degrees stand nowhere, a dry bag is allowed nowhere, Black Nose is SL-124, A18 is a silence with K21 in the box, A19 does not say that nobody gets it, A20 speaks of the shed below K20',
      'seed_answers.csv', 'at 40 degrees', 'at 30 degrees'),
-    ('the questions of the project by kind, 21 and 10 new ones: meaning 7 and 2, code 6 and 5, words 4 and 2, old 2 and 1, one secret, one without an answer',
+    ('the questions of the project by kind, 21 and 10 new ones: meaning 6 and 2, code 6 and 5, words 5 and 2, old 2 and 1, one secret, one without an answer',
      'seed_new.csv', 'K12,words', 'K12,meaning'),
     ('a question of the project with a code: its right piece holds the code',
      'seed_asks.csv', 'Where is SL-741?,K18', 'Where is SL-741?,K16'),

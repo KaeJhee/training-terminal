@@ -95,7 +95,7 @@ id: token
 term: token
 also: tokens, tokenisation, tokenization
 section: why.which
-def: A short word, a sign, or a bit of a long word. A model reads and writes tokens, and many makers charge by them. In English, three words are about four tokens. Each model cuts in its own way.
+def: A short word, a sign, or a bit of a long word. A model reads and writes tokens, and many makers charge by them. In English, three words are about four tokens, and with some newer models five. Each model cuts in its own way.
 lang: python
 example:
   words = 'The gates close at six'
@@ -107,7 +107,7 @@ id: context-window
 term: context window
 also: context windows
 section: why.which
-def: How many tokens a model can take in at once. At the end of 2026, large models often take 200,000 to a million. With many, the answer must fit in, too. A text that fits is not always read well.
+def: How many tokens a model can take in at once. At the end of 2026, new large models take about a million, smaller ones often 128,000 to 256,000. With many, the answer must fit in, too. A text that fits is not always read well.
 lang: python
 example:
   window = 8000

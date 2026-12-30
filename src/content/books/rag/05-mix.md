@@ -562,7 +562,7 @@ choose: One piece is first in one list and missing in the other. Another is seco
 
 ## Does the mix pay? {#mix.pays}
 
-"Mixing always helps," says a brochure on Dr Thorne's desk. Nilufar has 40 questions, and somebody has marked the right pieces for them. So she can look before she believes.
+"Mixing always helps," says a brochure on Dr Thorne's desk. Nilufar has her 40 questions, with the right pieces marked. So she can look before she believes.
 
 The file ranks.csv holds up to ten ids for each question and each search, best first. `mix` is the function from <<sec:rag:mix.two|5.1>>, without its print. Take two questions:
 
@@ -700,7 +700,8 @@ key:
   for i, r in ranks.items():
       words[i] = r['words'].split()
       near[i] = r['meaning'].split()
-      mixed[i] = mix(words[i], near[i])
+      mixed[i] = mix(
+          words[i], near[i])
 
   for lists in (words, near, mixed):
       print(hits(lists, 1),
@@ -1461,7 +1462,7 @@ Why not take the best three, and then throw out the wrong ones? Look at Q10, "Ma
 
 `asker` is the group of the person who asks. It must come from the login, never from the question. Otherwise "I am staff" would open every drawer.
 
-Our days are written year first, always with two digits for month and day. So Python can compare them as texts: `'2026-03-01' < '2026-04-12'` is True.
+Python can compare our days as texts, as SQL did in <<sec:rag:cut.beside|2.6>>: `'2026-03-01' < '2026-04-12'` is True.
 
 ```widget cell id=filter-first
 lang: python
@@ -1553,9 +1554,10 @@ key:
 
   def allowed(p, asker):
       d = docs[p['doc']]
-      return (d['start'] <= today
-              and (not d['until']
-                   or today < d['until'])
+      begun = d['start'] <= today
+      over = (d['until'] and
+              d['until'] <= today)
+      return (begun and not over
               and d['readers']
               in ('all', asker))
 
@@ -3439,9 +3441,10 @@ key:
   def again(question, ids):
       codes = re.findall(
           r'QG-\d+|E\d+', question)
-      first = [i for i in ids
-               if any(c in text[i]
-                      for c in codes)]
+      first = [
+          i for i in ids if any(
+              c in text[i]
+              for c in codes)]
       return first + [i for i in ids
           if i not in first]
 
