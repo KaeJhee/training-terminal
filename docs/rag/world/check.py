@@ -10,13 +10,13 @@
 
 How it works: the snippets stand in the grammar of the book (docs/v5/READER.md 5, docs/data/ENGINEERING.md 3 and 11), so a writer can copy
 them. This script puts them into a throw-away book, reads it with the real parser of build.py, and runs it on the real benches of
-tests/book_bench.py: SQL in the page's own SQLite, Python in this Python. Until jobs 1 and 2 of docs/rag/ENGINEERING.md are done, `wired`
-puts what they bring into a copy of build.py in memory; afterwards that does nothing. The book is read twice: as a draft, and once as a
+tests/book_bench.py: SQL in the page's own SQLite, Python in this Python. The chapters are those of COURSES in build.py. The book is read twice: as a draft, and once as a
 finished book with terms.json beside it, for only then the build is red on a long sentence (B10) and on a word before its page (B11).
-As soon as a chapter stands in src/content/books/rag/, each block of its cells must stand there letter by letter.
+As soon as a chapter stands in src/content/books/rag/, each block of its cells must stand there letter by letter. The files, the tables,
+the plan of the sections and the list of the glossary stand there already, and must be the same as here (`twice`).
 One line is added here, and a writer leaves it out: `reply:` below a `reject` is what the reader must see for that wrong answer.
 What the course says about its data is proved in facts.py, and each fact there is red on a broken copy of the data."""
-import argparse, contextlib, io, json, re, shutil, sys, tempfile, types
+import argparse, contextlib, io, json, re, shutil, sys, tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
@@ -31,34 +31,7 @@ import book_gate
 import facts
 import step_checks
 
-# What job 1 puts into build.py: the course, and two more kinds of files for its cells.
-COURSE = '''    "rag": {"langs": ("python", "sql"), "words": (12_500, 17_000), "world": 16_000, "plain": ("why", "cut"), "chapters": {
-        "why": ("beginner", "Why an AI needs your papers"),
-        "cut": ("introductory", "Get the text out, and cut it"),
-        "words": ("amateur", "Search by words"),
-        "near": ("intermediate", "Meaning as numbers"),
-        "mix": ("experienced", "Mix, filter, rank again"),
-        "answer": ("master", "The answer and its sources"),
-        "seeds": ("master", "The project: ask the seed library")}}}'''
-
-
-def wired():
-    """build.py as a module, with this course in it."""
-    text = (ROOT / 'build.py').read_text(encoding='utf-8')
-    # Each of the two by itself: job 1 brings the second, job 2 the first.
-    for there, old, new in (('"rag": {"langs"', '"The project: may the office use Scribe?")}}}', '"The project: may the office use Scribe?")}},\n' + COURSE),
-                            ('txt|html', r'[a-z0-9_]+\.csv", f.name', r'[a-z0-9_]+\.(?:csv|txt|html)", f.name')):
-        if there not in text:
-            assert text.count(old) == 1, old
-            text = text.replace(old, new)
-    module = types.ModuleType('ghost_build')
-    module.__file__ = str(ROOT / 'build.py')
-    sys.modules['ghost_build'] = module
-    exec(compile(text, module.__file__, 'exec'), module.__dict__)
-    return module
-
-
-build = wired()
+build = book_gate.load_build()
 CHAPTERS = [*build.COURSES['rag']['chapters']]
 HEAD = re.compile(r'^# ([a-z]+\.[a-z-]+) (.+?) \((\d+)\)$', re.M)
 PHONE = 34
@@ -155,6 +128,23 @@ def written():
             if sid.startswith(stem + '.') and f'{{#{sid}}}' in text:
                 blocks = re.findall(r'^```(?:(?:python|sql) body|widget) .*?^```$', replies(body)[0], re.M | re.S)
                 out += [f'{f.name} and cells/{k}-{stem}.md differ in {sid}: {b.split(chr(10))[0][3:]}' for b in blocks if b not in text]
+    return out
+
+
+def twice():
+    """The data and the plan stand in the book, too. The two copies must be one, and none may have a file that the other lacks."""
+    content = ROOT / 'src' / 'content'
+    folder, terms = content / 'books' / 'rag', content / 'glossary' / 'rag' / 'terms.json'
+    names = lambda home: {f.relative_to(home).as_posix(): f.read_bytes() for f in [*(home / 'files').iterdir(), home / 'world.sql'] if f.is_file()}
+    here, there = names(HERE), names(folder)
+    out = [f'{x} here and in src/content/books/rag/ are not the same' for x in sorted({*here, *there}) if here.get(x) != there.get(x)]
+    plan = json.loads((folder / 'book.json').read_text(encoding='utf-8'))
+    if [(x['id'], x['title'], x['words']) for c in plan['chapters'] for x in c['sections']] != [x[:3] for x in sections()]:
+        out.append('book.json and the cells name a section, its title or its target differently')
+    if plan['common_words'] != COMMON:
+        out.append(f"book.json has the common words {plan['common_words']}, and COMMON is {COMMON}")
+    if {s: [*x] for s, x in json.loads(terms.read_text(encoding='utf-8')).items()} != json.loads((HERE / 'terms.json').read_text(encoding='utf-8')):
+        out.append('terms.json here and in src/content/glossary/rag/ name other entries')
     return out
 
 
@@ -316,7 +306,7 @@ def main():
                 b.meet(dump)
             write(dump, benches)
             dump, errors, says = read(build, sections(), Path(d) / 'two')
-    problems += errors + written()
+    problems += errors + written() + twice()
     if dump:
         # tests/reader.mjs takes these words in the reply to a right answer for a failure, and the names of the checks stand there.
         problems += [f"{w['section']}/{w['id']}: the name of a check holds a word of a failure: {c['name']}" for w in dump['widgets']

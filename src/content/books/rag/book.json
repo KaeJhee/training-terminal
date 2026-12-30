@@ -1,0 +1,86 @@
+{
+  "title": "RAG: Answers from Your Own Documents",
+  "final": false,
+  "common_words": ["token", "vector", "agent", "overlap", "citation", "baseline"],
+  "chapters": [
+    {
+      "id": "why",
+      "sections": [
+        {"id": "why.shut", "title": "An exam with the books shut", "words": 420, "for": []},
+        {"id": "why.open", "title": "With the books open", "words": 300, "for": []},
+        {"id": "why.cure", "title": "What it does not cure", "words": 290, "for": []},
+        {"id": "why.which", "title": "Which way fits?", "words": 300, "for": []}
+      ]
+    },
+    {
+      "id": "cut",
+      "sections": [
+        {"id": "cut.out", "title": "Text out of a page", "words": 330, "for": []},
+        {"id": "cut.clean", "title": "Text out of a PDF", "words": 310, "for": []},
+        {"id": "cut.size", "title": "How long is a piece?", "words": 310, "for": []},
+        {"id": "cut.overlap", "title": "A little twice", "words": 340, "for": []},
+        {"id": "cut.heads", "title": "Cut where the writer cut", "words": 310, "for": []},
+        {"id": "cut.beside", "title": "What stands beside a piece", "words": 320, "for": []}
+      ]
+    },
+    {
+      "id": "words",
+      "sections": [
+        {"id": "words.list", "title": "The list at the back of the book", "words": 270, "for": []},
+        {"id": "words.rare", "title": "Rare words count more", "words": 290, "for": []},
+        {"id": "words.enough", "title": "Enough is enough: BM25", "words": 360, "for": []},
+        {"id": "words.blind", "title": "What words cannot see", "words": 290, "for": []},
+        {"id": "words.hits", "title": "Was the right one among them?", "words": 450, "for": []},
+        {"id": "words.place", "title": "How far up?", "words": 290, "for": []}
+      ]
+    },
+    {
+      "id": "near",
+      "sections": [
+        {"id": "near.place", "title": "A place for a meaning", "words": 400, "for": []},
+        {"id": "near.cosine", "title": "The angle, not the length", "words": 340, "for": []},
+        {"id": "near.search", "title": "Search by meaning", "words": 310, "for": []},
+        {"id": "near.wrong", "title": "Near is not true", "words": 330, "for": []},
+        {"id": "near.index", "title": "A shelf for a million vectors", "words": 340, "for": []},
+        {"id": "near.own", "title": "Count your own numbers", "words": 300, "for": []},
+        {"id": "near.kinds", "title": "Who wins where?", "words": 290, "for": []}
+      ]
+    },
+    {
+      "id": "mix",
+      "sections": [
+        {"id": "mix.two", "title": "Two lists, one list", "words": 350, "for": []},
+        {"id": "mix.pays", "title": "Does the mix pay?", "words": 310, "for": []},
+        {"id": "mix.today", "title": "Only what counts today", "words": 320, "for": []},
+        {"id": "mix.again", "title": "A second look", "words": 330, "for": []},
+        {"id": "mix.luck", "title": "Better, or lucky?", "words": 330, "for": []},
+        {"id": "mix.ask", "title": "Ask again, in better words", "words": 270, "for": []}
+      ]
+    },
+    {
+      "id": "answer",
+      "sections": [
+        {"id": "answer.prompt", "title": "The box for the model", "words": 340, "for": []},
+        {"id": "answer.cite", "title": "Which piece says so?", "words": 330, "for": []},
+        {"id": "answer.know", "title": "I do not know", "words": 310, "for": []},
+        {"id": "answer.backed", "title": "Right is not the same as backed", "words": 350, "for": []},
+        {"id": "answer.where", "title": "Where did it go wrong?", "words": 380, "for": []},
+        {"id": "answer.hidden", "title": "An order inside a paper", "words": 350, "for": []},
+        {"id": "answer.change", "title": "Papers change, and people ask", "words": 330, "for": []},
+        {"id": "answer.cost", "title": "What it costs, and how long", "words": 310, "for": []}
+      ]
+    },
+    {
+      "id": "seeds",
+      "sections": [
+        {"id": "seeds.cut", "title": "Cut the papers", "words": 340, "for": []},
+        {"id": "seeds.find", "title": "Find the pieces", "words": 290, "for": []},
+        {"id": "seeds.score", "title": "Measure the search", "words": 300, "for": []},
+        {"id": "seeds.mend", "title": "Mend the weak spot", "words": 300, "for": []},
+        {"id": "seeds.prompt", "title": "Pack the box", "words": 300, "for": []},
+        {"id": "seeds.answers", "title": "Judge the answers", "words": 300, "for": []},
+        {"id": "seeds.report", "title": "Decide, and tell the others", "words": 400, "for": []}
+      ]
+    }
+  ]
+}

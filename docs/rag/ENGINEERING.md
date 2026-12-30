@@ -36,15 +36,19 @@ T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit 
 
 ### Job 1. Files that are no table
 
+**Done.** Also refused: `with=` and `list=` on a `.txt` or a `.html`, and a load line with a `.txt` that looks like a table. The part `COURSE` of `reader.mjs` looks at a page in a `file` fence.
+
 **Files:** `build.py` (`course_files`, B:5144, and its message, B:5152), `tests/book_guards.py` (:1267), `docs/v5/READER.md` 5 (one line).
 
 A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well, with the same rules for signs that nobody sees. A line `-- load` in `world.sql` still takes a `.csv` only. A `file` fence with `rows=` works on all three; one with `ids=` on a `.csv` only. The message "a file of the course is `name.csv`" names all three. The guard at `book_guards.py` :1267 wants `caps.txt` refused today: put `caps.js` in its place. The files are never opened as a page: they are text inside `book-rag.json`, and all output goes through the build's escaping.
 
 `heating.txt` holds two joined signs that are easily lost, `ffi` (U+FB03) and `ff` (U+FB00). Both can be printed, so no escape is needed. Do not "clean" them. Every line of the three texts and the page has at most 60 signs, so a `file` fence shows it whole (R73).
 
-**Proof:** guards: `.txt` and `.html` pass; `.js`, `.HTML` and `a.b.txt` are refused; `-- load rules.txt as raw_rules` is refused; `ids=` on a `.txt` is refused; `<script>` in `visit.html` comes out as text in a `file` fence and in the page. `check.py` is green before and after: `wired` puts in what is still missing, each of the two changes by itself.
+**Proof:** guards: `.txt` and `.html` pass; `.js`, `.HTML` and `a.b.txt` are refused; `-- load rules.txt as raw_rules` is refused; `ids=` on a `.txt` is refused; `<script>` in `visit.html` comes out as text in a `file` fence and in the page. `check.py` is green before and after.
 
 ### Job 2. One place for the course
+
+**Done.** `suite.sh` and `ci.yml` now take the courses from `COURSES` in `build.py`, and stop if it names none. `check.py` compares the files, the tables, the plan of the sections, the common words and the list of the glossary with the book (`twice`); a change goes into both. `books/book-rag.json` comes with the first text, `books/glossary-rag.json` is there. The part `PROJECT` of `reader.mjs` looks at a course as soon as its last chapter is there.
 
 **Files:** `build.py`, T, `sw.js`, `tests/book_guards.py`, `tests/reader.mjs`, `tools/suite.sh`, `.github/workflows/ci.yml`; `src/content/books/rag/` and `src/content/glossary/rag/` as a stub.
 

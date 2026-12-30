@@ -1906,8 +1906,8 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   // In the list of an open course it is the last.
   p = await visit({ at, hash: '#glossary/data' }); await p.waitForSelector('.rd-toc select'); check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).join() === 'SQL,Python,JavaScript,Rust,C++,CUDA,HIP,Data' && await p.$eval('.rd-toc select', (s) => s.value) === 'data', 'the glossaries of an open course', await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
   await p.click('.rd-head [aria-label="Back to page"]'); check(await title(p, H1), 'and the way from there to the course', await shown(p)); await p.context().close();
-  // The home screen with the courses that are there now, with all of them open, and with five: the last three do not exist.
-  const more = { x1: 'Search in Documents', x2: 'Agents and Their Tools', x3: 'A Course with a Name That Needs Two Lines' }, now = JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]);
+  // The home screen with the courses that are there now, with all of them open, and with five: invented ones fill the list up.
+  const more = Object.fromEntries(Object.entries({ x1: 'Search in Documents', x2: 'Agents and Their Tools', x3: 'A Course with a Name That Needs Two Lines' }).slice(Math.max(0, Object.keys(COURSES).length - 2))), now = JSON.parse(/\/\*@BOOKS_ON\*\/(.*?)\/\*@END_BOOKS_ON\*\//.exec(fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'))[1]);
   const five = { ...COURSES, ...Object.fromEntries(Object.entries(more).map(([t, title]) => [t, { label: title, title, langs: ['python'], about: 'Say in one short line what a learner can do after it' }])) };
   for (const [ids, all] of [[Object.keys(COURSES).filter((t) => now.includes(t)), COURSES], [Object.keys(COURSES), COURSES], [Object.keys(five), five]]) {
     const home = await bookSite({ shipped: true }), n = ids.length, had = home.files.get('/index.html');
@@ -1964,8 +1964,10 @@ await part('PROJECT', 'a guided project: its checks, known and unknown mistakes,
   const open = async (at, id, name, more = {}, book = 'data') => { const p = await visit({ at, hash: `#book/${book}/${id}`, ...more }); await shown(p); await p.waitForTimeout(80); await listen(p); return [p, box(p, name)]; };
 
   // Every step of every project: the answer passes, each mistake that the author describes is recognised, and the others are not.
+  // A course whose last chapter is not written yet has no project to look at.
+  const ended = (c) => { const plan = JSON.parse(fs.readFileSync(new URL(`../src/content/books/${c}/book.json`, import.meta.url), 'utf8')).chapters, n = plan.length; return fs.existsSync(new URL(`../src/content/books/${c}/${String(n).padStart(2, '0')}-${plan[n - 1].id}.md`, import.meta.url)); };
   const at = await bookSite({ all: true }), real = fs.existsSync(new URL('../src/content/books/data/07-may.md', import.meta.url)) ? await bookSite({ content: 'src/content' }) : null;
-  for (const [home, dir, book] of [[at, 'tests/fixtures/book', 'data'], ...(real ? Object.keys(COURSES).map((c) => [real, 'src/content', c]) : [])]) {
+  for (const [home, dir, book] of [[at, 'tests/fixtures/book', 'data'], ...(real ? Object.keys(COURSES).filter(ended).map((c) => [real, 'src/content', c]) : [])]) {
     const steps = dumpOf(dir, book);
     check(steps.length > 1 && steps.flatMap((s) => s.known).length > 2, `${dir}, ${book}: at least two steps and three planted mistakes`, steps.length);
     for (const s of steps) {
@@ -2810,16 +2812,17 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   }
   // The page gives the names of the books and languages. A page that was open before the release gives none, and the reader has those of its books:
   // the seven and `data`, for a later course is in no such page.
+  const later = Object.keys(COURSES).filter((t) => t !== 'data');
   const called = { ...names, cpp: 'C++', ...Object.fromEntries(Object.entries(COURSES).map(([t, c]) => [t, c.label])) };
   for (const old of [false, true]) for (const t of old ? ['cpp', 'javascript', 'data'] : list) {
     const say = called[t], code = COURSES[t] ? COURSES[t].langs[0] : t, lang = called[code];
-    p = await visit({ at: real }); if (old) await app(p, (a, g) => { const h = g.BookHost.host; g.BookHost.host = function () { const { label, ...o } = h.call(this); return { ...o, glossaries: o.glossaries.filter((x) => x !== 'evals') }; }; });
+    p = await visit({ at: real }); if (old) await app(p, (a, g, later) => { const h = g.BookHost.host; g.BookHost.host = function () { const { label, ...o } = h.call(this); return { ...o, glossaries: o.glossaries.filter((x) => !later.includes(x)) }; }; }, later);
     const book = JSON.parse(fs.readFileSync(new URL(`../books/book-${t}.json`, import.meta.url), 'utf8')), sec = book.chapters.flatMap((c) => c.sections).find((s) => s.blocks.some((b) => b.t === 'w' && b.kind === 'cell' && (b.lang || t) === code));
     await line(p, `book ${t} ${sec.id}`); await title(p, sec.title);
     check((await p.title()).endsWith(`, ${say} book`) && (await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))).includes(lang), `the names: the ${say} book${old ? ' in an older page' : ''}`, [await p.title(), await p.$$eval('.rd-w .rd-tag', (l) => l.map((x) => x.textContent))]);
     await p.evaluate((h) => { location.hash = h; }, '#glossary/' + t); await p.waitForSelector('.rd-toc select');
     check(await p.title() === say + ' glossary' && await p.textContent('.rd-page h1') === say + ' glossary' && await p.$eval('.rd-toc select', (s) => s.selectedOptions[0].textContent) === say, `the names: the ${say} glossary${old ? ' in an older page' : ''}`, await p.title());
-    if (old) check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).sort().join() === list.filter((x) => x !== 'evals').map((x) => called[x]).sort().join(), `the names: the menu of the glossaries in an older page, from ${say}`, await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
+    if (old) check((await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent))).sort().join() === list.filter((x) => !later.includes(x)).map((x) => called[x]).sort().join(), `the names: the menu of the glossaries in an older page, from ${say}`, await p.$$eval('.rd-toc select option', (l) => l.map((o) => o.textContent)));
     await p.context().close();
   }
   // A course, with its real files: by the link of the home screen, there again after a reload, and without a connection after this one visit.

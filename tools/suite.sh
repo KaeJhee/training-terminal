@@ -62,6 +62,9 @@ join() {
 }
 LANES=
 
+# The courses beside the seven books, from the one place that lists them.
+COURSES=$($PY -B -c 'import build; print(*build.COURSES, end="")') && [ -n "$COURSES" ] || { echo "build.py names no courses"; echo SUITE-FAIL; exit 2; }
+
 # First the build: every other check reads its files.
 LANE=A; n=0
 run $PY build.py
@@ -81,14 +84,14 @@ quick2() {
 }
 quick3() { run node tests/redteam.mjs; run $PY tests/audit_check.py; }
 quick4() { for t in cpp python; do run $PY tests/book_gate.py --book $t --dry-run; done; }
-quick5() { for t in sql javascript rust cuda hip data evals; do run $PY tests/book_gate.py --book $t --dry-run; done; }
+quick5() { for t in sql javascript rust cuda hip $COURSES; do run $PY tests/book_gate.py --book $t --dry-run; done; }
 lane B quick1; lane C quick2; lane D quick3; lane E quick4; lane F quick5
 join
 
 leak() { for t in $1; do run node tests/answer_leak.mjs --track $t; done; }
 leak1() { leak cpp; }
 leak2() { leak "cuda python"; }
-leak3() { leak "hip javascript sql rust data evals"; }
+leak3() { leak "hip javascript sql rust $COURSES"; }
 guards1() { run $PY tests/beginner_guards.py; }
 guards2() { run $PY tests/book_guards.py; }
 guards3() {

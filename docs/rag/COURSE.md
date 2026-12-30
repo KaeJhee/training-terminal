@@ -1,6 +1,6 @@
 # RAG: Answers from Your Own Documents: the course
 
-The plan of the third course beside the books. Nothing of it is built yet. Facts and sources: [FACTS.md](FACTS.md). What to build, and the jobs: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets are those of the two finished courses (`docs/v5/LEARNING.md` 7, `READER.md` 5, `docs/data/ENGINEERING.md` 4 and 11).
+The plan of the third course beside the books. Its place, its plan and its data are in the book as a draft; no chapter is written yet. Facts and sources: [FACTS.md](FACTS.md). What to build, and the jobs: [ENGINEERING.md](ENGINEERING.md). Why it is like this: [DECISIONS.md](DECISIONS.md). Voice, section shape and widgets are those of the two finished courses (`docs/v5/LEARNING.md` 7, `READER.md` 5, `docs/data/ENGINEERING.md` 4 and 11).
 
 **Every snippet stands in `world/cells/`**, not here: 46 examples (`body id=`), 37 tasks, 7 project steps, 3 scenes and 1 predict. A task there has its start, key, another right answer, its wrong answers with the reply to each, and its output. This file names them by id.
 

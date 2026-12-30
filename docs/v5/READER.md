@@ -406,7 +406,7 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | R161 | `book-reader.js` | repository root, written by `build.py` from `src/book-reader.js`, without the lines that hold only a comment |
 | R162 | `book-reader.css` | root |
 | R163 | `books/book-cpp.json` | built |
-| R164 | `books/glossary-<track>.json` | built, seven files, and one for each course (`glossary-data.json`, `glossary-evals.json`) |
+| R164 | `books/glossary-<track>.json` | built, seven files, and one for each course (`glossary-data.json`, `glossary-evals.json`, `glossary-rag.json`) |
 | R169 | `book-work.js` | root, written by hand: the learner's own code and its file (8.4). Loaded with R161 |
 
 - **R165.** Hashes, caching and size budgets of these files are E81, E82 and E83. The question index of E84 is in `beginner-bundle.js`. *Check:* first load requests none of R161-R164 and R169; the second offline visit opens the book, also after a release (E82).
@@ -446,7 +446,7 @@ Keys and caps are E's (section 8.1 there): `ghost.book.v1` 65,536 characters, cl
 
 ### 8.3 A course
 
-A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there are two, `data` and `evals`. Reader, history, widgets and rules are those of this file. The differences:
+A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there are three, `data`, `evals` and `rag`; the last is a draft (`docs/rag/`), which no way in names. Reader, history, widgets and rules are those of this file. The differences:
 
 - **Ways in:** the list of the courses on the first screen (from `COURSES`: a link and one line for each), the greeting, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`, and the same with `evals`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
 - **Two languages:** each block, widget and question names its own (docs/data/ENGINEERING.md 3.2), and the tag of a cell shows it.

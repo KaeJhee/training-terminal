@@ -1,0 +1,156 @@
+{
+ "why.shut": {
+  "index": [],
+  "rag": [],
+  "language-model": [],
+  "made-up-answer": []
+ },
+ "why.open": {
+  "prompt": [],
+  "retrieval": [],
+  "generation": []
+ },
+ "why.cure": {
+  "aggregation": []
+ },
+ "why.which": {
+  "token": [],
+  "context-window": [],
+  "long-context": [],
+  "fine-tuning": []
+ },
+ "cut.out": {
+  "ingestion": [],
+  "etl": [],
+  "html-tag": []
+ },
+ "cut.clean": {
+  "ocr": [],
+  "normalising": [],
+  "data-quality": []
+ },
+ "cut.size": {
+  "chunk": [],
+  "chunk-size": []
+ },
+ "cut.overlap": {
+  "overlap": []
+ },
+ "cut.heads": {
+  "heading-in-front": [],
+  "table-row": []
+ },
+ "cut.beside": {
+  "metadata": []
+ },
+ "words.list": {
+  "inverted-index": [],
+  "lexical-search": [],
+  "spacy": []
+ },
+ "words.rare": {
+  "tf-idf": [],
+  "stop-word": []
+ },
+ "words.enough": {
+  "bm25": []
+ },
+ "words.blind": {
+  "stemming": [],
+  "synonym": []
+ },
+ "words.hits": {
+  "right-piece": [],
+  "hit-rate": [],
+  "recall-at-k": [],
+  "precision-at-k": []
+ },
+ "words.place": {
+  "mrr": [],
+  "ndcg": []
+ },
+ "near.place": {
+  "embedding": [],
+  "embedding-model": [],
+  "vector": []
+ },
+ "near.cosine": {
+  "cosine": [],
+  "dot-product": []
+ },
+ "near.search": {
+  "dense-retrieval": [],
+  "numpy": []
+ },
+ "near.wrong": {
+  "similar-not-true": []
+ },
+ "near.index": {
+  "vector-database": [],
+  "vector-index": [],
+  "ann": [],
+  "hnsw": [],
+  "ivf": [],
+  "framework": []
+ },
+ "near.own": {
+  "hashing": []
+ },
+ "near.kinds": {
+  "kind-of-question": []
+ },
+ "mix.two": {
+  "hybrid-search": [],
+  "rank-fusion": []
+ },
+ "mix.pays": {
+  "baseline": []
+ },
+ "mix.today": {
+  "metadata-filter": []
+ },
+ "mix.again": {
+  "reranker": [],
+  "bi-encoder": [],
+  "cross-encoder": []
+ },
+ "mix.luck": {
+  "sign-test": []
+ },
+ "mix.ask": {
+  "query-rewriting": [],
+  "hyde": []
+ },
+ "answer.prompt": {
+  "prompt-template": [],
+  "lost-in-the-middle": []
+ },
+ "answer.cite": {
+  "citation": []
+ },
+ "answer.know": {
+  "refusal": []
+ },
+ "answer.backed": {
+  "faithfulness": [],
+  "answer-relevance": []
+ },
+ "answer.where": {
+  "failure-chain": []
+ },
+ "answer.hidden": {
+  "prompt-injection": []
+ },
+ "answer.change": {
+  "reindexing": [],
+  "access-rights": [],
+  "personal-data": [],
+  "mcp": [],
+  "agent": []
+ },
+ "answer.cost": {
+  "latency": [],
+  "caching": [],
+  "streaming": []
+ }
+}

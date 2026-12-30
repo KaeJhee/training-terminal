@@ -486,7 +486,7 @@ def wiring_cases() -> None:
             line = next(x for x in keep["sw.js"].split("\n") if f"'/{kind}-{c}.json'" in x)
             red(f"{kind}-{c}.json that the service worker does not know", "sw.js", line + "\n", "", f"sw.js: VERSIONED has no `'/{kind}-{c}.json'")
     red("a course that build.py does not know", bg.TEMPLATE, "  const COURSES = {", "  const COURSES = {\n    beer: { label: 'Beer', title: 'Beer', langs: ['sql'], about: 'Beer' },", "template: const COURSES has the courses {'beer'")
-    red("a course with other languages in the page", bg.TEMPLATE, "title: 'Testing AI Output', langs: ['python', 'sql']", "title: 'Testing AI Output', langs: ['sql', 'python']", "'evals': ('sql', 'python')}, build.py has")
+    red("a course with other languages in the page", bg.TEMPLATE, "title: 'Testing AI Output', langs: ['python', 'sql']", "title: 'Testing AI Output', langs: ['sql', 'python']", "'evals': ('sql', 'python')")
     red("a course without its line for the home screen", bg.TEMPLATE, ", about: 'Say how good an answer is, with numbers'", "", "template: const COURSES has the courses {'data'")
     red("a file of the service worker under the key of another", "sw.js", "PARAMS.get('gloss_data')", "PARAMS.get('book_data')", "sw.js: VERSIONED has no `'/glossary-data.json'")
     first = "  const KEEP = 5;\n"

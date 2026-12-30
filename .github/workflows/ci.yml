@@ -255,7 +255,7 @@ jobs:
       # v5.0: the seven books. Each lint on one broken copy under
       # .tmp/book_guards/, then every check that needs no compiler: it runs
       # the Python, SQL and JavaScript books and the courses with their projects
-      # (`data` and `evals`, docs/data/ENGINEERING.md 8). The jobs `cpp`, `rust`, `cuda`
+      # (COURSES in build.py, docs/data/ENGINEERING.md 8). The jobs `cpp`, `rust`, `cuda`
       # and `hip` compile and run the other four.
       - name: Book guards
         if: matrix.part == 'books'
@@ -266,7 +266,9 @@ jobs:
         shell: bash
         run: |
           bad=0
-          for t in python sql javascript rust cpp cuda hip data evals; do
+          courses=$(python3 -c 'import build; print(*build.COURSES)')
+          [ -n "$courses" ] || exit 1
+          for t in python sql javascript rust cpp cuda hip $courses; do
             python3 tests/book_gate.py --book $t --dry-run > /tmp/book.out 2>&1 && ok=1 || ok=0
             cat /tmp/book.out
             [ $ok = 1 ] && continue

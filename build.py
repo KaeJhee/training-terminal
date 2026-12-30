@@ -118,7 +118,15 @@ COURSES = {"data": {"langs": ("sql", "python"), "words": (13_500, 17_000), "worl
         "judge": ("intermediate", "Let an AI judge, and judge the judge"),
         "compare": ("experienced", "Better, or lucky?"),
         "decide": ("master", "Decide, release, watch"),
-        "scribe": ("master", "The project: may the office use Scribe?")}}}
+        "scribe": ("master", "The project: may the office use Scribe?")}},
+    "rag": {"langs": ("python", "sql"), "words": (12_500, 17_000), "world": 16_000, "plain": ("why", "cut"), "chapters": {
+        "why": ("beginner", "Why an AI needs your papers"),
+        "cut": ("introductory", "Get the text out, and cut it"),
+        "words": ("amateur", "Search by words"),
+        "near": ("intermediate", "Meaning as numbers"),
+        "mix": ("experienced", "Mix, filter, rank again"),
+        "answer": ("master", "The answer and its sources"),
+        "seeds": ("master", "The project: ask the seed library")}}}
 BOOKS = (*TRACKS, *COURSES)
 # Label used in the per-track word-count lines build() prints.
 TRACK_WORDS_LABEL = {"sql": "sql", "python": "py", "javascript": "js", "rust": "rust",
