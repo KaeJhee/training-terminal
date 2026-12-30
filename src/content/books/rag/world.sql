@@ -1,4 +1,4 @@
--- The tables of the SQL cells. Written by docs/rag/world/make_sql.py from the files of the course.
+-- The tables of the SQL cells. Written by tools/rag/make_sql.py from the files of the course.
 CREATE TABLE docs (id TEXT PRIMARY KEY, title TEXT, start TEXT, until TEXT, readers TEXT);
 INSERT INTO docs VALUES
 ('rules24','House rules 2024','2024-03-01','2026-03-01','all'),

@@ -1,6 +1,6 @@
 {
   "title": "RAG: Answers from Your Own Documents",
-  "final": false,
+  "final": true,
   "common_words": ["token", "vector", "agent", "overlap", "citation", "baseline"],
   "chapters": [
     {

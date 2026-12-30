@@ -24,7 +24,7 @@ Not open in any job: the id `rag`; a title with RAG in it; one book of about sev
 
 **8. Ties in the mix are broken by the id.** Otherwise the result depends on which list is handed over first, and a learner with a right program gets another number.
 
-**9. No workshops.** The earlier courses have one for each chapter. Here the project repeats every chapter on other papers, with 202 known mistakes and their causes. A workshop of the course on testing has 260 to 350 words of text, so seven would cost about 2,000. The text as written has about 16,000 words, so that would be more than the 17,000 allowed.
+**9. No workshops.** The earlier courses have one for each chapter. Here the project repeats every chapter on other papers, with 243 known mistakes and their causes. A workshop of the course on testing has 260 to 350 words of text, so seven would cost about 2,000. The text as written has about 16,000 words, so that would be more than the 17,000 allowed.
 
 **10. A plain rule in place of a second model** (5.4). A cross-encoder cannot run in the page, and saved marks from one would be a table to look at. The rule "the asked code is in the piece" is real, can be typed, and mends a real fault. The text says that it only stands in.
 
@@ -95,7 +95,23 @@ Three readers looked at the plan: a learner, an expert and a builder. Every find
 | the card on the home screen would be too full | It has room for five courses. The test shows five of which three are invented, so one of these goes (job 2) |
 | "80 words of text" in job 10 | The same mistake as above, mended in both places |
 
+## Decided in jobs 12 and 13
+
+Three readers who had not seen the plan tried the finished draft: one read all of it, one did the project as a beginner, one tried to pass its checks with wrong programs. Nearly all that they found was real, and each finding was looked for in the rest of the course, too. What was weighed:
+
+| Question | Decision, and why |
+|---|---|
+| wrong programs that passed a step | The checks got cases for them, not rules about the code: an asker who is neither guest nor staff, an empty line, a lone `<`, an answer marked right without a right piece, 8,996 of 10,000. All of these programs fail now, nearly all with their cause |
+| a cause that can be untrue | A cause sees the output and not the program. Where two mistakes give one output, the text names both, or asks ("Does your program look at `cites`?") |
+| `sumprod` in place of the cosine in 7.2 | Not refused. All rows are about 100 long, so it brings the same pieces for all questions but three, and there only place 3 changes. 4.2 says when the two agree |
+| an empty line and 7.1 | The task now says that empty lines are skipped. A program that ends in `else` put a space for each, and passed |
+| the text below a cell tells what came out | Stays, here as on every page: it gives numbers and never the program. 7.1 now says it once: run first, then read on |
+| no answers at all, `decide(0, 0, 0)` | The key asks for `n`, and 7.7 says why. The checks do not try it, for Bartek's rule does not speak of it |
+| the labels of the report | Longer, and the decision comes first. An example of a finished page speaks of Ivy 3, so that nobody can copy it for Bartek |
+| the coach's text at the end of 7.7 | Stays there, for it belongs to the whole project and is long. 7.1 now tells where it is |
+| filter first, then search | True for a full comparison, as in our cells. 5.3 and 4.5 now say what an approximate index does to it |
+
 ## Still open, and not in the way
 
 - **The cutting into word pieces** in `embed.py` was not run beside another program; its list of pieces and its rules are those of `tokenizer.json`, and the texts are plain English. A mistake there would move a vector a little and no fact of the course, for the facts are proved on the numbers as they are.
-- **The sizes of context windows, the names of the packages and the shortest beginning that can be kept** (1.4, 4.5, 6.8; FACTS 12 and S62 to S65) age within months. Look at them again in job 13.
+- **The sizes of context windows, the names of the packages, how long a beginning is kept and the shortest one that can be** (1.4, 4.5, 6.8; FACTS 12 and S58, S62 to S67) age within months. All were read on 2026-12-30, the day the course opened. Look again before the next release.

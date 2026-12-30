@@ -4,7 +4,7 @@ What this product is for and how to decide when a document does not say. Decisio
 
 ## What it is
 
-A free browser trainer that looks like a terminal and teaches seven languages, from "I have never written code" to master level. Beside the seven tracks stand two courses that belong to none of them: Databases and Data Cleaning (`docs/data/`) and Testing AI Output (`docs/evals/`). It is a practice tool: not a course platform, not a compiler service, not a brokerage product, not investment advice.
+A free browser trainer that looks like a terminal and teaches seven languages, from "I have never written code" to master level. Beside the seven tracks stand three courses that belong to none of them: Databases and Data Cleaning (`docs/data/`), Testing AI Output (`docs/evals/`) and RAG: Answers from Your Own Documents (`docs/rag/`). It is a practice tool: not a course platform, not a compiler service, not a brokerage product, not investment advice.
 
 ## Who it is for
 

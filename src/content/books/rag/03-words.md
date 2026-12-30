@@ -1590,7 +1590,7 @@ coach: \n {4}for word in \( => Your list must know every word of the texts, not 
 coach: for p in pieces:\s*\n\s*for p in pieces => The loop over the pieces stands there already. With a second one, each id comes 49 times.
 coach: \bpieces\[ => `pieces` holds all rows. The one that the loop has in its hand is `p`.
 coach: for word in [^\n]*\[['"]head['"]\] => The task asks for the words of the text. Leave `p['head']` out.
-coach: \.split\( => `split` leaves the dot at `roof.` and the capitals. Use `words`, which stands above.
+coach: \.split\( => `split` leaves signs and capitals on, so `crowns.` counts as another word than `crowns`. Use `words`, which stands above.
 coach: word\s*=\s*p\[['"]head['"]\](?![\s\S]*for \w+ in (set|sorted|words|\{)) => `word` is still the heading. Go through the words of `p['text']` with a second loop.
 coach: word\s*=\s*(set\()?(words\(|p\[['"]text['"]\]) => This puts all words into `word` at once. Go through them with a second loop: `for word in ...`.
 coach: words\([^)\n]*\[['"]head['"]\] => The task asks for the words of the text. Leave `p['head']` out.
@@ -10786,7 +10786,7 @@ miss: Two lines, each with the search, its recall and its precision. For both se
 hint: Recall divides by the right pieces, precision by the three places.
 ```
 
-A precision of 0.3 looks poor. But 33 of the questions have only one right piece, so even a perfect search gets no more than 0.36 here. For RAG, look at recall first: what is not found cannot be used. And take care: many tools print hits and call them recall.
+A precision of 0.3 looks poor. But 33 of the questions have only one right piece, so even a perfect search gets no more than 0.36 here. For RAG, look at recall first: what is not found cannot be used. And take care: many tools print hits and call them recall. Others let an AI mark the pieces, and speak of "context recall" and "context precision". Their sums differ from ours.
 
 ### Which size finds more?
 

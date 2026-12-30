@@ -153,7 +153,7 @@ see: mcp, prompt-injection
 id: latency
 term: latency
 section: answer.cost
-def: The time from the question to the answer. Look at two numbers: when the first word comes, and when all of it is there. In RAG, most of it is usually the writing, not the search.
+def: The time from the question to the answer. Look at two numbers: when the first word comes, and when all of it is there. Most of it is usually the writing. A model that thinks first makes the first word late.
 lang: python
 example:
   search, first, rest = 40, 600, 900
@@ -164,7 +164,7 @@ id: caching
 term: caching
 also: cache
 section: answer.cost
-def: Keeping a result, to use it again. In RAG that can be the beginning of a prompt (for minutes or an hour), a vector, or a whole answer. Keep an answer only for the same question, the same rights and the same papers.
+def: Keeping a result, to use it again. In RAG that can be the beginning of a prompt (for minutes or hours), a vector, or a whole answer. Keep an answer only for the same question, the same rights and the same papers.
 lang: python
 example:
   kept = {('Price?', 'guest'): '9'}

@@ -1236,6 +1236,43 @@ reject:
               ['P14', 'P13']))
   show(prompt('May I picnic?',
               ['P05']))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  piece = {p['id']: p for p
+           in load('pieces.csv')}
+
+  rule = """Answer from the pieces
+  only. Behind each fact, name the
+  piece like this: [P09]. If the
+  pieces do not hold it, say:
+  I do not know."""
+
+  def prompt(question, ids):
+      parts = [rule]
+      for i in ids:
+          parts.append(
+              f'[{i}] ' + pieces[i]['text'])
+      parts.append(
+          'Question: ' + question)
+      return '\n\n'.join(parts)
+
+  def show(box):
+      first, *rest = box.split(
+          '\n\n')
+      print(first == rule)
+      for p in rest:
+          print(len(p), p[:26])
+
+  show(prompt('How warm is it?',
+              ['P14', 'P13']))
+  show(prompt('May I picnic?',
+              ['P05']))
 expect:
   True
   128 [P14] The Desert House is 
@@ -1244,6 +1281,7 @@ expect:
   True
   119 [P05] You may eat what you 
   23 Question: May I picnic?
+coach: \bpieces\[(?![\s\S]*\bpieces\s*=) => The dict above has the name `piece`, without an s: `piece[i]['text']`.
 coach: for \w+ in (piece|load)\b[\s\S]*?\bin ids => This goes through the library, so the pieces come in its order. Go through `ids`: there the best piece stands first.
 coach: sorted\(\s*ids|ids\.sort|ids\[::-1\]|reversed\( => Keep the order of `ids`. The search puts its best piece first.
 coach: def prompt(?:(?!def show)[\s\S])*\bprint\( => `print` only shows something on the screen. The box is what `prompt` hands back, so add each piece to `parts`.
@@ -1825,6 +1863,28 @@ reject:
           '7 [P08], now 9 [P09].',
           'With a card, 5 [P11].'):
       print(check(answer, found))
+reject:
+  import re
+
+  def check(answer, found):
+      cited = re.findall(
+          r'\[(P\d+)\]', answer)
+      if not cited:
+          return 'no source'
+      for i in cited:
+          if i in found:
+              return ('not found: '
+                      + i)
+      return 'ok'
+
+  found = ['P09', 'P11', 'P12']
+  for answer in (
+          'It is 9 crowns [P09].',
+          'It is 9 crowns.',
+          '9 [P09], or 48 [P10].',
+          '7 [P08], now 9 [P09].',
+          'With a card, 5 [P11].'):
+      print(check(answer, found))
 expect:
   ok
   no source
@@ -1848,8 +1908,8 @@ coach: if (cited|len\(cited\) > 0|len\(cited\)):\s*(return|\w+ =) ['\"]no source
 coach: not found:? ?['\"]\s*, => The comma makes two things of it. Glue the id to the text with a `+`.
 coach: not found: ['\"]\s*\+\s*(str\()?cited\b|\{cited\} => `cited` holds all names of the answer. Name only the one that was not in the box.
 coach: not found: ['\"]\s*\+\s*str\(\w{2,} => `str( )` brings the brackets of the list along. Name one piece alone.
-coach: if \w+ in found:?\s*(return|\w+ =) f?['\"]not found|if \w+ in found\] => Turned round: a piece that was in the box is fine.
-coach: ['\"]not found(?!: )|not found: ['\"]\s*\n => Say which piece it is: `not found:`, a space, and its id.
+coach: if \w+ in found:?\s*(return|\w+ =)\s*[(]?\s*f?['\"]not found|if \w+ in found\] => Turned round: a piece that was in the box is fine.
+coach: ['\"]not found(?!: )|not found: ['\"]\s*\n(?!\s*\+) => Say which piece it is: `not found:`, a space, and its id.
 coach: for \w+ in cited:[\s\S]*(else:\s*|if \w+ in found:\s*)\w+ = ['\"]ok => A good name writes `ok` over the wrong one before it. Use `return` as soon as a piece is not in `found`.
 coach: for \w+ in cited:[\s\S]*\n    (\w+) = ['\"]ok['\"]\s*\n\s*return \1 => The last lines write `ok` over all that was found before. Use `return` as soon as something is wrong.
 coach: \n {8,}return ['\"]ok|else:\s*return ['\"]ok => `ok` comes after the first name already. Move that line out of the loop.
@@ -2476,6 +2536,96 @@ reject:
         40 - len(no))
   for version in ('2', '3'):
       print(*table(version))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  no = {q['id'] for q
+        in load('questions.csv')
+        if not q['right']}
+
+  def table(want):
+      good, silent = 0, 0
+      for r in load('answers.csv'):
+          if r['version'] != want:
+              continue
+          t = r['answer']
+          said_no = 'not know' in t
+          gap = r['id'] in no
+          if gap:
+              good += 1
+          if said_no and not gap:
+              silent += 1
+      return good, silent
+
+  print('of', len(no), 'and',
+        40 - len(no))
+  for version in ('2', '3'):
+      print(*table(version))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  no = {q['id'] for q
+        in load('questions.csv')
+        if not q['right']}
+
+  def table(want):
+      good, silent = 0, 0
+      for r in load('answers.csv'):
+          if r['version'] != want:
+              continue
+          t = r['answer']
+          said_no = 'not know' in t
+          gap = r['id'] in no
+          if said_no and gap:
+              good += 1
+          if not gap:
+              silent += 1
+      return good, silent
+
+  print('of', len(no), 'and',
+        40 - len(no))
+  for version in ('2', '3'):
+      print(*table(version))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  no = {q['id'] for q
+        in load('questions.csv')
+        if not q['right']}
+
+  def table(want):
+      good, silent = 0, 0
+      for r in load('answers.csv'):
+          if r['version'] != want:
+              continue
+          t = r['answer']
+          said_no = 'not know' in t
+          gap = r['id'] in no
+          if said_no and gap:
+              good += 1
+          if said_no and not gap:
+              silent =+ 1
+      return good, silent
+
+  print('of', len(no), 'and',
+        40 - len(no))
+  for version in ('2', '3'):
+      print(*table(version))
 expect:
   of 4 and 36
   1 0
@@ -2487,13 +2637,13 @@ coach: said_no =[\s\S]*= len\(no\) => `len(no)` is always 4. Count answers inste
 coach: in no:\s*\n\s*if said_no:\s*\n\s*good \+= 1\s*\n {12}else: => `silent` counts here who should have said it, and did not. But it is for the questions that are not in `no`.
 coach: in no:\s*\n\s*if said_no:\s*\n\s*good \+= 1\s*\n {8}else:\s*\n\s*silent => `else` takes all 36 other questions, whatever the assistant said. Ask for `said_no` there, too.
 coach: \br (not )?in no\b => `r` is the whole row. The id of its question is `r['id']`.
-coach: (good|silent)\s*=\s*1\b => That sets the count to 1 each time. `+= 1` adds one.
+coach: (good|silent)\s*=\s*\+?\s*1\b => That sets the count to 1 each time. `+= 1` adds one.
 coach: \bor r\[|said_no or => With `or`, one of the two is enough. Here both must hold: `and`.
 coach: not said_no => `not said_no` takes the answers that say something. Here you count the silent ones.
 coach: good \+= 1\n\s*silent \+= 1 => Both counts go up together here. An answer belongs to one of them, never to both.
-coach: not in no\)?:\s*\n\s*good|\] in no\)?:\s*\n\s*silent => The two are swapped. It is good to say so if our papers do not hold the answer.
-coach: ^(?![\s\S]*if said_no:)[\s\S]*if [\s(]*r\['id'\] in no\)?:\s*\n\s*good => This counts all four questions, whatever the assistant said. Ask for `said_no`, too.
-coach: ^(?![\s\S]*if said_no:)[\s\S]*if [\s(]*r\['id'\] not in no\)?:\s*\n\s*silent => This counts all 36 questions, whatever the assistant said. Ask for `said_no`, too.
+coach: not in no\)?:\s*\n\s*good|(?<!not r\['id')\] in no\)?:\s*\n\s*silent => The two are swapped. It is good to say so if our papers do not hold the answer.
+coach: ^(?![\s\S]*if said_no:)[\s\S]*if [\s(]*r\['id'\] in no\)?:\s*\n\s*good|(\w+) = [(]?r\['id'\] in no\)?\s*\n[\s\S]*if \1:\s*\n\s*good => This counts all four questions, whatever the assistant said. Ask for `said_no`, too.
+coach: ^(?![\s\S]*if said_no:)[\s\S]*if [\s(]*(r\['id'\] not in no|not r\['id'\] in no)\)?:\s*\n\s*silent|(\w+) = [(]?r\['id'\] in no\)?\s*\n[\s\S]*if not \2:\s*\n\s*silent => This counts all 36 questions, whatever the assistant said. Ask for `said_no`, too.
 coach: said_no and r\['id'\] in no:\s*\n\s*good \+= 1\s*\n\s*else: => `else` takes all other answers, also those that say something. Ask for `said_no` again.
 coach: ^(?![\s\S]*in no:\s*\n\s*if said_no)[\s\S]*if said_no:\s*\n\s*good \+= 1 => Every "I do not know" counts as good now. It is good only if the question is in `no`.
 coach: ^(?![\s\S]*silent\s*(\+=|=\s*(silent|sum|len))) => `silent` is not counted yet. It is for the questions that are not in `no`.
@@ -3937,6 +4087,45 @@ reject:
            'cites': 'P36',
            'found': 'P07 P36 P21'}):
       print('test', cause(r))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  right = {q['id']: q['right'] for q
+           in load('questions.csv')}
+
+  show = ('Q01', 'Q07', 'Q10',
+          'Q16', 'Q17', 'Q28')
+
+  def cause(r):
+      need = right[r['id']].split()
+      if not need:
+          return 'missing'
+      if not all(i in r['found']
+                 for i in need):
+          return 'search'
+      if r['cites'] not in need:
+          return 'ignore'
+      return 'invented'
+
+  for r in load('answers.csv'):
+      if (r['version'] == '2'
+              and r['right'] == 'no'
+              and r['id'] in show):
+          print(r['id'], cause(r))
+
+  for r in (  # both made up
+          {'id': 'Q28',
+           'cites': 'P26',
+           'found': 'P13 P26 P14'},
+          {'id': 'Q29',
+           'cites': 'P36',
+           'found': 'P07 P36 P21'}):
+      print('test', cause(r))
 expect:
   Q01 ignored
   Q07 invented
@@ -3948,6 +4137,7 @@ expect:
   test invented
 coach: print\(\s*['\"](missing|search|ignored) => `cause` must hand the word over with `return`. The loop below prints it.
 coach: ['\"](Missing|Search|Ignored|Invented) => Capitals count here. Write the words as the task does: `missing`, `search`, `ignored`, `invented`.
+coach: return\s+[(]?\s*['\"](?!(missing|search|ignored|invented)['\"]) => That word is none of the four. Write them as the task does: `missing`, `search`, `ignored`, `invented`.
 coach: def cause(?:(?!for r in)[\s\S])*r\['right'\] => That column says whether the answer is right, and here all of them are wrong. Ask `need`: does it hold any piece?
 coach: not in need:\s*\n?\s*return 'invented' => The last two are swapped. An answer that names another piece has `ignored` the right one.
 coach: == 0:\s*\n?\s*return 'search' => Q28 needs two pieces. It is `search` as soon as one of them is missing, not only if all are.
@@ -5235,7 +5425,7 @@ choose: "Is a wheelchair free right now?" Where should the answer come from?
 
 "And what do I pay for all this?" asks Dr Thorne, the director. All prices and times here are invented. Learn the sum, and put your own numbers in.
 
-Many makers charge by the token, <<sec:rag:why.which|a short word or a bit of a long one>>. Here a million tokens cost 3 crowns on the way in, and 15 on the way out. `1e6` is a million.
+Many makers charge by the token, <<sec:rag:why.which|a short word or a bit of a long one>>. Here a million tokens cost 3 crowns on the way in, and 15 on the way out. `1e6` is a million. The `_` in `1_300` only helps the eye: Python reads 1300.
 
 ```python body id=one-answer
 into, out = 1_300, 80   # tokens
@@ -5257,6 +5447,8 @@ ready: 1540
 With 1,300 tokens in and 80 out, 10,000 answers cost 51 crowns. The other numbers are thousandths of a second.
 
 This waiting is called [[latency]]. The search is seldom the slow part. If you show the words as they come, that is [[streaming]]: a guest waits 640 for the first word, not 1,540.
+
+Some models think before they write. You may never see those words, but you pay for them like the answer, and the guest waits for them.
 
 ```widget cell id=more-pieces
 lang: python
@@ -5642,7 +5834,7 @@ coach: ^(?![\s\S]*asks\):[\s\S]*\basks\b[\s\S]*for k in) => That is the price of
 coach: asks\s*\*\s*\w+\s*\*\s*3\s*\+\s*answer|return [^(\n]*\+[^\n]*/ => Times and divide come before plus. So `asks` or `1e6` takes only one part here. Work out the whole price of one question first.
 coach: ^(?![\s\S]*(1e6|1_?000_?000|10\s*\*\*\s*6)) => The prices are for a million tokens. So divide by a million, `1e6`.
 coach: ^(?![\s\S]*def cost(?:(?!for k in)[\s\S])*(\*\s*3\b|\b3\s*\*)) => What goes in has no price yet. Put brackets around all of it, and take it times 3.
-coach: def cost(?:(?!for k in)[\s\S])*(k\s*\*\s*pieces\)?\s*\*\s*3|pieces\s*\*\s*k\)?\s*\*\s*3|\b3\s*\*\s*(k\s*\*\s*pieces|pieces\s*\*\s*k)|k\s*\*\s*3\s*\*\s*pieces|pieces\s*\*\s*3\s*\*\s*k) => Only a part of what goes in is taken times 3 here. Put brackets around rule, question and pieces, and take all of it times 3.
+coach: def cost(?:(?!for k in)[\s\S])*(k\s*\*\s*pieces\s*\*\s*3|\(k\s*\*\s*pieces\)\s*\*\s*3|pieces\s*\*\s*k\s*\*\s*3|\(pieces\s*\*\s*k\)\s*\*\s*3|\b3\s*\*\s*(k\s*\*\s*pieces|pieces\s*\*\s*k)|k\s*\*\s*3\s*\*\s*pieces|pieces\s*\*\s*3\s*\*\s*k) => Only a part of what goes in is taken times 3 here. Put brackets around rule, question and pieces, and take all of it times 3.
 coach: def cost(?:(?!for k in)[\s\S])*(rule|question)\s*\*\s*3\b => Only a part of what goes in is taken times 3 here. Put brackets around rule, question and pieces, and take all of it times 3.
 miss: Four lines: 45.6, 108.6 and 468.6 crowns for 10,000 questions, and 0.456 for 100 questions with three pieces.
 hint: What goes in: rule, question and `k * pieces`, with brackets around all three. That times 3, and `answer` times 15.
@@ -5654,7 +5846,7 @@ Fifty pieces cost about ten times as much as three. So try fewer pieces first. T
 
 Keeping a result to use it again is called [[caching]]. Three things are worth it:
 
-- The beginning of the prompt, if it never changes. Some makers keep it for minutes or an hour, and take less for it. Storing it can cost a little extra. So it pays only if questions come close together. And it must be long enough: at the time of writing, 500 to 4,000 tokens, by model.
+- The beginning of the prompt, if it never changes. Some makers keep it, for five minutes or up to a day, and take less for it. Storing it can cost a little extra. So it pays only if questions come close together. And it must be long enough: at the time of writing, 500 to 4,000 tokens, by model.
 - Vectors. Same model and same text, same vector.
 - Whole answers, but only for the same question, the same rights and the same papers. Otherwise a guest gets what was meant for the staff.
 

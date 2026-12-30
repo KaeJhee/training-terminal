@@ -20,7 +20,7 @@ The people, papers, questions, answers and marks are invented. No AI runs in thi
 
 Searching, cutting, ranking and measuring are real, in plain Python. A real model once made the numbers of chapter 4. Nothing is sent or paid.
 
-Before it, for the tasks: chapters 1 to 4 of the <<sec:python:beg.program|Python book>>, above all <<sec:python:intro.dicts|dicts>>, <<sec:python:ama.functions|functions>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.sets|sets>>. No Python? Read on without the tasks.
+Before it, for the tasks: chapters 1 to 4 of the <<sec:python:beg.program|Python book>>, above all <<sec:python:intro.dicts|dicts>>, <<sec:python:ama.functions|functions>>, <<sec:python:int.comprehensions|lists in one line>> and <<sec:python:int.sets|sets>>. Where a page needs more, it says so. The tasks on pages 2.6 and 6.4 are in SQL: chapters 1 to 4 of the <<sec:sql:beg.tables|SQL book>>. Neither of the two? Read on without the tasks.
 
 ### Likely is not true
 
@@ -65,7 +65,7 @@ Ivy 2 is such a tool. If a price changes, you put the new price list where the s
 ```widget cell id=books-open
 lang: python
 title: Books shut, books open
-task: Ivy 1 answered eight questions without any paper of the gardens. `asked` holds their ids. Ivy 2 had our papers, and answered 40 questions. Finish `good`: so far it counts every row. It must count the right answers of one version, and only to those eight questions.
+task: Ivy 1 answered eight questions without any paper of the gardens. `asked` holds their ids. Ivy 2 had our papers, and answered 40 questions. Finish `good`: so far it counts all 88 rows of the file, also 40 of Ivy 3, who comes in chapter 6. It must count the right answers of one version, and only to those eight questions.
 code:
   import csv
 
@@ -150,6 +150,31 @@ accept:
 
   def good(version):
       return len([r for r in rows if r['version'] == version and r['id'] in asked and r['right'] == 'yes'])
+
+  for version in ('1', '2'):
+      print(version, good(version),
+            'of', len(asked))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  rows = load('answers.csv')
+  asked = {r['id'] for r in rows
+           if r['version'] == '1'}
+
+  def good(version):
+      n = 0
+      for r in rows:
+          v = r['version']
+          ok = r['right'] == 'yes'
+          if (ok and v == version
+              and r['id'] in asked):
+              n =+ 1
+      return n
 
   for version in ('1', '2'):
       print(version, good(version),
@@ -1175,17 +1200,17 @@ coach: ==\s*asked\b => `asked` holds eight ids, and one id is never the same as 
 coach: ^(?![\s\S]*\bcontinue\b)[\s\S]*\bnot\s+in\s+asked\b => `not in` keeps the questions that Ivy 1 never got. Take the `not` out.
 coach: ^(?![\s\S]*\bcontinue\b)[\s\S]*\bor\b => With `or`, one yes is enough. Here all three must hold: `and`.
 coach: ^(?![\s\S]*def good[\s\S]*\breturn\b) => `good` hands nothing back. It needs a `return n` at its end.
-coach: \n\s+n\s*=\s*1\b => Here `n` becomes 1 each time. Add one to it: `n += 1`.
+coach: \n\s+n\s*=\s*\+?\s*1\b => Here `n` becomes 1 each time. Add one to it: `n += 1`.
 coach: \n {8,}return\s+n\b => `return` stands inside the loop, so the loop ends too early. Move it to the left, below the `for`.
 coach: for\s+\w+\s+in\s+rows:\s*\n\s*n\s*=\s*0\b => Here `n` goes back to 0 for each row. Set it once, above the loop.
 coach: def good[\s\S]*\bversion['\"]\]\s*==\s*['\"]\d => Here the version is always the same one. Compare with the name `version`: it holds `'1'` first, and `'2'` in the next round.
 coach: \bversion['\"]\]\s+in\s+asked\b => `asked` holds ids, and no version. Two questions belong here: `r['version'] == version`, and `r['id'] in asked`.
 coach: \n\s+n\s*\+\s*1\b => That works out a number and keeps it nowhere. Write `n += 1`.
-coach: ^(?![\s\S]*def good[\s\S]*(\bversion['\"]\]\s*\)?\s*[!=]=|[!=]=\s*(int\(\s*)?\w+\[['\"]version))(?![\s\S]*(\bin\s+asked\b|&\s*asked|asked\s*[&.]))(?![\s\S]*\bright['\"]) => No row is left out yet. Ask three things: is the answer from `version`, is its id in `asked`, is it `right`?
-coach: ^(?![\s\S]*def good[\s\S]*(\bversion['\"]\]\s*\)?\s*[!=]=|[!=]=\s*(int\(\s*)?\w+\[['\"]version))(?![\s\S]*(\bin\s+asked\b|&\s*asked|asked\s*[&.])) => Two questions are still missing: is the answer from `version`, and is its id in `asked`?
-coach: ^(?![\s\S]*def good[\s\S]*(\bversion['\"]\]\s*\)?\s*[!=]=|[!=]=\s*(int\(\s*)?\w+\[['\"]version)) => Nothing here asks which version gave the answer. Compare `r['version']` with `version`.
+coach: ^(?![\s\S]*def good[\s\S]*(\bversion['\"]\]|[!=]=\s*version\b|\bversion\s*[!=]=))(?![\s\S]*(\bin\s+asked|&\s*asked|asked\s*[&.]))(?![\s\S]*\bright['\"]) => No row is left out yet. Ask three things: is the answer from `version`, is its id in `asked`, is it `right`?
+coach: ^(?![\s\S]*def good[\s\S]*(\bversion['\"]\]|[!=]=\s*version\b|\bversion\s*[!=]=))(?![\s\S]*(\bin\s+asked|&\s*asked|asked\s*[&.])) => Two questions are still missing: is the answer from `version`, and is its id in `asked`?
+coach: ^(?![\s\S]*def good[\s\S]*(\bversion['\"]\]|[!=]=\s*version\b|\bversion\s*[!=]=)) => Nothing here asks which version gave the answer. Compare `r['version']` with `version`.
 coach: ^(?![\s\S]*\bright['\"]) => Right and wrong answers are treated alike here. Look at the column `right`, too.
-coach: ^(?![\s\S]*(\bin\s+asked\b|&\s*asked|asked\s*[&.])) => Ivy 2 answered 40 questions. Count only those whose id is in `asked`.
+coach: ^(?![\s\S]*(\bin\s+asked|&\s*asked|asked\s*[&.])) => Ivy 2 answered 40 questions. Count only those whose id is in `asked`.
 miss: Each line names the version, its right answers to the eight questions, and 8.
 hint: Take one answer. Which version gave it? Was the question one of the eight? Was it right?
 hint: `r['id'] in asked` is True if the set holds that id. Join three such questions with `and`.

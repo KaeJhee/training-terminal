@@ -16,7 +16,7 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 
 ### Build artifact
 
-- **`index.html`** md5: `0d51e418fc1cc9d50f1df41525fcd831` (1,932,424 bytes)
+- **`index.html`** md5: `cea8ebf23a077dccffed6aa26dcd0df6` (1,932,430 bytes)
 - **`content-bundle.js`** md5: `32448484765727da56de04a91ede6238` (777,937 bytes)
 - **`beginner-bundle.js`** md5: `2127d652803ba1f85d4d5f03aed9722d` (381,289 bytes)
 - **`book-reader.js`** md5: `882b984ad34293143060747632d35869` (101,413 bytes)
@@ -40,10 +40,15 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **`books/glossary-data.json`** md5: `16baef0d786c5f1abd772d843393b5fb` (65,204 bytes)
 - **`books/book-evals.json`** md5: `7135db1b4a3967a32d95d8ed4b68ce89` (665,431 bytes)
 - **`books/glossary-evals.json`** md5: `3705589898078ede683752937c095d0f` (71,333 bytes)
-- **`books/glossary-rag.json`** md5: `e398ec5085d8dc8e150523a232992fdc` (71,196 bytes)
+- **`books/book-rag.json`** md5: `dba16921d635f70031afcf42a2994e98` (691,019 bytes)
+- **`books/glossary-rag.json`** md5: `6ec0ed6b226bbed6a4420ee6b3394cdc` (71,584 bytes)
 
 ### Added after the release, same version
 
+- **2026-12-30, a third course: RAG: Answers from Your Own Documents.** Seven chapters with 44 pages and 80 glossary words, in Python and SQL, both run in the page: why an AI needs your papers, get the text out and cut it, search by words (BM25), search by meaning, mix, filter and rank again, write the prompt and check the sources. The searches are real, and so are the vectors: an embedding model made them once, outside the page. **No language model runs in the page:** its answers are invented and saved, nothing is sent, nothing costs anything, and no number says anything about a real product. For each method the text says what it cannot tell.
+- **Its chapter 7 is a guided project of seven steps:** an assistant for a small seed library, from the raw papers to one page that says whether it may start. 243 known mistakes have their own cause.
+- **Ways in:** its link on the first screen, `book rag`, the palette and `help`. Always open, nothing in it is graded. Its record stands beside those of the other courses in `ghost.course.v1`. The nine other books are the same, byte for byte.
+- **Three fresh readers tried it before it opened:** one read it all, one did the project as a beginner, one tried to pass its checks with wrong programs. All three were AI helpers. What they found is mended (`docs/rag/DECISIONS.md`).
 - **2026-12-29, a second course: Testing AI Output.** Seven chapters with 55 pages and 81 glossary words, in Python and SQL, both run in the page: say what a good answer is, build a test set, write checks in code, let an AI judge and judge the judge, tell better from lucky, decide and watch after the release. For each method the text says what it cannot tell. **No AI runs in the page:** all answers, marks and verdicts are invented and saved, nothing is sent, nothing costs anything, and no number says anything about a real product.
 - **Its chapter 7 is a guided project of eight steps:** a whole test for a tool that turns questions into SQL, with a written verdict at the end. 210 known mistakes have their own cause.
 - **Ways in:** its link on the first screen, `book evals`, the palette and `help`. Always open, nothing in it is graded. Its record stands beside that of the first course in `ghost.course.v1`; what stood there before stays as it was.
@@ -55,8 +60,8 @@ A first tier for people who have never coded, a test-out exam, and a book with a
 - **2026-12-29, room for more courses:** the first screen has a list of the courses, each with one line about it, the greeting names them all in one sentence, and `help` says which languages each has.
 - **2026-12-29, the code you type into a book is kept.** Every cell of all books and courses, in this browser only, under one new key, `ghost.work.v1`. It is there after a reload, a closed page or an update, also when a later release has another start code. (After a crash of the browser the last seconds can be missing, in Firefox more than in Edge.) Reset can be undone, and earlier code stays in a list until you delete it. A passed project step is recorded with its first date, the code and its output. "Download my work", on the contents page of each book and below each project step, makes one readable file with code, steps, place, pages, checkpoints and bookmarks; "Load a file" checks it, shows what differs, in a cell or in a passed step, and asks before it replaces anything; what gives way stays as earlier code. The contents page names the pages with your code and the page you were last on. A private window forgets all of it, and the page says so. Full, forbidden or damaged storage and two open tabs lose nothing without a word. What one tab does on purpose, such as Reset, the other takes over. Offline right after a release the book may still open with the reader of before; the next load online brings the new one, in Edge, too (`sw.js`). `reset` keeps the code, says so, and names what goes of the books; `yes all` deletes it. New file `book-work.js`, loaded with the reader (`docs/v5/READER.md` 8.4).
 - **2026-12-29, five things in the books and courses:** lines of 34 signs fit on a phone of 360 px. "Copy the output" stands below each program, and "Copy this text" above the coach file. A project step sees a line too many, shows it and says to take the print out. A program that was stopped after 5 seconds, also inside a check of a step, can hear its likely cause. In a course that begins with Python a scene can show a table.
-- **To take a course back:** `"final": false` in its `book.json` (`src/content/books/data/` or `src/content/books/evals/`), then `python3 build.py`. Every way in disappears, the other books stay, and a learner's record waits unread. Pages of the second course link to the first, so take the second back with it.
-- **Not tested, in both courses:** a real phone, Safari, a screen reader; no person who is new to SQL or to programming has tried them.
+- **To take a course back:** `"final": false` in its `book.json` (in `src/content/books/data/`, `evals/` or `rag/`), then `python3 build.py`. Every way in disappears, the other books stay, and a learner's record waits unread. Pages of the second course link to the first, and those of the third to both, so take the later ones back with an earlier one.
+- **Not tested, in all three courses:** a real phone, Safari, a screen reader; no person who is new to SQL or to programming has tried them.
 
 ### Absolute Beginner
 

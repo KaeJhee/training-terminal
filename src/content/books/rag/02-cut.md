@@ -1463,6 +1463,77 @@ reject:
   more = ('<p id="a">A map</p>'
           '<p id="b" hidden>No</p>')
   Page().feed(more)
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      if tag in OUT or attrs.hidden:
+          return False
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      return ('tag' not in OUT and
+          'hidden' not in attrs)
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 needs: These lines were typed by hand. Let `keep` choose them from the page.
   keep(t, dict(a))
 expect:
@@ -1473,12 +1544,14 @@ expect:
   Bus 12 stops at the gate.
   A map
 coach: (?<![\w'"])(false|true)\b(?!['"]) => Python writes `True` and `False` with a capital letter.
+coach: ['"](tag|attrs)['"]\s*[):\n]|['"]tag['"]\s+(not\s+)?in\b => In quote marks, that is only a word. Without them it is what `keep` was given.
 coach: return\s*[(]?\s*['"](?!hidden)|=\s*['"](yes|no|True|False)['"] => That is a text, and a text such as `'no'` counts as True. Give back `True` or `False`, without quote marks.
 coach: def keep[\s\S]*\bprint\([\s\S]*class Page => `print` only shows something on the screen. `keep` must hand its answer to the class: write `return`.
 coach: ^(?![\s\S]*def keep[\s\S]*\breturn\b[\s\S]*class Page) => `keep` gives nothing back, and that counts as a no. Put `return` in front of the answer.
 coach: def keep[\s\S]*(\n +|: *)(True|False) *\n[\s\S]*class Page => `True` or `False` alone does nothing. Write `return` in front of it.
 coach: def keep\([^\n]*\n+ +return True *\n+ +\S => The first `return` ends the function, so nothing below it ever runs. Ask your questions above it.
 coach: ^(?![\s\S]*def keep[\s\S]*\n +(if|elif|for) [\s\S]*class Page)[\s\S]*def keep[^\n]*\n+(?! *return)[\s\S]*\n    return True *\n => The last line says True, whatever stands above it. Put `return` in front of your test, and take that line out.
+coach: attrs\.hidden => `attrs` is a dict, so a dot does not work. Ask whether the name `'hidden'` is `in attrs`.
 coach: attrs\.get\(\s*['"]hidden|attrs\[\s*['"]hidden => `hidden` stands there without a value, so `get` gives None, and `[ ]` stops where it is missing. Ask whether the name is `in attrs`.
 coach: attrs\.values => The values are the wrong place: `hidden` is a name, and its value is None. Ask whether the name is `in attrs`.
 coach: (not|if|and|or)\s+[(]?attrs\s*([:)\n]|and\b|or\b|else\b)|(len|bool|any)\(\s*attrs|attrs\s*(==|!=)\s*(\{\s*\}|dict\() => This asks whether there is any attribute at all. A tag that we want can have one, too, such as `id`. Ask only for `hidden`: is it `in attrs`?
@@ -2277,6 +2350,50 @@ reject:
   odd = ('re-\npair: a two- or\n'
          'three-day job')
   print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = ' '.join(lines)
+      text = text.replace('-\n', '')
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = ''.join(lines)
+      text = text.replace('-', '')
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
 needs: These lines were typed by hand. Let `clean` mend the text of the file.
   clean(f.read())
 expect:
@@ -2291,6 +2408,8 @@ coach: return text *\n+    (text|return)\b => What stands below `return` never r
 coach: /n => A line end is written `\n`, with a backslash. The slash of `/n` leans the other way.
 coach: ^(?![\s\S]*return) => `clean` gives nothing back. End it with a `return`.
 coach: \n    (text\.replace|['"] ['"]\.join)\( => A text does not change itself. Put the new one back, as in `text = text.replace(...)`.
+coach: (' '|" ")\.join\(\s*lines\s*\) => This puts a space at the end of each line, so no `-\n` is left, and the broken words stay broken. Keep `'\n'.join(lines)`, and mend the text below it.
+coach: (?<!['"])(''|"")\.join\(\s*lines\s*\) => With nothing between the lines, the last word of one grows together with the first of the next. Keep `'\n'.join(lines)`, and mend the text below it.
 coach: strip\( => `strip` works at the two ends of the whole text only. Use `replace`: it finds the broken words in the middle, too.
 coach: wa- => That mends one word, and only in this file. Name what all broken words have: `'-\n'`.
 coach: text\.join\( => Turned round: what goes between the words stands in front, as in `' '.join(...)`.
@@ -2305,7 +2424,7 @@ coach: (split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*replace\(\s*['"]- ?['"] 
 coach: -\\s => `\s` fits a space, too, so this also takes the dash out of `two- or`. Name the dash and the line end: `'-\n'`.
 coach: (split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*replace\(\s*['"]-\\n => By then every line end is a space, so `-\n` stands nowhere. Join the broken words first.
 coach: replace\(\s*['"]-['"] => The line end behind the dash is still there, so `wa` and `ter` stay apart. Take out both at once: `'-\n'`.
-coach: ^(?=[\s\S]*replace\(\s*['"]-\\n['"]\s*,\s*(''|"")\s*\))(?![\s\S]*(join\(\s*text\.(split\(\)|replace)|['"]\\n['"]\s*,)) => The broken words are joined. Now the other line ends: `the` and `blue` still stand on two lines.
+coach: ^(?=[\s\S]*replace\(\s*['"]-\\n['"]\s*,\s*(''|"")\s*\))(?![\s\S]*(join\(\s*\w+\.(split\(\)|replace)|['"]\\n['"]\s*,)) => The broken words are joined. Now the other line ends: `the` and `blue` still stand on two lines.
 coach: 'NFKC', text\)\n    lines = [\s\S]*'\\n'\.join\(lines\)\n    return text\n => `clean` still gives the text back with its line ends and broken words.
 coach: ^(?![\s\S]*['"]-\\n) => `wa-ter` is still two parts. Look for a dash with a line end behind it: `'-\n'`.
 miss: Two things to look for. If `water` is False, a word is still broken. If `the blue` is False, a line end still stands between the two words.
@@ -3534,6 +3653,43 @@ reject:
   mixed = ' '.join(sorted(words))
   print(whole([mixed]))
   print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  return 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
 needs: These lines were typed by hand. Let `whole` look into the pieces.
   whole(pieces)
 expect:
@@ -3543,6 +3699,7 @@ expect:
   64 2 5
   0
   5
+coach: \breturn\s+(1|True)\b => `return` ends `whole` at the first answer that it finds, so nobody counts the others. Add 1 to `n`, and give `n` back at the end.
 coach: join\(\s*pieces\s*\) => This glues the pieces together again, so every answer is whole. Look into one piece at a time.
 coach: pieces\s+(not\s+)?in\s+text => Turned round, and `pieces` is the whole list. Go through it with a second `for`, and look for `text` in each piece.
 coach: text\.split\(\)\s+(not\s+)?in\b => `split` makes a list of words, and Python cannot find a list in a text. Look for `text` as it is.
@@ -4163,13 +4320,13 @@ We leave P49 as it is, so you can see what follows. Ivy will tell this visitor 4
 
 ### Tables
 
-A row of a table has the same trouble. Without the top row it is only numbers. So write each [[table-row|row]] as a sentence:
+A row of a table has the same trouble. Without the top row it is only numbers. So write each [[table-row|row]] as a sentence. This small table is from another garden:
 
 ```python body id=a-row-alone
 table = [
     ('House', 'day', 'night'),
-    ('Palm', '24', '22'),
-    ('Desert', '30', '12')]
+    ('Banana', '26', '21'),
+    ('Cactus', '28', '12')]
 head = table[0]
 for row in table[1:]:
     print(' '.join(row))
@@ -4179,10 +4336,10 @@ for row in table[1:]:
 ```
 
 ```output
-Palm 24 22
-Palm: day 24, night 22
-Desert 30 12
-Desert: day 30, night 12
+Banana 26 21
+Banana: day 26, night 21
+Cactus 28 12
+Cactus: day 28, night 12
 ```
 
 ### The heading in front
@@ -5317,6 +5474,22 @@ reject:
       OR NOT d.until <= day)
     AND d.readers = 'all'
   ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= 'day'
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
 needs: These rows were typed by hand. Let the query find them in `pieces`.
   pieces
 expect:
@@ -5331,6 +5504,7 @@ syntax: [Rr][Ee][Aa][Dd][Ee][Rr][Ss]\s*=\s*[Aa][Ll][Ll]\b => `all` is a text her
 syntax: [Ww][Hh][Ee][Rr][Ee][\s\S]*[Ww][Hh][Ee][Rr][Ee] => One `WHERE` is enough. Each further test begins with `AND`.
 syntax: \)\s+(d\.)?([Ss][Tt][Aa][Rr][Tt]|[Uu][Nn][Tt][Ii][Ll]|[Rr][Ee][Aa][Dd][Ee][Rr][Ss])\b => Between two tests goes an `AND`.
 coach: [Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy][\s\S]*\b([Aa][Nn][Dd]|[Oo][Rr])\b => Below `ORDER BY`, your tests only sort the rows and throw none out. Put them above that line.
+coach: '([dD]\.)?([Dd][Aa][Yy]|[Ss][Tt][Aa][Rr][Tt]|[Uu][Nn][Tt][Ii][Ll]|[Rr][Ee][Aa][Dd][Ee][Rr][Ss])' => In these quote marks it is only a word, not the column. Take the marks away.
 coach: \b[pP]\.([Ss][Tt][Aa][Rr][Tt]|[Uu][Nn][Tt][Ii][Ll]|[Rr][Ee][Aa][Dd][Ee][Rr][Ss]) => Days and readers stand beside the paper, in the table `docs`. Its short name here is `d`.
 coach: [<>=]\s*[Dd][Aa][Yy][Ss]\b(?!\.)|\b[Dd][Aa][Yy][Ss]\s*[<>=] => `days` is the table. Its column is called `day`.
 coach: (=|<>|!=)\s*[Nn][Uu][Ll][Ll] => Nothing is equal to NULL, not even NULL. Write `IS NULL`.

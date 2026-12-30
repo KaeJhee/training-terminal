@@ -18,7 +18,8 @@ A browser trainer for SQL, Python, JavaScript, Rust and C++, plus CUDA and
 HIP specializations. Seven tracks, five tiers, ten questions each (350 total),
 plus a 10-step Absolute Beginner tier per track for people who have never
 written code, and a book with a glossary per track. Beside the tracks stand
-two courses in Python and SQL: Databases and Data Cleaning, and Testing AI Output.
+three courses in Python and SQL: Databases and Data Cleaning, Testing AI Output,
+and RAG: Answers from Your Own Documents.
 What is new in v5.0.0, in plain words:
 [release notes](docs/v5/RELEASE-NOTES.md).
 It looks like a terminal. It is a practice tool, not a brokerage product and
@@ -59,6 +60,12 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
   tell better from lucky, decide and watch after the release, and a project of
   eight steps that tests a tool which writes SQL. No AI runs in the page: all
   answers are invented and saved. Nothing in it is graded or locked.
+- Take the course RAG: Answers from Your Own Documents: `book rag`, or its link on
+  the first screen. Let an AI answer from your papers, and prove it. Seven
+  chapters: cut the papers, search by words, search by meaning, mix both, write
+  the prompt and check the sources, and a project of seven steps that ends in one
+  page: may the assistant start? The searches really run in the page. No language
+  model does: its answers are invented and saved. Nothing in it is graded or locked.
 - Look up a word: `glossary pointer` prints what it means, `glossary` opens
   the whole list.
 - Pick a track and answer questions in the page. SQL runs in SQLite, Python
@@ -185,7 +192,7 @@ python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compi
 python3 tests/hip_guards.py          # the HIP bank guards catch their mutations (throwaway copies)
 node tests/hip_guards_browser.mjs http://127.0.0.1:8765/   # the same for engine_regress (needs PLAYWRIGHT_MODULE)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
-python3 tests/book_gate.py --book python   # runs the code of a book and its glossary (any of the seven, or data and evals, the two courses; Rust, C++, CUDA and HIP need a compiler or --godbolt)
+python3 tests/book_gate.py --book python   # runs the code of a book and its glossary (any of the seven, or data, evals and rag, the three courses; Rust, C++, CUDA and HIP need a compiler or --godbolt)
 python3 tests/beginner_tiers.py      # the Absolute Beginner tiers (tests/beginner_*.py and .mjs: one per track)
 node tests/redteam.mjs               # C++/CUDA/HIP and beginner red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
@@ -194,7 +201,7 @@ CI runs those, rebuilds and diffs the built files, and in headless Chrome
 grades every answer key in all seven tracks (`tests/answer_keys.mjs`), walks a
 new learner through each track (`tests/first_steps.mjs`) and runs the engine
 regression checks (`tests/engine_regress.mjs`). The answer keys and
-`tests/page_rows.mjs` run in Firefox too. The code of all seven books and of both
+`tests/page_rows.mjs` run in Firefox too. The code of all seven books and of all three
 courses is run, or compiled and run; CUDA and HIP code is compiled by the GPU compiler and then
 run on the CPU. Separate jobs run the Rust compile gate with `rustc`, the C++ gate with g++, the CUDA gate with
 nvcc 12.9 from NVIDIA's apt repository, and the HIP gate with ROCm 10.0's
@@ -227,7 +234,7 @@ screen. Each script prints `errors: none` when the page loaded cleanly.
 index.html                  built shell (committed)
 content-bundle.js           built lessons (committed)
 beginner-bundle.js          built Absolute Beginner tiers and exams (committed)
-book-reader.js, .css, books/   built book reader, seven books, two courses and the glossaries (committed; loaded when first opened)
+book-reader.js, .css, books/   built book reader, seven books, three courses and the glossaries (committed; loaded when first opened)
 pyodide-worker.js           Python worker (runs code; the page grades)
 book-work.js                your own code in the books, and the file for it (loaded with the reader)
 sql-worker.js               SQL worker (sql.js with a time cap)
@@ -240,11 +247,11 @@ src/js-worker.js            JavaScript worker source (build.py inlines it)
 src/grade-helpers.js        shared grading helpers (build.py copies them in)
 src/content/{sql,python,javascript,rust,cpp,cuda,hip}/
 src/content/beginner/       the ten steps and the exam questions of each track
-src/content/{books,glossary}/   one folder per track, and data/ and evals/ for the courses
+src/content/{books,glossary}/   one folder per track, and data/, evals/ and rag/ for the courses
 vendor/                     xterm, sql.js, fonts
 tests/                      graders, compile gate, leak check, browser runners
-tools/                      og.png and README screenshot scripts (dev-only)
-docs/                       how it was built, performance notes, the C++/CUDA and HIP specs, the courses (docs/data/, docs/evals/)
+tools/                      og.png and README screenshot scripts, and rag/, which makes the vectors of a course (dev-only)
+docs/                       how it was built, performance notes, the C++/CUDA and HIP specs, the courses (docs/data/, docs/evals/, docs/rag/)
 .github/workflows/ci.yml
 CHANGELOG.md                version history
 PROMPTS.md                  agent work plan (historical)

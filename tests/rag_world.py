@@ -4,7 +4,7 @@
     rules(dump, bench)      the same in the form of the gate: a function gives the problem or None
     BROKEN                  (the fact, where one thing is changed, the old text, the new one): the fact must be False on that copy
 
-    python tests/rag_world.py       writes hits.csv anew, here and in the plan: after `embed.py`, or after a change of ranks.csv
+    python tests/rag_world.py       writes hits.csv anew: after `tools/rag/embed.py`, or after a change of ranks.csv
 
 The marks of the answers (right, backed, fits, cause) and the right pieces of each question were set by a person who read them. The rest is
 worked out here: the searches of the course are run again on the saved vectors and on the words."""
@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # What makes the files, and full.csv, which is no file of the course: the first pieces by all 1,024 numbers of the model.
-PLAN = next(f for f in (ROOT / 'tools' / 'rag', ROOT / 'docs' / 'rag' / 'world') if (f / 'full.csv').is_file())
+PLAN = ROOT / 'tools' / 'rag'
 sys.path.insert(0, str(PLAN))
 import make_sql  # noqa: E402
 
@@ -592,12 +592,10 @@ BROKEN = [
 
 
 def main():
-    """hits.csv once more, for the book and for the plan."""
+    """hits.csv once more."""
     book = ROOT / 'src' / 'content' / 'books' / 'rag' / 'files'
     text = recount(Data({f.name: f.read_text(encoding='utf-8') for f in book.iterdir()}))
-    for home in (book, PLAN / 'files'):
-        if home.is_dir():
-            (home / 'hits.csv').write_text(text, encoding='utf-8', newline='\n')
+    (book / 'hits.csv').write_text(text, encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
 # RAG: what to build
 
-The course is one more book with the id `rag`. The engine of the two finished courses carries it: two languages in one book, files, a world, records from a file, the judge of a guided project, the ladder of hints, the list on the home screen. All that is described in `docs/data/ENGINEERING.md` and `docs/evals/ENGINEERING.md` and not repeated. **The reader needs no change.** One rule of the build needs one (job 1). The rest is wiring, writing and proof.
+The course is one more book with the id `rag`. The engine of the two finished courses carries it: two languages in one book, files, a world, records from a file, the judge of a guided project, the ladder of hints, the list on the home screen. All that is described in `docs/data/ENGINEERING.md` and `docs/evals/ENGINEERING.md` and not repeated. **The reader needed no change.** One rule of the build needed one (job 1). The rest was wiring, writing and proof. All jobs but the last point of job 13 are done, and the course is open since job 13 (2026-12-30). `docs/rag/world/`, which many of them name, was the place of the snippets until then.
 
 T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit `0d74a62`.
 
@@ -24,7 +24,7 @@ T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit 
 | Missing in the page | Instead |
 |---|---|
 | a model that writes | 88 answers and 21 for the project, written by hand and saved; the text says so in 1.1 and on the welcome page |
-| a model for meaning | saved vectors for each piece, question and sentence (`vectors.csv`), made by `world/embed.py`; for a question of one's own the vector of letters in 4.6 |
+| a model for meaning | saved vectors for each piece, question and sentence (`vectors.csv`), made by `tools/rag/embed.py`; for a question of one's own the vector of letters in 4.6 |
 | NumPy | plain Python. The slowest program of the plan needs 96 thousandths of a second in the page |
 | FTS5 in the SQL cells | BM25 is written out in 3.3; FTS5 is named in one sentence |
 | a cross-encoder | a plain rule, called a plain rule (5.4) |
@@ -72,7 +72,7 @@ A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well,
 
 ### Job 3. The facts as a proof of the gate
 
-**Done.** The facts are in `tests/rag_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones on the plan's own files. `facts.py` is gone; `python tests/rag_world.py` writes `hits.csv` anew, in both places, after `embed.py` or a change of `ranks.csv`. There were 49 facts, and there are 73. Each field of each file was changed once to another value of its column, 2,157 copies without the vectors, and 312 of them were seen by no fact: titles, who asks, the kinds, the paper of a piece, most answers, the headings of `rules.txt`, most lines of `heating.txt` and `visit.html`, ids that stand twice. 18 facts came for that, and four old ones became stricter. Four runs, each with other values, now leave these free, and no lesson stands on them:
+**Done.** The facts are in `tests/rag_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones on the plan's own files. `facts.py` is gone; `python tests/rag_world.py` writes `hits.csv` anew, after `tools/rag/embed.py` or a change of `ranks.csv`. There were 49 facts, and there are 73. Each field of each file was changed once to another value of its column, 2,157 copies without the vectors, and 312 of them were seen by no fact: titles, who asks, the kinds, the paper of a piece, most answers, the headings of `rules.txt`, most lines of `heating.txt` and `visit.html`, ids that stand twice. 18 facts came for that, and four old ones became stricter. Four runs, each with other values, now leave these free, and no lesson stands on them:
 
 - the first day of the ten papers that have no year in their title, as long as it is not after 12 April 2026;
 - the wording of an answer, as long as its source, its numbers and the words that the lessons quote stay (two or fewer of 88 in a run, each time another answer about the same piece or with the same words);
@@ -124,11 +124,26 @@ The welcome page with the ways in of COURSE.md 7, and what is saved and what is 
 
 ### Job 12. A stranger does the project
 
+**Done.** Three fresh readers: one read the whole course, one did the project as a beginner, one tried to pass it with programs that fit only the visible rows. They found 14, 16 and 17 things. What was weighed is in DECISIONS.md, "Decided in jobs 12 and 13". The checks of all seven steps got new cases, 41 known mistakes came to the 202, and 20 wrong answers of the tasks got a reply that fits them.
+
 Two fresh readers without the plan do chapter 7 in the page, from the text alone. One of them does it as a beginner who makes the known mistakes and reads only what the page says. The other writes other right programs, as different as possible, and tries to pass with programs that fit only the visible rows. Also: the coach file (`docs/data/GUIDED-PROJECTS.md`) of one step given to an assistant: does it ask, or does it answer?
 
 **Proof:** each step passed without a look at the key; each wrong program got a cause that helps; no false praise. What fails is mended in the checks first and in the text second.
 
 ### Job 13. Release
+
+**Done**, points 1 to 3. What `check.py` alone had proved, and where it is proved now:
+
+| It proved | Now |
+|---|---|
+| the untouched start of each project step hears a cause | the seven starts stand in `tests/fixtures/book_replies.rag.json`, each with its reply |
+| 73 facts about the data | `tests/rag_world.py`, since job 3 |
+| the examples and their outputs, all answers, all known mistakes | `tests/book_gate.py --book rag` |
+| words of a section, links to the glossary and to other books | `build.py`, as errors, since the book is `final` |
+
+Not carried over: that COURSE.md names every id, that a task has at least two other right answers, and that no line has more than 34 signs (`build.py` says so as a notice; this course has none). Whoever changes a cell looks at these by hand.
+
+To take the course back: `"final": false` in `src/content/books/rag/book.json`, then `python build.py`. A learner's record waits unread.
 
 1. `"final": true`. The course opens from the first screen, the greeting, the palette, help and `book rag`.
 2. README, `CHANGELOG.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/COMMANDS.md`, `docs/v5/RELEASE-NOTES.md`: three courses. No new version number.
@@ -139,17 +154,18 @@ Two fresh readers without the plan do chapter 7 in the page, from the text alone
 
 ## 4. What was tried for this plan
 
-The first line is as of job 11, the others are from before the chapters.
+The first two lines are the last run of job 13, just before the folder was removed. The others are from before the chapters.
 
 | | Result |
 |---|---|
-| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 202 known mistakes, 1,042 wrong answers with their replies; 4,274 rules, those of the typed answers among them; 73 facts, and the gate shows each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
-| `page.mjs`, Edge | 1,055 Python and 26 SQL programs in the page's own engines: the same output and the same errors as here, 0 differences. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
+| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 243 known mistakes, 1,062 wrong answers with their replies; 4,375 rules, those of the typed answers among them; 73 facts, and the gate shows each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
+| `page.mjs`, Edge | 3,314 Python and 99 SQL programs in the page's own engines: the same output and the same errors as here, but for the words of one error message (a wrong answer of 3.1: Python 3.14.4 adds "Did you mean 'or'?"). Its reply is the same. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
 | `leak.py` | 180 pieces against the graded questions of both tracks: nothing found; the most alike is at 0.80 |
-| `embed.py`, run again | the three files with numbers come out byte for byte |
+| `embed.py`, run again, also from `tools/rag/` | the three files with numbers come out byte for byte |
 | `compare.py` | `embed.py` against the network that the makers exported (`model.onnx`): 150 texts, lowest cosine 1.000000, largest difference of one number 1.4e-07 |
+| the 94 blocks of the cells, before the folder was removed | all in the chapters, letter by letter, and the chapters have no others; the 19 files, `world.sql` and the 80 words were the same in both places, and all 1,054 wrong answers with a reply of their own stood in the fixture |
 | a chapter file made from the cells, and one with a changed letter | the first is silent, the second is named |
-| not tried | a stub in the real page (job 2), the coach file, screen readers, a phone |
+| not tried | the coach's text with an assistant, screen readers, a phone |
 
 ## 5. Risks
 

@@ -1,9 +1,9 @@
-"""Writes world.sql from the files of the gardens, so that a table and a file cannot differ.    python docs/rag/world/make_sql.py"""
+"""Writes world.sql from the files of the gardens, so that a table and a file cannot differ.    python tools/rag/make_sql.py"""
 import csv
 import io
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+BOOK = Path(__file__).resolve().parents[2] / 'src' / 'content' / 'books' / 'rag'
 
 
 def world(files):
@@ -13,7 +13,7 @@ def world(files):
     put = lambda v: 'NULL' if v is None else str(v) if isinstance(v, int) else "'" + v.replace("'", "''") + "'"
     table = lambda name, cols, data: f"CREATE TABLE {name} ({cols});\nINSERT INTO {name} VALUES\n" + ',\n'.join('(' + ','.join(map(put, r)) + ')' for r in data) + ';\n'
     late = [a for a in rows['answers'] if a['version'] != '1']
-    return ('-- The tables of the SQL cells. Written by docs/rag/world/make_sql.py from the files of the course.\n'
+    return ('-- The tables of the SQL cells. Written by tools/rag/make_sql.py from the files of the course.\n'
             + table('docs', 'id TEXT PRIMARY KEY, title TEXT, start TEXT, until TEXT, readers TEXT',
                     [(d['id'], d['title'], d['start'], d['until'] or None, d['readers']) for d in rows['docs']])
             + table('pieces', 'id TEXT PRIMARY KEY, doc TEXT, head TEXT', [(p['id'], p['doc'], p['head']) for p in rows['pieces']])
@@ -24,4 +24,4 @@ def world(files):
 
 
 if __name__ == '__main__':
-    (HERE / 'world.sql').write_text(world({f.name: f.read_text(encoding='utf-8') for f in (HERE / 'files').iterdir()}), encoding='utf-8', newline='\n')
+    (BOOK / 'world.sql').write_text(world({f.name: f.read_text(encoding='utf-8') for f in (BOOK / 'files').iterdir()}), encoding='utf-8', newline='\n')

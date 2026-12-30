@@ -1,6 +1,6 @@
 """Compares embed.py with the network as the makers of the model exported it (`onnx/model.onnx`, in the same folder as the model).
 
-    py -3.12 docs/rag/world/compare.py MODEL_FOLDER      needs NumPy, SciPy and the folder of the model; downloads nothing, writes nothing
+    py -3.12 tools/rag/compare.py MODEL_FOLDER      needs NumPy, SciPy and the folder of the model; downloads nothing, writes nothing
 
 embed.py works the network out by its own lines. The file here lists the 2,456 steps of it in the makers' order, with its own copy of the
 weights; it holds numbers and names of steps, no program. This script reads that list and does each step in NumPy, for all 150 texts of the

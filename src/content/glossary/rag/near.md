@@ -92,7 +92,7 @@ id: vector-index
 term: vector index
 also: vector indexes
 section: near.index
-def: A shelf for vectors, built beforehand, so that a search need not compare with every row. IVF and HNSW are two kinds. A small store does not need one.
+def: A shelf for vectors, built beforehand, so that a search need not compare with every row. IVF and HNSW are two kinds. A small store does not need one. If your store filters only after the index, too few rows can come back.
 lang: python
 example:
   shelf = {'P01': ['P02', 'P03']}

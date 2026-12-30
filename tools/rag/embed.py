@@ -1,6 +1,7 @@
-"""Makes the vectors of the course: files/vectors.csv and files/seed_vectors.csv, and beside them full.csv, the order of the whole model.
+"""Makes the vectors of the course, vectors.csv and seed_vectors.csv in src/content/books/rag/files/, and full.csv beside this script,
+the order of the whole model.
 
-    python docs/rag/world/embed.py MODEL_FOLDER          needs NumPy and SciPy, and a copy of the model; nothing is downloaded
+    python tools/rag/embed.py MODEL_FOLDER          needs NumPy and SciPy, and a copy of the model; nothing is downloaded
 
 The model is WhereIsAI/UAE-Large-V1 (MIT licence): English, 1,024 numbers a text. No code that comes with it runs. Its weights are plain
 numbers in `model.safetensors`, and the lines below do what a model of this kind (BERT) does with them: word pieces, 24 layers, the first
@@ -9,22 +10,23 @@ texts: 96 for the gardens, 54 for the seeds. That loses nothing, for 96 texts ne
 collection only. Then each row is made 1 long and rounded to whole hundredths, the one step that costs something. docs/rag/FACTS.md 13 says
 why. compare.py proves that the lines below work the network out as its makers exported it.
 
-    files/vectors.csv        id,crc,vector    a row for each piece and question of the gardens
-    files/seed_vectors.csv   the same for the project; rows of the two files cannot be compared, for each was turned by itself
-    full.csv                 world,question,first: the first five pieces by all 1,024 numbers. tests/rag_world.py compares the short rows with it
+    vectors.csv        id,crc,vector    a row for each piece and question of the gardens
+    seed_vectors.csv   the same for the project; rows of the two files cannot be compared, for each was turned by itself
+    full.csv           world,question,first: the first five pieces by all 1,024 numbers. tests/rag_world.py compares the short rows with it
 
 `crc` is the checksum of the text that the row belongs to (zlib.crc32). Change one letter of a text and the check is red until this ran."""
 import csv, hashlib, json, sys, unicodedata, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+FILES = HERE.parents[1] / 'src' / 'content' / 'books' / 'rag' / 'files'
 SHA256 = '8ac0e0e2eb9f5371c528f5269876e33b298790699ddf3b824efeef9ded542e24'      # model.safetensors, as on the model's own page
 ASK = 'Represent this sentence for searching relevant passages: '                # this model wants it in front of a question
 SIZE = 96
 
 
 def rows(name):
-    with open(HERE / 'files' / name, encoding='utf-8', newline='') as f:
+    with open(FILES / name, encoding='utf-8', newline='') as f:
         return list(csv.DictReader(f))
 
 
@@ -33,7 +35,7 @@ def worlds():
     both = lambda r: f"{r['head']}. {r['text']}" if r['head'] else r['text']
     out = {'gardens': ('vectors.csv', [(r['id'], both(r)) for r in rows('pieces.csv')],
                        [(r['id'], r['question']) for r in rows('questions.csv')], [(r['id'], r['text']) for r in rows('pairs.csv')])}
-    if (HERE / 'files' / 'seed_pieces.csv').is_file():
+    if (FILES / 'seed_pieces.csv').is_file():
         out['seeds'] = ('seed_vectors.csv', [(r['id'], r['text']) for r in rows('seed_pieces.csv')],
                         [(r['id'], r['question']) for name in ('seed_asks.csv', 'seed_new.csv') for r in rows(name)], [])
     return out
@@ -116,7 +118,7 @@ def main():
         turn = turn * np.sign(turn[np.arange(len(turn)), np.abs(turn).argmax(1)])[:, None]       # the sign of an axis is free: fix it
         short = full @ turn.T
         short = np.round(100 * short / np.linalg.norm(short, axis=1, keepdims=True)).astype(int)
-        with open(HERE / 'files' / name, 'w', encoding='utf-8', newline='\n') as f:
+        with open(FILES / name, 'w', encoding='utf-8', newline='\n') as f:
             f.write('id,crc,vector\n')
             for (i, text), v in zip([*pieces, *asks, *more], short):
                 f.write(f"{i},{zlib.crc32(text.encode())},{' '.join(map(str, v))}\n")

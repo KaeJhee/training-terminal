@@ -917,7 +917,7 @@ coach: long\s*\*\*|long\s*\*\s*long => That divides by the lengths more than onc
 coach: sumprod\(a, b\)\s*\*|\*\s*sumprod|sumprod\(a, b\)\s*- => Divide by the lengths. Then a long arrow no longer counts for more than a short one.
 coach: ^(?![\s\S]*sumprod\()(?![\s\S]*\bzip\() => The lengths alone do not say where the arrows point. Divide the dot product, `sumprod(a, b)`, by them.
 coach: ^(?![\s\S]*/) => That is the dot product. It grows with the length of the vectors. Divide by both lengths.
-coach: ^(?![\s\S]*hypot\(\*b\))[\s\S]*hypot\(\*a\)|^(?![\s\S]*hypot\(\*a\))[\s\S]*hypot\(\*b\) => Only one length is divided out. The other vector has a length, too.
+coach: ^(?![\s\S]*\(\*b)[\s\S]*hypot\(\*a\)|^(?![\s\S]*\(\*a)[\s\S]*hypot\(\*b\) => Only one length is divided out. The other vector has a length, too.
 syntax: /\s*\(\s*hypot\([^\n)]*\)\s*\*\s*hypot\([^\n)]*\)\s*\n => One bracket is still open. Each `(` needs its `)`.
 syntax: \)\s+hypot\( => A sign is missing between the two lengths. Multiply them, or divide by one and then by the other.
 miss: Four lines. P03, the rule about dogs, has the highest number. The last line is 1.0, for those two arrows point the same way.
@@ -1469,10 +1469,10 @@ choose: Why does the old rule about dogs come second for the puppy?
   lang: python
   (x) It speaks of the same thing, and a vector holds no date | Yes. Which rule counts today must be looked up beside the piece.
   ( ) The model made a mistake | It did its work: both rules are about dogs in the gardens.
-choose: Nobody wrote about a pool. What does the search bring?
+choose: A guest asks something that nobody has asked before. What must happen before the search can begin?
   lang: python
-  ( ) Nothing at all | Some piece is always the nearest, however far away it is.
-  (x) Three pieces anyway, the nearest ones | Yes. A search for the nearest always finds a nearest.
+  (x) The question gets a vector, from the same model | Yes. One call, and then it has a place on the map of the pieces.
+  ( ) All pieces get new vectors | They have not changed, so theirs stay as they are. Only the question is new.
 ```
 
 ## Near is not true {#near.wrong}
@@ -2717,8 +2717,9 @@ A real index has a setting like `many`: more groups, more work, fewer misses.
 ### Names you will hear
 
 - [[hnsw|HNSW]] is the other common index. The name is short for "hierarchical navigable small world", a net in layers. A search jumps from neighbour to neighbour towards the question. It keeps a short list of the best rows so far. A longer list means more work and fewer misses.
-- A [[vector-database|vector database]] holds rows, index, filters and updates together. Many ordinary databases hold vectors, too.
+- A [[vector-database|vector database]] holds rows, index, filters and updates together. Many ordinary databases hold vectors, too. An index and a filter can get in each other's way: see <<sec:rag:mix.today>>.
 - FAISS is a library for the index alone.
+- Quantisation stores each number of a vector with fewer bits. That saves much room and loses a little.
 - LlamaIndex and LangChain are each a [[framework]]. LlamaIndex joins the parts of a RAG for you. LangChain has such parts, too, but its makers now speak first of [[agent|agents]], models that plan steps by themselves.
 
 For 49 pieces you need none of them.

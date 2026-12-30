@@ -1,7 +1,7 @@
 # v5.0.0 Foundations: the book reader, glossary and transition
 
 Section owner: READER. Base: `d6ea028`. Requirement ids start with **R**. The look is shown in `docs/v5/mock-reader.html` (section 11).
-Sibling sections: `ENGINEERING.md` (E.., storage, build, GuidedEngine), `BOOK-CPP.md` (B.., content), `LEARNING.md` (L..). [README.md](README.md) has the contracts and the build plan. This file owns the fence and markup syntax, the reader's commands, look and behaviour, and the fields of `ghost.book.v1`. The courses Databases and Data Cleaning (`docs/data/`) and Testing AI Output (`docs/evals/`) are two more books in this reader, with the ids `data` and `evals`: what is different there is in 8.3.
+Sibling sections: `ENGINEERING.md` (E.., storage, build, GuidedEngine), `BOOK-CPP.md` (B.., content), `LEARNING.md` (L..). [README.md](README.md) has the contracts and the build plan. This file owns the fence and markup syntax, the reader's commands, look and behaviour, and the fields of `ghost.book.v1`. The courses Databases and Data Cleaning (`docs/data/`), Testing AI Output (`docs/evals/`) and RAG: Answers from Your Own Documents (`docs/rag/`) are three more books in this reader, with the ids `data`, `evals` and `rag`: what is different there is in 8.3.
 Code is cited by function or constant name in `src/index.template.html` unless another file is named. "Shell" means the terminal page as it is today.
 
 ## 0. Decisions in one page
@@ -446,9 +446,9 @@ Keys and caps are E's (section 8.1 there): `ghost.book.v1` 65,536 characters, cl
 
 ### 8.3 A course
 
-A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there are three, `data`, `evals` and `rag`; the last is a draft (`docs/rag/`), which no way in names. Reader, history, widgets and rules are those of this file. The differences:
+A course is a book that belongs to no track (`COURSES` in `build.py` and in the template). Today there are three, `data`, `evals` and `rag`. Reader, history, widgets and rules are those of this file. The differences:
 
-- **Ways in:** the list of the courses on the first screen (from `COURSES`: a link and one line for each), the greeting, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`, and the same with `evals`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
+- **Ways in:** the list of the courses on the first screen (from `COURSES`: a link and one line for each), the greeting, `book data`, `book data 2.3`, `glossary data <word>`, one row in the palette and one in `help`, and the address `#book/data/...`, and the same with `evals` and `rag`. The BOOK button, the line on the card and `book` alone stay with the tracks. It is always open, `start data` is refused.
 - **Two languages:** each block, widget and question names its own (docs/data/ENGINEERING.md 3.2), and the tag of a cell shows it.
 - **The world of a cell:** the course's tables for SQL, its files for Python, laid out anew before each run (4 there).
 - **Steps:** a cell with named checks, known mistakes and hints that open one at a time (R171-R175, 11 there).

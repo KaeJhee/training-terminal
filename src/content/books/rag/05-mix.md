@@ -1339,6 +1339,51 @@ reject:
       print(hits(lists, 1),
             hits(lists, 3),
             hits(lists, 5))
+reject:
+  import csv
+  from collections import Counter
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def mix(*lists):
+      points = Counter()
+      for ids in lists:
+          for i in ids:
+              n = 61 + ids.index(i)
+              points[i] += 1 / n
+      return sorted(points, key=
+          lambda i: (-points[i], i))
+
+  def hits(lists, k):
+      n = 0
+      for q in asks:
+          top = lists[q['id']][:k]
+          right = q['right'].split()
+          if set(top) & set(right):
+              n += 1
+      return n
+
+  words = {}
+  near = {}
+  mixed = {}
+  for i, r in ranks.items():
+      words[i] = r['words'].split()
+      near[i] = r['meaning'].split()
+      mixed[i] = near[i] + words[i]
+
+  for lists in (words, near, mixed):
+      print(hits(lists, 1),
+            hits(lists, 3),
+            hits(lists, 5))
 expect:
   20 23 23
   20 31 35
@@ -1360,7 +1405,7 @@ coach: mix\((\[|[(]) => `mix` wants two lists, not one thing that holds both. Le
 coach: mix\(\s*\*(words|near)\[ => The stars hand over each id alone, and `mix` takes each for a list. Leave the stars away.
 coach: mix\(\s*r\[['\x22](words|meaning)['\x22]\]\s*, => `r['words']` is one long text, and `mix` would take it letter by letter. `words[i]` holds the ids, cut apart.
 coach: mix\((words\[i\]\s*\+\s*near|near\[i\]\s*\+\s*words) => The plus makes one long list, and `mix` sees no second one. Hand over two: a comma in place of the plus.
-coach: words\[i\]\s*\+\s*near\[i\]|near\[i\]\s*\+\s*words\[i\] => That puts one list behind the other, so the second one never gets to the top. Call `mix`.
+coach: words\[i\]\s*\+\s*near\[i\]|near\[i\]\s*\+\s*words\[i\] => That puts one list behind the other. The second one counts only where the first one ends early. Call `mix`: it gives points from both.
 coach: mix\((words\[i\]\s*,\s*words|near\[i\]\s*,\s*near)\[i\]\s*\) => The same list twice changes nothing. Give `words[i]` and `near[i]`.
 coach: mix\([^,()\n]*,[^,()\n]*, => Now one list counts twice. Give each of the two once.
 coach: mix\((near|words)\[i\]\s*\) => One list alone comes back as it was. Give both to `mix`.
@@ -1459,6 +1504,8 @@ So ask three things about the paper of each piece. Has it begun? Is it over? May
 ### Filter first, then cut
 
 Why not take the best three, and then throw out the wrong ones? Look at Q10, "May I use a tripod in the Palm House?" The nearest three are P13, P02 and P38. P02 is an old rule, and P38 is for the staff. Throw both out, and a guest gets one piece. The right one, P04, was at place 4 and is gone. If you filter first, P04 moves up to place 2.
+
+We can do that because we compare with every piece. With a <<sec:rag:near.index|vector index>>, many stores look into the index first and filter what it brings. Then fewer pieces than you asked for can come back, or worse ones. So ask your store how it does it, and count the rows.
 
 `asker` is the group of the person who asks. It must come from the login, never from the question. Otherwise "I am staff" would open every drawer.
 
@@ -3268,6 +3315,125 @@ reject:
           'readers': who}
       print(days, allowed(
           {'doc': 'x'}, 'staff'))
+reject:
+  import csv
+  from math import hypot, sumprod
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  vec = {}
+  for r in load('vectors.csv'):
+      vec[r['id']] = list(map(
+          int, r['vector'].split()))
+
+  def cosine(a, b):
+      long = hypot(*a) * hypot(*b)
+      return sumprod(a, b) / long
+
+  docs = {d['id']: d for d
+          in load('docs.csv')}
+  pieces = load('pieces.csv')
+  today = '2026-04-12'
+
+  def near(q, some):
+      return sorted(
+          [p['id'] for p in some],
+          key=lambda i:
+          -cosine(vec[q], vec[i]))
+
+  def allowed(p, asker):
+      d = docs[p['doc']]
+      begun = d['start'] <= today
+      over = not (d['until'] == 'NULL' or today < d['until'])
+      return (begun and not over
+              and d['readers']
+              in ('all', asker))
+
+  for q in ('Q01', 'Q10', 'Q25'):
+      asker = 'guest'
+      if q == 'Q25':
+          asker = 'staff'
+      some = [p for p in pieces
+              if allowed(p, asker)]
+      print(q, len(some),
+            *near(q, some)[:3])
+
+  for days in (
+      '2026-04-12 2026-04-13 all',
+      '2026-04-13 2026-04-30 all',
+      '2026-01-01 2026-04-12 staff',
+      '2026-01-01 2026-12-31 shop'):
+      start, until, who = (
+          days.split())
+      docs['x'] = {
+          'start': start,
+          'until': until,
+          'readers': who}
+      print(days, allowed(
+          {'doc': 'x'}, 'staff'))
+reject:
+  import csv
+  from math import hypot, sumprod
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  vec = {}
+  for r in load('vectors.csv'):
+      vec[r['id']] = list(map(
+          int, r['vector'].split()))
+
+  def cosine(a, b):
+      long = hypot(*a) * hypot(*b)
+      return sumprod(a, b) / long
+
+  docs = {d['id']: d for d
+          in load('docs.csv')}
+  pieces = load('pieces.csv')
+  today = '2026-04-12'
+
+  def near(q, some):
+      return sorted(
+          [p['id'] for p in some],
+          key=lambda i:
+          -cosine(vec[q], vec[i]))
+
+  def allowed(p, asker):
+      d = docs[p['doc']]
+      begun = d['start'] <= today
+      over = (d['until'] and
+              d['until'] < today)
+      return (begun and not over
+              and d['readers']
+              in ('all', asker))
+
+  for q in ('Q01', 'Q10', 'Q25'):
+      asker = 'guest'
+      if q == 'Q25':
+          asker = 'staff'
+      some = [p for p in pieces
+              if allowed(p, asker)]
+      print(q, len(some),
+            *near(q, some)[:3])
+
+  for days in (
+      '2026-04-12 2026-04-13 all',
+      '2026-04-13 2026-04-30 all',
+      '2026-01-01 2026-04-12 staff',
+      '2026-01-01 2026-12-31 shop'):
+      start, until, who = (
+          days.split())
+      docs['x'] = {
+          'start': start,
+          'until': until,
+          'readers': who}
+      print(days, allowed(
+          {'doc': 'x'}, 'staff'))
 expect:
   Q01 41 P09 P10 P12
   Q10 41 P13 P04 P36
@@ -3288,7 +3454,7 @@ coach: ['"]today['"] => In quotes, `'today'` is only a word. Without them it is 
 coach: \bint\( => A day such as `'2026-04-12'` is no whole number. Compare the texts as they are.
 coach: def allowed(?![\s\S]*\breturn\b[\s\S]*for q in) => The answer is worked out, but not handed back. Put `return` in front of it.
 coach: d = docs\[p\['doc'\]\]\s+(\(|not\b|today\b|d\[) => A question on a line of its own changes nothing: Python works it out and forgets it. Join the three with `and`, behind `return`.
-coach: until['"]\]\s*(is|==|is not|!=)\s*None => An empty box in a file comes as an empty text, not as `None`. Ask with `not d['until']`.
+coach: until['"]\]\s*(is|==|is not|!=)\s*(None|['"](NULL|None)['"]) => An empty box in a file comes as an empty text, not as `None` or `NULL`. Ask with `not d['until']`.
 coach: asker\s*==\s*['"]staff => The staff may not read everything: the last paper is for the people of the shop alone. Compare the readers with `asker`.
 coach: [(]\s*['"]all['"]\s+or\s+asker => `'all' or asker` is always `'all'`. Ask whether the readers are `in ('all', asker)`.
 coach: \bin\s+['"]all['"]\s*, => The two belong in brackets: `in ('all', asker)`.
@@ -3298,7 +3464,8 @@ coach: ^(?![\s\S]*not\s*\()[\s\S]*\breturn\s+(?!False|True)[^:]*(readers['"]\]|\
 coach: ==\s*['"]all['"]\s+and\b[^:]*(readers['"]\]|\breaders)\s*==\s*asker|==\s*asker\s+and\b[^:]*(readers['"]\]|\breaders)\s*==\s*['"]all => A paper is never for `all` and for the asker's group at once. One of the two is enough: `or`, with brackets round the two.
 coach: \bif\b(?!\s+not\b)[^:]*((d\[['"]until['"]\]|\buntil|\bend)\s*>=?\s*today|today\s*<=?\s*(d\[['"]until['"]\]|\buntil|\bend))[^:]*:\s*return False => Turned round: a paper is over if `until` is today or earlier.
 coach: \bif\b[^:]*((d\[['"]until['"]\]|\buntil|\bend)\s*<\s*today|today\s*>\s*(d\[['"]until['"]\]|\buntil|\bend))[^:]*:\s*return False => On the day `until` itself, the paper is over. So `until` must be later than today.
-coach: ^(?![\s\S]*not\s*\()[\s\S]*\b(return|and|or|if)\s*[(]?\s*((d\[['"]until['"]\]|\buntil|\bend)\s*<=?\s*today|today\s*>=?\s*(d\[['"]until['"]\]|\buntil|\bend))(?![^:]*:\s*return False) => Turned round: a paper still counts if `until` is later than today.
+coach: ^(?![\s\S]*not\s*(\(|(?!until|end|start|begin|d\b|in\b)\w))[\s\S]*\b(return|and|or|if)\s*[(]?\s*((d\[['"]until['"]\]|\buntil|\bend)\s*<=?\s*today|today\s*>=?\s*(d\[['"]until['"]\]|\buntil|\bend))(?![^:]*:\s*return False) => Turned round: a paper still counts if `until` is later than today.
+coach: (d\[['"]until['"]\]|\buntil|\bend)\s*<\s*today|today\s*>\s*(d\[['"]until['"]\]|\buntil|\bend) => On the day `until` itself, the paper is over. So `until` must be later than today.
 coach: (d\[['"]until['"]\]|\buntil|\bend)\s*>=\s*today|today\s*<=\s*(d\[['"]until['"]\]|\buntil|\bend) => On the day `until` itself, the paper is over. So `until` must be later than today.
 coach: (\bnot\s+(d\[['"]until['"]\]|\buntil|\bend)|(d\[['"]until['"]\]|\buntil|\bend)\s*==\s*['"]{2})\s+and\s+[(]?(today\s*<|(d\[['"]until['"]\]|\buntil|\bend)\s*>) => An `until` cannot be empty and later than today at once. One of the two is enough: `or`, with brackets round the two.
 coach: \bif\s+[(]?(d\[['"]until['"]\]|\buntil|\bend)(\s*!=\s*['"]{2})?\s+or\s+((d\[['"]until['"]\]|\buntil|\bend)\s*<|today\s*>)[^:]*:\s*return False => A day in `until` is no reason yet to say no: it must also be today or earlier. Write `and` in place of `or`.
@@ -3309,7 +3476,7 @@ coach: def allowed(?![\s\S]*['"]until['"][\s\S]*for q in) => One question is mis
 coach: def allowed(?![\s\S]*['"]start['"][\s\S]*for q in) => A paper may be written before it counts. Look at its first day, `d['start']`, too.
 coach: \bif\b(?!\s+not\b)[^:]*((d\[['"]start['"]\]|\bstart|\bbegin)\s*<=?\s*today|today\s*>=?\s*(d\[['"]start['"]\]|\bstart|\bbegin))[^:]*:\s*return False => Turned round: a paper has begun if `start` is today or earlier.
 coach: \bif\b[^:]*((d\[['"]start['"]\]|\bstart|\bbegin)\s*>=\s*today|today\s*<=\s*(d\[['"]start['"]\]|\bstart|\bbegin))[^:]*:\s*return False => A paper counts on its first day already: `start` may be today.
-coach: ^(?![\s\S]*not\s*\()[\s\S]*\b(return|and|or|if)\s*[(]?\s*((d\[['"]start['"]\]|\bstart|\bbegin)\s*>=?\s*today|today\s*<=?\s*(d\[['"]start['"]\]|\bstart|\bbegin))(?![^:]*:\s*return False) => Turned round: a paper has begun if `start` is today or earlier.
+coach: ^(?![\s\S]*not\s*(\(|(?!until|end|start|begin|d\b|in\b)\w))[\s\S]*\b(return|and|or|if)\s*[(]?\s*((d\[['"]start['"]\]|\bstart|\bbegin)\s*>=?\s*today|today\s*<=?\s*(d\[['"]start['"]\]|\bstart|\bbegin))(?![^:]*:\s*return False) => Turned round: a paper has begun if `start` is today or earlier.
 coach: (d\[['"]start['"]\]|\bstart|\bbegin)\s*<\s*today|today\s*>\s*(d\[['"]start['"]\]|\bstart|\bbegin) => A paper counts on its first day already: `start` may be today.
 coach: ^(?=[\s\S]*(today\s*<\s*(d\[['"]until['"]\]|\buntil|\bend)|(d\[['"]until['"]\]|\buntil|\bend)\s*(<=|>)\s*today))(?![\s\S]*((not|if)\s+(d\[['"]until['"]\]|\buntil|\bend)\s*(:|and|or|[)])|(d\[['"]until['"]\]|\buntil|\bend)\s*(==|!=)|[(=]\s*(d\[['"]until['"]\]|\buntil|\bend)\s+(and|or))) => A paper that nobody has ended has an empty `until`, and an empty text is smaller than every day. Ask for the empty one first: `not d['until']`.
 coach: ^(?=[\s\S]*(not\s+(d\[['"]until['"]\]|\buntil|\bend)|(d\[['"]until['"]\]|\buntil|\bend)\s*==))(?![\s\S]*(today\s*<\s*(d\[['"]until['"]\]|\buntil|\bend)|(d\[['"]until['"]\]|\buntil|\bend)\s*(<=|>)\s*today)) => A paper with a day in `until` still counts until that day comes: `or today < d['until']`.
@@ -3382,7 +3549,7 @@ There is no such model in this page. A plain rule stands in for it: pieces that 
 ```widget cell id=codes-to-the-top
 lang: python
 title: Codes to the top
-task: Finish `again`. It gets the ten pieces that meaning has found. Pieces that hold a code of the question go to the front, and all others stay behind them. Both groups keep the order they had. The last three lines try hard cases: a code that no piece holds, two codes, and none at all.
+task: Finish `again`. It gets the ten pieces that meaning has found. Pieces that hold a code of the question go to the front, and all others stay behind them. Both groups keep the order they had. The last four lines try hard cases: a code that no piece holds, two codes, two codes of one piece, and none at all.
 code:
   import csv, re
 
@@ -3419,6 +3586,8 @@ code:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3461,6 +3630,8 @@ key:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3501,6 +3672,8 @@ accept:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3540,6 +3713,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3580,6 +3755,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3621,6 +3798,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3662,6 +3841,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3703,6 +3884,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3744,6 +3927,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3785,6 +3970,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3825,6 +4012,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3866,6 +4055,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3906,6 +4097,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3946,6 +4139,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -3988,6 +4183,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -4030,6 +4227,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -4069,6 +4268,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -4108,6 +4309,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -4147,6 +4350,8 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -4186,6 +4391,53 @@ reject:
       ('QG-1182', 'P23 P22'),
       ('QG-1187 QG-1178',
        'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
+      ('Are you open?', 'P23 P22')):
+      ids = some.split()
+      print(*again(ask, ids))
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  text = {}
+  for p in load('pieces.csv'):
+      text[p['id']] = p['text']
+  ranks = {}
+  for r in load('ranks.csv'):
+      ranks[r['id']] = (
+          r['meaning'].split())
+
+  def again(question, ids):
+      codes = re.findall(
+          r'QG-\d+|E\d+', question)
+      first = []
+      for i in ids:
+          for c in codes:
+              if c in text[i]:
+                  first.append(i)
+      return first + [i for i in ids
+          if i not in first]
+
+  for q in load('questions.csv'):
+      if q['kind'] == 'code':
+          i = q['id']
+          old = ranks[i]
+          new = again(q['question'],
+                      old)
+          print(i, old[0], '->',
+                *new[:3], len(new))
+
+  for ask, some in (
+      ('QG-1182', 'P23 P22'),
+      ('QG-1187 QG-1178',
+       'P47 P23 P22'),
+      ('QG-1172 QG-1129',
+       'P22 P47'),
       ('Are you open?', 'P23 P22')):
       ids = some.split()
       print(*again(ask, ids))
@@ -4200,6 +4452,7 @@ expect:
   Q35 P22 -> P46 P22 P23 10
   P23 P22
   P23 P22 P47
+  P47 P22
   P23 P22
 coach: first = \[\]\s*return => `first` is empty, so nothing moves. Collect the ids whose text holds one of the `codes`.
 coach: first\s*=\s*(list\()?codes\b => These are the codes, and `first` must hold ids, such as `P47`. Take the ids whose text holds one of the codes.
@@ -4237,8 +4490,9 @@ coach: return first \+ ids\b => Now the pieces with a code come twice. Put only 
 coach: return ids\b => The old list comes back as it was. Give back `first`, and the others behind it.
 coach: return \[[^\]]*\]\s*\+\s*first\b => Now the pieces with a code stand at the end. `first` belongs in front of the others.
 coach: sorted\(\s*(ids|i for|set|\[)|ids\.sort|\+\s*list\(\s*set => Meaning has ranked these pieces already, so do not sort them again. Take them as they come in `ids`.
+coach: for i in ids:?\s*for c in codes:?\s*if c in text\[i\]\s*(\]|:\s*first\.append\(i\)\s*\n(?!\s*break)) => A piece that holds two of the asked codes comes twice here. Ask once for each piece, with `any`.
 coach: ^(?=[\s\S]*\bc in text\[i\])(?![\s\S]*for c in codes) => Nothing says what `c` is. Let `any` go through the codes: `any(c in text[i] for c in codes)`.
-miss: Eleven lines. Eight show a question, its old first piece, the new first three, and still ten pieces: five of them get a new first piece. In the last three, only P47 moves, for its text holds neither of the two codes.
+miss: Twelve lines. Eight show a question, its old first piece, the new first three, and still ten pieces: five of them get a new first piece. In the last four, only P47 moves: once to the back, for its text holds neither of the two codes, and once to the front, for it holds both.
 hint: Go through `ids`, and look at the text of each piece. One of the codes is enough, and `any` asks for that.
 hint: Keep `i` if `any(c in text[i] for c in codes)`.
 ```
@@ -4247,7 +4501,7 @@ Five of the eight questions get a new first piece, and now the first piece is ri
 
 To be honest: a rule that looks for a code is a small search by words. So this is a hybrid search, too. It uses words only where they are strong.
 
-What it cannot tell: what the first search did not bring. The first of the last three lines asks for QG-1182. P47 holds that code, but it is not in the list that was handed over, so it stays out.
+What it cannot tell: what the first search did not bring. The first of the last four lines asks for QG-1182. P47 holds that code, but it is not in the list that was handed over, so it stays out.
 
 You can now rank a short list again.
 
@@ -4835,12 +5089,112 @@ reject:
       up, down = moved(old, new)
       p = luck(up, down)
       print(up, down, round(p, 3))
+reject:
+  from math import comb
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  def luck(better, worse):
+      n = better + worse
+      few = min(better, worse)
+      side = sum(comb(n, i) for i
+                 in range(few + 1))
+      return min(1, 2 * side / 2**n)
+
+  old, mix, mended = [], [], []
+  for r in load('hits.csv'):
+      old.append(r['meaning'])
+      mix.append(r['mix'])
+      mended.append(r['mended'])
+
+  def moved(old, new):
+      up, down = 0, 0
+      for a, b in zip(old, new):
+          up += a < b
+          down += a == '1'
+      return up, down
+
+  for new in (mix, mended):
+      up, down = moved(old, new)
+      p = luck(up, down)
+      print(up, down, round(p, 3))
+reject:
+  from math import comb
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  def luck(better, worse):
+      n = better + worse
+      few = min(better, worse)
+      side = sum(comb(n, i) for i
+                 in range(few + 1))
+      return min(1, 2 * side / 2**n)
+
+  old, mix, mended = [], [], []
+  for r in load('hits.csv'):
+      old.append(r['meaning'])
+      mix.append(r['mix'])
+      mended.append(r['mended'])
+
+  def moved(old, new):
+      up, down = 0, 0
+      for a, b in zip(old, new):
+          up += a < b
+          down += b == '0'
+      return up, down
+
+  for new in (mix, mended):
+      up, down = moved(old, new)
+      p = luck(up, down)
+      print(up, down, round(p, 3))
+reject:
+  from math import comb
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  def luck(better, worse):
+      n = better + worse
+      few = min(better, worse)
+      side = sum(comb(n, i) for i
+                 in range(few + 1))
+      return min(1, 2 * side / 2**n)
+
+  old, mix, mended = [], [], []
+  for r in load('hits.csv'):
+      old.append(r['meaning'])
+      mix.append(r['mix'])
+      mended.append(r['mended'])
+
+  def moved(old, new):
+      up, down = 0, 0
+      for a, b in zip(old, new):
+          up += a < b
+          down =+ a > b
+      return up, down
+
+  for new in (mix, mended):
+      up, down = moved(old, new)
+      p = luck(up, down)
+      print(up, down, round(p, 3))
 expect:
   6 4 0.754
   8 0 0.008
 coach: else:\s*down => `else` also takes the questions that stayed as they were. Count only those that went down: `a > b`.
 coach: \n {8}return up => `return` stands inside the loop, so it ends at the first question. It belongs below the loop, and it is there already.
 coach: \n\s+(up|down)\s*=\s*\+?\s*1\b => `= 1` sets the count to 1 again each time. To count up, write `+= 1`.
+coach: =\+\s*\w => `=+` puts the new value in place of the old one. To add, the plus stands first: `+=`.
 coach: \n\s+(up|down)\s*== => `==` asks whether two things are the same, and the count stays as it was. To add, write `+=`.
 coach: \b(up|down)\.append => `up` and `down` are numbers, and `append` is for lists. Add with `+=`.
 coach: up \+= (b - a|a - b|a\s*\n|b\s*\n) => `a` and `b` are texts, `'0'` or `'1'`, and Python does not calculate with texts. Compare them: `a < b`.
@@ -4851,6 +5205,8 @@ coach: up \+= int\([ab]\) - int => A step down is -1, and it takes one away from
 coach: ['"][01]['"]\s+or\b => With `or`, one of the two is enough, so questions that stayed as they were count, too. Join the two with `and`.
 coach: up \+= b\s*==\s*['"]1['"]\s*\n|if b\s*==\s*['"]1['"]\s*:\s*up => That counts all hits of the new search, also those the old one had. Compare `a` and `b`.
 coach: up \+= a\s*==\s*['"]0['"]\s*\n|if a\s*==\s*['"]0['"]\s*:\s*up => That counts all misses of the old search, also those that the new one shares. Compare `a` and `b`.
+coach: down \+= a\s*==\s*['"]1['"]\s*\n|if a\s*==\s*['"]1['"]\s*:\s*down => That counts all hits of the old search, also those that the new one shares. Compare `a` and `b`.
+coach: down \+= b\s*==\s*['"]0['"]\s*\n|if b\s*==\s*['"]0['"]\s*:\s*down => That counts all misses of the new search, also those the old one had. Compare `a` and `b`.
 coach: \ba\s*!=\s*b\b => That counts each change, whichever way it went. Better is `a < b`, and worse is `a > b`.
 coach: \n\s+(up|down|up, down) = [(]?(a|b|\() => `=` keeps only the last question. Add each one to the count, with `+=`.
 coach: up \+= [^\n]*\n\s*up \+= => Both lines add to `up`. The second one belongs to `down`.

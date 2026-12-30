@@ -48,6 +48,15 @@ There is a book for SQL, Python, JavaScript, Rust, C++, CUDA and HIP. Each has s
 - **No AI runs in this page.** All answers in the course are invented and saved. Nothing is sent anywhere, and nothing costs money.
 - The last chapter is a project of eight steps. You test a tool that turns questions into SQL, and you write the verdict: may the office use it?
 
+## New since the release: a course on RAG
+
+**RAG: Answers from Your Own Documents** came on 30 December. An AI has never read your papers. Ask it for a price, and it makes one up. RAG is the cure that most people try first: a search finds the right pieces of your papers, and the AI answers from them. In seven chapters you build each part yourself and measure it.
+
+- Type `book rag`, or use the link on the first screen. It is always open, and nothing in it is graded.
+- It uses Python, and SQL in a few places. Both really run, and so do the searches. The first page tells you where to start and what to read before.
+- **No language model runs in this page.** The answers of the assistant in the course are invented and saved, and the page says so. The numbers for the search by meaning come from a real model, which ran once, before.
+- The last chapter is a project of seven steps. You build an assistant for a small seed library, find its weak spot, mend it, and write one page: may it start?
+
 ## Better: the questions you know
 
 All 350 questions were read again, with their hints and lessons. Where a question used a word that nobody had explained, the text is new. The first questions of every track also answer more kindly now: they say what is right, and what to change.
@@ -79,4 +88,4 @@ We would rather tell you than let you find out.
 - **No Safari.** We tested WebKit, the engine inside Safari, on a Windows computer, also without a connection. Safari itself, on a Mac, iPhone or iPad, was not tried.
 - **No screen reader.** The page is built for one, and programs checked the parts that a program can check. Nobody has listened to it.
 - **No graphics card.** Real compilers checked the CUDA and HIP code of the books. It has never run on a GPU. What those programs print was worked out on an ordinary processor.
-- **No real beginner.** AI helpers read every book, both courses, and the lessons of the first tiers, in the role of somebody who has never coded. That is not the same as a person. If you are that person and get stuck, the text is to blame, not you.
+- **No real beginner.** AI helpers read every book, all three courses, and the lessons of the first tiers, in the role of somebody who has never coded. That is not the same as a person. If you are that person and get stuck, the text is to blame, not you.

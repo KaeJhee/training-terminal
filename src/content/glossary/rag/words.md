@@ -121,7 +121,7 @@ id: recall-at-k
 term: recall at k
 also: recall
 section: words.hits
-def: Which share of the right pieces is among the first k found? `k` is the number of places that you look at. For RAG it comes first: what is not found cannot be used.
+def: Which share of the right pieces is among the first k found? `k` is the number of places that you look at. For RAG it comes first: what is not found cannot be used. Some tools speak of context recall, and count in another way.
 lang: python
 example:
   found = {'P13', 'P29', 'P36'}
@@ -134,7 +134,7 @@ id: precision-at-k
 term: precision at k
 also: precision
 section: words.hits
-def: Which share of the first k places holds a right piece? With one right piece and three places it is a third at best. Here an empty place counts, too. Some tools divide by the pieces that came back.
+def: Which share of the first k places holds a right piece? With one right piece and three places it is a third at best. Here an empty place counts, too. Other tools count otherwise, above all those that say "context precision".
 lang: python
 example:
   found = {'P13', 'P29', 'P36'}
