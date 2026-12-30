@@ -1,0 +1,3908 @@
+## Text out of a page {#cut.out}
+
+Before it: <<sec:rag:why.open>> shows the whole machine once. The cells here use Python's <<sec:python:ama.strings|text methods>>. A <<sec:python:exp.classes|class>> you only have to read. Page 2.6 uses SQL's <<sec:sql:int.join|JOIN>> and <<sec:sql:ama.null|NULL>>.
+
+Quillwort Gardens is a botanical garden. We made it up, with all its papers. Nilufar sits at its information desk. She builds Ivy, an assistant that is to answer visitors from these papers. But first the text must come out, and be cut into pieces of a few sentences.
+
+People who work with data call this [[etl|ETL]]: extract, transform, load. In RAG, where a model answers from pieces that a search has found, many say [[ingestion]].
+
+Here is the middle of a page from the garden's website:
+
+```file name=visit.html rows=6-10
+```
+
+The words in angle brackets are [[html-tag|tags]]. They tell the browser what the text is: `<h2>` opens a heading, `</h2>` closes it. Python's `HTMLParser` walks through such a page, and calls `handle_data` for each piece of text.
+
+```python body id=raw-page
+from html.parser import (
+    HTMLParser)
+
+class Page(HTMLParser):
+    def handle_data(self, data):
+        for x in data.split('\n'):
+            if x.strip():
+                print(x)
+
+with open('visit.html') as f:
+    Page().feed(f.read())
+```
+
+```output
+Getting around
+p {color: green}
+Home Tickets Shop
+Gates
+The gates open at 9:00 and
+close at 18:00.
+Bus and car
+Bus 12 stops at the gate.
+Bus 7 stops there too.
+count('visit')
+```
+
+The tags are gone. But more came out than a visitor reads here. `title` and `style` hold the page's name and its colours, `nav` the menu, `script` a line of program for the browser. And bus 7? Its tag is `<p hidden>`. The extra word is an attribute, and the browser does not show such a paragraph.
+
+### What a visitor sees
+
+The class in the task keeps a pile of answers, `show`: one yes or no for each tag that is open. `s` is short for `self`.
+
+- `handle_starttag` asks `seen` about a new tag, and puts the answer on the pile.
+- `handle_endtag` takes the top answer off again.
+- `handle_data` prints a text only if `all(s.show)` is True. So no open tag may say no.
+- The tags in `ALONE`, such as `<img>`, have no end, so they never go on the pile.
+- `dict(a)` holds the attributes. For `<p hidden>` that is `{'hidden': None}`: a name without a value.
+
+```widget cell id=only-what-people-see
+lang: python
+title: Only what people see
+task: Finish `seen`. It gets the name of a tag and its attributes, and says whether a visitor sees what stands inside. Nobody sees the tags of `OUT`, nor a tag that has the attribute `hidden`. The class below is finished; it asks `seen` about each tag that has an end.
+code:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+key:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag not in OUT
+              and 'hidden' not in attrs)
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+accept:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      if tag in OUT or 'hidden' in attrs:
+          return False
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  print('Gates')
+  print('The gates open at 9:00 and')
+  print('close at 18:00.')
+  print('Bus and car')
+  print('Bus 12 stops at the gate.')
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag not in OUT
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      if tag in OUT:
+          return False
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      if tag in OUT:
+          return False
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      if tag in OUT or 'hidden' in attrs:
+          return False
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return 'hidden' not in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag not in OUT
+              or 'hidden' not in attrs)
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return not (tag in OUT and 'hidden' in attrs)
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      if tag in OUT and 'hidden' in attrs:
+          return False
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag in OUT
+              and 'hidden' not in attrs)
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag in OUT or 'hidden' in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag not in OUT
+              and tag != 'hidden')
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag not in OUT and 'hidden' not in tag
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag not in OUT
+              and not attrs.get('hidden'))
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag not in OUT and not attrs['hidden']
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag not in OUT and 'hidden' not in attrs.values()
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag not in OUT
+              and attrs != 'hidden')
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag not in OUT, 'hidden' not in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      if tag not in OUT:
+          return True
+      if 'hidden' not in attrs:
+          return True
+      return False
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      if tag in OUT:
+          return True
+      return False
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag not in OUT and 'hidden' in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag != OUT and 'hidden' not in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return tag not in OUT and hidden not in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+needs: These lines were typed by hand. Let `seen` choose them from the page.
+  seen(t, dict(a))
+expect:
+  Gates
+  The gates open at 9:00 and
+  close at 18:00.
+  Bus and car
+  Bus 12 stops at the gate.
+coach: attrs\.get\(\s*['"]hidden|attrs\[\s*['"]hidden => `hidden` stands there without a value, so `get` gives None, and `[ ]` stops where it is missing. Ask whether the name is `in attrs`.
+coach: attrs\.values => The values are the wrong place: `hidden` is a name, and its value is None. Ask whether the name is `in attrs`.
+coach: attrs\s*(!=|==)|(!=|==)\s*attrs => `attrs` is a dict of all attributes, and it is never equal to one word. Ask whether the name is `in attrs`.
+coach: tag\s*(!=|==)\s*['"]hidden|['"]hidden['"]\s+(not\s+)?in\s+tag\b|['"]nav['"]\s*,\s*['"]hidden => `hidden` is no tag. It stands inside one, as in `<p hidden>`. Look for it in `attrs`.
+coach: (?<!['"\w])hidden\s+(not\s+)?in\s+attrs => `hidden` is a text here, so it needs quote marks.
+coach: tag\s*(!=|==)\s*OUT => `tag` is one word, and `OUT` holds four, so they are never equal. Ask with `in` or `not in`.
+coach: not in OUT\s+or\b|not in attrs\s+or\b => With `or`, one good sign is enough. Here both must hold: join them with `and`.
+coach: not\s*\(\s*tag in OUT\s+and|if\s*[(]?\s*tag in OUT\s+and => This throws a tag out only if both are true of it. One is enough: write `or`.
+coach: ^(?=[\s\S]*return False)(?![\s\S]*return\s+(True|tag|not|\(|')) => For all other tags, `seen` gives nothing back, and that counts as a no. End it with `return True`.
+coach: return [^\n]*OUT\s*, => With a comma, `seen` gives back a pair, and a pair always counts as yes. Join the two tests with `and`.
+coach: if tag not in OUT:\s*return True => Here `<p hidden>` gets its yes before anybody asks about `hidden`. Ask for both before you say True.
+coach: (?<!not )(?<!not \()(?<!if )\btag in OUT|if tag in OUT:\s*return True => Turned round: `OUT` holds the tags that nobody reads.
+coach: (return|and|or)\s+['"]hidden['"]\s+in\s+attrs => Turned round: a tag that has `hidden` is one that nobody sees.
+coach: def seen\(tag, attrs\):\s*\n\s*return True => `seen` says True to all of it, also to the style and the script.
+coach: ^(?![\s\S]*['"]hidden) => Nothing here asks about `hidden`, and the paragraph about bus 7 has it. Look into `attrs`, too.
+coach: ^(?![\s\S]*in OUT) => The tags of `OUT` still come through. Ask whether `tag` is one of them.
+miss: Five lines: two headings, two lines about the gates and one about bus 12.
+hint: Two questions with `and` between them: is the tag in none of `OUT`, and is `hidden` not in `attrs`?
+```
+
+Bus 7 is gone. Hidden places hold old notes, and sometimes orders to a machine: see <<sec:rag:answer.hidden>>.
+
+This class shows how it works. On many real pages an end tag is missing, and then the pile is wrong. So take a library that many people have tested. And read twenty pieces of its text before you go on.
+
+What it cannot tell: other ways to hide a text, such as white letters on white.
+
+You can now take out of a page what a visitor sees.
+
+```checkpoint
+choose: Why does `count('visit')` stand in the first output?
+  (x) To the parser, a script is text like any other | Yes. It hands out all that stands between two tags.
+  ( ) It stands on the page for visitors | No visitor sees it. The browser runs it.
+choose: Your program brought 900 texts out of a website. What comes first?
+  ( ) Cut them all into pieces | Then a menu or a script sits in hundreds of pieces before anybody notices.
+  (x) Read twenty of them | Yes. No number shows you a lost table or a stray menu as fast as your eyes do.
+```
+
+## Text out of a PDF {#cut.clean}
+
+The glasshouses have a heating panel, and its manual is a PDF. This page cannot open one. So we wrote down what a program may bring out of it, with the usual damage:
+
+```file name=heating.txt
+```
+
+A PDF is made for printing. It holds signs, and for each one a place on the sheet. Which signs form a line, a heading or a table, a program often has to guess.
+
+```python body id=raw-heating
+with open('heating.txt') as f:
+    text = f.read()
+print(text[:92])
+print('water' in text)
+print('office' in text)
+```
+
+```output
+Heating panel            page 1
+E17: there is too little wa-
+ter in the boiler. Open the
+blu
+False
+False
+```
+
+`text[:92]` is the first 92 signs. Three things are broken:
+
+- The top line of each page came along. The second one stands between the errors E17 and E71.
+- `water` was broken at the end of a line. Now a dash and a line end stand in it.
+- `office` is there, in the last line but one. Look closely at `oﬃce`: the `ﬃ` is one single sign, made for nicer print. `oﬀ` has another.
+
+So a visitor's word and the word of the paper do not fit, and a search by words finds nothing. What is broken here stays broken in every later step. That is why [[data-quality]] comes first.
+
+### Mend it, in the right order
+
+[[normalising|Normalising]] means: write the same thing in the same way everywhere. `normalize` with `'NFKC'` turns `ﬃ` into three letters. <<sec:data:clean.lookalikes|Page 3.3 of Databases and Data Cleaning>> shows more such signs. It also makes a plain 2 of the ² in m², so keep the original file.
+
+The rest is yours, and the order counts. In Python, `\n` is the line end. Join the broken words while `-\n` still stands there. `' '.join(text.split())` cuts at every gap and puts one space in, so after it no line end is left.
+
+```widget cell id=mend-the-lines
+lang: python
+title: Mend the lines
+task: Finish `clean`. Two things are done: the joined letters are taken apart, and the lines with the number of the page are out. Now join the words that were broken at the end of a line. Then let every other line end become a space. The last two lines of the program try `clean` on another text.
+code:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+key:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+accept:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return ' '.join(text.replace('-\n', '').split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  print('water True')
+  print('office True')
+  print('page False')
+  print('the blue True')
+  print('38 words')
+  print('repair the roof')
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return text.replace('\n', ' ')
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return text.replace("-\n", "")
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = ' '.join(text.split())
+      return text.replace('-\n', '')
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('\n', ' ')
+      return text.replace('-\n', '')
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', ' ')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-', '')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      return text.replace('\n', '')
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('\n', '')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text.replace('-\n', '')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      return ''.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      return text.split()
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      text = text.split()
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      text = ' '.join(text)
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      return text.join(' ')
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      ' '.join(text.split())
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '')
+      text = text.replace('\n', ' ')
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('wa-\nter', 'water')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.strip('-\n')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-/n', '')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = 're-\npair the\nroof'
+  print(clean(odd))
+needs: These lines were typed by hand. Let `clean` mend the text of the file.
+  clean(f.read())
+expect:
+  water True
+  office True
+  page False
+  the blue True
+  38 words
+  repair the roof
+coach: /n => A line end is written `\n`, with a backslash. The slash of `/n` leans the other way.
+coach: ^(?![\s\S]*return) => `clean` gives nothing back. End it with a `return`.
+coach: \n    (text\.replace|['"] ['"]\.join)\( => A text does not change itself. Put the new one back, as in `text = text.replace(...)`.
+coach: strip\( => `strip` works at the two ends of the whole text only. Use `replace`: it finds the broken words in the middle, too.
+coach: wa- => That mends one word, and only in this file. Name what all broken words have: `'-\n'`.
+coach: text\.join\( => Turned round: what goes between the words stands in front, as in `' '.join(...)`.
+coach: ['"] ['"]\.join\(\s*text\s*\) => This puts a space between single letters. First cut the text into words: `text.split()`.
+coach: return text(\.replace\([^\n]*?\))?\.split\([^)]*\)\s*\n|text\s*=\s*text\.split\(\)\s*\n\s*return text\s*\n => `split` gives a list of words, not a text. Put them together again: `' '.join(...)`.
+coach: (?<!['"])(''|"")\.join\([^\n]*split\(\)\s*\) => With an empty text between them, all words grow together. Put a space in the quote marks: `' '.join(...)`.
+coach: replace\(\s*['"]-\\n['"]\s*,\s*(' '|" ") => A space in place of the dash gives `wa ter`. Put nothing there: `''`.
+coach: replace\(\s*['"]\\n['"]\s*,\s*(''|"")\s*\) => That takes the line ends away with nothing in their place, so two words grow together. `' '.join(text.split())` leaves a space.
+coach: (split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*replace\(\s*['"]-\\n => By then every line end is a space, so `-\n` stands nowhere. Join the broken words first.
+coach: replace\(\s*['"]-['"] => The line end behind the dash is still there, so `wa` and `ter` stay apart. Take out both at once: `'-\n'`.
+coach: ^(?=[\s\S]*replace\(\s*['"]-\\n['"]\s*,\s*(''|"")\s*\))(?![\s\S]*(join\(\s*text\.(split\(\)|replace)|['"]\\n['"]\s*,)) => The broken words are joined. Now the other line ends: `the` and `blue` still stand on two lines.
+coach: '\\n'\.join\(lines\)\n    return text\n => `clean` still gives the text back with its line ends and broken words.
+coach: ^(?![\s\S]*['"]-\\n) => `wa-ter` is still two parts. Look for a dash with a line end behind it: `'-\n'`.
+miss: First: True, True, False, True, and 38 words. Then: repair the roof.
+hint: First `replace` the dash and the line end behind it with nothing. Then `' '.join(text.split())`.
+```
+
+### No text at all
+
+A photographed page is a picture. No letter is in it, as far as a program can see. It must first recognise them, which is called [[ocr|OCR]], and it makes mistakes, such as a 0 for an O.
+
+What it cannot tell: whether a dash belonged there. If a line ends with `well-` and the next begins with `known`, you get `wellknown`. And our filter throws out each line with the word `page`, also a good one.
+
+You can now mend the text of a PDF.
+
+```checkpoint
+choose: You see "office" in the text, and `'office' in text` says False. What is likely?
+  (x) Some of its letters are joined into one sign | Yes. `ascii(text)` shows it, and `normalize` takes it apart.
+  ( ) Python cannot search long texts | It can. It compares sign by sign, and one sign differs.
+choose: Which comes first?
+  (x) Join the broken words | Yes. The dash with its line end still shows where they broke.
+  ( ) Make one long line | Then the line ends are gone, and `wa- ter` looks like two words.
+```
+
+## How long is a piece? {#cut.size}
+
+Now cut. The trade calls a piece a [[chunk]]. There are three reasons to cut at all:
+
+- A search by meaning makes one row of numbers from each piece (<<sec:rag:near.place>>). One row cannot stand well for ten subjects.
+- The models that make these rows read only so much. Some leave out the rest, and nobody is told.
+- The found pieces go to the model that writes, and a short text costs less than a long one.
+
+Take the house rules, `rules.txt`. They have four headings, each behind a `#`. The plainest way is to count: twelve words, cut, twelve words, cut. `words[:size]` takes the first words, `words[size:]` leaves the others. `fill` only breaks the lines, so that they fit on your screen.
+
+```python body id=every-twelve-words
+from textwrap import fill
+
+with open('rules.txt') as f:
+    words = f.read().split()
+
+def cut(words, size):
+    out = []
+    while words:
+        part = words[:size]
+        out.append(' '.join(part))
+        words = words[size:]
+    return out
+
+for piece in cut(words, 12)[:3]:
+    print(fill(piece, 34))
+    print('--')
+```
+
+```output
+# Animals Dogs may no longer come
+into the gardens. Guide dogs
+--
+are the exception: they may go
+everywhere, also into the
+glasshouses. #
+--
+Photos Photos are free everywhere.
+Tripods are not allowed in the
+glasshouses,
+--
+```
+
+The second piece says who may go everywhere: "they". Who that is stands in the first one. And the rule about tripods is torn before it is over.
+
+So make the pieces longer? See what that gives.
+
+```widget cell id=whole-answers
+lang: python
+title: Which answers stay whole?
+task: Five answers stand in the house rules. Finish `whole`: it counts how many of them stand whole inside one piece. Each counts once, also if two pieces hold it. The last line tries that: it hands over every piece twice, and must still give 5.
+code:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+key:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+accept:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          n += any(text in piece for piece in pieces)
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  print('8 11 2')
+  print('16 6 3')
+  print('32 3 4')
+  print('64 2 5')
+  print('5')
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          if text in pieces:
+              n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text == piece:
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          if text in ' '.join(pieces):
+              n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if piece in text:
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for piece in pieces:
+          if needed in piece:
+              n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  n += 1
+                  break
+          return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for piece in pieces:
+          for text in needed:
+              n += piece.count(text)
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  n += 1
+              break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      return sum(t in p for t in needed for p in pieces)
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          n += 1
+          for piece in pieces:
+              if text in piece:
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          if text in pieces[0]:
+              n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          if text in words:
+              n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text not in piece:
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  n += 1
+              else:
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for piece in pieces:
+          for text in needed:
+              if text in piece:
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  n += 1
+                  break
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for piece in pieces:
+              if text in piece:
+                  n = 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  print(whole(pieces + pieces))
+needs: These lines were typed by hand. Let `whole` look into the pieces.
+  whole(pieces)
+expect:
+  8 11 2
+  16 6 3
+  32 3 4
+  64 2 5
+  5
+coach: join\(\s*pieces\s*\) => This glues the pieces together again, so every answer is whole. Look into one piece at a time.
+coach: text in pieces(?!\[)|text == piece|piece == text => That asks whether a whole piece is the same as the answer. Look for the text `in` each piece.
+coach: ^(?![\s\S]*def whole[\s\S]*return) => `whole` gives nothing back. End it with `return n`, below `for`.
+coach: pieces\[ => This looks into one piece only. Go through all of them with a second `for`.
+coach: text in words => `words` holds single words, and an answer has several. Look into the pieces.
+coach: text not in piece => Turned round: this counts an answer when a piece does not hold it.
+coach: else:\s*break => This stops at the first piece that does not hold the answer. Stop after a find, and go on otherwise.
+coach: for piece in pieces:\s*for text in needed:[\s\S]*break => The `break` stops after the first answer in a piece, and a long piece holds several. Let the loop over `needed` be the outer one.
+coach: needed in  => `needed` is the whole list. Look for one answer: `text`.
+coach: piece in text|\bp in text => Turned round: the answer must stand in the piece.
+coach: \n {8,}return n => `return` stands in the loop, so the function stops too early. Move it to the left, below `for`.
+coach: (?<!\+)(?<!-)=\s*\+?\s*1\b => This sets `n` to 1 each time. To add one, write `n += 1`.
+coach: for text in needed:\s*\n\s*n \+= 1 => The `n += 1` right below `for text` counts every answer, whole or torn. Count only after a find in a piece.
+coach: n \+= 1\n( {8}| {12})break => This `break` stands outside the `if`, so only one piece is looked at. Move it in, below `n += 1`.
+coach: \w+ in (piece|p):\s*n \+= 1\s*\n(?!\s*break)|\.count\(|sum\(\s*\w+ in \w+ for => This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
+miss: Four lines: the size, the number of pieces, and how many of the five answers are whole. Then a 5.
+hint: Go through the pieces. As soon as one holds the text, count it and stop with `break`.
+```
+
+At 8 words, 2 of 5 answers are whole. At 64 all five are, but only two pieces are left. The first of them holds dogs, tripods and barbecues. Whoever asks about one gets them all.
+
+### There is no best size
+
+The number of words or tokens in a piece is the [[chunk-size]]. A token is <<sec:rag:why.which|a bit of a word>>. In one study, 64 tokens were best for short facts. For technical texts, 512 found far more than 128. So a number such as 500 is a habit and no law.
+
+What it cannot tell: which size finds more. For that you need questions, and <<sec:rag:words.hits>> tries four sizes with ours.
+
+You can now say what a short piece loses, and what a long one.
+
+```checkpoint
+choose: What gets worse when pieces get longer?
+  ( ) More answers are torn | Fewer are. A long piece holds more of them whole.
+  (x) Each piece stands for more subjects, and the prompt grows | Yes. That is the price of whole answers.
+choose: Somebody says that 500 tokens is the right size. What do you ask?
+  (x) Measured on which papers, and with which questions? | Yes. With others, another size may win.
+  ( ) Nothing, 500 is the rule | It is a habit. No size is best for all papers.
+```
+
+## A little twice {#cut.overlap}
+
+A cut can fall in the worst place. A common cure: begin each piece with the last words of the one before. That is the [[overlap]]. In this cell each piece has 5 words. With `step` 5 nothing is twice, and with `step` 3 two words are. The star in `print(*...)` hands over the words of a list one by one.
+
+```python body id=a-lost-exception
+text = ('Dogs may not come in. '
+        'Guide dogs may do so.')
+words = text.split()
+for step in (5, 3):
+    print('step', step)
+    for i in range(0, 8, step):
+        print(*words[i:i+5])
+```
+
+```output
+step 5
+Dogs may not come in.
+Guide dogs may do so.
+step 3
+Dogs may not come in.
+come in. Guide dogs may
+dogs may do so.
+```
+
+With step 5, the second piece says that guide dogs may do so. Do what? The rule stands in the other piece. With step 3, the middle piece holds `come in` and `Guide dogs` side by side. But look at the last one: "dogs may do so". That is a scrap, and it sounds as if every dog were welcome. An overlap can mend one cut and make a new one.
+
+### What it costs
+
+In the task, `end` is given. It keeps the last piece from being only a repeat. `range(0, end, step)` gives the places where pieces begin. `sum(map(len, pieces))` adds up how many words all pieces have.
+
+```widget cell id=cut-with-overlap
+lang: python
+title: What the overlap costs
+task: Finish `cut`: each piece has `size` words, and its first `twice` words are the last ones of the piece before. The program shows two short pieces, with 2 of 5 words twice. Then it cuts into 16 words, and prints how many are twice, the number of pieces, and how many times the text is stored.
+code:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+key:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size - twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+accept:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, size - twice)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  print('# Animals Dogs may no')
+  print('may no longer come into')
+  print('0 6 1.0')
+  print('4 7 1.29')
+  print('8 10 1.87')
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size + twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = twice or size
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = twice - size
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size - 4
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = 16 - twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size - twice - 1
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size - twice + 1
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - 1
+      step = size - twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words)
+      step = size - twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size
+      size = size + twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size // 2
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - size
+      step = size - twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size - twice - twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size - twice
+      return [
+          words[i:i+step] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      step = size
+      return [
+          words[i-twice:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+needs: These lines were typed by hand. Let `cut` make the pieces.
+  cut(words, 16, twice)
+expect:
+  # Animals Dogs may no
+  may no longer come into
+  0 6 1.0
+  4 7 1.29
+  8 10 1.87
+coach: step\s*=\s*(size\s*\+\s*twice|twice\s*\+\s*size) => With a longer step, words between two pieces get lost. The step must be shorter than a piece.
+coach: size\s*(=\s*size\s*\+|\+=)\s*twice|i\s*\+\s*size\s*\+\s*twice => Now the pieces are longer than `size`. Leave the size as it is, and start each piece earlier.
+coach: twice\s*-\s*size => Turned round: this step is below zero, so `range` goes nowhere. Take the smaller number away from `size`.
+coach: size\s*-\s*twice\s*-\s*twice|size\s*-\s*2\s*\* => That takes the old words away two times. Once is enough.
+coach: i\s*:\s*i\s*\+\s*(step|size\s*-\s*twice) => Now each piece has only its new words. Let it keep `size` words, and start the next one earlier.
+coach: i\s*-\s*twice => The first piece would begin before the first word. Leave the pieces as they are, and make the step shorter.
+coach: step\s*=\s*size\s*\n => The next piece still starts behind the last one. Start it `twice` words earlier.
+coach: step\s*=\s*twice => That is how much two pieces share. The step is what is new in each piece.
+coach: step\s*=\s*(size|\d+)\s*(-\s*\d+)?\s*\n|step\s*=\s*\d+\s*-\s*twice => A number is fixed here. The function must work for other values, too: write `size` and `twice`.
+coach: step\s*=\s*size\s*-\s*twice\s*[+-]\s*1 => One word off. A piece has `size` words, and `twice` of them are old: the rest is the step.
+coach: end = len\(words\)(?!\s*-\s*twice)[^\n]*\n\s*step => `end` was right: the last piece must neither be missing nor be only a repeat. The line below it is yours.
+miss: Two pieces of 5 words, then three lines. With 0 words twice, the text is stored once; with 8 of 16, nearly two times.
+hint: A piece has 16 words, and 4 of them are old. How many are new?
+```
+
+With 4 of 16 words, about 1.3 times the text is stored. With 8 of 16, nearly twice. All of that must be kept and searched. So much is certain. How many pieces is that for a longer text?
+
+```widget predict id=p-how-many-pieces
+prompt: 100 words, pieces of 20, and 10 words twice. What does this print?
+code:
+  size, twice = 20, 10
+  step = size - twice
+  starts = range(
+      0, 100 - twice, step)
+  print(len(starts))
+option: 5
+  why: That is without any overlap: 100 divided by 20.
+option: 9 (x)
+  why: Yes. Each piece brings 10 new words, and the first one 20. So 9 pieces, and 180 words are stored for 100.
+option: 10
+  why: The last start would be word 90, and those ten words stand in the ninth piece already.
+```
+
+Whether an overlap finds more is not certain. The makers of such tools advise very different values. One test saw a gain in one case, and one study saw none worth the name. So it is a habit, too. Measure with and without it, as <<sec:rag:words.hits>> does for the size. And remember what it is for: cuts that fall anywhere. The next page cuts where a thought ends, and there is less to cure.
+
+What it cannot tell: whether anybody ever asks for the sentence that you saved this way.
+
+You can now cut with an overlap, and say what it costs.
+
+```checkpoint
+choose: Pieces of 16 words, 4 of them twice. How far apart do two pieces begin?
+  ( ) 4 words | That is what they share.
+  (x) 12 words | Yes: 16 less 4. Each piece brings 12 new words.
+  ( ) 16 words | Then nothing would be twice.
+choose: Where do you meet the overlap again?
+  (x) The same sentence comes twice among the found pieces | Yes. It takes room there that another piece could have.
+  ( ) Nowhere, the search takes it out | It does not, unless somebody writes that step.
+```
+
+## Cut where the writer cut {#cut.heads}
+
+Why count words at all? Dr Thorne, the director, has cut her papers already: with headings. What stands under one heading belongs together.
+
+But a heading only helps if it goes along. Here are two pieces from the paper "Events". Somebody cut it by count:
+
+```file name=pieces.csv ids=P31,P49 fields=head,text
+```
+
+What is 650? The price of a wedding in summer. But P49 does not say so, for its heading stayed behind in P31. "What would you charge to marry us in July?" asks a visitor. A search by meaning compares question and piece, and gives a number: the nearer to 1, the closer (<<sec:rag:near.cosine>>). P49 gets 0.48. With "Weddings" in front it would get 0.65.
+
+We leave P49 as it is, so you can see what follows. Ivy's answers in this course are written by hand and saved. This one stays wrong to the end: 400 crowns, as P31 says. In her last version P49 even lies in front of her. But it does not say what costs 650.
+
+### Tables
+
+A row of a table has the same trouble. Without the top row it is only numbers. So write each [[table-row|row]] as a sentence:
+
+```python body id=a-row-alone
+table = [
+    ('House', 'day', 'night'),
+    ('Palm', '24', '22'),
+    ('Desert', '30', '12')]
+head = table[0]
+for row in table[1:]:
+    print(' '.join(row))
+    print(f'{row[0]}: {head[1]} '
+          f'{row[1]}, {head[2]} '
+          f'{row[2]}')
+```
+
+```output
+Palm 24 22
+Palm: day 24, night 22
+Desert 30 12
+Desert: day 30, night 12
+```
+
+### The heading in front
+
+Now the house rules. `text.split('# ')` cuts at each heading, and `part.split('\n', 1)` cuts once, at the first line end: heading here, text there. `[1:]` leaves out what stands before the first heading. Put the [[heading-in-front|heading in front]] of its text.
+
+```widget cell id=heading-in-front
+lang: python
+title: The heading goes along
+task: The house rules have a heading for each subject: a line that begins with `#`. Finish `pieces`: one piece for each heading, and the heading, a dot and a space stand in front of its text. The program prints the first 26 signs of each piece, and how many words it has.
+code:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+key:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head + '. ' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+accept:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              f'{head}. {rest}')
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  print('Animals. Dogs may no longe 22')
+  print('Photos. Photos are free ev 17')
+  print('Food. You may eat what you 23')
+  print('Children. Children under 1 17')
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(head + '. ')
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head + ' ' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head + '.' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(head + ': ' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(head + ', ' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(' '.join([head, rest]))
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append((head, rest))
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(part)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append('# ' + head + '. ' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append('head. ' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out = head + '. ' + rest
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(head + '. ' + rest)
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              rest + ' ' + head + '.')
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(head, '. ', rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(head + '.')
+          out.append(rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append('{head}. {rest}')
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head + '. ' + rest)
+          return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+needs: These lines were typed by hand. Let `pieces` cut the file.
+  pieces(text)
+expect:
+  Animals. Dogs may no longe 22
+  Photos. Photos are free ev 17
+  Food. You may eat what you 23
+  Children. Children under 1 17
+coach: \n        return out => `return` stands in the loop, so you get the first piece only.
+coach: append\(\s*head[^\n]*\)\s*out\.append\( => That makes two pieces out of one. Join heading and text, and `append` once.
+coach: ^(?![\s\S]*return) => `pieces` gives nothing back. End it with `return out`.
+coach: \n        out =  => This writes over the list. Put each piece into it: `out.append(...)`.
+coach: append\(\s*[\[(] => Here `append` gets a list or a pair. Give it one text, joined with `+`.
+coach: append\(\s*part => `part` is the raw text, with its line ends and without the dot. Build the piece from `head` and `rest`.
+coach: ['"]# ?['"]\s*\+|['"]# ?\{ => The `#` only marks a heading in the file. It stays out of the piece.
+coach: ['"]head\b => In quote marks, `head` is only a word. Take it out of them, and it is the heading.
+coach: append\(\s*head\s*,|append\(\s*head\s*\+\s*['"][^'"]*['"]\s*, => `append` takes one thing. Join the texts with `+`, not with a comma.
+coach: append\(\s*['"]\{ => Without an `f` in front of the quote marks, the braces are plain signs. Write `f'...'`.
+coach: head\s*\+\s*['"]\.['"]\s*\+\s*rest|\{head\}\.\{rest\} => A space is missing behind the dot.
+coach: head\s*\+\s*['"] ['"]\s*\+\s*rest|\{head\} \{rest\}|['"] ['"]\.join\(\s*[\[(]\s*head\s*, => The dot behind the heading is missing: `Animals.` and then the text.
+coach: head\s*\+\s*['"][^.'" ]|\{head\}[^.{ ] => Behind the heading, the task wants a dot and a space: `'. '`.
+coach: rest\s*\+|\{rest\}[^\n]*\{head\} => The heading comes first, then the text.
+coach: head\s*\+\s*rest|\{head\}\{rest\} => `Animals` and `Dogs` grow together. Put a dot and a space between them.
+coach: append\(\s*head\s*(\+\s*['"][. ]*['"]\s*)?\) => That is the heading alone. The text belongs to it.
+coach: append\(\s*rest\s*\) => The heading is lost. A piece about tripods may never say that it is about photos.
+miss: Four lines. Each begins with its heading, a dot and a space: Animals, Photos, Food, Children.
+hint: Join three things: `head`, a dot with a space, and `rest`.
+```
+
+If a section is very long, cut it again, and give each part the heading. Many also search with small pieces, and then hand over the whole section around a find.
+
+What it cannot tell: whether a heading is right. An old one can stand above a new text.
+
+You can now cut at headings, so that each piece can stand alone.
+
+```checkpoint
+choose: Which piece can nobody understand alone?
+  (x) "In June and July it is 650, and the music ends at noon." | Yes. Of what? The heading is missing.
+  ( ) "Weddings. You can marry in the rose garden from May to September." | It says what it is about.
+choose: P49 has lost its heading. What is the cure?
+  ( ) A better search | It can only find what is there. The word "Weddings" is not.
+  (x) Cut again, with the heading in front | Yes. A fault of the cut is mended at the cut.
+```
+
+## What stands beside a piece {#cut.beside}
+
+May a visitor bring a dog? The gardens have two answers:
+
+```file name=pieces.csv ids=P01,P03 fields=text
+```
+
+Both are clear, and both are from the garden. The text alone cannot say which one counts. So keep a few facts beside each piece. They are called [[metadata]]: data about the data.
+
+- The paper and the heading: without them, nobody can say where an answer comes from.
+- The first day, and the end: without them, nobody can choose between two rules.
+- Who may read it: without that, a visitor gets what is only for the staff.
+- A checksum, a short number worked out from the text. If it changes, the text has changed (<<sec:rag:answer.change>>).
+
+Days and readers belong to a whole paper, not to each piece. So there is a table for papers, `docs`, and one for pieces, and <<sec:data:tables.once|each fact stands in one place>>.
+
+```sql body id=a-paper-and-its-pieces
+SELECT p.id, d.title,
+  d.until, d.readers
+FROM pieces p
+JOIN docs d ON d.id = p.doc
+WHERE p.head = 'Animals'
+ORDER BY p.id;
+```
+
+```output
+id  | title            | until      | readers
+----+------------------+------------+--------
+P01 | House rules 2024 | 2026-03-01 | all
+P03 | House rules 2026 | NULL       | all
+```
+
+On 1 March 2026 the rules changed. P01 comes from a paper that has ended. The `until` of the other is NULL: nobody has ended it. And `readers` is `all`, or `staff` for a paper that no guest may see.
+
+### On which day?
+
+In this course, today is always 12 April 2026. But a test on one day proves little, so the task takes three. `WITH days(day) AS (VALUES ...)` makes a small table of them, for this one query. <<sec:sql:mas.cross-join|CROSS JOIN>> puts each day beside each piece. Days written like `2026-03-01` can be compared with `<` and `>`, and the later one is the greater.
+
+```widget cell id=valid-today
+lang: sql
+title: What a guest may read, on three days
+task: Take the last day of the old rules, the first day of the new ones, and today, 12 April 2026. For each day, show the pieces that count on it and that a guest may read. `start` is the first day on which a paper counts. `until` is the first day on which it no longer counts, and it is empty (NULL) while nobody has ended the paper.
+code:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+  ORDER BY day, p.id;
+key:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+accept:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND day >= d.start
+    AND day < COALESCE(d.until, '9999')
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  SELECT '2026-02-28', 'P01', 'House rules 2024'
+  UNION ALL SELECT '2026-02-28', 'P08', 'Prices 2024'
+  UNION ALL SELECT '2026-03-01', 'P03', 'House rules 2026'
+  UNION ALL SELECT '2026-03-01', 'P09', 'Prices 2026'
+  UNION ALL SELECT '2026-04-12', 'P03', 'House rules 2026'
+  UNION ALL SELECT '2026-04-12', 'P09', 'Prices 2026';
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND d.until > day
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND d.until IS NULL
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until = NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND d.until IS NULL
+      OR d.until > day
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND d.until > day
+      OR d.until IS NULL
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until >= day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start < day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start >= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until < day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      AND d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until <> day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND p.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= days
+    AND (d.until IS NULL
+      OR d.until > days)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    WHERE d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND NOT (d.until <= day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND d.until IS NOT NULL
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND day BETWEEN d.start
+      AND COALESCE(d.until, '9999')
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= '2026-04-12'
+    AND (d.until IS NULL
+      OR d.until > '2026-04-12')
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'guest'
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = all
+  ORDER BY day, p.id;
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    d.readers = 'all'
+  ORDER BY day, p.id;
+needs: These rows were typed by hand. Let the query find them in `pieces`.
+  pieces
+expect:
+  2026-02-28 | P01 | House rules 2024
+  2026-02-28 | P08 | Prices 2024
+  2026-03-01 | P03 | House rules 2026
+  2026-03-01 | P09 | Prices 2026
+  2026-04-12 | P03 | House rules 2026
+  2026-04-12 | P09 | Prices 2026
+syntax: [Rr][Ee][Aa][Dd][Ee][Rr][Ss]\s*=\s*[Aa][Ll][Ll]\b => `all` is a text here, so it needs quote marks: `'all'`.
+syntax: [Ww][Hh][Ee][Rr][Ee][\s\S]*[Ww][Hh][Ee][Rr][Ee] => One `WHERE` is enough. Each further test begins with `AND`.
+syntax: \)\s+(d\.)?([Ss][Tt][Aa][Rr][Tt]|[Uu][Nn][Tt][Ii][Ll]|[Rr][Ee][Aa][Dd][Ee][Rr][Ss])\b => Between two tests goes an `AND`.
+coach: \b[pP]\.([Ss][Tt][Aa][Rr][Tt]|[Uu][Nn][Tt][Ii][Ll]|[Rr][Ee][Aa][Dd][Ee][Rr][Ss]) => Days and readers stand beside the paper, in the table `docs`. Its short name here is `d`.
+coach: [<>=]\s*[Dd][Aa][Yy][Ss]\b(?!\.)|\b[Dd][Aa][Yy][Ss]\s*[<>=] => `days` is the table. Its column is called `day`.
+coach: (=|<>|!=)\s*[Nn][Uu][Ll][Ll] => Nothing is equal to NULL, not even NULL. Write `IS NULL`.
+coach: [Ww][Hh][Ee][Rr][Ee][\s\S]*['\"]2026- => That is one fixed day, for all three. Compare with the column `day`.
+coach: [Bb][Ee][Tt][Ww][Ee][Ee][Nn]\s+(d\.)?[Ss][Tt][Aa][Rr][Tt] => `BETWEEN` takes both ends, and on the day `until` a paper no longer counts. Write two tests, one for `start` and one for `until`.
+coach: [Aa][Nn][Dd]\s+(day\s*<=?\s*)?(d\.)?[Uu][Nn][Tt][Ii][Ll][^()]*\b[Oo][Rr]\b => Without brackets, the `OR` reaches too far. Put `( )` around the two tests of `until`.
+coach: [Uu][Nn][Tt][Ii][Ll]\s*>\s*day\s+[Aa][Nn][Dd]\s+(d\.)?[Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]|[Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]\s+[Aa][Nn][Dd]\s+(d\.)?[Uu][Nn][Tt][Ii][Ll]\s*> => No paper has an end and also has none. Between these two tests goes an `OR`.
+coach: [Uu][Nn][Tt][Ii][Ll]\s*(<>|!=)\s*day|day\s*(<>|!=)\s*(d\.)?[Uu][Nn][Tt][Ii][Ll] => A paper is over on the day `until`, and on all days after it. Ask for `d.until > day`.
+coach: [Uu][Nn][Tt][Ii][Ll]\s*>=|day\s*<=\s*(d\.)?[Uu][Nn][Tt][Ii][Ll] => On the day `until`, a paper no longer counts. So the test must not take that day itself: no `=` here.
+coach: [Ss][Tt][Aa][Rr][Tt]\s*<(?!=)|day\s*>(?!=)\s*(d\.)?[Ss][Tt][Aa][Rr][Tt] => `start` is the first day on which a paper counts. So the test must take that day, too: put a `=` behind the sign.
+coach: [Ss][Tt][Aa][Rr][Tt]\s*(>|=)|day\s*(<|=)=?\s*(d\.)?[Ss][Tt][Aa][Rr][Tt] => A paper counts from `start` on. So its `start` is the day itself or an earlier one: `d.start <= day`.
+coach: [Nn][Oo][Tt]\s*\(\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]\s*<=?\s*day\s*\) => Where `until` is empty, this test gives neither yes nor no, and the row is gone. Ask for `IS NULL`, too.
+coach: (?<![Nn][Uu][Ll][Ll] [Aa][Nn][Dd] )(d\.)?[Uu][Nn][Tt][Ii][Ll]\s*<(?!>)|day\s*>=?\s*(d\.)?[Uu][Nn][Tt][Ii][Ll] => Turned round: this keeps the papers that are over. The day must come before `until`.
+coach: [Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll] => This keeps only papers that somebody has ended. The empty `until` belongs to those that still count.
+coach: ^(?![\s\S]*([Ii][Ss]\s+[Nn][Uu][Ll][Ll]|[Cc][Oo][Aa][Ll][Ee][Ss][Cc][Ee]|[Ii][Ff][Nn][Uu][Ll][Ll]))[\s\S]*([Uu][Nn][Tt][Ii][Ll]\s*>|<\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]) => A paper that nobody has ended has no `until`, and NULL is not greater than a day. Add `d.until IS NULL OR`, in brackets.
+coach: ^(?![\s\S]*([Uu][Nn][Tt][Ii][Ll]\s*>|<\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]|[Cc][Oo][Aa][Ll][Ee][Ss][Cc][Ee]|[Ii][Ff][Nn][Uu][Ll][Ll]))[\s\S]*[Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => This keeps only papers that nobody has ended yet. In February the old rules still counted: add `OR d.until > day`, in brackets.
+coach: [Rr][Ee][Aa][Dd][Ee][Rr][Ss]\s*(=|[Ii][Nn]\s*\()\s*'(?!all')|[Rr][Ee][Aa][Dd][Ee][Rr][Ss]\s*(<>|!=)\s*'all' => A guest may read the papers whose `readers` are `all`.
+coach: ^(?![\s\S]*[Uu][Nn][Tt][Ii][Ll])(?![\s\S]*[Ss][Tt][Aa][Rr][Tt])(?![\s\S]*[Rr][Ee][Aa][Dd][Ee][Rr][Ss]) => Nothing here asks about the paper and the day. There are three questions: has it begun, is it over, and who may read it?
+coach: ^(?![\s\S]*[Uu][Nn][Tt][Ii][Ll]) => Old papers still count after their end. Look at `until`.
+coach: ^(?![\s\S]*[Ss][Tt][Aa][Rr][Tt]) => The rules of March already count in February. Look at `start`.
+coach: ^(?![\s\S]*[Rr][Ee][Aa][Dd][Ee][Rr][Ss]) => P39 tells how to stop the alarm. A guest may not read it: look at `readers`.
+miss: Two rows for each day: P01 and P08 in February, and P03 and P09 on the two later days.
+hint: Three questions about the paper: has it begun on that day, is it not over, and may all read it?
+```
+
+On 1 March one rule goes and the other comes, without a gap and without a day with both. Whoever writes `>=` for `until` has two rules on that day.
+
+What it cannot tell: whether the days are right. Somebody has to end the old paper.
+
+You can now say which pieces count on a day, and for whom.
+
+```checkpoint
+choose: Two pieces about dogs contradict each other. What decides?
+  ( ) The one that fits the question better | An old rule can fit as well as the new one.
+  (x) The days of their papers | Yes. Only they know which rule counts today.
+choose: Why is `until` empty, and not the year 9999?
+  (x) Nobody has ended the paper, and that is what NULL says | Yes. An invented day looks like a fact.
+  ( ) SQL cannot store such a day | It can. But then a reader may take it for a plan.
+```
