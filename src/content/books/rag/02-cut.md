@@ -2408,6 +2408,7 @@ coach: return text *\n+    (text|return)\b => What stands below `return` never r
 coach: /n => A line end is written `\n`, with a backslash. The slash of `/n` leans the other way.
 coach: ^(?![\s\S]*return) => `clean` gives nothing back. End it with a `return`.
 coach: \n    (text\.replace|['"] ['"]\.join)\( => A text does not change itself. Put the new one back, as in `text = text.replace(...)`.
+coach: (' '|" ")\.join\(\s*lines\s*\)[\s\S]*['"]-( |\\s)[+*]?['"]\s*(,\s*(''|"")|\)) => After this join, a broken word looks like the dash in `two- or`, so that dash goes, too. Keep `'\n'.join(lines)`, and mend the text below it.
 coach: (' '|" ")\.join\(\s*lines\s*\) => This puts a space at the end of each line, so no `-\n` is left, and the broken words stay broken. Keep `'\n'.join(lines)`, and mend the text below it.
 coach: (?<!['"])(''|"")\.join\(\s*lines\s*\) => With nothing between the lines, the last word of one grows together with the first of the next. Keep `'\n'.join(lines)`, and mend the text below it.
 coach: strip\( => `strip` works at the two ends of the whole text only. Use `replace`: it finds the broken words in the middle, too.
@@ -2420,6 +2421,7 @@ coach: replace\(\s*['"]-\\n['"]\s*,\s*(' '|" ") => A space in place of the dash 
 coach: replace\(\s*['"]-\\n['"]\s*,\s*['"]- => Now the dash stays, as in `wa-ter`. Put nothing there: `''`.
 coach: replace\(\s*['"]-\\n['"]\s*,\s*['"]\\n => This takes only the dash out. The line end still stands between `wa` and `ter`. Put nothing there: `''`.
 coach: replace\(\s*['"]\\n['"]\s*,\s*(''|"")\s*\) => That takes the line ends away with nothing in their place, so two words grow together. `' '.join(text.split())` leaves a space.
+coach: ^(?![\s\S]*(split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\)|replace\(\s*['"]-['"])[\s\S]*replace\(\s*['"]-\\n)(?=[\s\S]*replace\(\s*['"]-\\n['"]\s*,\s*(''|"")\s*\))[\s\S]*replace\(\s*['"]- ?['"] => `'-\n'` joins the broken words. The other `replace` spoils `two- or`, so leave it out.
 coach: (split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*replace\(\s*['"]- ?['"] => Now the line ends are gone, and a broken word looks like the dash in `two- or`. Join the broken words first, while `-\n` still stands there.
 coach: -\\s => `\s` fits a space, too, so this also takes the dash out of `two- or`. Name the dash and the line end: `'-\n'`.
 coach: (split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*replace\(\s*['"]-\\n => By then every line end is a space, so `-\n` stands nowhere. Join the broken words first.

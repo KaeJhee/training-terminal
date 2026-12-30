@@ -12,7 +12,7 @@ T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit 
 
 | | Limit | Today |
 |---|---|---|
-| `book-rag.json` | 740 KB raw, 180 KB gzipped | `book-evals.json` has 650 and 158. The files of this course take 63 KB raw and 22 gzipped, most of it vectors. Written, this course has 675 and 170: about 10 KB are left, so no new file |
+| `book-rag.json` | 740 KB raw, 180 KB gzipped | `book-evals.json` has 650 and 158. The files of this course take 63 KB raw and 22 gzipped, most of it vectors. Written, this course has 677 and 171: about 9 KB are left, so no new file |
 | `index.html`, gzipped | 432,595 bytes + 48 KB | 472,270, so 9,477 left; a course costs about 150 |
 | `beginner-bundle.js`, gzipped | 110 KB | 92 KB; the index of a course costs about 1.1 |
 | `book-reader.js`, gzipped | 34 KB | 32.1; no job touches it |
@@ -149,6 +149,8 @@ To take the course back: `"final": false` in `src/content/books/rag/book.json`, 
 2. README, `CHANGELOG.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/COMMANDS.md`, `docs/v5/RELEASE-NOTES.md`: three courses. No new version number.
 3. `check.py` finds each block of `world/cells/` letter by letter in the chapters (it compares since the first chapter was written). Then `docs/rag/world/` goes, except what makes the vectors: `embed.py`, `compare.py`, `make_sql.py` and `full.csv` move to `tools/rag/`, for without them nobody could change a piece. In the same step their paths change to `src/content/books/rag/` (`files/`, `world.sql`), and one run of each proves it: the files come out byte for byte. The lines in the three documents that name `world/` are changed. `rag_world.py` finds `tools/rag/` by itself.
 4. The whole suite (`tools/suite.sh`), Chromium and Firefox, and an old open page beside the new files.
+
+**The last look before the release** found replies that were not true for a program that is half right: a counting line inside a second `if`, or a name such as `ended`. Four tasks (2.2, 5.3, 5.5, 6.3) were tried with 42,000 wrong programs put together by a script, which knew for each what it really does. 12 of them still get an untrue reply, all in 2.2, with three or more steps that undo each other. 45 programs stand in `tests/fixtures/book_replies.rag.json`. Whoever writes a reply such as "this counts all ..." binds its pattern to the depth of the line (`\n {8}if`), for a pattern that sees only the line does not see the `if` around it.
 
 **Proof:** all green; the nine other books byte-identical to the commit before job 1; the check for names and paths over the whole difference. The push is not part of a job: the owner says so.
 

@@ -2634,18 +2634,18 @@ coach: \n {8,}return (good|silent) => `return` stands in the loop, so it stops a
 coach: return silent => The two come in the wrong order. First `good`, then `silent`.
 coach: [^\[]'id' (not )?in no\b => In quote marks, `id` is only a word. The id of the question is `r['id']`.
 coach: said_no =[\s\S]*= len\(no\) => `len(no)` is always 4. Count answers instead: `+= 1` for each one that fits.
-coach: in no:\s*\n\s*if said_no:\s*\n\s*good \+= 1\s*\n {12}else: => `silent` counts here who should have said it, and did not. But it is for the questions that are not in `no`.
-coach: in no:\s*\n\s*if said_no:\s*\n\s*good \+= 1\s*\n {8}else:\s*\n\s*silent => `else` takes all 36 other questions, whatever the assistant said. Ask for `said_no` there, too.
+coach: (in no|if gap):\s*\n\s*if said_no:\s*\n\s*good \+= 1\s*\n {12}else: => `silent` counts here who should have said it, and did not. But it is for the questions that are not in `no`.
+coach: (in no|if gap):\s*\n\s*if said_no:\s*\n\s*good \+= 1\s*\n {8}else:\s*\n\s*silent => `else` takes all 36 other questions, whatever the assistant said. Ask for `said_no` there, too.
 coach: \br (not )?in no\b => `r` is the whole row. The id of its question is `r['id']`.
 coach: (good|silent)\s*=\s*\+?\s*1\b => That sets the count to 1 each time. `+= 1` adds one.
 coach: \bor r\[|said_no or => With `or`, one of the two is enough. Here both must hold: `and`.
-coach: not said_no => `not said_no` takes the answers that say something. Here you count the silent ones.
+coach: not said_no(?!\)?:\s*continue) => `not said_no` takes the answers that say something. Here you count the silent ones.
 coach: good \+= 1\n\s*silent \+= 1 => Both counts go up together here. An answer belongs to one of them, never to both.
-coach: not in no\)?:\s*\n\s*good|(?<!not r\['id')\] in no\)?:\s*\n\s*silent => The two are swapped. It is good to say so if our papers do not hold the answer.
-coach: ^(?![\s\S]*if said_no:)[\s\S]*if [\s(]*r\['id'\] in no\)?:\s*\n\s*good|(\w+) = [(]?r\['id'\] in no\)?\s*\n[\s\S]*if \1:\s*\n\s*good => This counts all four questions, whatever the assistant said. Ask for `said_no`, too.
-coach: ^(?![\s\S]*if said_no:)[\s\S]*if [\s(]*(r\['id'\] not in no|not r\['id'\] in no)\)?:\s*\n\s*silent|(\w+) = [(]?r\['id'\] in no\)?\s*\n[\s\S]*if not \2:\s*\n\s*silent => This counts all 36 questions, whatever the assistant said. Ask for `said_no`, too.
-coach: said_no and r\['id'\] in no:\s*\n\s*good \+= 1\s*\n\s*else: => `else` takes all other answers, also those that say something. Ask for `said_no` again.
-coach: ^(?![\s\S]*in no:\s*\n\s*if said_no)[\s\S]*if said_no:\s*\n\s*good \+= 1 => Every "I do not know" counts as good now. It is good only if the question is in `no`.
+coach: \n {8}if said_no:\s*\n\s*good \+= 1 => Every "I do not know" counts as good now. It is good only if the question is in `no`.
+coach: (not in no|not gap)\)?:\s*\n\s*good|((?<!not r\['id')\] in no|(?<!not )\bgap)\)?:\s*\n\s*silent => The two are swapped. It is good to say so if our papers do not hold the answer.
+coach: ^(?![\s\S]*not said_no)[\s\S]*(\n {8}if [(]?r\['id'\] in no\)?:|(\w+) = [(]?r\['id'\] in no\)?(?=\n)[\s\S]*\n {8}if \2:)\s*\n\s*good => This counts all four questions, whatever the assistant said. Ask for `said_no`, too.
+coach: ^(?![\s\S]*not said_no)[\s\S]*(\n {8}if [(]?(r\['id'\] not in no|not r\['id'\] in no)\)?:|(\w+) = [(]?r\['id'\] in no\)?(?=\n)[\s\S]*\n {8}if not \3:)\s*\n\s*silent => This counts all 36 questions, whatever the assistant said. Ask for `said_no`, too.
+coach: said_no and (r\['id'\] in no|gap):\s*\n\s*good \+= 1\s*\n\s*else: => `else` takes all other answers, also those that say something. Ask for `said_no` again.
 coach: ^(?![\s\S]*silent\s*(\+=|=\s*(silent|sum|len))) => `silent` is not counted yet. It is for the questions that are not in `no`.
 coach: ^(?![\s\S]*good\s*(\+=|=\s*(good|sum|len))) => `good` is not counted any more. It is for the questions in `no`.
 miss: Three lines: 4 and 36, then the good and the silent ones of version 2, and those of version 3.
