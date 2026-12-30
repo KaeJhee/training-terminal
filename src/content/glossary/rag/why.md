@@ -60,7 +60,7 @@ see: retrieval, generation
 id: retrieval
 term: retrieval
 section: why.open
-def: The first half of RAG: a search fetches the pieces that seem to fit the question. You can test it without a model: it fetched the piece you wanted, or it did not. It always brings something, unless you set a limit.
+def: The first half of RAG: a search fetches the pieces that seem to fit the question. You can test it before any answer is written. A search that ranks all pieces always brings something, unless you set a limit. By words, it may find nothing.
 lang: python
 example:
   papers = ['Open at 9.', 'Eat here.']
@@ -84,7 +84,7 @@ id: aggregation
 term: aggregation
 also: aggregations
 section: why.cure
-def: Making one number or one short result out of many things: how many, how much, the average. It has to look at everything, so a few fetched pieces are not enough. A loop or a query in SQL does it.
+def: Making one number or one short result out of many things: how many, how much, the average. It has to look at everything, so a few fetched pieces are not enough. To count, take a loop, or SQL if the facts stand in a table.
 lang: python
 example:
   names_pond = [1, 0, 1, 1]
@@ -107,7 +107,7 @@ id: context-window
 term: context window
 also: context windows
 section: why.which
-def: How many tokens a model can take in at once. The prompt and the answer share this room. A text that fits is not always read well: more text can also mean more to confuse the model.
+def: How many tokens a model can take in at once. At the end of 2026, large models often take 200,000 to a million. With many, the answer must fit in, too. A text that fits is not always read well.
 lang: python
 example:
   window = 8000
@@ -131,7 +131,7 @@ id: fine-tuning
 term: fine-tuning
 also: fine-tune, fine-tuned
 section: why.which
-def: Training a finished model further, on examples of your own. It suits a tone or a fixed form. For facts it is usually a poor way: the model names no source, and nobody can be sure that an old fact is gone.
+def: Training a finished model further, on examples of your own. It can teach a tone or a form, if examples in the prompt are not enough. For facts it is usually poor: no source, and an old fact may stay.
 lang: python
 example:
   example = ('Open on Monday?',
