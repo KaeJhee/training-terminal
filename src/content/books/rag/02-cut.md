@@ -101,8 +101,8 @@ key:
            'input', 'link', 'meta')
 
   def keep(tag, attrs):
-      return (tag not in OUT
-              and 'hidden' not in attrs)
+      return (tag not in OUT and
+          'hidden' not in attrs)
 
   class Page(HTMLParser):
       show = []
@@ -1522,7 +1522,7 @@ choose: Your program brought 900 texts out of a website. What comes first?
 
 ## Text out of a PDF {#cut.clean}
 
-The glasshouses have a heating panel, and its manual is a PDF. This page cannot open one. So we wrote down what a program may bring out of it, with the usual damage:
+The glasshouses have a heating panel, and its manual is a PDF. This page cannot open one. So we wrote down what may come out of it:
 
 ```file name=heating.txt
 ```
@@ -2337,7 +2337,7 @@ Now cut. The trade calls a piece a [[chunk]]. There are three reasons to cut at 
 - The models that make these rows read only so much. Some leave out the rest, and nobody is told.
 - The found pieces go to the model that writes, and a short text costs less than a long one.
 
-Take the house rules, `rules.txt`. They have four headings, each behind a `#`. The plainest way is to count: twelve words, cut, twelve words, cut. `words[:size]` takes the first words, `words[size:]` leaves the others. `fill` only breaks the lines, so that they fit on your screen.
+Take the house rules, `rules.txt`. They have four headings, each behind a `#`. The plainest way is to count: cut after every twelve words. `words[:size]` takes the first words, `words[size:]` leaves the others. `fill` only breaks the lines, so that they fit on your screen.
 
 ```python body id=every-twelve-words
 from textwrap import fill
@@ -3612,7 +3612,7 @@ come in. Guide dogs may
 dogs may do so.
 ```
 
-With step 5, the second piece says that guide dogs may do so. Do what? The rule stands in the other piece. With step 3, the middle piece holds `come in` and `Guide dogs` side by side. But look at the last one: "dogs may do so". That is a scrap, and it sounds as if every dog were welcome. An overlap can mend one cut and make a new one.
+With step 5, the second piece says that guide dogs may do so. Do what? The rule stands in the other piece. With step 3, the middle piece holds `come in` and `Guide dogs` side by side. But look at the last one: "dogs may do so". That scrap sounds as if every dog were welcome. An overlap can mend one cut and make a new one.
 
 ### What it costs
 
@@ -4132,7 +4132,7 @@ option: 10
   why: The last start would be word 90, and those ten words stand in the ninth piece already.
 ```
 
-Whether an overlap finds more is not certain. The makers of such tools advise very different values. One test saw a gain in one case, and one study saw none worth the name. So it is a habit, too. Measure with and without it, as <<sec:rag:words.hits>> does for the size. And remember what it is for: cuts that fall anywhere. The next page cuts where a thought ends, and there is less to cure.
+Whether an overlap finds more is not certain. The makers of such tools advise very different values. One test saw a gain in one case, and one study saw none worth the name. So it is a habit, too. Measure with and without it, as <<sec:rag:words.hits>> does for the size. The next page cuts where a thought ends, and there is less to cure.
 
 What it cannot tell: whether anybody ever asks for the sentence that you saved this way.
 
@@ -4665,7 +4665,7 @@ May a visitor bring a dog? The gardens have two answers:
 ```file name=pieces.csv ids=P01,P03 fields=text
 ```
 
-Both are clear, and both are from the garden. "No longer" hints that the second is newer. But most rules give no such hint. So keep a few facts beside each piece. They are called [[metadata]]: data about the data.
+Both are clear. "No longer" hints that the second is newer. But most rules give no such hint. So keep a few facts beside each piece. They are called [[metadata]]: data about the data.
 
 - The paper and the heading: without them, nobody can say where an answer comes from.
 - The first day, and the end: without them, nobody can choose between two rules.

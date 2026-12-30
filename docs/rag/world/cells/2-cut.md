@@ -75,8 +75,8 @@ key:
            'input', 'link', 'meta')
 
   def keep(tag, attrs):
-      return (tag not in OUT
-              and 'hidden' not in attrs)
+      return (tag not in OUT and
+          'hidden' not in attrs)
 
   class Page(HTMLParser):
       show = []
