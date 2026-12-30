@@ -405,7 +405,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-cells:has(> :nth-child(6)):not(:has(> :nth-child(9))) > .rd-c > .rd-mark { width: 0; min-width: 100% }   /* a mark makes no cell wider */
   .rd-card { left: 8px; right: 8px; width: auto; max-height: 60%; bottom: calc(60px + env(safe-area-inset-bottom)) }
 }
-@media (max-width: 374px) { .rd-code, .rd-out { letter-spacing: -.2px } }   /* 35 fit */
+@media (max-width: 374px) { .rd-code, .rd-out, .rd-area { letter-spacing: -.3px } }   /* 35 fit */
 @media (max-height: 480px) {
   .rd-card { max-height: calc(100% - 160px) }
 }
