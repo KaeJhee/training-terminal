@@ -2605,7 +2605,7 @@ await part('WORK2', 'what two people found who tried to lose their code (READER.
   // A file that somebody made to freeze the page: the time grows with the length, not with its square.
   await scene(async () => {
     let p, q, got, e, text;
-    p = await open('#book/data'); const huge = { 'ghost-work': 1, book: 'data', code: Array.from({ length: 20000 }, (_, i) => ({ cell: 'a.b/c' + i, code: ['x'] })) }; let t0 = Date.now(); text = await give(p, huge); const load = Date.now() - t0; t0 = Date.now(); await p.goto(at.url + STEP); await p.reload(); await shown(p); const reload = Date.now() - t0; t0 = Date.now(); await area(p).fill('# mine'); await p.waitForFunction((k) => localStorage.getItem(k).includes('# mine'), KEY, { timeout: 30000 }); const save = Date.now() - t0;
+    p = await open('#book/data'); const huge = { 'ghost-work': 1, book: 'data', code: Array.from({ length: 20000 }, (_, i) => ({ cell: 'a.b/c' + i, code: ['x'] })) }; let t0 = Date.now(); text = await give(p, huge); const load = Date.now() - t0; t0 = Date.now(); await p.goto(at.url + STEP); await area(p).waitFor(); /* or Firefox may reload the page before */ await p.reload(); await shown(p); const reload = Date.now() - t0; t0 = Date.now(); await area(p).fill('# mine'); await p.waitForFunction((k) => localStorage.getItem(k).includes('# mine'), KEY, { timeout: 30000 }); const save = Date.now() - t0;
     check(/code for 20000 cells/.test(text) && load < 6000 && reload < 6000 && save < 3000, '20,000 invented cells: loaded, opened again and saved in seconds', { load, reload, save, text: text.slice(0, 100) }); console.log(`     20,000 cells: loaded in ${load} ms, page opened in ${reload} ms, saved ${save} ms after the key`); await p.context().close();
   });
 
