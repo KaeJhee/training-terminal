@@ -71,7 +71,7 @@ id: failure-chain
 term: failure chain
 also: failure chains
 section: answer.where
-def: The way of an answer from the papers to the cut, the search, the box and the model. Ask at each hand-over, from front to back. The first "no" is the cause, and that is the place to mend.
+def: The way of an answer from the papers to the cut, the search, the box and the model. Ask at each hand-over, from front to back. The first "no" is the cause. Mend that place first, and then ask again.
 lang: python
 example:
   chain = {'papers': True,
@@ -117,7 +117,7 @@ see: personal-data, metadata-filter
 id: personal-data
 term: personal data
 section: answer.change
-def: What is said about a person who is known, or can be found out. Take it out before the papers go into the store, or do not take such papers. In the course on testing: type `glossary evals personal-data`.
+def: What is said about a person who is known, or can be found out. Take out what no answer needs before the papers go into the store, and say who may read the rest. In the course on testing: type `glossary evals personal-data`.
 lang: python
 example:
   line = 'Ring Ann, 0555 0177'
@@ -164,7 +164,7 @@ id: caching
 term: caching
 also: cache
 section: answer.cost
-def: Keeping a result, to use it again. In RAG that can be the beginning of a prompt, a vector, or a whole answer. Keep an answer only for the same question, the same rights and the same papers.
+def: Keeping a result, to use it again. In RAG that can be the beginning of a prompt (for minutes or an hour), a vector, or a whole answer. Keep an answer only for the same question, the same rights and the same papers.
 lang: python
 example:
   kept = {('Price?', 'guest'): '9'}
