@@ -3,7 +3,7 @@ term: ingestion
 also: ingest, ingesting
 section: cut.out
 lang: python
-def: All that happens to a paper before anybody can search it. Get the text out, mend it, cut it, and store the pieces with their source. If a step goes wrong here, no later step can see it.
+def: All that happens to a paper before anybody can search it. Get the text out, mend it, cut it, make the index for the search, and store the pieces with their source. What goes wrong here, no later step can mend.
 example:
   steps = ['get out', 'mend',
            'cut', 'store']
@@ -39,7 +39,7 @@ term: OCR
 also: optical character recognition
 section: cut.clean
 lang: python
-def: A program looks at a picture of a page and recognises the letters. Photographed and scanned papers need it, for they hold no text. It makes mistakes, so read some of its text beside the picture.
+def: A program looks at a picture of a page and recognises the letters. Photographed and scanned papers need it, unless a scanner has done it already and put the text behind the picture. It makes mistakes, so read some of its text beside the picture.
 example:
   paper = '10 crowns'
   read = '1O crowns'

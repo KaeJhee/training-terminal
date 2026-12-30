@@ -29,8 +29,8 @@ count('visit')
 
 ```widget cell id=only-what-people-see
 lang: python
-title: Only what people see
-task: Finish `seen`. It gets the name of a tag and its attributes, and says whether a visitor sees what stands inside. Nobody sees the tags of `OUT`, nor a tag that has the attribute `hidden`. The class below is finished; it asks `seen` about each tag that has an end.
+title: Only the text we want
+task: Finish `keep`. It gets the name of a tag and its attributes, and gives back True if we keep the text inside, else False. Leave out the tags of `OUT`, and each tag that has the attribute `hidden`. The class below is finished. The last lines try two more tags: both have the attribute `id`, a name of their own, and one of them is hidden, too.
 code:
   from html.parser import (
       HTMLParser)
@@ -40,7 +40,7 @@ code:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return True
 
   class Page(HTMLParser):
@@ -49,10 +49,11 @@ code:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -61,6 +62,9 @@ code:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 key:
   from html.parser import (
       HTMLParser)
@@ -70,7 +74,7 @@ key:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return (tag not in OUT
               and 'hidden' not in attrs)
 
@@ -80,10 +84,11 @@ key:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -92,6 +97,9 @@ key:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 accept:
   from html.parser import (
       HTMLParser)
@@ -101,7 +109,7 @@ accept:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       if tag in OUT or 'hidden' in attrs:
           return False
       return True
@@ -112,10 +120,11 @@ accept:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -124,13 +133,17 @@ accept:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reject:
   print('Gates')
   print('The gates open at 9:00 and')
   print('close at 18:00.')
   print('Bus and car')
   print('Bus 12 stops at the gate.')
-reply: These lines were typed by hand. Let `seen` choose them from the page.
+  print('A map')
+reply: These lines were typed by hand. Let `keep` choose them from the page.
 reject:
   from html.parser import (
       HTMLParser)
@@ -140,7 +153,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return True
 
   class Page(HTMLParser):
@@ -149,10 +162,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -161,7 +175,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: `seen` says True to all of it, also to the style and the script.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: `keep` says True to all of it, also to the style and the script.
 reject:
   from html.parser import (
       HTMLParser)
@@ -171,7 +188,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag not in OUT
 
   class Page(HTMLParser):
@@ -180,10 +197,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -192,6 +210,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: Nothing here asks about `hidden`, and the paragraph about bus 7 has it. Look into `attrs`, too.
 reject:
   from html.parser import (
@@ -202,7 +223,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       if tag in OUT:
           return False
       return True
@@ -213,10 +234,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -225,6 +247,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: Nothing here asks about `hidden`, and the paragraph about bus 7 has it. Look into `attrs`, too.
 reject:
   from html.parser import (
@@ -235,7 +260,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       if tag in OUT:
           return False
 
@@ -245,10 +270,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -257,7 +283,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: For all other tags, `seen` gives nothing back, and that counts as a no. End it with `return True`.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: For all other tags, `keep` gives nothing back, and that counts as a no. End it with `return True`.
 reject:
   from html.parser import (
       HTMLParser)
@@ -267,7 +296,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       if tag in OUT or 'hidden' in attrs:
           return False
 
@@ -277,10 +306,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -289,7 +319,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: For all other tags, `seen` gives nothing back, and that counts as a no. End it with `return True`.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: For all other tags, `keep` gives nothing back, and that counts as a no. End it with `return True`.
 reject:
   from html.parser import (
       HTMLParser)
@@ -299,7 +332,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return 'hidden' not in attrs
 
   class Page(HTMLParser):
@@ -308,10 +341,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -320,6 +354,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: The tags of `OUT` still come through. Ask whether `tag` is one of them.
 reject:
   from html.parser import (
@@ -330,7 +367,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return (tag not in OUT
               or 'hidden' not in attrs)
 
@@ -340,10 +377,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -352,6 +390,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: With `or`, one good sign is enough. Here both must hold: join them with `and`.
 reject:
   from html.parser import (
@@ -362,7 +403,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return not (tag in OUT and 'hidden' in attrs)
 
   class Page(HTMLParser):
@@ -371,10 +412,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -383,7 +425,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: This throws a tag out only if both are true of it. One is enough: write `or`.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: This leaves a tag out only if both are true of it. One is enough: write `or`.
 reject:
   from html.parser import (
       HTMLParser)
@@ -393,7 +438,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       if tag in OUT and 'hidden' in attrs:
           return False
       return True
@@ -404,10 +449,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -416,7 +462,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: This throws a tag out only if both are true of it. One is enough: write `or`.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: This leaves a tag out only if both are true of it. One is enough: write `or`.
 reject:
   from html.parser import (
       HTMLParser)
@@ -426,7 +475,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return (tag in OUT
               and 'hidden' not in attrs)
 
@@ -436,10 +485,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -448,7 +498,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: Turned round: `OUT` holds the tags that nobody reads.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: Turned round: `OUT` holds the tags that we leave out.
 reject:
   from html.parser import (
       HTMLParser)
@@ -458,7 +511,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag in OUT or 'hidden' in attrs
 
   class Page(HTMLParser):
@@ -467,10 +520,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -479,7 +533,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: Turned round: `OUT` holds the tags that nobody reads.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: Turned round: `OUT` holds the tags that we leave out.
 reject:
   from html.parser import (
       HTMLParser)
@@ -489,7 +546,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return (tag not in OUT
               and tag != 'hidden')
 
@@ -499,10 +556,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -511,6 +569,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: `hidden` is no tag. It stands inside one, as in `<p hidden>`. Look for it in `attrs`.
 reject:
   from html.parser import (
@@ -521,7 +582,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag not in OUT and 'hidden' not in tag
 
   class Page(HTMLParser):
@@ -530,10 +591,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -542,6 +604,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: `hidden` is no tag. It stands inside one, as in `<p hidden>`. Look for it in `attrs`.
 reject:
   from html.parser import (
@@ -552,7 +617,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return (tag not in OUT
               and not attrs.get('hidden'))
 
@@ -562,10 +627,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -574,6 +640,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: `hidden` stands there without a value, so `get` gives None, and `[ ]` stops where it is missing. Ask whether the name is `in attrs`.
 reject:
   from html.parser import (
@@ -584,7 +653,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag not in OUT and not attrs['hidden']
 
   class Page(HTMLParser):
@@ -593,10 +662,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -605,6 +675,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: `hidden` stands there without a value, so `get` gives None, and `[ ]` stops where it is missing. Ask whether the name is `in attrs`.
 reject:
   from html.parser import (
@@ -615,7 +688,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag not in OUT and 'hidden' not in attrs.values()
 
   class Page(HTMLParser):
@@ -624,10 +697,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -636,6 +710,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: The values are the wrong place: `hidden` is a name, and its value is None. Ask whether the name is `in attrs`.
 reject:
   from html.parser import (
@@ -646,7 +723,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return (tag not in OUT
               and attrs != 'hidden')
 
@@ -656,10 +733,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -668,6 +746,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: `attrs` is a dict of all attributes, and it is never equal to one word. Ask whether the name is `in attrs`.
 reject:
   from html.parser import (
@@ -678,7 +759,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag not in OUT, 'hidden' not in attrs
 
   class Page(HTMLParser):
@@ -687,10 +768,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -699,7 +781,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: With a comma, `seen` gives back a pair, and a pair always counts as yes. Join the two tests with `and`.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: With a comma, `keep` gives back a pair, and a pair always counts as yes. Join the two tests with `and`.
 reject:
   from html.parser import (
       HTMLParser)
@@ -709,7 +794,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       if tag not in OUT:
           return True
       if 'hidden' not in attrs:
@@ -722,10 +807,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -734,6 +820,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: Here `<p hidden>` gets its yes before anybody asks about `hidden`. Ask for both before you say True.
 reject:
   from html.parser import (
@@ -744,7 +833,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       if tag in OUT:
           return True
       return False
@@ -755,10 +844,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -767,7 +857,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: Turned round: `OUT` holds the tags that nobody reads.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: Turned round: `OUT` holds the tags that we leave out.
 reject:
   from html.parser import (
       HTMLParser)
@@ -777,7 +870,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag not in OUT and 'hidden' in attrs
 
   class Page(HTMLParser):
@@ -786,10 +879,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -798,7 +892,10 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
-reply: Turned round: a tag that has `hidden` is one that nobody sees.
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: Turned round: a tag that has `hidden` is one that we leave out.
 reject:
   from html.parser import (
       HTMLParser)
@@ -808,7 +905,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag != OUT and 'hidden' not in attrs
 
   class Page(HTMLParser):
@@ -817,10 +914,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -829,6 +927,9 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: `tag` is one word, and `OUT` holds four, so they are never equal. Ask with `in` or `not in`.
 reject:
   from html.parser import (
@@ -839,7 +940,7 @@ reject:
   ALONE = ('br', 'hr', 'img',
            'input', 'link', 'meta')
 
-  def seen(tag, attrs):
+  def keep(tag, attrs):
       return tag not in OUT and hidden not in attrs
 
   class Page(HTMLParser):
@@ -848,10 +949,11 @@ reject:
       def handle_starttag(s, t, a):
           if t not in ALONE:
               s.show.append(
-                  seen(t, dict(a)))
+                  keep(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.show.pop()
+          if tag not in ALONE:
+              s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
@@ -860,33 +962,557 @@ reject:
 
   with open('visit.html') as f:
       Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
 reply: `hidden` is a text here, so it needs quote marks.
-needs: These lines were typed by hand. Let `seen` choose them from the page.
-  seen(t, dict(a))
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      return tag not in OUT and not attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: This asks whether there is any attribute at all. A tag that we want can have one, too, such as `id`. Ask only for `hidden`: is it `in attrs`?
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      return tag not in OUT and attrs == {}
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: This asks whether there is any attribute at all. A tag that we want can have one, too, such as `id`. Ask only for `hidden`: is it `in attrs`?
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      return (tag not in OUT
+              and len(attrs) < 1)
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: This asks whether there is any attribute at all. A tag that we want can have one, too, such as `id`. Ask only for `hidden`: is it `in attrs`?
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      return (tag not in OUT and
+          attrs != {'hidden': None})
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: This fits only if `hidden` is the one attribute of the tag. It can have others, too, such as `id`. Ask whether the name is `in attrs`.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      if tag in OUT or 'hidden' in attrs:
+          return 'no'
+      return 'yes'
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: That is a text, and a text such as `'no'` counts as True. Give back `True` or `False`, without quote marks.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      if tag in OUT:
+          return 'False'
+      elif 'hidden' in attrs:
+          return 'False'
+      else:
+          return 'True'
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: That is a text, and a text such as `'no'` counts as True. Give back `True` or `False`, without quote marks.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      if tag in OUT or 'hidden' in attrs:
+          return false
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: Python writes `True` and `False` with a capital letter.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      if tag in OUT or 'hidden' in attrs:
+          False
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: `True` or `False` alone does nothing. Write `return` in front of it.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      tag not in OUT and 'hidden' not in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: `keep` gives nothing back, and that counts as a no. Put `return` in front of the answer.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      visible = tag not in OUT
+      visible = visible and 'hidden' not in attrs
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: `keep` gives nothing back, and that counts as a no. Put `return` in front of the answer.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      print(tag not in OUT and 'hidden' not in attrs)
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: `print` only shows something on the screen. `keep` must hand its answer to the class: write `return`.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      tag not in OUT and 'hidden' not in attrs
+      return True
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: The last line says True, whatever stands above it. Put `return` in front of your test, and take that line out.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      return True
+      if tag in OUT or 'hidden' in attrs:
+          return False
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: The first `return` ends the function, so nothing below it ever runs. Ask your questions above it.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def keep(tag, attrs):
+      if 'hidden' not in attrs:
+          return True
+      return tag not in OUT
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  keep(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          if tag not in ALONE:
+              s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+  more = ('<p id="a">A map</p>'
+          '<p id="b" hidden>No</p>')
+  Page().feed(more)
+reply: Here the style and the script get their yes before anybody asks about `OUT`. Ask for both before you say True.
+needs: These lines were typed by hand. Let `keep` choose them from the page.
+  keep(t, dict(a))
 expect:
   Gates
   The gates open at 9:00 and
   close at 18:00.
   Bus and car
   Bus 12 stops at the gate.
+  A map
+coach: (?<![\w'"])(false|true)\b(?!['"]) => Python writes `True` and `False` with a capital letter.
+coach: return\s*[(]?\s*['"](?!hidden)|=\s*['"](yes|no|True|False)['"] => That is a text, and a text such as `'no'` counts as True. Give back `True` or `False`, without quote marks.
+coach: def keep[\s\S]*\bprint\([\s\S]*class Page => `print` only shows something on the screen. `keep` must hand its answer to the class: write `return`.
+coach: ^(?![\s\S]*def keep[\s\S]*\breturn\b[\s\S]*class Page) => `keep` gives nothing back, and that counts as a no. Put `return` in front of the answer.
+coach: def keep[\s\S]*(\n +|: *)(True|False) *\n[\s\S]*class Page => `True` or `False` alone does nothing. Write `return` in front of it.
+coach: def keep\([^\n]*\n+ +return True *\n+ +\S => The first `return` ends the function, so nothing below it ever runs. Ask your questions above it.
+coach: ^(?![\s\S]*def keep[\s\S]*\n +(if|elif|for) [\s\S]*class Page)[\s\S]*def keep[^\n]*\n+(?! *return)[\s\S]*\n    return True *\n => The last line says True, whatever stands above it. Put `return` in front of your test, and take that line out.
 coach: attrs\.get\(\s*['"]hidden|attrs\[\s*['"]hidden => `hidden` stands there without a value, so `get` gives None, and `[ ]` stops where it is missing. Ask whether the name is `in attrs`.
 coach: attrs\.values => The values are the wrong place: `hidden` is a name, and its value is None. Ask whether the name is `in attrs`.
+coach: (not|if|and|or)\s+[(]?attrs\s*([:)\n]|and\b|or\b|else\b)|(len|bool|any)\(\s*attrs|attrs\s*(==|!=)\s*(\{\s*\}|dict\() => This asks whether there is any attribute at all. A tag that we want can have one, too, such as `id`. Ask only for `hidden`: is it `in attrs`?
+coach: attrs\s*(==|!=)\s*\{|\}\s*(==|!=)\s*attrs => This fits only if `hidden` is the one attribute of the tag. It can have others, too, such as `id`. Ask whether the name is `in attrs`.
 coach: attrs\s*(!=|==)|(!=|==)\s*attrs => `attrs` is a dict of all attributes, and it is never equal to one word. Ask whether the name is `in attrs`.
-coach: tag\s*(!=|==)\s*['"]hidden|['"]hidden['"]\s+(not\s+)?in\s+tag\b|['"]nav['"]\s*,\s*['"]hidden => `hidden` is no tag. It stands inside one, as in `<p hidden>`. Look for it in `attrs`.
+coach: tag\s*(!=|==)\s*['"]hidden|['"]hidden['"]\s+(not\s+)?in\s+tag\b|['"]nav['"]\s*,\s*['"]hidden|['"]hidden['"]\s+(not\s+)?in\s+OUT|\(\s*OUT\s*,|OUT\s*\+ => `hidden` is no tag. It stands inside one, as in `<p hidden>`. Look for it in `attrs`.
 coach: (?<!['"\w])hidden\s+(not\s+)?in\s+attrs => `hidden` is a text here, so it needs quote marks.
 coach: tag\s*(!=|==)\s*OUT => `tag` is one word, and `OUT` holds four, so they are never equal. Ask with `in` or `not in`.
+coach: if\s+[(]?tag not in OUT\b[^\n]*:\s*return False|return True if tag in OUT|return False if tag not in OUT => Turned round: `OUT` holds the tags that we leave out.
 coach: not in OUT\s+or\b|not in attrs\s+or\b => With `or`, one good sign is enough. Here both must hold: join them with `and`.
-coach: not\s*\(\s*tag in OUT\s+and|if\s*[(]?\s*tag in OUT\s+and => This throws a tag out only if both are true of it. One is enough: write `or`.
-coach: ^(?=[\s\S]*return False)(?![\s\S]*return\s+(True|tag|not|\(|')) => For all other tags, `seen` gives nothing back, and that counts as a no. End it with `return True`.
-coach: return [^\n]*OUT\s*, => With a comma, `seen` gives back a pair, and a pair always counts as yes. Join the two tests with `and`.
+coach: not\s*\(\s*tag in OUT\s+and|if\s*[(]?\s*tag in OUT\s+and|if\s*[(]?\s*['"]hidden['"] in attrs\s+and|not\s*\(\s*['"]hidden['"] in attrs\s+and => This leaves a tag out only if both are true of it. One is enough: write `or`.
+coach: ^(?=[\s\S]*return False *\n)(?![\s\S]*(return\s+(True|tag|not|\(|'|")|\belse\b)) => For all other tags, `keep` gives nothing back, and that counts as a no. End it with `return True`.
+coach: return [^\n]*OUT\s*,|return [^\n]*attrs\s*, => With a comma, `keep` gives back a pair, and a pair always counts as yes. Join the two tests with `and`.
 coach: if tag not in OUT:\s*return True => Here `<p hidden>` gets its yes before anybody asks about `hidden`. Ask for both before you say True.
-coach: (?<!not )(?<!not \()(?<!if )\btag in OUT|if tag in OUT:\s*return True => Turned round: `OUT` holds the tags that nobody reads.
-coach: (return|and|or)\s+['"]hidden['"]\s+in\s+attrs => Turned round: a tag that has `hidden` is one that nobody sees.
-coach: def seen\(tag, attrs\):\s*\n\s*return True => `seen` says True to all of it, also to the style and the script.
-coach: ^(?![\s\S]*['"]hidden) => Nothing here asks about `hidden`, and the paragraph about bus 7 has it. Look into `attrs`, too.
+coach: if ['"]hidden['"] not in attrs:\s*return True => Here the style and the script get their yes before anybody asks about `OUT`. Ask for both before you say True.
+coach: return\s+(?![(]?not\b)(?![^\n]*\bif\b)[^\n]*(\n {5}[^\n]*)?(?<!not )(?<!not \()\btag in OUT|if\s+(?![(]?not\b)[^\n]*(?<!not )\btag in OUT[^\n]*:\s*return True => Turned round: `OUT` holds the tags that we leave out.
+coach: return\s+(?![(]?not\b)(?![^\n]*\bif\b)[^\n]*(\n {5}[^\n]*)?(?<!not )(?<!not \()['"]hidden['"]\s+in\s+attrs|if\s+(?![(]?not\b)[^\n]*(?<!not )['"]hidden['"]\s+in\s+attrs[^\n]*:\s*return True|return True if ['"]hidden['"]\s+in\s+attrs|if ['"]hidden['"] not in attrs:\s*return False => Turned round: a tag that has `hidden` is one that we leave out.
+coach: def keep\(tag, attrs\):\s*\n\s*return True => `keep` says True to all of it, also to the style and the script.
+coach: ^(?![\s\S]*['"]hidden['"]) => Nothing here asks about `hidden`, and the paragraph about bus 7 has it. Look into `attrs`, too.
 coach: ^(?![\s\S]*in OUT) => The tags of `OUT` still come through. Ask whether `tag` is one of them.
-miss: Five lines: two headings, two lines about the gates and one about bus 12.
-hint: Two questions with `and` between them: is the tag in none of `OUT`, and is `hidden` not in `attrs`?
+miss: Six lines: two headings, two lines about the gates, one about bus 12, and the map.
+hint: Two questions with `and` between them: is the tag not in `OUT`, and is `hidden` not in `attrs`?
 ```
 
 # cut.clean Text out of a PDF (310)
@@ -911,7 +1537,7 @@ False
 ```widget cell id=mend-the-lines
 lang: python
 title: Mend the lines
-task: Finish `clean`. Two things are done: the joined letters are taken apart, and the lines with the number of the page are out. Now join the words that were broken at the end of a line. Then let every other line end become a space. The last two lines of the program try `clean` on another text.
+task: Finish `clean`. Two things are done: the joined letters are taken apart, and the lines with the number of the page are out. Now join the words that were broken at the end of a line. Then let every other line end become a space. The last lines of the program try `clean` on another text. Its other dashes must stay.
 code:
   import unicodedata
 
@@ -930,7 +1556,8 @@ code:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 key:
   import unicodedata
@@ -951,7 +1578,8 @@ key:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 accept:
   import unicodedata
@@ -971,7 +1599,8 @@ accept:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reject:
   print('water True')
@@ -979,7 +1608,8 @@ reject:
   print('page False')
   print('the blue True')
   print('38 words')
-  print('repair the roof')
+  print('repair: a two- or '
+        'three-day job')
 reply: These lines were typed by hand. Let `clean` mend the text of the file.
 reject:
   import unicodedata
@@ -999,7 +1629,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: `clean` still gives the text back with its line ends and broken words.
 reject:
@@ -1020,7 +1651,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: `wa-ter` is still two parts. Look for a dash with a line end behind it: `'-\n'`.
 reject:
@@ -1041,7 +1673,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: `wa-ter` is still two parts. Look for a dash with a line end behind it: `'-\n'`.
 reject:
@@ -1063,7 +1696,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: The broken words are joined. Now the other line ends: `the` and `blue` still stand on two lines.
 reject:
@@ -1084,7 +1718,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: The broken words are joined. Now the other line ends: `the` and `blue` still stand on two lines.
 reject:
@@ -1106,7 +1741,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: By then every line end is a space, so `-\n` stands nowhere. Join the broken words first.
 reject:
@@ -1128,7 +1764,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: By then every line end is a space, so `-\n` stands nowhere. Join the broken words first.
 reject:
@@ -1150,7 +1787,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: A space in place of the dash gives `wa ter`. Put nothing there: `''`.
 reject:
@@ -1172,7 +1810,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: The line end behind the dash is still there, so `wa` and `ter` stay apart. Take out both at once: `'-\n'`.
 reject:
@@ -1194,7 +1833,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: That takes the line ends away with nothing in their place, so two words grow together. `' '.join(text.split())` leaves a space.
 reject:
@@ -1216,7 +1856,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: That takes the line ends away with nothing in their place, so two words grow together. `' '.join(text.split())` leaves a space.
 reject:
@@ -1238,7 +1879,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: A text does not change itself. Put the new one back, as in `text = text.replace(...)`.
 reject:
@@ -1260,7 +1902,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: With an empty text between them, all words grow together. Put a space in the quote marks: `' '.join(...)`.
 reject:
@@ -1282,7 +1925,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: `split` gives a list of words, not a text. Put them together again: `' '.join(...)`.
 reject:
@@ -1305,7 +1949,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: `split` gives a list of words, not a text. Put them together again: `' '.join(...)`.
 reject:
@@ -1328,7 +1973,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: This puts a space between single letters. First cut the text into words: `text.split()`.
 reject:
@@ -1350,7 +1996,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: Turned round: what goes between the words stands in front, as in `' '.join(...)`.
 reject:
@@ -1373,7 +2020,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: A text does not change itself. Put the new one back, as in `text = text.replace(...)`.
 reject:
@@ -1395,7 +2043,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: `clean` gives nothing back. End it with a `return`.
 reject:
@@ -1417,7 +2066,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: That mends one word, and only in this file. Name what all broken words have: `'-\n'`.
 reject:
@@ -1439,7 +2089,8 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: `strip` works at the two ends of the whole text only. Use `replace`: it finds the broken words in the middle, too.
 reject:
@@ -1461,9 +2112,175 @@ reject:
                'page', 'the blue'):
       print(word, word in text)
   print(len(text.split()), 'words')
-  odd = 're-\npair the\nroof'
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
   print(clean(odd))
 reply: A line end is written `\n`, with a backslash. The slash of `/n` leans the other way.
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      text = text.replace('-\n', '')
+      text = ' '.join(text.split())
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reply: Your line stands above the filter. So the whole text is one line with `page` in it, and the filter throws all of it out. Put your lines below `'\n'.join(lines)`.
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      text = text.replace('-\n', '')
+      text = text.replace('\n', ' ')
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reply: Your line stands above the filter. So the whole text is one line with `page` in it, and the filter throws all of it out. Put your lines below `'\n'.join(lines)`.
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = ' '.join(text.split())
+      return text.replace('- ', '')
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reply: Now the line ends are gone, and a broken word looks like the dash in `two- or`. Join the broken words first, while `-\n` still stands there.
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('\n', ' ')
+      text = text.replace('-', '')
+      return text
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reply: Now the line ends are gone, and a broken word looks like the dash in `two- or`. Join the broken words first, while `-\n` still stands there.
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '\n')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reply: This takes only the dash out. The line end still stands between `wa` and `ter`. Put nothing there: `''`.
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      return text
+      text = text.replace('-\n', '')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reply: What stands below `return` never runs. Put your lines above it.
+reject:
+  import unicodedata
+
+  def clean(text):
+      text = unicodedata.normalize(
+          'NFKC', text)
+      lines = text.split('\n')
+      lines = [x for x in lines
+               if 'page' not in x]
+      text = '\n'.join(lines)
+      text = text.replace('-\n', '-')
+      return ' '.join(text.split())
+
+  with open('heating.txt') as f:
+      text = clean(f.read())
+  for word in ('water', 'office',
+               'page', 'the blue'):
+      print(word, word in text)
+  print(len(text.split()), 'words')
+  odd = ('re-\npair: a two- or\n'
+         'three-day job')
+  print(clean(odd))
+reply: Now the dash stays, as in `wa-ter`. Put nothing there: `''`.
 needs: These lines were typed by hand. Let `clean` mend the text of the file.
   clean(f.read())
 expect:
@@ -1472,7 +2289,9 @@ expect:
   page False
   the blue True
   38 words
-  repair the roof
+  repair: a two- or three-day job
+coach: (split\(\)\s*\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*\n    lines = text\.split => Your line stands above the filter. So the whole text is one line with `page` in it, and the filter throws all of it out. Put your lines below `'\n'.join(lines)`.
+coach: return text *\n+    (text|return)\b => What stands below `return` never runs. Put your lines above it.
 coach: /n => A line end is written `\n`, with a backslash. The slash of `/n` leans the other way.
 coach: ^(?![\s\S]*return) => `clean` gives nothing back. End it with a `return`.
 coach: \n    (text\.replace|['"] ['"]\.join)\( => A text does not change itself. Put the new one back, as in `text = text.replace(...)`.
@@ -1483,13 +2302,17 @@ coach: ['"] ['"]\.join\(\s*text\s*\) => This puts a space between single letters
 coach: return text(\.replace\([^\n]*?\))?\.split\([^)]*\)\s*\n|text\s*=\s*text\.split\(\)\s*\n\s*return text\s*\n => `split` gives a list of words, not a text. Put them together again: `' '.join(...)`.
 coach: (?<!['"])(''|"")\.join\([^\n]*split\(\)\s*\) => With an empty text between them, all words grow together. Put a space in the quote marks: `' '.join(...)`.
 coach: replace\(\s*['"]-\\n['"]\s*,\s*(' '|" ") => A space in place of the dash gives `wa ter`. Put nothing there: `''`.
+coach: replace\(\s*['"]-\\n['"]\s*,\s*['"]- => Now the dash stays, as in `wa-ter`. Put nothing there: `''`.
+coach: replace\(\s*['"]-\\n['"]\s*,\s*['"]\\n => This takes only the dash out. The line end still stands between `wa` and `ter`. Put nothing there: `''`.
 coach: replace\(\s*['"]\\n['"]\s*,\s*(''|"")\s*\) => That takes the line ends away with nothing in their place, so two words grow together. `' '.join(text.split())` leaves a space.
+coach: (split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*replace\(\s*['"]- ?['"] => Now the line ends are gone, and a broken word looks like the dash in `two- or`. Join the broken words first, while `-\n` still stands there.
+coach: -\\s => `\s` fits a space, too, so this also takes the dash out of `two- or`. Name the dash and the line end: `'-\n'`.
 coach: (split\(\)\)|\\n['"]\s*,\s*(' '|" ")\s*\))[\s\S]*replace\(\s*['"]-\\n => By then every line end is a space, so `-\n` stands nowhere. Join the broken words first.
 coach: replace\(\s*['"]-['"] => The line end behind the dash is still there, so `wa` and `ter` stay apart. Take out both at once: `'-\n'`.
 coach: ^(?=[\s\S]*replace\(\s*['"]-\\n['"]\s*,\s*(''|"")\s*\))(?![\s\S]*(join\(\s*text\.(split\(\)|replace)|['"]\\n['"]\s*,)) => The broken words are joined. Now the other line ends: `the` and `blue` still stand on two lines.
-coach: '\\n'\.join\(lines\)\n    return text\n => `clean` still gives the text back with its line ends and broken words.
+coach: 'NFKC', text\)\n    lines = [\s\S]*'\\n'\.join\(lines\)\n    return text\n => `clean` still gives the text back with its line ends and broken words.
 coach: ^(?![\s\S]*['"]-\\n) => `wa-ter` is still two parts. Look for a dash with a line end behind it: `'-\n'`.
-miss: First: True, True, False, True, and 38 words. Then: repair the roof.
+miss: Two things to look for. If `water` is False, a word is still broken. If `the blue` is False, a line end still stands between the two words.
 hint: First `replace` the dash and the line end behind it with nothing. Then `' '.join(text.split())`.
 ```
 
@@ -1531,7 +2354,7 @@ glasshouses,
 ```widget cell id=whole-answers
 lang: python
 title: Which answers stay whole?
-task: Five answers stand in the house rules. Finish `whole`: it counts how many of them stand whole inside one piece. Each counts once, also if two pieces hold it. The last line tries that: it hands over every piece twice, and must still give 5.
+task: Five answers stand in the house rules. Finish `whole`: it counts how many of them stand whole inside one piece. Each counts once, also if two pieces hold it. The last two lines try hard cases. One piece holds all the words of the rules, but sorted: that must give 0. And every piece handed over twice must still give 5.
 code:
   with open('rules.txt') as f:
       words = f.read().split()
@@ -1564,6 +2387,8 @@ code:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 key:
   with open('rules.txt') as f:
@@ -1600,6 +2425,8 @@ key:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 accept:
   with open('rules.txt') as f:
@@ -1633,12 +2460,15 @@ accept:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reject:
   print('8 11 2')
   print('16 6 3')
   print('32 3 4')
   print('64 2 5')
+  print('0')
   print('5')
 reply: These lines were typed by hand. Let `whole` look into the pieces.
 reject:
@@ -1673,8 +2503,10 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
-reply: The `n += 1` right below `for text` counts every answer, whole or torn. Count only after a find in a piece.
+reply: The line right below `for text` counts every answer, whole or torn. Count only after a find in a piece.
 reject:
   with open('rules.txt') as f:
       words = f.read().split()
@@ -1708,6 +2540,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: That asks whether a whole piece is the same as the answer. Look for the text `in` each piece.
 reject:
@@ -1745,6 +2579,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: That asks whether a whole piece is the same as the answer. Look for the text `in` each piece.
 reject:
@@ -1780,6 +2616,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: This glues the pieces together again, so every answer is whole. Look into one piece at a time.
 reject:
@@ -1817,6 +2655,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: Turned round: the answer must stand in the piece.
 reject:
@@ -1852,6 +2692,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: `needed` is the whole list. Look for one answer: `text`.
 reject:
@@ -1889,6 +2731,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: `return` stands in the loop, so the function stops too early. Move it to the left, below `for`.
 reject:
@@ -1925,6 +2769,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
 reject:
@@ -1960,6 +2806,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
 reject:
@@ -1997,8 +2845,10 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
-reply: This `break` stands outside the `if`, so only one piece is looked at. Move it in, below `n += 1`.
+reply: This `break` stands outside the `if`, so only one piece is looked at. Move it in, below the line that counts.
 reject:
   with open('rules.txt') as f:
       words = f.read().split()
@@ -2028,6 +2878,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
 reject:
@@ -2066,8 +2918,10 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
-reply: The `n += 1` right below `for text` counts every answer, whole or torn. Count only after a find in a piece.
+reply: The line right below `for text` counts every answer, whole or torn. Count only after a find in a piece.
 reject:
   with open('rules.txt') as f:
       words = f.read().split()
@@ -2101,6 +2955,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: This looks into one piece only. Go through all of them with a second `for`.
 reject:
@@ -2136,6 +2992,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: `words` holds single words, and an answer has several. Look into the pieces.
 reject:
@@ -2173,6 +3031,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: Turned round: this counts an answer when a piece does not hold it.
 reject:
@@ -2211,6 +3071,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: This stops at the first piece that does not hold the answer. Stop after a find, and go on otherwise.
 reject:
@@ -2248,6 +3110,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: The `break` stops after the first answer in a piece, and a long piece holds several. Let the loop over `needed` be the outer one.
 reject:
@@ -2284,6 +3148,8 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: `whole` gives nothing back. End it with `return n`, below `for`.
 reject:
@@ -2321,8 +3187,357 @@ reject:
       pieces = cut(words, size)
       print(size, len(pieces),
             whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
   print(whole(pieces + pieces))
 reply: This sets `n` to 1 each time. To add one, write `n += 1`.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for p in pieces:
+              if text in p:
+                  n = n + 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          if pieces in text:
+              n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: Turned round, and `pieces` is the whole list. Go through it with a second `for`, and look for `text` in each piece.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for p in pieces:
+              if text.split() in p:
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: `split` makes a list of words, and Python cannot find a list in a text. Look for `text` as it is.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for p in pieces:
+              if text == p:
+                  n = n + 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: That asks whether a whole piece is the same as the answer. Look for the text `in` each piece.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for p in pieces:
+              if text in p:
+                  n = n + 1
+              break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: This `break` stands outside the `if`, so only one piece is looked at. Move it in, below the line that counts.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for p in pieces:
+              if all(w in p for w in text.split()):
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: This looks for single words, and they may stand far apart. Look for the whole answer, `text`.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for p in pieces:
+              if text in p.split():
+                  n += 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: `split` cuts the piece into single words, and an answer has several. Look into the piece itself.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for i in range(len(pieces)):
+              if text in pieces[i]:
+                  n += 1
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size):
+      out = []
+      while words:
+          part = words[:size]
+          out.append(' '.join(part))
+          words = words[size:]
+      return out
+
+  needed = [
+      'Tripods are not allowed '
+      'in the glasshouses',
+      'Open fire and barbecues are '
+      'forbidden',
+      'dogs are the exception',
+      'The pond has no fence',
+      'eat what you bring on '
+      'the long meadow']
+
+  def whole(pieces):
+      n = 0
+      for text in needed:
+          for p in pieces:
+              if text in p:
+                  n + 1
+                  break
+      return n
+
+  for size in (8, 16, 32, 64):
+      pieces = cut(words, size)
+      print(size, len(pieces),
+            whole(pieces))
+  mixed = ' '.join(sorted(words))
+  print(whole([mixed]))
+  print(whole(pieces + pieces))
+reply: `n + 1` alone changes nothing. Write `n += 1`.
 needs: These lines were typed by hand. Let `whole` look into the pieces.
   whole(pieces)
 expect:
@@ -2330,23 +3545,29 @@ expect:
   16 6 3
   32 3 4
   64 2 5
+  0
   5
 coach: join\(\s*pieces\s*\) => This glues the pieces together again, so every answer is whole. Look into one piece at a time.
-coach: text in pieces(?!\[)|text == piece|piece == text => That asks whether a whole piece is the same as the answer. Look for the text `in` each piece.
+coach: pieces\s+(not\s+)?in\s+text => Turned round, and `pieces` is the whole list. Go through it with a second `for`, and look for `text` in each piece.
+coach: text\.split\(\)\s+(not\s+)?in\b => `split` makes a list of words, and Python cannot find a list in a text. Look for `text` as it is.
+coach: text in \w+\.split\( => `split` cuts the piece into single words, and an answer has several. Look into the piece itself.
+coach: \bin\s+text\.split\( => This looks for single words, and they may stand far apart. Look for the whole answer, `text`.
+coach: text in pieces(?!\[)|text == \w+|\w+ == text => That asks whether a whole piece is the same as the answer. Look for the text `in` each piece.
 coach: ^(?![\s\S]*def whole[\s\S]*return) => `whole` gives nothing back. End it with `return n`, below `for`.
-coach: pieces\[ => This looks into one piece only. Go through all of them with a second `for`.
+coach: pieces\[\s*-?\d => This looks into one piece only. Go through all of them with a second `for`.
 coach: text in words => `words` holds single words, and an answer has several. Look into the pieces.
-coach: text not in piece => Turned round: this counts an answer when a piece does not hold it.
+coach: text not in \w+\s*:\s*n\b => Turned round: this counts an answer when a piece does not hold it.
 coach: else:\s*break => This stops at the first piece that does not hold the answer. Stop after a find, and go on otherwise.
-coach: for piece in pieces:\s*for text in needed:[\s\S]*break => The `break` stops after the first answer in a piece, and a long piece holds several. Let the loop over `needed` be the outer one.
+coach: for \w+ in pieces:\s*for \w+ in needed:[\s\S]*break => The `break` stops after the first answer in a piece, and a long piece holds several. Let the loop over `needed` be the outer one.
 coach: needed in  => `needed` is the whole list. Look for one answer: `text`.
-coach: piece in text|\bp in text => Turned round: the answer must stand in the piece.
+coach: for (\w+) in pieces\b[\s\S]*\b\1 in text\b => Turned round: the answer must stand in the piece.
 coach: \n {8,}return n => `return` stands in the loop, so the function stops too early. Move it to the left, below `for`.
-coach: (?<!\+)(?<!-)=\s*\+?\s*1\b => This sets `n` to 1 each time. To add one, write `n += 1`.
-coach: for text in needed:\s*\n\s*n \+= 1 => The `n += 1` right below `for text` counts every answer, whole or torn. Count only after a find in a piece.
-coach: n \+= 1\n( {8}| {12})break => This `break` stands outside the `if`, so only one piece is looked at. Move it in, below `n += 1`.
-coach: \w+ in (piece|p):\s*n \+= 1\s*\n(?!\s*break)|\.count\(|sum\(\s*\w+ in \w+ for => This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
-miss: Four lines: the size, the number of pieces, and how many of the five answers are whole. Then a 5.
+coach: \bn\s*=\s*\+?\s*1\b(?!\s*\+) => This sets `n` to 1 each time. To add one, write `n += 1`.
+coach: \n +n \+ 1 *\n => `n + 1` alone changes nothing. Write `n += 1`.
+coach: for text in needed:\s*\n\s*n\s*(\+=\s*1|=\s*n\s*\+\s*1|=\s*1\s*\+\s*n)\b => The line right below `for text` counts every answer, whole or torn. Count only after a find in a piece.
+coach: n\s*(\+=\s*1|=\s*n\s*\+\s*1|=\s*1\s*\+\s*n)\b\s*\n( {8}| {12})break => This `break` stands outside the `if`, so only one piece is looked at. Move it in, below the line that counts.
+coach: for (\w+) in pieces:[\s\S]*\bin \1:\s*n\s*(\+=\s*1|=\s*n\s*\+\s*1|=\s*1\s*\+\s*n)\b\s*\n(?!\s*break)|in pieces\[\w+\]:\s*n\s*(\+=\s*1|=\s*n\s*\+\s*1|=\s*1\s*\+\s*n)\b\s*\n(?!\s*break)|\.count\(|len\(\s*\[|sum\(\s*\w+ in \w+ for => This counts an answer again for each piece that holds it, so the last line gives 10. Stop at the first find, with `break`.
+miss: Four lines: the size, the number of pieces, and how many of the five answers are whole. Then a 0 for the sorted words, and a 5.
 hint: Go through the pieces. As soon as one holds the text, count it and stop with `break`.
 ```
 
@@ -2382,6 +3603,7 @@ code:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size
       return [
           words[i:i+size] for i in
@@ -2401,6 +3623,7 @@ key:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size - twice
       return [
           words[i:i+size] for i in
@@ -2420,6 +3643,7 @@ accept:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       return [
           words[i:i+size] for i in
           range(0, end, size - twice)]
@@ -2445,6 +3669,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size
       return [
           words[i:i+size] for i in
@@ -2465,6 +3690,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size + twice
       return [
           words[i:i+size] for i in
@@ -2485,6 +3711,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = twice or size
       return [
           words[i:i+size] for i in
@@ -2505,6 +3732,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = twice
       return [
           words[i:i+size] for i in
@@ -2525,6 +3753,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = twice - size
       return [
           words[i:i+size] for i in
@@ -2545,6 +3774,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size - 4
       return [
           words[i:i+size] for i in
@@ -2565,6 +3795,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = 16 - twice
       return [
           words[i:i+size] for i in
@@ -2585,6 +3816,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size - twice - 1
       return [
           words[i:i+size] for i in
@@ -2605,6 +3837,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size - twice + 1
       return [
           words[i:i+size] for i in
@@ -2625,6 +3858,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - 1
+      end = max(1, end)
       step = size - twice
       return [
           words[i:i+size] for i in
@@ -2645,6 +3879,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words)
+      end = max(1, end)
       step = size - twice
       return [
           words[i:i+size] for i in
@@ -2665,6 +3900,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size
       size = size + twice
       return [
@@ -2686,6 +3922,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size // 2
       return [
           words[i:i+size] for i in
@@ -2699,13 +3936,14 @@ reject:
       stored = sum(map(len, pieces))
       print(twice, len(pieces),
             round(stored / end, 2))
-reply: Two pieces of 5 words, then three lines. With 0 words twice, the text is stored once; with 8 of 16, nearly two times.
+reply: That shares a piece out into parts. The step is what is new in each piece: take `twice` away from `size`.
 reject:
   with open('rules.txt') as f:
       words = f.read().split()
 
   def cut(words, size, twice):
       end = len(words) - size
+      end = max(1, end)
       step = size - twice
       return [
           words[i:i+size] for i in
@@ -2726,6 +3964,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size - twice - twice
       return [
           words[i:i+size] for i in
@@ -2746,6 +3985,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size - twice
       return [
           words[i:i+step] for i in
@@ -2766,6 +4006,7 @@ reject:
 
   def cut(words, size, twice):
       end = len(words) - twice
+      end = max(1, end)
       step = size
       return [
           words[i-twice:i+size] for i in
@@ -2780,6 +4021,69 @@ reject:
       print(twice, len(pieces),
             round(stored / end, 2))
 reply: The first piece would begin before the first word. Leave the pieces as they are, and make the step shorter.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      end = max(1, end)
+      step = size // twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reply: That shares a piece out into parts. The step is what is new in each piece: take `twice` away from `size`.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      end = max(1, end)
+      step = size * twice
+      return [
+          words[i:i+size] for i in
+          range(0, end, step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reply: The step is not `size` times `twice`. A piece has `size` words, and `twice` of them are old: the rest is the step.
+reject:
+  with open('rules.txt') as f:
+      words = f.read().split()
+
+  def cut(words, size, twice):
+      end = len(words) - twice
+      end = max(1, end)
+      step = size - twice
+      return [
+          words[i:i+size] for i in
+          range(0, len(words), step)]
+
+  for piece in cut(words, 5, 2)[:2]:
+      print(*piece)
+  end = len(words)
+  for twice in (0, 4, 8):
+      pieces = cut(words, 16, twice)
+      stored = sum(map(len, pieces))
+      print(twice, len(pieces),
+            round(stored / end, 2))
+reply: Put `end` back into `range`. With `len(words)`, the last piece can be only a repeat.
 needs: These lines were typed by hand. Let `cut` make the pieces.
   cut(words, 16, twice)
 expect:
@@ -2788,6 +4092,9 @@ expect:
   0 6 1.0
   4 7 1.29
   8 10 1.87
+coach: size\s*[/%] => That shares a piece out into parts. The step is what is new in each piece: take `twice` away from `size`.
+coach: (size|twice)\s*\*\s*(size|twice) => The step is not `size` times `twice`. A piece has `size` words, and `twice` of them are old: the rest is the step.
+coach: range\(\s*0\s*,\s*len\( => Put `end` back into `range`. With `len(words)`, the last piece can be only a repeat.
 coach: step\s*=\s*(size\s*\+\s*twice|twice\s*\+\s*size) => With a longer step, words between two pieces get lost. The step must be shorter than a piece.
 coach: size\s*(=\s*size\s*\+|\+=)\s*twice|i\s*\+\s*size\s*\+\s*twice => Now the pieces are longer than `size`. Leave the size as it is, and start each piece earlier.
 coach: twice\s*-\s*size => Turned round: this step is below zero, so `range` goes nowhere. Take the smaller number away from `size`.
@@ -2798,7 +4105,7 @@ coach: step\s*=\s*size\s*\n => The next piece still starts behind the last one. 
 coach: step\s*=\s*twice => That is how much two pieces share. The step is what is new in each piece.
 coach: step\s*=\s*(size|\d+)\s*(-\s*\d+)?\s*\n|step\s*=\s*\d+\s*-\s*twice => A number is fixed here. The function must work for other values, too: write `size` and `twice`.
 coach: step\s*=\s*size\s*-\s*twice\s*[+-]\s*1 => One word off. A piece has `size` words, and `twice` of them are old: the rest is the step.
-coach: end = len\(words\)(?!\s*-\s*twice)[^\n]*\n\s*step => `end` was right: the last piece must neither be missing nor be only a repeat. The line below it is yours.
+coach: end = len\(words\)(?!\s*-\s*twice)[\s\S]*step => `end` was right: the last piece must neither be missing nor be only a repeat. The line below it is yours.
 miss: Two pieces of 5 words, then three lines. With 0 words twice, the text is stored once; with 8 of 16, nearly two times.
 hint: A piece has 16 words, and 4 of them are old. How many are new?
 ```
@@ -3270,6 +4577,24 @@ reject:
   for p in pieces(text):
       print(p[:26], len(p.split()))
 reply: `return` stands in the loop, so you get the first piece only.
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          rest = head + '. ' + rest
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reply: Nothing goes into the list. End the loop with `out.append(...)`.
 needs: These lines were typed by hand. Let `pieces` cut the file.
   pieces(text)
 expect:
@@ -3281,6 +4606,7 @@ coach: \n        return out => `return` stands in the loop, so you get the first
 coach: append\(\s*head[^\n]*\)\s*out\.append\( => That makes two pieces out of one. Join heading and text, and `append` once.
 coach: ^(?![\s\S]*return) => `pieces` gives nothing back. End it with `return out`.
 coach: \n        out =  => This writes over the list. Put each piece into it: `out.append(...)`.
+coach: ^(?![\s\S]*(\bappend\(|\binsert\(|\bextend\(|out\s*\+=|return \[|yield)) => Nothing goes into the list. End the loop with `out.append(...)`.
 coach: append\(\s*[\[(] => Here `append` gets a list or a pair. Give it one text, joined with `+`.
 coach: append\(\s*part => `part` is the raw text, with its line ends and without the dot. Build the piece from `head` and `rest`.
 coach: ['"]# ?['"]\s*\+|['"]# ?\{ => The `#` only marks a heading in the file. It stays out of the piece.
@@ -3301,7 +4627,7 @@ hint: Join three things: `head`, a dot with a space, and `rest`.
 # cut.beside What stands beside a piece (320)
 
 ```sql body id=a-paper-and-its-pieces
-SELECT p.id, d.title,
+SELECT p.id, p.doc,
   d.until, d.readers
 FROM pieces p
 JOIN docs d ON d.id = p.doc
@@ -3310,16 +4636,16 @@ ORDER BY p.id;
 ```
 
 ```output
-id  | title            | until      | readers
-----+------------------+------------+--------
-P01 | House rules 2024 | 2026-03-01 | all
-P03 | House rules 2026 | NULL       | all
+id  | doc     | until      | readers
+----+---------+------------+--------
+P01 | rules24 | 2026-03-01 | all
+P03 | rules26 | NULL       | all
 ```
 
 ```widget cell id=valid-today
 lang: sql
 title: What a guest may read, on three days
-task: Take the last day of the old rules, the first day of the new ones, and today, 12 April 2026. For each day, show the pieces that count on it and that a guest may read. `start` is the first day on which a paper counts. `until` is the first day on which it no longer counts, and it is empty (NULL) while nobody has ended the paper.
+task: Take the last day of the old rules, the first day of the new ones, and today, 12 April 2026. For each day, show the pieces that count on it and that a guest may read. We look at three headings only, so that the table stays short. Your tests go above `ORDER BY`, each with `AND` in front. Leave the columns as they are. `start` is the first day on which a paper counts. `until` is the first day on which it no longer counts, and it is empty (NULL) while nobody has ended the paper.
 code:
   WITH days(day) AS (VALUES
     ('2026-02-28'),
@@ -3797,6 +5123,184 @@ reject:
     d.readers = 'all'
   ORDER BY day, p.id;
 reply: Between two tests goes an `AND`.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+  ORDER BY day, p.id
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all';
+reply: Below `ORDER BY`, your tests only sort the rows and throw none out. Put them above that line.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+  ORDER BY day, p.id
+    AND d.readers = 'all';
+reply: Below `ORDER BY`, your tests only sort the rows and throw none out. Put them above that line.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+  ORDER BY day, p.id
+  WHERE d.readers = 'all';
+reply: Your tests stand below `ORDER BY`. Put them above that line, each with `AND` in front.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+  ORDER BY day, p.id;
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all';
+reply: Your tests stand below `ORDER BY`. Put them above that line, each with `AND` in front.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title, d.until
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reply: The task asks for three columns: `day`, `p.id` and `d.title`. Put the line with `SELECT` back as it was.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title,
+    d.readers
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reply: The task asks for three columns: `day`, `p.id` and `d.title`. Put the line with `SELECT` back as it was.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE d.start <= day
+    AND (d.until IS NULL
+      OR d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reply: Pieces from all other headings came along. Put the test of the three headings back, and yours below it.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND NOT d.until <= day
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reply: Where `until` is empty, this test gives neither yes nor no, and the row is gone. Ask for `IS NULL`, too.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR NOT d.until < day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reply: On the day `until`, a paper no longer counts, and this lets that day through. Ask for `d.until > day`.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= day
+    AND (d.until IS NULL
+      OR NOT d.until > day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reply: Turned round: this keeps the papers that are over. The day must come before `until`.
+reject:
+  WITH days(day) AS (VALUES
+    ('2026-02-28'),
+    ('2026-03-01'),
+    ('2026-04-12'))
+  SELECT day, p.id, d.title
+  FROM days
+  CROSS JOIN pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND (d.until IS NULL
+      OR NOT d.until <= day)
+    AND d.readers = 'all'
+  ORDER BY day, p.id;
+reply: The rules of March already count in February. Look at `start`.
 needs: These rows were typed by hand. Let the query find them in `pieces`.
   pieces
 expect:
@@ -3806,9 +5310,11 @@ expect:
   2026-03-01 | P09 | Prices 2026
   2026-04-12 | P03 | House rules 2026
   2026-04-12 | P09 | Prices 2026
+syntax: [Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy][\s\S]*\b([Ww][Hh][Ee][Rr][Ee]|[Aa][Nn][Dd])\b => Your tests stand below `ORDER BY`. Put them above that line, each with `AND` in front.
 syntax: [Rr][Ee][Aa][Dd][Ee][Rr][Ss]\s*=\s*[Aa][Ll][Ll]\b => `all` is a text here, so it needs quote marks: `'all'`.
 syntax: [Ww][Hh][Ee][Rr][Ee][\s\S]*[Ww][Hh][Ee][Rr][Ee] => One `WHERE` is enough. Each further test begins with `AND`.
 syntax: \)\s+(d\.)?([Ss][Tt][Aa][Rr][Tt]|[Uu][Nn][Tt][Ii][Ll]|[Rr][Ee][Aa][Dd][Ee][Rr][Ss])\b => Between two tests goes an `AND`.
+coach: [Oo][Rr][Dd][Ee][Rr]\s+[Bb][Yy][\s\S]*\b([Aa][Nn][Dd]|[Oo][Rr])\b => Below `ORDER BY`, your tests only sort the rows and throw none out. Put them above that line.
 coach: \b[pP]\.([Ss][Tt][Aa][Rr][Tt]|[Uu][Nn][Tt][Ii][Ll]|[Rr][Ee][Aa][Dd][Ee][Rr][Ss]) => Days and readers stand beside the paper, in the table `docs`. Its short name here is `d`.
 coach: [<>=]\s*[Dd][Aa][Yy][Ss]\b(?!\.)|\b[Dd][Aa][Yy][Ss]\s*[<>=] => `days` is the table. Its column is called `day`.
 coach: (=|<>|!=)\s*[Nn][Uu][Ll][Ll] => Nothing is equal to NULL, not even NULL. Write `IS NULL`.
@@ -3817,19 +5323,22 @@ coach: [Bb][Ee][Tt][Ww][Ee][Ee][Nn]\s+(d\.)?[Ss][Tt][Aa][Rr][Tt] => `BETWEEN` ta
 coach: [Aa][Nn][Dd]\s+(day\s*<=?\s*)?(d\.)?[Uu][Nn][Tt][Ii][Ll][^()]*\b[Oo][Rr]\b => Without brackets, the `OR` reaches too far. Put `( )` around the two tests of `until`.
 coach: [Uu][Nn][Tt][Ii][Ll]\s*>\s*day\s+[Aa][Nn][Dd]\s+(d\.)?[Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]|[Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll]\s+[Aa][Nn][Dd]\s+(d\.)?[Uu][Nn][Tt][Ii][Ll]\s*> => No paper has an end and also has none. Between these two tests goes an `OR`.
 coach: [Uu][Nn][Tt][Ii][Ll]\s*(<>|!=)\s*day|day\s*(<>|!=)\s*(d\.)?[Uu][Nn][Tt][Ii][Ll] => A paper is over on the day `until`, and on all days after it. Ask for `d.until > day`.
+coach: ^(?![\s\S]*([Ii][Ss]\s+[Nn][Uu][Ll][Ll]|[Cc][Oo][Aa][Ll][Ee][Ss][Cc][Ee]|[Ii][Ff][Nn][Uu][Ll][Ll]))[\s\S]*[Nn][Oo][Tt]\s*[(]?\s*((d\.)?[Uu][Nn][Tt][Ii][Ll]\s*<=?\s*day|day\s*>=?\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]) => Where `until` is empty, this test gives neither yes nor no, and the row is gone. Ask for `IS NULL`, too.
+coach: [Nn][Oo][Tt]\s*[(]?\s*((d\.)?[Uu][Nn][Tt][Ii][Ll]\s*>|day\s*<=?\s*(d\.)?[Uu][Nn][Tt][Ii][Ll])|(?<![.\w])(?<![Nn][Uu][Ll][Ll] [Aa][Nn][Dd] )(?<![Nn][Oo][Tt] )(?<![Nn][Oo][Tt] \()(d\.)?[Uu][Nn][Tt][Ii][Ll]\s*<(?!>)|(?<![Nn][Oo][Tt] )(?<![Nn][Oo][Tt] \()\bday\s*>=?\s*(d\.)?[Uu][Nn][Tt][Ii][Ll] => Turned round: this keeps the papers that are over. The day must come before `until`.
+coach: [Nn][Oo][Tt]\s*[(]?\s*((d\.)?[Uu][Nn][Tt][Ii][Ll]\s*<\s*day|day\s*>\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]) => On the day `until`, a paper no longer counts, and this lets that day through. Ask for `d.until > day`.
 coach: [Uu][Nn][Tt][Ii][Ll]\s*>=|day\s*<=\s*(d\.)?[Uu][Nn][Tt][Ii][Ll] => On the day `until`, a paper no longer counts. So the test must not take that day itself: no `=` here.
 coach: [Ss][Tt][Aa][Rr][Tt]\s*<(?!=)|day\s*>(?!=)\s*(d\.)?[Ss][Tt][Aa][Rr][Tt] => `start` is the first day on which a paper counts. So the test must take that day, too: put a `=` behind the sign.
 coach: [Ss][Tt][Aa][Rr][Tt]\s*(>|=)|day\s*(<|=)=?\s*(d\.)?[Ss][Tt][Aa][Rr][Tt] => A paper counts from `start` on. So its `start` is the day itself or an earlier one: `d.start <= day`.
-coach: [Nn][Oo][Tt]\s*\(\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]\s*<=?\s*day\s*\) => Where `until` is empty, this test gives neither yes nor no, and the row is gone. Ask for `IS NULL`, too.
-coach: (?<![Nn][Uu][Ll][Ll] [Aa][Nn][Dd] )(d\.)?[Uu][Nn][Tt][Ii][Ll]\s*<(?!>)|day\s*>=?\s*(d\.)?[Uu][Nn][Tt][Ii][Ll] => Turned round: this keeps the papers that are over. The day must come before `until`.
 coach: [Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Oo][Tt]\s+[Nn][Uu][Ll][Ll] => This keeps only papers that somebody has ended. The empty `until` belongs to those that still count.
 coach: ^(?![\s\S]*([Ii][Ss]\s+[Nn][Uu][Ll][Ll]|[Cc][Oo][Aa][Ll][Ee][Ss][Cc][Ee]|[Ii][Ff][Nn][Uu][Ll][Ll]))[\s\S]*([Uu][Nn][Tt][Ii][Ll]\s*>|<\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]) => A paper that nobody has ended has no `until`, and NULL is not greater than a day. Add `d.until IS NULL OR`, in brackets.
-coach: ^(?![\s\S]*([Uu][Nn][Tt][Ii][Ll]\s*>|<\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]|[Cc][Oo][Aa][Ll][Ee][Ss][Cc][Ee]|[Ii][Ff][Nn][Uu][Ll][Ll]))[\s\S]*[Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => This keeps only papers that nobody has ended yet. In February the old rules still counted: add `OR d.until > day`, in brackets.
+coach: ^(?![\s\S]*([Uu][Nn][Tt][Ii][Ll]\s*>|<\s*(d\.)?[Uu][Nn][Tt][Ii][Ll]|[Cc][Oo][Aa][Ll][Ee][Ss][Cc][Ee]|[Ii][Ff][Nn][Uu][Ll][Ll]|[Nn][Oo][Tt]\s+(?![Nn][Uu][Ll][Ll])))[\s\S]*[Uu][Nn][Tt][Ii][Ll]\s+[Ii][Ss]\s+[Nn][Uu][Ll][Ll] => This keeps only papers that nobody has ended yet. In February the old rules still counted: add `OR d.until > day`, in brackets.
 coach: [Rr][Ee][Aa][Dd][Ee][Rr][Ss]\s*(=|[Ii][Nn]\s*\()\s*'(?!all')|[Rr][Ee][Aa][Dd][Ee][Rr][Ss]\s*(<>|!=)\s*'all' => A guest may read the papers whose `readers` are `all`.
 coach: ^(?![\s\S]*[Uu][Nn][Tt][Ii][Ll])(?![\s\S]*[Ss][Tt][Aa][Rr][Tt])(?![\s\S]*[Rr][Ee][Aa][Dd][Ee][Rr][Ss]) => Nothing here asks about the paper and the day. There are three questions: has it begun, is it over, and who may read it?
 coach: ^(?![\s\S]*[Uu][Nn][Tt][Ii][Ll]) => Old papers still count after their end. Look at `until`.
 coach: ^(?![\s\S]*[Ss][Tt][Aa][Rr][Tt]) => The rules of March already count in February. Look at `start`.
 coach: ^(?![\s\S]*[Rr][Ee][Aa][Dd][Ee][Rr][Ss]) => P39 tells how to stop the alarm. A guest may not read it: look at `readers`.
+coach: ^(?![\s\S]*[Hh][Ee][Aa][Dd]\s+[Ii][Nn]\s*\() => Pieces from all other headings came along. Put the test of the three headings back, and yours below it.
+coach: ^(?![\s\S]*[Ss][Ee][Ll][Ee][Cc][Tt]\s+day\s*,\s*(p\.)?[Ii][Dd]\s*,\s*(d\.)?[Tt][Ii][Tt][Ll][Ee]\s+[Ff][Rr][Oo][Mm]) => The task asks for three columns: `day`, `p.id` and `d.title`. Put the line with `SELECT` back as it was.
 miss: Two rows for each day: P01 and P08 in February, and P03 and P09 on the two later days.
 hint: Three questions about the paper: has it begun on that day, is it not over, and may all read it?
 ```
