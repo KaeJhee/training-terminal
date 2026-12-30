@@ -7,7 +7,7 @@ Before it: <<sec:rag:why.shut>> says who is who, what is invented, and how our f
 ```file name=pieces.csv ids=P15,P16 fields=head,text
 ```
 
-A book has a list at the back: a word, then its pages. Here is one for our pieces: a word, then its ids. Two short sentences are enough to see it.
+A book has a list at the back: a word, then its pages. Here is one for two short pieces: a word, then its ids.
 
 ```python body id=three-lines-of-a-list
 import re
@@ -33,16 +33,16 @@ roof ['P15', 'P16']
 storm ['P16']
 ```
 
-`words` makes all letters small. Then `re.findall(r'\w+', t)` collects each run of letters and digits, and dots and commas fall away. That is one way to cut a text into words. [[spacy|spaCy]], a Python package, knows finer ones.
+`words` makes all letters small. Then `re.findall(r'\w+', t)` collects each run of letters, digits and underscores. Dots and commas fall away. [[spacy|spaCy]], a Python package, knows finer ways.
 
 `index.setdefault(word, [])` gives you the list of the word. If there is none yet, it puts an empty one there first.
 
-Such a list is an [[inverted-index|inverted index]]. A search opens only the lists of the words in the question, and never reads the rest. Searching for the words themselves is called [[lexical-search|lexical search]].
+Such a list is an [[inverted-index|inverted index]]. A search opens only the lists of the words in the question. Searching for the words themselves is called [[lexical-search|lexical search]].
 
 ```widget cell id=build-the-list
 lang: python
 title: Build the list
-task: Finish the two loops: for each word of the texts, `index` holds the ids of the pieces in which it stands. A piece has its id once for each word, also if the word stands there three times.
+task: Finish the two loops: for each word of the texts, `index` holds the ids of the pieces in which it stands. An id stands only once in the list of a word, even if the piece has the word three times.
 code:
   import csv, re
 
@@ -854,6 +854,709 @@ reject:
             *index.get(word, []))
   print(len(index), 'words')
 reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              word, []).append p['id']
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              word, [].append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(word, [])
+              .append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set words(p['text']):
+          index.setdefault(
+              word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          if word not in index
+              index[word] = []
+          index[word].append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in ('roof', 'crowns',
+                   'orchid', 'puppy'):
+          if word in words(p['text']):
+              index.setdefault(
+                  word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for p in pieces:
+          for word in set(
+                  words(p['text'])):
+              index.setdefault(
+                  word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              word, []).append(pieces['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in p['head'].lower().split():
+          index.setdefault(
+              word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              'word', []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              word).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in sorted(set(words(p['text']))):
+          index[word].setdefault(
+              []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          if word in index:
+              index[word].append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          if word in index:
+              index[word].append(p['id'])
+          else:
+              index[word] = []
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              word, []).append(i)
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p.text)):
+          index.setdefault(
+              word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p[text])):
+          index.setdefault(
+              word, []).append(p[id])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for i, text in pieces.items():
+      for word in words(text):
+          index.setdefault(
+              word, []).append(i)
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for i, text in p.items():
+          for word in words(text):
+              index.setdefault(
+                  word, []).append(i)
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              word, []).append([p['id']])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          ids = index.setdefault(
+              word, [])
+          ids.append([p["id"]])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index[word] = index.get(
+              word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index[word] = index.setdefault(
+              word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in sorted(set(words(p['text']))):
+          if p['id'] not in index[word]:
+              index[word].append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          if word not in index:
+              index.setdefault(
+                  word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in words(p['text']):
+          if word not in index:
+              index.setdefault(
+                  word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index[word] = []
+          index[word].append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              p['id'], []).append(word)
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in words(set(p['text'])):
+          index.setdefault(
+              word, []).append(p['id'])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in words(p["text"]):
+          index.setdefault(
+              word, []).append(p["id"])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p["text"])):
+          index.setdefault(
+              word, []).append(p["text"])
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(
+              word, []).append(p['id']
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
+  import csv, re
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      pieces = [*csv.DictReader(f)]
+
+  index = {}
+  for p in pieces:
+      for word in set(words(p['text'])):
+          index.setdefault(word, []) = p['id']
+
+  for word in ('roof', 'crowns',
+               'orchid', 'puppy'):
+      print(word,
+            *index.get(word, []))
+  print(len(index), 'words')
+reject:
   print('roof P15 P16')
   print('crowns P02 P08 P09 P10 P11 P31')
   print('orchid P38')
@@ -867,37 +1570,64 @@ expect:
   orchid P38
   puppy
   431 words
+syntax: append\s+p => `append` needs brackets around the id: `append(p['id'])`.
+syntax: \[\]\.append => The bracket behind `setdefault` is still open. Close it in front of `.append`.
+syntax: \n\s*\.append => A line cannot begin with a dot here. Put `.append(...)` right behind `setdefault(...)`.
+syntax: \b(set|words)\s+(words|p)\b => `set` and `words` need brackets around what they work on: `set(words(p['text']))`.
+syntax: if [^\n:]*\n => A line with `if` ends in a colon.
 syntax: for \w+ in (set|words)\([^\n:]*\n => A line with `for` ends in a colon.
 syntax: set\(\s*words\(\s*p\[[^\]]*\]\s*\)\s*: => Three brackets are opened in this line, and only two are closed.
 syntax: for \w+ in [^\n]*:\n {0,4}index => The line below `for` must stand four places further in than `for` itself.
+syntax: append\([^()\n]*\n => The bracket behind `append` is still open. Close it at the end of the line.
+syntax: setdefault\([^)]*\)\s*=[^=] => `setdefault` hands you the list of the word. Nothing can be put in its place. Add to that list: `.append(p['id'])`.
 coach: \n +index\s*=\s*(\{\}|dict\(\)) => `index` is made anew for each piece. Make it once, above the loop.
-coach: in (set\()?p\['text'\](\.lower\(\))?\)?\s*: => A loop over a text goes letter by letter. Give the text to `words` first.
+coach: \bp\.(text|id|head)\b => A row is a dict. Its parts are fetched with square brackets and quotes: `p['text']` and `p['id']`.
+coach: \bp\[(text|id|head)\] => Without quotes, Python looks for a name of its own. Write `p['text']` and `p['id']`.
+coach: \b(pieces|texts)\.(items|keys|values)\( => `pieces` is a list of rows, and only a dict has `items()`. Leave the line `for p in pieces` as it was. Then take `p['text']` and `p['id']`.
+coach: words\(\s*set\( => `words` wants a text, and a set is none. First `words`, then `set`: `set(words(p['text']))`.
+coach: for \w+ in (set\()?p\[['"]text['"]\](\.lower\(\))?\)?\s*: => A loop over a text goes letter by letter. Give the text to `words` first.
+coach: \n {4}for word in \( => Your list must know every word of the texts, not only the four that are printed. Go through the words of `p['text']`.
+coach: for p in pieces:\s*\n\s*for p in pieces => The loop over the pieces stands there already. With a second one, each id comes 49 times.
+coach: \bpieces\[ => `pieces` holds all rows. The one that the loop has in its hand is `p`.
+coach: for word in [^\n]*\[['"]head['"]\] => The task asks for the words of the text. Leave `p['head']` out.
 coach: \.split\( => `split` leaves the dot at `roof.` and the capitals. Use `words`, which stands above.
-coach: word\s*=\s*p\['head'\](?![\s\S]*for \w+ in (set|sorted|words|\{)) => `word` is still the heading. Go through the words of `p['text']` with a second loop.
-coach: word\s*=\s*(set\()?(words\(|p\['text'\]) => This puts all words into `word` at once. Go through them with a second loop: `for word in ...`.
-coach: words\([^)\n]*\['head'\] => The task asks for the words of the text. Leave `p['head']` out.
-coach: in (set\()?words\(\s*(p|text|pieces)\s*\)|in (set\()?p\)?\s*: => `p` is the whole row. Its text is `p['text']`.
-coach: append\(\s*(p|p\['text'\]|word|id|'id')\s*\) => The list needs the id of the piece, `p['id']`.
+coach: word\s*=\s*p\[['"]head['"]\](?![\s\S]*for \w+ in (set|sorted|words|\{)) => `word` is still the heading. Go through the words of `p['text']` with a second loop.
+coach: word\s*=\s*(set\()?(words\(|p\[['"]text['"]\]) => This puts all words into `word` at once. Go through them with a second loop: `for word in ...`.
+coach: words\([^)\n]*\[['"]head['"]\] => The task asks for the words of the text. Leave `p['head']` out.
+coach: in (set\()?words\(\s*(p|text|pieces)\s*\)|in (set\()?(p|text|texts)\)?\s*:|in p\.items\( => `p` is the whole row. Its text is `p['text']`.
+coach: setdefault\(\s*['"]word['"]|index\[['"]word['"]\] => In quotes, `word` is always the same four letters. Without them it is the word that the loop has in its hand.
+coach: setdefault\(\s*word\s*\) => Without a second value, `setdefault` puts `None` there. Give it an empty list: `setdefault(word, [])`.
+coach: index\[word\]\.setdefault => `setdefault` belongs to `index` itself: `index.setdefault(word, [])`.
+coach: setdefault\(\s*p\[['"]id['"]\]|index\[p\[['"]id['"]\]\] => Turned round: each word has a list, and the ids go into it.
+coach: =\s*index\.(get|setdefault)\([^)]*\)\s*\.append => `append` changes a list and gives nothing back, so `None` lands in `index`. Write `index.setdefault(word, []).append(...)` with nothing in front.
+coach: \.append\(\s*\[ => The square brackets make a new list, and that goes into the list as a whole. Leave them out: `append(p['id'])`.
+coach: ^(?![\s\S]*\bi\s*(=|,|in\b))[\s\S]*append\(\s*i\s*\) => `i` belongs to the example above. Here the id of the piece is `p['id']`.
+coach: append\(\s*(p|p\[['"]text['"]\]|word|id|['"](id|p)['"])\s*\) => The list needs the id of the piece, `p['id']`.
 coach: \.add\(|=\s*list\(\s*set\( => A set keeps no order, so the ids may come in any order. Collect them in a list, with `[]` and `append`.
-coach: extend\(\s*p\['id'\]|\+=\s*p\['id'\] => An id is a text, so this adds its letters one by one. `append` adds it in one piece.
+coach: extend\(\s*p\[['"]id['"]\]|\+=\s*p\[['"]id['"]\] => An id is a text, so this adds its letters one by one. `append` adds it in one piece.
 coach: index\.append => `index` holds a list for each word. Add to the list of this word, not to `index` itself.
 coach: for (?!word\b)\w+ in (set|words|sorted)[\s\S]*(index\[|setdefault\(\s*)word\b => The loop calls the word by another name than the line below it. Use one name in both.
 coach: index\.get\([^)]*\)\.append => `get` lends you an empty list, but does not put it into `index`. `setdefault` does both.
-coach: setdefault\(\s*word,\s*\[?p\['id'\]\]?\s*\) => `setdefault` puts something there only if the word is new, so all later ids are lost. Give it an empty list, and add the id with `append`.
+coach: setdefault\(\s*word,\s*\[?p\[['"]id['"]\]\]?\s*\) => `setdefault` puts something there only if the word is new, so all later ids are lost. Give it an empty list, and add the id with `append`.
 coach: setdefault\([^)]*\)\s*\+ => `+` makes a new list, and nobody keeps it. `append` adds to the list that stands in `index`.
 coach: setdefault\([^)]*\)\s*\n\s*\n => `setdefault` gives you the list of the word. Now add the id to it: `.append(p['id'])`.
+coach: not in index\s*:\s*\n {12}index\.setdefault\([^.]*\.append => This line runs only for a new word, so all later ids are lost. Leave the `if` out: `setdefault` looks for itself.
+coach: for word in [^\n]*:\n {8}index\[word\]\s*=\s*\[\] => Each piece gives the word a new, empty list here, and the ids before it are lost. Do that only `if word not in index`.
+coach: ^(?![\s\S]*index\[word\]\s*=\s*\[p)[\s\S]*if word in index\s*: => A new word gets no id here. Its list must begin with this one: `index[word] = [p['id']]`.
 coach: ^(?![\s\S]*append)[\s\S]*not in index\s*:\s*\n\s*index\[word\]\s*= => Only the first id of a word gets in. Later ones need a line of their own, with `append`.
-coach: ^(?![\s\S]*append)[\s\S]*index\[word\]\s*=\s*\[p\['id'\]\] => This puts a new list there each time, and the ids before it are lost. Add to the list with `append`.
-coach: ^(?![\s\S]*(setdefault|in index|= index\.get|defaultdict))[\s\S]*index\[word\](\.append|\s*\+=) => A new word has no list in `index` yet. `setdefault(word, [])` makes one.
+coach: ^(?![\s\S]*append)[\s\S]*index\[word\]\s*=\s*\[p\[['"]id['"]\]\] => This puts a new list there each time, and the ids before it are lost. Add to the list with `append`.
+coach: ^(?![\s\S]*(setdefault|in index\b(?!\[)|= index\.get|defaultdict))[\s\S]*index\[word\](\.append|\s*\+=) => A new word has no list in `index` yet. `setdefault(word, [])` makes one.
 coach: for \w+ in (set|words|sorted)[\s\S]*\n {4}index[.\[] => This line stands beside the second loop, so it runs once for each piece, with the last word. Move it into the loop.
 coach: ^(?![\s\S]*(set\(|\{\*|fromkeys))[\s\S]*in words\( => The word `crowns` stands twice in some prices, so their ids come twice. Go through `set(words(...))`.
 miss: Four lines with a word and its ids, and one with the number of words. `puppy` has no ids.
 hint: Two loops: one over the pieces, and in it one over `set(words(p['text']))`.
 ```
 
-Our 49 texts hold 431 different words, and `puppy` is none of them. The headings are not in yet. They come on <<sec:rag:words.enough|page 3.3>>.
+One way to get each id only once is a `set` around the words of a piece. A set holds each word once.
 
-What it cannot tell: how well a piece fits. A piece is in the list or it is not.
+Our 49 texts hold 431 different words, and `puppy` is none of them. The headings come in on <<sec:rag:words.enough|page 3.3>>.
+
+What our list cannot tell: how well a piece fits. Bigger ones also note how often the word stands there.
 
 You can now build the list that a search by words stands on.
 
@@ -906,10 +1636,10 @@ choose: Why does `puppy` get no ids?
   lang: python
   (x) No text holds this word | Yes. The papers say `dogs`, and the list knows only what is written.
   ( ) Nothing is said about young dogs | P03 is about all dogs, so a puppy is meant, too. The list cannot know that.
-choose: Why does the task put a `set` around the words?
+choose: What is `set(words(text))` good for in such a list?
   lang: python
-  (x) So that a piece has its id once for each word | Yes. In a set, each word is there only once.
-  ( ) So that the words are in order | A set keeps no order. It drops what is there twice.
+  (x) An id comes only once behind a word | Yes. In a set, each word is there only once.
+  ( ) The words come in order | A set keeps no order. It drops what is there twice.
 ```
 
 ## Rare words count more {#words.rare}
@@ -942,7 +1672,7 @@ palm 6 of 49
 orchid 1 of 49
 ```
 
-`word in t` is True or False, and `sum` counts each True as 1. `the` stands in four pieces of five, so it tells you next to nothing. `orchid` stands in one. There you want to look.
+`word in t` is True or False, and `sum` counts each True as 1. `the` stands in four pieces of five, so it tells you next to nothing. `orchid` stands in one.
 
 ### From a count to a weight
 
@@ -1916,6 +2646,576 @@ reject:
       weight('the orchid', t))
   print(*best[:5])
 reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return Log(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return (N / n).log()
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log(rows / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log(1 - n / N)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return 1 + log(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return 1 - n / N
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return ln(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log[N / n]
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return sqrt(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log(N % n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log(texts / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log(1 / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log(N) - n
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return 1 / log(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return -log(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return N / n * log(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return n * log(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return log(N : n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
+  import csv, re
+  from math import log
+
+  def words(text):
+      t = text.lower()
+      return re.findall(r'\w+', t)
+
+  with open('pieces.csv') as f:
+      rows = [*csv.DictReader(f)]
+  texts = [words(r['text'])
+           for r in rows]
+  N = len(texts)
+
+  def idf(word):
+      n = sum(word in t
+              for t in texts)
+      return (log(N / n)
+
+  def weight(question, text):
+      return sum(
+          text.count(w) * idf(w)
+          for w in words(question))
+
+  for w in ('the', 'palm',
+            'orchid'):
+      print(w, round(idf(w), 2))
+  best = max(texts, key=lambda t:
+      weight('the orchid', t))
+  print(*best[:5])
+reject:
   print('the 0.23')
   print('palm 2.1')
   print('orchid 3.89')
@@ -1927,35 +3227,46 @@ expect:
   palm 2.1
   orchid 3.89
   the ghost orchid stands behind
-syntax: log\([^)\n]*\n => The bracket behind `log` is still open. Close it at the end of the line.
+syntax: return [^\n]*: => Python divides with `/`, not with `:`.
+syntax: log\s*\([^)\n]*\n => The bracket behind `log` is still open. Close it at the end of the line.
+syntax: return\s*\([^()\n]*\([^()\n]*\)[^()\n]*\n => One bracket is still open. Each `(` needs its `)`.
 syntax: \blog +N => `log` needs brackets around the number it works on: `log(N / n)`.
 coach: return\s*log\(\s*N\s*\)\s*\n => This does not look at `n`, so all words weigh the same. Start from `N / n`.
 coach: math\.log => `log` was fetched by its own name, so write it without `math.` in front.
+coach: \bln\( => School books often write `ln` for this logarithm. In Python it is called `log`.
+coach: \b(Log|LOG)\( => Python tells capitals from small letters. Write `log`.
+coach: \)\.log\( => `log` stands in front, and the number in its brackets: `log(N / n)`.
+coach: \blog\[ => Square brackets pick something out of a list. `log` wants round ones: `log(N / n)`.
+coach: \bsqrt\( => That is the root. The task asks for the logarithm: `log`.
 coach: return\s*1\s*\n => `idf` still gives back 1 for every word, also for `the`. Let it use `N` and `n`.
 coach: count\(word\) => Count pieces, not places: a word that stands three times in one piece is in one piece.
 coach: import log(10|2)|log\([^()\n]*,\s*(2|10)\s*\)|/\s*log\(\s*10 => That is another logarithm. The order of the words stays, but the numbers differ. Here take `log` with one number in the brackets.
 coach: log\(\s*N\s*, => With a comma, the second number tells Python which logarithm to take. Divide instead, so that one number is left: `N / n`.
 coach: // => `//` drops all that stands behind the point. Take a single `/`.
+coach: N\s*%\s*n => `%` gives what is left over after a division. Take `/`.
 coach: N\s*-\s*n => Divide, do not subtract: how many times more pieces are there than those with the word?
 coach: /\s*word => `word` is a text, and a text cannot be divided. Its number of pieces is `n`.
+coach: [\s(](texts|rows)\s*/|/\s*(texts|rows)\b => That is the whole list, and nobody can divide with a list. The number of all pieces is `N`.
 coach: print\(\s*log => `print` only shows the number. `return` hands it to the line that asked.
 coach: round\(\s*log => Rounded too soon: `weight` needs the whole number. The rounding comes at the end.
-coach: log\(\s*1\s*\+|log\([^)\n]*\)\s*\+\s*1|n\s*\+\s*1 => That is another formula of the same family. Here leave the added 1 out.
-coach: log\(\s*n\s*/\s*N => Turned round: this gives weights below 0. Divide all pieces by those that hold the word.
-coach: log\(\s*N\s*\)\s*/|/\s*log\(\s*n => Divide first, then take the logarithm of what comes out.
+coach: return\s*1\s*-\s*n\s*/\s*N => This grows for a rare word, too, but it never gets past 1. So the orchid would weigh hardly more than a palm. Start from `N / n`, and take the logarithm.
+coach: log\(\s*1\s*\+|1\s*\+\s*log\(|log\([^)\n]*\)\s*\+\s*1|n\s*\+\s*1 => That is another formula of the same family. Here leave the added 1 out.
+coach: log\(\s*(1\s*-\s*)?n\s*/\s*N => Turned round: this gives weights below 0. Divide all pieces by those that hold the word.
+coach: log\(\s*N\s*\)\s*[-+*/]\s*n|log\(\s*N\s*\)\s*/|/\s*log\(\s*n => Divide first, then take the logarithm of what comes out.
 coach: return\s*(n\s*/\s*N|n\s*\n|log\(\s*n\s*\)) => This grows when a word is common, and it should shrink. Divide the other way round, then take the logarithm.
 coach: return\s*N\s*/\s*n\s*\n => Without the logarithm, one rare word shouts down all others. Put `log( )` around it.
-coach: 1\s*/\s*n\s*\n => This does not know how many pieces there are. Start from `N / n`.
+coach: 1\s*/\s*n\s*\)?\s*\n => This does not know how many pieces there are. Start from `N / n`.
 coach: for t in texts\)\n((?!return)[\s\S])*def weight => `idf` hands nothing back yet. Put `return` in front of the number.
+coach: [-+*/]\s*log\(|log\([^)\n]*\)\s*[-+*/] => The weight is the logarithm of `N / n` and nothing more. Take away what stands in front of `log( )` or behind it.
 miss: Four lines: three words with their weights, the rare one highest, and the first words of the piece about the orchid.
 hint: `log(N / n)`: if a word stands in all pieces, `N / n` is 1, and its logarithm is 0.
 ```
 
-Now the ghost orchid wins. If all words weighed the same, a piece with many a `the` would.
+Now the ghost orchid wins. If all words weighed the same, the piece that says `the` most often would win.
 
-A word that stands in no piece has an `n` of 0, and this program would stop: nobody can divide by 0. The formula on the next page can take it.
+A word that stands in no piece has an `n` of 0, and this program would stop: nobody can divide by 0.
 
-Many programs leave out the smallest words altogether. They are called [[stop-word|stop words]], and our 38 stand in `small_words.csv`. Read such a list before you use it. Many ready ones throw away `not` as well. Then "Which glasshouse is heated?" and "Which glasshouse is not heated?" are the same question.
+Some programs leave out the smallest words, the [[stop-word|stop words]]. Our 38 stand in `small_words.csv`. Many programs keep them today, for they weigh close to 0 anyway. Read such a list before you use it. Many ready ones throw away `not` as well. Then "Which glasshouse is heated?" and "Which glasshouse is not heated?" are the same question.
 
 What it cannot tell: whether a rare word matters. A typing mistake in a paper is very rare, too.
 
@@ -1976,12 +3287,12 @@ choose: "Is the orchid open?" Which word decides where to look?
 
 One piece says "roof" fifty times. Is it fifty times as good? "The second time tells me something about the roof," says Nilufar. "The fiftieth tells me something about the writer."
 
-[[bm25|BM25]] is a formula that thinks like her. For each word of the question it multiplies two numbers, and then it adds up. The first number is the weight of the word, as on the page before. The second says how much the word counts in this piece, and it follows two ideas:
+[[bm25|BM25]] is a formula that thinks like her. For each word of the question it multiplies two numbers, and then it adds up. The first is the weight of the word, as on the page before. The second says how much the word counts in this piece. It follows two ideas:
 
 - Enough is enough. The second time counts less than the first, and the fiftieth hardly at all.
 - A long piece must work harder. It holds many words, so it meets yours more often by luck.
 
-Here is the second number. `f` is how often the word stands in the piece. `long` is the length of the piece, where 1 is the average. `room` grows with it.
+`part` is the second number. `f` is how often the word stands in the piece. `long` is the length of the piece, where 1 is the average: twice the usual length is 2. `room` grows with it.
 
 ```python body id=enough-is-enough
 def part(f, long):
@@ -2005,18 +3316,18 @@ short text: 1.26
 long text:  0.71
 ```
 
-Fifty times gives about two. However often the word comes, the number stays below `k1 + 1`. With the same single word, a short text gets more than a long one.
+Fifty times gives about two, and the number stays below `k1 + 1`. With the same single word, a short text gets more than a long one.
 
-`k1` and `b` are two screws. `k1` sets how soon it is enough. `b` sets how much the length counts, and with `b = 0` it does not count at all. 1.2 and 0.75 are habits, and good ones to start with.
+`k1` and `b` are two screws. `k1` sets how soon it is enough. `b` sets how much the length counts, and with `b = 0` it does not count. 1.2 and 0.75 are habits.
 
 ### The whole search
 
-This program reads the headings, too, and leaves out the small words. `T` holds the words of each piece, and `usual` is the average length. The minus in front of `score` puts the highest score first. The `idf` differs a little from ours: it can take a word that stands in no piece.
+This program reads the headings, too, and leaves out the small words. `T` holds the words of each piece, and `usual` is the average number of words. `part` is the one from above. The minus in front of `score` puts the highest score first. The `idf` differs a little from ours: it can take a word that stands in no piece.
 
 ```widget cell id=finish-bm25
 lang: python
 title: Finish BM25
-task: Finish `part`. `f` is how often the word stands in the piece `t`, and `room` is worked out already. Above the line: `f` times `k1 + 1`. Below it: `f` plus `k1` times `room`. Leave the numbers of `k1` and `b` as they are.
+task: Finish `score`, the score of the piece `t`. For each word of the question, multiply its weight by its `part` in this piece, and add it all up. `part` wants two numbers: how often the word stands in `t`, and how long `t` is, where 1 is the average.
 code:
   import csv, re
   from math import log
@@ -2049,17 +3360,14 @@ code:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return 1
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
-      return sum(
-          idf(w)
-          * part(t.count(w), t)
-          for w in words(question))
+      return 1
 
   for q in ('What is QG-1187?',
             'Is there first aid?',
@@ -2101,17 +3409,72 @@ key:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
+      room = 1 - b + b * long
       return (f * (k1 + 1)
               / (f + k1 * room))
 
   def score(question, t):
+      long = len(t) / usual
+      total = 0
+      for w in words(question):
+          f = t.count(w)
+          total += (idf(w)
+                    * part(f, long))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+accept:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      long = len(t) / usual
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), long)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2154,18 +3517,19 @@ accept:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      top = f * (k1 + 1)
-      return top / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
-      return sum(
-          idf(w)
-          * part(t.count(w), t)
-          for w in words(question))
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
 
   for q in ('What is QG-1187?',
             'Is there first aid?',
@@ -2207,18 +3571,15 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
       return 1
 
-  def score(question, t):
-      return sum(
-          idf(w)
-          * part(t.count(w), t)
-          for w in words(question))
-
   for q in ('What is QG-1187?',
             'Is there first aid?',
             'Any wheelchairs?'):
@@ -2259,18 +3620,19 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
+      room = 1 - b + b * long
       return (f * (k1 + 1)
-              / f + k1 * room)
+              / (f + k1 * room))
 
   def score(question, t):
-      return sum(
-          idf(w)
-          * part(t.count(w), t)
-          for w in words(question))
+      total = 0
+      for w in words(question):
+          total += idf(w)
+              * part(t.count(w),
+                     len(t) / usual)
+      return total
 
   for q in ('What is QG-1187?',
             'Is there first aid?',
@@ -2312,17 +3674,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) / f + k1 * room
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
-      return sum(
-          idf(w)
-          * part(t.count(w), t)
-          for w in words(question))
+      return idf(w)
+          * part(t.count(w),
+                 len(t) / usual)
 
   for q in ('What is QG-1187?',
             'Is there first aid?',
@@ -2364,18 +3725,17 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return ((f + k1 * room)
-              / (k1 + 1))
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
-      return sum(
-          idf(w)
-          * part(t.count(w), t)
-          for w in words(question))
+      long = len(t) / usual
+      return (idf(w)
+          * part(t.count(w), long)
+          for w in words(question)
 
   for q in ('What is QG-1187?',
             'Is there first aid?',
@@ -2417,17 +3777,19 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return (f + k1 * room) / (f * (k1 + 1))
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
-      return sum(
-          idf(w)
-          * part(t.count(w), t)
-          for w in words(question))
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w,
+                     len(t) / usual))
+      return total
 
   for q in ('What is QG-1187?',
             'Is there first aid?',
@@ -2469,17 +3831,971 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) : usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+        return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total =+ (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
       return (f * (k1 + 1)
               / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), len(w) / usual)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w)
+          * part(t[w], len(t) / usual)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w)
+          * part(w.count(t), len(t) / usual)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w)
+          * part(text.count(w), len(text) / usual)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w)
+          * part(t.count(w), len(t) / usual)
+          for w in question.split())
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w)
+          * part(t.count(w), usual / N)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w)
+          for w in words(question)) * part(
+              t.count(w),
+              len(t) / usual)
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      f = t.count(w)
+      long = len(t) / usual
+      return sum(
+          idf(w) * part(f, long)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          if w in t:
+              total += idf(w)
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total / len(
+          words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 1
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total + (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += idf(w) * part(t.count(w) len(t) / usual)
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum[
+          idf(w)
+          * part(t.count(w),
+                 len(t) / usual)
+          for w in words(question)]
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      long = len(t) / usual
+      return sum(
+          idf(w)
+          * part(t.count(w), long)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2522,11 +4838,167 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
+      k1, b = 1.5, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      long = len(t) / usual
+      return sum(
+          idf(w)
+          * part(t.count(w), long)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return (f * k1 + 1) / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          t.count(w) * idf(w)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          part(t.count(w),
+               len(t) / usual)
+          for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
@@ -2574,16 +5046,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return (k1 + 1) / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), 1)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2626,16 +5098,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) / (f + k1)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2678,16 +5150,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) / (f + room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), len(t))
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2730,16 +5202,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), usual / len(t))
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2782,16 +5254,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), len(t) - usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2834,16 +5306,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) / f
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), len(t) // usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2886,16 +5358,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) / (k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), len(T) / usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2938,16 +5410,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), len(question) / usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -2990,16 +5462,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) / (f + k1) * room
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(f, long)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -3042,16 +5514,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) // (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(len(t) / usual, t.count(w))
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -3094,16 +5566,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      print(f * (k1 + 1) / (f + k1 * room))
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(w in t, len(t) / usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -3146,16 +5618,15 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      p = f * (k1 + 1) / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
-          idf(w)
-          * part(t.count(w), t)
+          idf(w) * part(t.count(w))
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -3198,16 +5669,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return (f * (k1 + 1) / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          + part(t.count(w), len(t) / usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -3250,16 +5721,16 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f * (k1 + 1) / (f + k1 * room
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
-          idf(w)
-          * part(t.count(w), t)
+          idf(t)
+          * part(t.count(w), len(t) / usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -3302,16 +5773,172 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      return f(k1 + 1) / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w), len(t) / usual)
+          for w in question)
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w)
+          * part(t.count(w), len(t) / usual)
+          for w in t)
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return (idf(w)
+          * part(t.count(w),
+                 len(t) / usual))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return max(
+          idf(w)
+          * part(t.count(w),
+                 len(t) / usual)
           for w in words(question))
 
   for q in ('What is QG-1187?',
@@ -3354,18 +5981,766 @@ reject:
       return log(1 + (N - n + 0.5)
                  / (n + 0.5))
 
-  def part(f, t):
+  def part(f, long):
       k1, b = 1.2, 0.75
-      room = (1 - b
-              + b * len(t) / usual)
-      k1 = 2
-      return f * (k1 + 1) / (f + k1 * room)
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return [
+          idf(w)
+          * part(t.count(w),
+                 len(t) / usual)
+          for w in words(question)]
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      long = len(t) / usual
+      return round(sum(
+          idf(w)
+          * part(t.count(w), long)
+          for w in words(question)))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+          return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      print(total)
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total = (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total *= (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      for w in words(question):
+          total = 0
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question)
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+      total += (idf(w)
+          * part(t.count(w),
+                 len(t) / usual))
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      total = 0
+      for w in words(question):
+          total += (idf(w)
+              * part(t.count(w),
+                     len(t) / usual)
+      return total
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
 
   def score(question, t):
       return sum(
           idf(w)
-          * part(t.count(w), t)
+          * part(t.count(w),
+                 len(t) / usual)
+          for w in words(question)
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          for w in words(question):
+          idf(w))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      return sum(
+          idf(w) part(t.count(w),
+                 len(t) / usual)
           for w in words(question))
+
+  for q in ('What is QG-1187?',
+            'Is there first aid?',
+            'Any wheelchairs?'):
+      best = sorted(T, key=lambda i:
+                    -score(q, T[i]))
+      top = score(q, T[best[0]])
+      print(*best[:3],
+            round(top, 2))
+reject:
+  import csv, re
+  from math import log
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return [w for w in found
+              if w not in small]
+
+  T = {}
+  for r in load('pieces.csv'):
+      T[r['id']] = (words(r['head'])
+          + words(r['text']))
+  N = len(T)
+  usual = sum(
+      map(len, T.values())) / N
+
+  def idf(word):
+      n = sum(word in t
+              for t in T.values())
+      return log(1 + (N - n + 0.5)
+                 / (n + 0.5))
+
+  def part(f, long):
+      k1, b = 1.2, 0.75
+      room = 1 - b + b * long
+      return (f * (k1 + 1)
+              / (f + k1 * room))
+
+  def score(question, t):
+      b = 0
+      long = len(t) / usual
+      return sum(
+          idf(w)
+          * part(t.count(w), long)
+          for w in question)
 
   for q in ('What is QG-1187?',
             'Is there first aid?',
@@ -3385,28 +6760,68 @@ expect:
   P22 P47 P48 8.41
   P29 P26 P01 6.76
   P34 P40 P14 3.17
-syntax: return [^\n]*(\n +/[^\n]*)?\n\ndef score => A bracket is still open. Each `(` needs its `)`.
-coach: return\s*1\s*\n => `part` still gives 1 to every piece, whether it holds the word or not. Use `f`, `k1` and `room`.
-coach: \n {4}print\(\s*[(]?f => `print` only shows the number. `return` hands it to the line that asked.
-coach: usual\)\n((?!return)[\s\S])*def score => `part` hands nothing back yet. Put `return` in front of the number.
-coach: // => `//` drops all that stands behind the point. Take a single `/`.
+syntax: for \w+ in words\(question\)\s*\n\s*(\w+\s*\+?=|return|if) => A line with `for` ends in a colon.
+syntax: return\s*[(]?\s*idf\([^=]*for \w+ in words\(question\)\s*\n\s*\n => A `for` behind the number needs `sum( )` around all of it.
+syntax: sum\([^=]*for \w+ in words\(question\)\s*\n\s*\n => The bracket behind `sum` is still open. Close it behind `words(question)`.
+syntax: sum\(\s*for  => Inside `sum( )` the number comes first, and the `for` stands behind it.
+syntax: \)\s*x?\s*part\( => Python wants a sign for every times: `idf(w) * part(...)`.
+syntax: \n( *)for [^\n]*:\n\1\S => The line below `for` must stand four places further in than `for` itself.
+syntax: t\.count\(\s*\w+\s*\)\s+len => A comma must stand between the two numbers that `part` gets.
+syntax: \bsum\s*\[ => `sum` wants round brackets, as every function does.
+syntax: =\s*[(]idf\(\w+\)\s*\*\s*part\(\s*t\.count\(\w+\),\s*len\(t\)\s*/\s*usual\)\s*\n {4}return => The bracket in front of `idf` is still open. Close it at the very end.
+syntax: t\.count\(\s*\w+\s*, => The bracket behind `t.count` is still open: `t.count(w)`, and then the comma.
+syntax: =\s*idf\(\w+\)\s*\n\s*\*|return\s*idf\(\w+\)\s*\n\s*\* => A formula on two lines needs round brackets around all of it. Or write it on one line.
+syntax: \)\s*:\s*usual => Python divides with `/`, not with `:`.
+syntax: \n {4}\w+ = 0\n {5,}for|\n {5,7}return => Lines that belong together must begin in the same column.
+coach: def score\(question, t\):\n {4}return 1\s*\n => `score` still gives 1 to every piece. Go through the words of the question, and add up `idf` times `part`.
 coach: ^(?![\s\S]*k1, b = 1\.2, 0\.75)|\n {4}(k1|b)\s*= => Leave `k1` at 1.2 and `b` at 0.75. Other numbers give other scores.
-coach: \bf\s*\(\s*k1|k1\s*\(\s*room => Python wants a sign for every times: `f * (k1 + 1)`.
-coach: /\s*\(\s*k1\s*\+\s*1\s*\)|/\s*\(\s*f\s*\*\s*\(\s*k1 => Turned round: `f * (k1 + 1)` stands above the line, and `f + k1 * room` below it.
-coach: \(\s*f\s*\+\s*k1\s*\)\s*\*\s*room => The bracket closes too soon. `k1 * room` belongs inside it, below the line.
-coach: /\s*f\s*\+ => The brackets are missing. Without them only `f` stands below the line: `/ (f + k1 * room)`.
-coach: f\s*\*\s*k1\s*\+\s*1 => Above the line, `k1 + 1` needs brackets of its own. Without them `f` is multiplied by `k1` alone.
-coach: ^(?![\s\S]*(/\s*\(\s*f\s*\+\s*k1\s*\*\s*room|/\s*\(\s*f\s*\+\s*room\s*\*\s*k1|/\s*\(\s*(k1\s*\*\s*room|room\s*\*\s*k1)\s*\+\s*f)) => Below the line goes `f` plus `k1` times `room`, all of it in brackets.
-coach: return[\s(]*(k1\s*\+\s*1|1\s*\+\s*k1)[\s)]*/ => Above the line `f` is missing. A piece without the word has the `f` 0, and must get 0.
-coach: ^(?![\s\S]*(k1\s*\+\s*1|1\s*\+\s*k1)) => Above the line, multiply `f` by `k1 + 1`. Without that the order stays, but the numbers are smaller.
+coach: ^(?![\s\S]*def score((?!\nfor q)[\s\S])*\bfor ) => Nobody goes through the words of the question yet. `for w in words(question)` does it.
+coach: def score((?!\nfor q)[\s\S])*question\.(lower\(\)\.)?split => `split` leaves the question mark on the last word. Take `words(question)`, as for the pieces.
+coach: def score((?!\nfor q)[\s\S])*for \w+ in question\s*[:)\n] => `question` is a text, so this goes letter by letter. Go through `words(question)`.
+coach: def score((?!\nfor q)[\s\S])*for \w+ in (set\()?(t|T|small)\b => Only the words of the question count. Go through `words(question)`.
+coach: ^(?![\s\S]*def score((?!\nfor q)[\s\S])*\bpart\() => `part( )` is not in use yet. It says how much the word counts in this piece, and it stands in the place of the bare count of page 3.2.
+coach: ^(?![\s\S]*def score((?!\nfor q)[\s\S])*\bidf\() => A rare word must count more. Multiply each `part` by the weight of its word, `idf(w)`.
+coach: def score((?!\nfor q)[\s\S])*\btext\b => Here the piece is called `t`, and it is a list of words already.
+coach: def score((?!\nfor q)[\s\S])*\bT\[t\]|def score((?!\nfor q)[\s\S])*\bt\[ => `t` is the piece itself, a list of words. `t.count(w)` says how often a word stands in it, and `len(t)` how long it is.
+coach: def score((?!\nfor q)[\s\S])*\w+\.count\(\s*t\s*\) => Turned round: `t.count(w)` counts the word in the piece.
+coach: def score((?!\nfor q)[\s\S])*words\(question\)\s*\)\s*\* => First multiply for each word, then add up. So both numbers belong into one `sum( )`.
+coach: \n {4}\w+\s*=\s*t\.count\(\s*w\b => Up here `w` is no word yet. Count inside the loop.
+coach: def score((?!\nfor q)[\s\S])*// => `//` drops all that stands behind the point. Take a single `/`.
+coach: def score((?!\nfor q)[\s\S])*part\(\s*(len\(|long\b) => `part` wants the count first, and the length second.
+coach: ^(?![\s\S]*def score[\s\S]*\bf\s*=)[\s\S]*def score[\s\S]*part\(\s*f\b|^(?![\s\S]*def score[\s\S]*\blong\s*=)[\s\S]*def score[\s\S]*,\s*long\b => `f` and `long` are names inside `part`. Here you hand it the numbers: how often `w` stands in `t`, and how long `t` is.
+coach: def score((?!\nfor q)[\s\S])*part\(\s*(\(\s*)?\w+ in t\b => `w in t` only says whether the word is there. `t.count(w)` says how often.
+coach: def score((?!\nfor q)[\s\S])*(\)|return \w+)\s*/\s*(N\s*\n|len\(\s*words) => No mean is asked here. The score is the plain sum over the words.
+coach: def score((?!\nfor q)[\s\S])*question\.count\(|def score((?!\nfor q)[\s\S])*len\(\s*(question|words|w)\b => Count and measure the piece `t`, not the question or its words.
+coach: def score((?!\nfor q)[\s\S])*idf\(\s*(t|question|words)\b => `idf` weighs one word at a time. Give it `w`.
+coach: def score((?!\nfor q)[\s\S])*part\(\s*t\.count\(\s*\w+\s*\)\s*\) => `part` wants two numbers: how often the word stands there, and how long the piece is.
+coach: def score((?!\nfor q)[\s\S])*part\([^,]*,\s*t\s*\) => `t` is the list of words. `part` wants a number: the length of `t`, where 1 is the average.
+coach: def score((?!\nfor q)[\s\S])*usual\s*/\s*len => Turned round: a piece of twice the usual length must give 2. Divide the length of `t` by `usual`.
+coach: def score((?!\nfor q)[\s\S])*len\(\s*T\s*\)|def score((?!\nfor q)[\s\S])*,[^,\n]*\bN\s*\) => `T` holds all pieces, and `N` is their number. Here you want the length of this piece: `len(t)`.
+coach: def score((?!\nfor q)[\s\S])*part\([^,]*,\s*(1|1\.0|usual)\s*\) => This treats every piece alike. Its own length is `len(t)`. Compare that with `usual`.
+coach: def score((?!\nfor q)[\s\S])*(len\(\s*t\s*\)|long)\s*[-*+%]\s*usual => Divide, do not subtract or multiply: 1 must come out for a piece of the usual length.
+coach: ^(?![\s\S]*def score((?!\nfor q)[\s\S])*\busual\b) => `part` wants to know how long the piece is beside the others. Divide `len(t)` by `usual`, so that 1 is the average.
+coach: def score((?!\nfor q)[\s\S])*idf\(\s*\w+\s*\)\s*\+\s*part|def score((?!\nfor q)[\s\S])*part\((?![^\n]*idf\(\w+\)\s*\*)[^\n]*\)\s*\+\s*idf => Multiply the two numbers, and only then add up over the words.
+coach: def score((?!\nfor q)[\s\S])*round\( => Rounded too soon. The rounding comes at the end, in the `print`.
+coach: def score((?!\nfor q)[\s\S])*\bmax\( => This takes only the best word. Add up all of them.
+coach: def score((?!\nfor q)[\s\S])*\*= => Add the words up with `+=`. Multiplied, one missing word would bring the whole piece to 0.
+coach: def score((?!\nfor q)[\s\S])*for \w+ in [^\n]*:((?!\n {4}\S)[\s\S])*\n {8,}(\w+)\s*=\s*0\s*\n => The sum begins again at 0 with each word. Set it to 0 once, above the loop.
+coach: def score((?!\nfor q)[\s\S])*for \w+ in [^\n]*:((?!\n {4}\S)[\s\S])*\n {8,}return => `return` stands in the loop, so only the first word counts. Move it to the left, below `for`.
+coach: def score((?!\nfor q)[\s\S])*=\+ => `=+` only puts a new number there each time. `+=` adds.
+coach: ^(?![\s\S]*def score((?!\nfor q)[\s\S])*\n {4}\w+\s*=\s*0)[\s\S]*def score((?!\nfor q)[\s\S])*\+= => The sum must begin at 0. Put `total = 0` above the loop.
+coach: def score((?!\nfor q)[\s\S])*\n {8}\w+\s*\+\s*[(]?\s*(idf|part) => This works out a sum and forgets it. `+=` keeps it.
+coach: ^(?![\s\S]*\+=)[\s\S]*def score((?!\nfor q)[\s\S])*\n {8,}\w+\s*=\s*[(]?\s*(idf|part)\( => Each word writes over the one before it. Add up with `+=`.
+coach: \n {4,8}print\((?!\*best) => `print` only shows the number. `return` hands it to the line that asked.
+coach: ^(?![\s\S]*def score((?!\nfor q)[\s\S])*return\b) => `score` hands nothing back yet. Put `return` in front of the sum.
+coach: def score((?!\nfor q)[\s\S])*return\s*[\[(]\s*(idf|part)\( => This gives a list with one number for each word. `sum( )` adds them up.
 coach: :\s*\n\s*score\(q => Without the minus in front of `score`, the smallest score comes first. Put it back.
 miss: Three lines, each with three ids and the score of the first one. The first ids are P22, P29 and P34.
-hint: Below the line stands a sum, so it needs brackets: `(f + k1 * room)`.
+hint: `weight` on page 3.2 did the same with `text.count(w) * idf(w)`. Here `part( )` takes the place of the count.
+hint: The length, where 1 is the average, is `len(t) / usual`.
 ```
 
-The first piece is right each time. But look at P01 behind the first aid. It is about dogs and has a score of 0. We asked for three, so we get three. And "Any wheelchairs?" brings Gerald the tortoise to place 2, for he may cross any path.
+The first piece is right each time. But P01 behind the first aid is about dogs, and has a score of 0. We asked for three, so we get three.
 
-BM25 is decades old and hard to beat. In a study on 18 collections of texts, it did better on average than four models for meaning from 2020 and 2021. These had not been trained on such texts. Newer models are better, but try BM25 first. SQLite has it built in, under the name FTS5, though not in the SQL cells of this page.
+BM25 is decades old and hard to beat. In a study of 2021 on 18 collections of texts, it did better on average than four models that search by meaning. Most of them had been trained on other texts. Many newer models do better on average, but not on every kind of text or question. So try BM25 first. SQLite can do it, too: look for FTS5 and `bm25()`, where the smallest number is the best. Not every SQLite has it, and the SQL cells here do not.
 
 What it cannot tell: whether a score is good. Here 8.41 and 3.17 both stand beside the piece with the answer. Compare scores only within one question.
 
@@ -3464,12 +6879,12 @@ tripods True
 
 `known` holds all words of our pieces. `known |= words(...)` puts more words into the set. `dogs` is there and `dog` is not. To a program they are as different as `dog` and `teapot`. And `tripod` stands in the old rule for photos, `tripods` in the new one. So a question about a tripod finds the old rule and misses the new one.
 
-What a search by words does not see:
+What our search by words does not see:
 
 - another word for the same thing, such as `puppy` for a young dog. Words that mean nearly the same are [[synonym|synonyms]]
-- another form, such as `dog` and `dogs`. A [[stemming|stemmer]] cuts off endings, and helps a little. It makes mistakes, too, and each language needs its own
+- another form, such as `dog` and `dogs`. A [[stemming|stemmer]] cuts off endings. That helps a little in English, and a lot in languages with many endings, such as Finnish. It makes mistakes, too
 - another language, or a typing mistake
-- the order: "dog bites man" and "man bites dog" hold the same words
+- the order: "dog bites man" and "man bites dog" hold the same words. Many search programs can look for words side by side, but ours cannot
 - `not`: "Which glasshouse is heated?" brings the Alpine House first, the one that is not
 
 ```widget cell id=words-nobody-has
@@ -4387,6 +7802,1086 @@ reject:
   print(strange, 'of', asked)
   print(lost, 'questions lost')
 reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = w for w in mine if (
+          w not in known)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {for w in mine
+             if w not in known}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {w for w in mine
+             if w is not in known}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known:
+              new.add(w
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {w for w in mine
+             if w not in known)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {w for w in mine
+             if known not in w}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = mine and not known
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {w not in known
+             for w in mine}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {w for w in q
+             if w not in known}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in q['question']:
+          if w not in known:
+              new.add(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {w for w in mine
+             if w not in p}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = known
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {}
+      for w in mine:
+          if w not in known:
+              new.append(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {}
+      for w in mine:
+          if w not in known:
+              new.add(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {}
+      for w in mine:
+          if w not in known:
+              new[w] = 1
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known:
+              new.append(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known:
+              new += w
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known:
+              new |= set(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known:
+              new.add(mine)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = ''
+      for w in mine:
+          if w not in known:
+              new += w
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = 0
+      for w in mine:
+          if w not in known:
+              new += 1
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      for w in mine:
+          if w not in known:
+              new.add(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      for w in sorted(mine):
+          new = set()
+          if w not in known:
+              new.add(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known:
+              new = {w}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = mine - known()
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {mine - known}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = mine - list(known)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = w not in known
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = {w if w not in known
+             for w in mine}
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known
+              new.add(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
+  import csv, re
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  small = {r['word'] for r in
+           load('small_words.csv')}
+
+  def words(text):
+      t = text.lower()
+      found = re.findall(r'\w+', t)
+      return {w for w in found
+              if w not in small}
+
+  known = set()
+  for p in load('pieces.csv'):
+      known |= words(p['head'] + ' '
+                     + p['text'])
+
+  asked, strange, lost = 0, 0, 0
+  for q in load('questions.csv'):
+      mine = words(q['question'])
+      new = set()
+      for w in mine:
+          if w not in known:
+          new.add(w)
+      asked += len(mine)
+      strange += len(new)
+      if new == mine:
+          lost += 1
+  print(strange, 'of', asked)
+  print(lost, 'questions lost')
+reject:
   print('45 of 109')
   print('5 questions lost')
 needs: These lines were typed by hand. Let the loop count them.
@@ -4394,31 +8889,56 @@ needs: These lines were typed by hand. Let the loop count them.
 expect:
   45 of 109
   5 questions lost
-syntax: \{w for w in mine[^}]*\n    asked => The bracket `{` is still open. Close it with `}`.
+syntax: \{\w+ if [^}]*\bfor  => Inside the `{ }` the `if` stands at the end: `{w for w in mine if ...}`.
+syntax: \{\w+ for w in mine[^}]*\n    asked => The bracket `{` is still open. Close it with `}`.
+syntax: new\s*=\s*\w+ for  => A set needs `{ }` around it: `{w for w in mine if ...}`.
+syntax: \{\s*for  => The word itself comes first: `{w for w in mine if ...}`.
+syntax: \bis not in\b => Write `not in`, without the `is`.
+syntax: add\([^()\n]*\n => The bracket behind `add` is still open. Close it at the end of the line.
+syntax: \n +(for|if) \w+ (not )?in (mine|known)\s*\n => A line with `for` or `if` ends in a colon.
+syntax: \n( *)(for|if) [^\n]*:\n\1\S => The line below `for` or `if` must stand four places further in.
 coach: mine\s*-=|mine\.(difference_update|remove|discard) => This takes the words out of `mine` itself, and `mine` is needed below. Leave it whole, and put the rest into `new`.
 coach: new\s*=\s*mine\s*\n[^=]*new(\s*-=|\.(difference_update|remove|discard)) => `new` and `mine` are two names for one set here, so both lose the words. `mine - known` makes a set of its own.
 coach: \bmine\s*\)?\s*(not )?in\s*known => `mine` is a whole set. Ask for each of its words, or take one set away from the other with `-`.
 coach: not in small\}[\s\S]*not in small|mine\s*-\s*small => The small words are out already. Compare with `known`.
 coach: !=\s*known => `w` is one word, and `known` is a whole set. Ask whether `w` is `not in known`.
-coach: new\s*=\s*w\s*\n => `new` keeps a single word here. Start with an empty `set()`, and put each word in with `add`.
+coach: \bknown\s*(not )?in\s+\w|\bnot known\b => Ask for each word whether it is `not in known`, or take one set away from the other with `-`.
+coach: \{\w+ not in known\s+for => This collects True and False, not the words. Put the question behind the loop: `{w for w in mine if ...}`.
+coach: for \w+ in (q\b|words\s*[:}]|question) => `mine` holds the words of this question already. Go through `mine`.
+coach: \bin p\s*[}:] => `p` is only the last piece. The words of all pieces are in `known`.
+coach: new\s*=\s*known\s*\n => These are the words of the pieces. Start from `mine`, the words of the question.
+coach: \bknown\( => `known` is a set and no function. Write it without the round brackets.
+coach: -\s*list\(|list\([^)]*\)\s*- => `-` works between two sets, not with a list. `mine` and `known` are sets already.
+coach: \{\s*(mine\s*-\s*known|mine)\s*\} => `mine - known` is a set already. The `{ }` would put a set into a set, and Python cannot do that.
 coach: in known if \w+ in mine => These are the words that our pieces do have. You want the others.
 coach: known\s*-\s*mine|in known if|known\.difference => Turned round: this gives the words of the pieces that the question does not have. Write `mine - known`.
 coach: mine\s*[|^]|\bknown\s*[|^](?!=) => `|` puts both sets together, and `^` takes the words that only one of them has. `-` takes one set away from the other.
 coach: (if \w+ in known)|mine\s*&\s*known\s*\n|known\s*&\s*mine\s*\n => These are the words that our pieces do have. You want the others.
+coach: new\s*=\s*(\{\}|dict\(\))\s*\n\s*for => `{}` is an empty dict, not an empty set. An empty set is `set()`, and `add` puts a word in.
+coach: new\s*=\s*(\[\]|list\(\)) => A list is never equal to a set, and the last lines compare the two. Start with `set()` in place of `[]`, and put each word in with `add`.
+coach: \n {8,}new\s*=\s*\{?w\}?\s*\n => `new` keeps a single word here. Start with an empty `set()`, and put each word in with `add`.
+coach: new\s*=\s*(['"]|[\d.]) => `new` must be a set of words. Start with an empty `set()`, and put each word in with `add`.
+coach: for w in (mine|sorted\(mine\)):\n {8}new\s*=\s*set\(\) => `new` is made anew for each word. Make it once, above the loop.
+coach: new\.append\( => A set has no `append`. It takes a word in with `add`.
+coach: new\.add\(\s*(mine|known|['"]w['"])\s*\) => Put in the single word that the loop has in its hand: `new.add(w)`.
+coach: new\s*(\+|\|)=\s*(set\(\s*)?w\b => A set takes in a single word with `add`: `new.add(w)`.
+coach: ^(?![\s\S]*\bnew\s*=(?!=))[\s\S]*new\.add => `new` is not there yet. Make an empty `set()` above the loop.
+coach: new\s*=\s*w\s*(not )?in\b => `w` is no word yet. Go through `mine` with a loop, or take one set away from the other with `-`.
 coach: new\s*=\s*len\( => `new` is the set of words itself. They are counted two lines further down.
 coach: new\s*=\s*\(\w+ for => Round brackets make no set here. Use `{ }`.
 coach: if (len\()?new(\)\s*>\s*0|\)\s*>=\s*1)?\s*: => One new word does not make a question lost. It is lost if `new` and `mine` are the same.
 coach: new\s*=\s*(\[|list|sorted) => A list is never equal to a set, so no question can count as lost. Use `{ }`.
+coach: new\s*=\s*set\(\)\s*\n\s*asked => `new` is empty and stays empty. Put in the words of `mine` that are not in `known`.
 coach: new\s*=\s*(mine\s*\n|\{\w+ for \w+ in mine\s*\}) => `new` still holds every word of the question. Keep only those that are not in `known`.
 miss: Two lines: how many words stand in no piece, and how many questions are lost.
 hint: A set can take another one away: `mine - known`.
 ```
 
-Two of the five lost questions ask for a swimming pool and for wifi. No paper names them, so finding nothing is right. The other three have an answer, in other words.
+Two of the five lost questions ask for a swimming pool and for wifi. No paper names them, so finding nothing is right. The other three do have an answer, but the papers use different words.
 
 And one shared word proves little. "My mother cannot walk far. Is there something for her?" finds the tour of Mr Oduya, the head gardener. It lasts "as long as he has something to say".
 
-The good side: names, codes and exact words are found. And you can always see why a piece came: look at the words that it shares.
+The good side: names, codes and exact words are found. And you can always see why a piece came.
 
 What it cannot tell: that two texts mean the same. That is the subject of <<sec:rag:near.place|chapter 4>>.
 
@@ -4442,9 +8962,9 @@ choose: Why not write a list of all other words by hand?
 ```file name=questions.csv ids=Q23,Q28,Q16 fields=question,right
 ```
 
-How to write such cases is on <<sec:evals:cases.case|page 2.1 of Testing AI Output>>, and how many you need on <<sec:evals:cases.size|page 2.6>>. Four of the 40 have no right piece, like the pool. We leave them out here, and count them on <<sec:rag:answer.know|page 6.3>>. That leaves 36.
+How to write such cases is on <<sec:evals:cases.case|page 2.1 of Testing AI Output>>, and how many you need on <<sec:evals:cases.size|page 2.6>>. Four of the 40 have no right piece, like the pool. They come back on <<sec:rag:answer.know|page 6.3>>. That leaves 36.
 
-`ranks.csv` holds the first ten ids for each question, or fewer if the search found fewer. The column `words` comes from the BM25 of page 3.3. The column `meaning` comes from a second search, which chapter 4 builds.
+`ranks.csv` holds the first ten ids for each question. A piece with a score of 0 is left out, so some lists are shorter. The column `words` comes from the BM25 of page 3.3, and `meaning` from a second search, which chapter 4 builds.
 
 ```python body id=hit-or-miss
 import csv
@@ -4486,7 +9006,7 @@ for k in (1, 3, 10):
 - [[recall-at-k|Recall]] at 3: which share of the right pieces is among the first three?
 - [[precision-at-k|Precision]] at 3: which share of the three places holds a right piece?
 
-Q28 needs two pieces. If one of them is found, that is a hit, a recall of a half and a precision of a third.
+Q28 needs two pieces. If one is found, that is a hit, a recall of a half and a precision of a third.
 
 ```widget cell id=recall-and-precision
 lang: python
@@ -5572,6 +10092,658 @@ reject:
             round(sum(r) / n, 2),
             round(sum(p) / n, 2))
 reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n : len(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n : 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n /
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len[right]
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / n
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return 1 / len(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return 1 / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(right[0])
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / (len(right)
+                  + len(top))
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      if n:
+          return 1
+      return 0
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / len(top[:3])
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n * len(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n * 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n - 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / sum(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(ranks)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / 2
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len('right')
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(
+          set(top) | set(right))
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len right
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(right
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reject:
   print('words 0.62 0.21')
   print('meaning 0.83 0.3')
 needs: These lines were typed by hand. Let the two functions work them out.
@@ -5579,33 +10751,48 @@ needs: These lines were typed by hand. Let the two functions work them out.
 expect:
   words 0.62 0.21
   meaning 0.83 0.3
+syntax: \blen +(right|top)\b => `len` needs brackets around the list: `len(right)`.
+syntax: return n\s*: => Python divides with `/`, not with `:`.
+syntax: return n\s*/\s*\n => Something is missing behind the `/`: the number to divide by.
+syntax: return n [^\n]*\([^()\n]*\n => A bracket is still open. Each `(` needs its `)`.
 coach: \n {4}print\((?!way) => `print` only shows the number. `return` hands it to the line that asked.
-coach: set\(right\)\)\n((?!return)[\s\S])*(def precision|for way) => One of the functions hands nothing back yet. Put `return` in front of the number.
+coach: n = len\(set\(top\) & set\(right\)\)\n((?!return)[\s\S])*(def precision|for way) => One of the functions hands nothing back yet. Put `return` in front of the number.
+coach: \blen\[ => `len` wants round brackets: `len(right)`.
 coach: \*\s*100 => Leave out the 100. A share lies between 0 and 1.
 coach: // => `//` drops all that stands behind the point, so a half becomes 0. Take a single `/`.
+coach: len\(\s*['"]right['"] => In quotes, `right` is a word of five letters. Without them it is the list.
+coach: return n\s*[-+*%] => A share comes from a division: `n /`, and then the number of all.
+coach: return n\s*/\s*n\b => `n` divided by itself is always 1. Divide it by the number of all right pieces, or of all places.
+coach: return 1\s*/ => Above the line stands what was found, and that is `n`.
+coach: right\[0\] => `right[0]` is a single id, and its length is the number of its signs. Take the whole list: `len(right)`.
 coach: (len\(\s*right\s*\)|\b3|\bright|len\(\s*top\s*\))\s*/\s*n\b => Turned round: `n`, the number that was found, stands above the line.
+coach: sum\(\s*(right|top)\s*\) => `sum` adds numbers, and here are ids. `len( )` says how many there are.
 coach: /\s*(right|top)\b => `right` and `top` are lists, and nobody can divide by a list. `len( )` gives the number of things in it.
-coach: return n\s*/\s*(len\(\s*asks\s*\)|36) => That is the number of questions. The mean is taken further down, and these two functions look at one question only.
+coach: return n\s*/\s*(len\(\s*(asks|ranks)\s*\)|36|40) => That is the number of questions. The mean is taken further down, and these two functions look at one question only.
 coach: /\s*k\b => Nothing is called `k` in this program. The number of places is 3.
-coach: n\s*>\s*0|n\s*>=\s*1|bool\(|min\(\s*(n\s*,\s*1|1\s*,\s*n) => That is a hit: is at least one there? Recall is a share, for three of our questions need two pieces.
+coach: if n\s*:|n\s*>\s*0|n\s*>=\s*1|bool\(|min\(\s*(n\s*,\s*1|1\s*,\s*n) => That is a hit: is at least one there? Recall is a share, for three of our questions need two pieces.
 coach: round\(\s*n => Rounded too soon. The rounding comes at the end, after the mean.
+coach: set\(\s*top\s*\)\s*\||len\(\s*(right|top)\s*\)\s*\+ => This divides by all ids of both lists. Recall asks only about the right pieces, precision only about the three places.
 coach: def recall[\s\S]*?/\s*(3|len\(\s*top\s*\))[\s\S]*?def precision[\s\S]*?/\s*len\(\s*right\s*\) => The two are swapped. Recall divides by the right pieces, precision by the three places.
-coach: def recall((?!def)[\s\S])*/\s*(3|len\(\s*top\s*\)) => Recall does not ask about the places. Divide by the number of right pieces, `len(right)`.
+coach: def recall((?!def)[\s\S])*/\s*(3|len\(\s*top\b) => Recall does not ask about the places. Divide by the number of right pieces, `len(right)`.
+coach: def recall((?!def)[\s\S])*/\s*[12]\b => Some questions have one right piece, and others two. `len(right)` knows how many.
 coach: return n\s*\n[\s\S]*return n\s*\n => `n` is a number of pieces. A share needs something to divide by, in both functions.
 coach: def precision[\s\S]*return n\s*\n => `precision` still gives back the number `n`. Divide it by the number of places.
 coach: return n\s*\n => `recall` still gives back the number `n`. Divide it by the number of right pieces.
 coach: def precision[\s\S]*?/\s*len\(\s*right\s*\) => Precision asks about the three places, so divide by 3.
-coach: def precision[\s\S]*?/\s*(len\(\s*(set\(\s*)?top\s*\)|max\() => Some tools divide precision by the pieces that came back, and sometimes that is none. Here divide by the 3 places.
+coach: def precision[\s\S]*?/\s*(len\(\s*(set\(\s*)?top\b|max\() => Some tools divide precision by the pieces that came back, and sometimes that is none. Here divide by the 3 places.
 coach: /\s*10\b => The search gave ten, but only the first three are looked at here.
 miss: Two lines, each with the search, its recall and its precision. For both searches recall is the larger one.
 hint: Recall divides by the right pieces, precision by the three places.
 ```
 
-A precision of 0.3 looks poor. But 33 of the questions have only one right piece, so even a perfect search gets no more than 0.36 here. For RAG, look at recall first: what is not found cannot be used. And ask what a tool means by its words. Many print hits and call them recall.
+A precision of 0.3 looks poor. But 33 of the questions have only one right piece, so even a perfect search gets no more than 0.36 here. For RAG, look at recall first: what is not found cannot be used. And take care: many tools print hits and call them recall.
 
 ### Which size finds more?
 
-<<sec:rag:cut.size|Page 2.3>> left a question open: how long should a piece be? Now we can measure it. This program makes one long text of our pieces and cuts it anew, every 10, 20, 40 or 80 words. It asks the 33 questions that have one right piece. A hit now needs the words that answer, whole, in one piece. They stand in the column `proof`.
+<<sec:rag:cut.size|Page 2.3>> left a question open: how long should a piece be? The program below makes one long text of our pieces and cuts it anew, every 10, 20, 40 or 80 words. The ids P01 to P49 do not fit the new pieces. So a hit now needs the words that answer, whole, in one piece. They stand in the column `proof`, for the 33 questions with one right piece.
+
+You need not follow each line. It searches with the weights of page 3.2, and leaves out pieces that share no word with the question. `any` asks whether at least one thing in a list is True.
 
 ```python body id=which-size-finds-more
 import csv, re
@@ -5625,6 +10812,22 @@ def words(text):
     return {w for w in found
             if w not in small}
 
+def search(ask, bags):
+    points = {}
+    for w in sorted(words(ask)):
+        hold = [c for c in bags
+                if w in bags[c]]
+        if not hold:
+            continue
+        rare = log(
+            len(bags) / len(hold))
+        for c in hold:
+            points[c] = rare + (
+                points.get(c, 0))
+    return sorted(
+        points, key=points.get,
+        reverse=True)
+
 text = ' '.join(
     p['text'] for p in
     load('pieces.csv')).split()
@@ -5632,47 +10835,38 @@ asks = [q for q
         in load('questions.csv')
         if q['proof']]
 
-def first(ask, size):
-    cuts = [
-        ' '.join(text[i:i+size])
-        for i in range(
-            0, len(text), size)]
-    bags = list(map(words, cuts))
-    mine = words(ask)
-    def weigh(w):
-        n = sum(w in b
-                for b in bags)
-        return log(len(bags) / n)
-    def fit(c):
-        both = mine & words(c)
-        return sum(map(
-            weigh, sorted(both)))
-    cuts.sort(key=fit,
-              reverse=True)
-    return cuts
-
+print('size alone together')
 for size in (10, 20, 40, 80):
-    one, same = 0, 0
+    bags = {}
+    for i in range(
+            0, len(text), size):
+        cut = ' '.join(
+            text[i:i + size])
+        bags[cut] = words(cut)
+    alone, together = 0, 0
     for q in asks:
-        top = first(
-            q['question'], size)
-        some = top[:160 // size]
-        in_it = [q['proof'] in c
-                 for c in some]
-        one += in_it[0]
-        same += any(in_it)
-    print(size, len(top),
-          one, same)
+        found = search(
+            q['question'], bags)
+        good = [q['proof'] in c
+                for c in found]
+        alone += any(good[:1])
+        together += any(
+            good[:160 // size])
+    print(size, '  ', alone,
+          '   ', together)
 ```
 
 ```output
-10 93 10 15
-20 47 13 22
-40 24 17 23
-80 12 21 23
+size alone together
+10    10     11
+20    13     18
+40    17     20
+80    20     22
 ```
 
-You need not follow each line. It searches with the weights of page 3.2 alone. Read the table: the size, the number of pieces, the hits in the best piece alone, and the hits in the best 160 words. The third number is not a fair one, for a piece of 80 words hands over eight times as much as one of 10. The last one is fair. So here pieces of 10 words tear answers apart, and from 20 on there is hardly a difference. That holds for these small papers and this search. Run it on yours.
+`alone` counts the hits in the best piece. That is not fair, for a longer piece hands over more. `together` is fair: it looks at the best 160 words each time.
+
+Pieces of 10 words miss 22 of the 33 answers. Seven are torn apart, and 15 stand whole in a piece that shares no word with the question, small words aside. From 20 on, longer pieces find a little more: 18, 20, 22. Four questions are few, and may be luck. That holds for these small papers and this search. Run it on yours.
 
 What it cannot tell: whether the answer will be right. And a miss may be a good piece that nobody marked.
 
@@ -5695,10 +10889,12 @@ Two searches find the right piece. One has it on top, the other at place 10. A h
 
 So give one over the place: 1 for the first place, a half for the second, a third for the third. If the right piece is not there, give 0. The mean over all questions is the [[mrr|MRR]], short for mean reciprocal rank. "Reciprocal" means one over.
 
+How does a loop know the place? `enumerate(top, 1)` counts along: it gives 1 and the first piece, then 2 and the second. So the loop has two names: `for place, p in enumerate(top, 1)`. Without the 1, <<sec:python:exp.enumerate|Python starts at 0>>. A count of your own does the same.
+
 ```widget cell id=one-over-the-place
 lang: python
 title: One over the place
-task: Finish `first`. If the first right piece stands at place 1, it gives 1, at place 2 a half, at place 3 a third. If no right piece is there, it gives 0. The program prints the mean of these numbers for both searches.
+task: Finish `first`. It gives one over the place of the first right piece: 1 at place 1, a half at place 2, and so on through all of `top`. If no right piece is there, it gives 0. The program prints the mean of these numbers for both searches.
 code:
   import csv
 
@@ -6784,6 +11980,850 @@ reject:
       print(way, round(
           total / len(asks), 2))
 reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return 1 : place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1:
+          if i in right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return (1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return 1 / place
+          else return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place in range(1, 11):
+          if top[place - 1] in right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      i = 0
+      while top[i] not in right:
+          i += 1
+      return 1 / (i + 1)
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if set(top) & set(right):
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return 1 / len(top)
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return 1 - place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      n = 1
+      for p in top:
+          if p in right:
+              n += 1
+              return 1 / n
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      return 1 / 1 + 1 / 2 + 1 / 3
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      if top[:1] == right:
+          return 1
+      if top[1:2] == right:
+          return 1 / 2
+      if top[2:3] == right:
+          return 1 / 3
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i == right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if [i] == right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for i, place in enumerate(top, 1):
+          if i in right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return int(1 / place)
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top[:3], 1):
+          if i in right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      return 1 / (top.index(right[0])
+                  + 1)
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      if right[0] in top:
+          return 1 / top.index(right[0])
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      if right[0] in top:
+          return 1 / (1 +
+              top.index(right[0]) + 1 - 1)
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for i in range(len(top)):
+          if top[i] in right:
+              return 1 / i
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for i in range(1, len(top)):
+          if top[i] in right:
+              return 1 / i
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for i, p in enumerate(top):
+          if p in right:
+              return 1 / i + 1
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return 1 / place + 1
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in top:
+          if i in right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+              return 1 / i
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      n = 0
+      for p in top:
+          if p in right:
+              return 1 / n
+          n += 1
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      n = 1
+      for p in top:
+          n += 1
+          if p in right:
+              return 1 / n
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, i in enumerate(top, 1):
+          if i in right:
+          return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reject:
   print('words 0.6')
   print('meaning 0.72')
 needs: These lines were typed by hand. Let `first` work them out.
@@ -6791,33 +12831,53 @@ needs: These lines were typed by hand. Let `first` work them out.
 expect:
   words 0.6
   meaning 0.72
+syntax: return\s*1\s*: => Python divides with `/`, not with `:`.
+syntax: enumerate\([^()\n]*:\s*\n => The bracket behind `enumerate` is still open. Close it in front of the colon.
+syntax: return\s*\(\s*1\s*/[^)\n]*\n => A bracket is still open. Each `(` needs its `)`.
+syntax: else\s+return => `else` needs a colon behind it.
 syntax: \n +(for|if) [^\n:]*\n +(if|return) => A line with `for` or `if` ends in a colon.
+syntax: \n( *)(for|if) [^\n]*:\n\1\S => The line below `for` or `if` must stand four places further in.
+coach: for [^\n]* in (enumerate\(\s*)?right\b[^\n]*: => This goes through the right pieces. Go through `top`, the ones that the search found.
+coach: ^(?=[\s\S]*\.index\()(?!(?=[\s\S]*(\bin top\b|except))(?=[\s\S]*\+\s*1\b)) => `index` counts from 0, and it stops with an error if the piece is not there. Go through `top` with `enumerate(top, 1)`.
 coach: right\[0\] => `right[0]` is the right piece that stands first in our notes. Another one may stand higher among the found ones.
-coach: \bright in top\b|\bp\s*==\s*right|\bright\s*==\s*p\b => `right` is a list, because some questions need two pieces. Ask whether `p` is `in right`.
+coach: top\[\s*[1-9]\s*[:\]] => This looks at a few places only, and the right piece may stand further down. Go through all of `top` in a loop, and ask whether each piece is `in right`.
+coach: \bint\(\s*1\s*/ => `int` drops all that stands behind the point, so a half becomes 0. Leave it out.
 coach: top\[:1\]\s*== => That is 1 for the first place and 0 for all others. A right piece at place 2 is worth a half.
 coach: top\[0\] => `top[0]` is only the first place, and for some questions the search finds nothing at all. Go through `top` in a loop.
-coach: p not in right => This looks for the first piece that is not right. Leave the `not` out.
-coach: for [^\n]* in (enumerate\(\s*)?right\b[^\n]*: => This goes through the right pieces. Go through `top`, the ones that the search found.
-coach: \.index\( => `index` counts from 0, and it stops with an error if the piece is not there. Go through `top` with `enumerate(top, 1)`.
-coach: for p, place => `enumerate` gives the place first and the piece second: `for place, p in ...`.
+coach: top\[\s*:\s*[1-9]\s*\] => This cuts the list short, and a right piece may stand further down. Go through all of `top`.
+coach: \bright in top\b|\bif\s+\[?\s*\w+\s*\]?\s*==\s*right\b|\bright\s*== => `right` is a list, because some questions need two pieces. One piece is never equal to it. Ask whether the piece is `in right`.
+coach: for \w+, \w+ in top\s*: => `top` alone gives one thing each time. `enumerate(top, 1)` gives two, the place and the piece.
+coach: for (\w+), \w+ in enumerate\([^\n]*:[\s\S]*\bif \1 (not )?in right => `enumerate` gives the place first and the piece second: `for place, p in ...`.
+coach: \w+ not in right\s*:\s*\n\s*return => This looks for the first piece that is not right. Leave the `not` out.
 coach: for \w+ in enumerate => `enumerate` gives two things each time, so the loop needs two names: `for place, p in ...`.
 coach: enumerate\([^)]*\)\s*:\s*\n\s*return\s*1 => This gives a number back before anybody asked whether the piece is right. Put `if p in right` in front of it.
-coach: return\s*p\s*\n => `p` is the id of the piece. Give back `1 / place`.
+coach: for (\w+, )?(\w+) in (top|enumerate\([^\n]*\))\s*:[\s\S]*return\s*(1\s*/\s*)?\2\s*\n => That is the id of the piece, not its place. Give back one over the place.
+coach: for (\w+) in range\(\s*(0\s*,\s*)?len\(\s*top\s*\)\s*\)[\s\S]*1\s*/\s*\1\b => `range` counts from 0, so the first place gets the number 0, and nobody can divide by 0. Take `1 / (i + 1)`.
+coach: range\(\s*1\s*,\s*len\(\s*top\s*\) => In a list the first piece has the number 0, so a count from 1 leaves it out. `enumerate(top, 1)` gives you the place and the piece.
+coach: range\(\s*(\d+\s*,\s*)?\d+\s*\)|while top\[ => Sometimes fewer than ten pieces were found, or no right one is among them. Then Python looks for a piece that is not there. Go through `top` itself.
+coach: set\(\s*\w+\s*\)\s*& => `&` gives what two sets share, and not the place. Go through `top` piece by piece, and ask whether the piece is `in right`.
+coach: 1\s*/\s*len\(\s*top => That is the number of found pieces, not the place of the right one.
+coach: return\s*1\s*- => One over the place is a division: `1 / place`.
+coach: in right\s*:\s*\n\s*\w+\s*(\+=\s*1\b(?!\s*/)|=\s*\w+\s*\+\s*1\b) => This adds 1 only at the right piece. Count every piece that you pass.
 coach: round\(\s*1 => Rounded too soon. The rounding comes at the end, after the mean.
-coach: \n {12}1\s*/\s*place => This works the number out and forgets it. Put `return` in front.
-coach: \n {12}\w+\s*=\s*1\s*/\s*place(?![\s\S]*break) => Only the first right piece counts here. Give the number back as soon as you meet it.
-coach: 1\s*/\s*place[\s\S]*\n {4}return\s*1\s*\n => If the loop ends without a right piece, the number is 0.
+coach: \n {12}1\s*/\s*\w+ => This works the number out and forgets it. Put `return` in front.
+coach: \n {12}\w+\s*=\s*1\s*/\s*\w+(?![\s\S]*break) => Only the first right piece counts here. Give the number back as soon as you meet it.
+coach: 1\s*/\s*\w+[\s\S]*\n {4}return\s*1\s*\n => If the loop ends without a right piece, the number is 0.
 coach: print\(\s*(1|place) => `print` only shows the number. `return` hands it to the line that asked.
 coach: // => `//` drops all that stands behind the point, so a half becomes 0. Take a single `/`.
-coach: return\s*place => That is the place itself, so a piece further down would count more. Give back `1 / place`.
-coach: enumerate\([^)]*,\s*1\s*\)[\s\S]*1\s*/\s*\(\s*(place\s*\+\s*1|1\s*\+\s*place) => `enumerate(top, 1)` begins at 1 already, so this counts one place too many.
-coach: enumerate\(\s*top\s*\) => Python counts from 0, so place 2 gets the number 1. Start at 1: `enumerate(top, 1)`.
-coach: for \w+ in top\s*:(?![\s\S]*\+=\s*1\b(?!\s*/)) => Nothing counts the places yet. `enumerate(top, 1)` gives you the place and the piece.
+coach: for (\w+), \w+ in enumerate\([^\n]*:[\s\S]*return\s*\1\b|return\s*place => That is the place itself, so a piece further down would count more. Give back one over the place: `1 / place`.
+coach: enumerate\([^)]*,\s*(start\s*=\s*)?1\s*\)[\s\S]*1\s*/\s*[(]?\s*(\w+\s*\+\s*1|1\s*\+\s*\w+) => `enumerate(top, 1)` begins at 1 already, so this adds one too many.
+coach: 1\s*/\s*[a-z]\w*\s*\+\s*1 => Python divides before it adds. Put the sum in brackets: `1 / (i + 1)`.
+coach: enumerate\(\s*top\s*\)(?![\s\S]*\+\s*1\b) => Python counts from 0, so the first place gets the number 0. Start at 1: `enumerate(top, 1)`.
+coach: \n {4}(\w+)\s*=\s*0\s*\n(?!\s*for [^\n]*:\n\s*\1\s*(\+=|=))[\s\S]*1\s*/\s*\1\b => Your count is still 0 at the first piece. Let it start at 1, and add 1 after each piece that is not right.
+coach: \n {4}(\w+)\s*=\s*1\s*\n\s*for [^\n]*:\n\s*\1\s*(\+=|=) => Your count is at 2 already when you look at the first piece. Let it start at 0, or add 1 at the end of the loop.
+coach: for \w+ in top\s*:(?![\s\S]*(\+=\s*1\b(?!\s*/)|=\s*\w+\s*\+\s*1\b)) => Nothing counts the places yet. `enumerate(top, 1)` gives you the place and the piece.
 coach: \n {8}return 0|\n {8}else\s*:\s*\n\s*return 0 => `return 0` stands in the loop, so the search ends at the first piece. Move it to the left, below `for`.
 coach: \+=\s*1\s*/|sum\( => Only the first right piece counts here. Give the number back as soon as you meet it.
-coach: \n {4}return\s*1\s*/\s*place => This line stands behind the loop and knows only the last place. Move it below the `if`.
+coach: ^(?![\s\S]*def first((?!\nfor way)[\s\S])*\b(for|while) ) => Nobody goes through `top` yet. `enumerate(top, 1)` gives you each place with its piece.
+coach: \n {4}return\s*1\s*/\s*\w+ => This line stands behind the loop and knows only the last place. Move it below the `if`.
 coach: return\s*1\s*\n => That gives 1 wherever the right piece stands. Divide 1 by its place.
-coach: ^(?![\s\S]*(return\s*0|else\s*0|default))[\s\S]*1\s*/\s*[(]?place => For some questions no right piece is there, and then `first` hands nothing back. Put `return 0` behind the loop.
+coach: ^(?![\s\S]*(return\s*0|else\s*0|default))[\s\S]*1\s*/\s*[(]?\w+ => For some questions no right piece is there, and then `first` hands nothing back. Put `return 0` behind the loop.
 miss: Two lines, each with a search and its mean, a number between 0 and 1.
 hint: Go through `top` with `enumerate(top, 1)`, and give back `1 / place` at the first piece that is right.
 ```
@@ -6850,7 +12910,7 @@ for found in ([2, 0, 1],
 [0, 1, 2] 0.62
 ```
 
-In the first list, only the hint stands one place too low. The second list is the wrong way round. The best order would get 1.
+In the first list, only the hint stands one place too low. The second is the wrong way round.
 
 There are two versions of nDCG in use. The other one takes `2 ** grade - 1` in the place of the grade, so a full answer weighs even more. Say which one is yours.
 

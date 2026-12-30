@@ -2,7 +2,7 @@ id: inverted-index
 term: inverted index
 also: inverted indexes
 section: words.list
-def: A list like the one at the back of a book: for each word, the pieces in which it stands. A search opens only the lists of the words in the question. It says where a word stands, and not how well the piece fits.
+def: A list like the one at the back of a book: for each word, the pieces that hold it. A search opens only the lists of the words in the question. The simplest one says only where a word stands. Most also note how often.
 lang: python
 example:
   index = {'roof': ['P15', 'P16']}
@@ -48,7 +48,7 @@ id: stop-word
 term: stop word
 also: stop words
 section: words.rare
-def: A very common word, such as `the` or `is`, that a search leaves out. Read a ready list before you use it: many also throw away `not`, and that word can turn an answer round.
+def: A very common word, such as `the` or `is`, that some searches leave out. Many keep it, for it weighs close to 0 anyway. Read a ready list first: many also throw away `not`, and that word can turn an answer round.
 lang: python
 example:
   small = {'the', 'is'}
@@ -74,7 +74,7 @@ id: stemming
 term: stemming
 also: stemmer, stemmers
 section: words.blind
-def: Cutting endings off, so that `dog` and `dogs` become the same word. It helps a search by words a little. It also makes mistakes, and each language needs rules of its own.
+def: Cutting endings off, so that `dog` and `dogs` become the same word. In English this helps a search by words a little, and in languages with many endings, such as Finnish, a lot. It makes mistakes, and each language needs rules of its own.
 lang: python
 example:
   for w in ('dogs', 'bus'):
