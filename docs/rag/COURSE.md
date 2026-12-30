@@ -6,7 +6,7 @@ The plan of the third course beside the books. Its place, its plan and its data 
 
 | Command | Does |
 |---|---|
-| `python docs/rag/world/check.py` | runs every example, task, right and wrong answer and project step in the grammar of the final book, compares each reply, and proves 49 facts about the data, each red on a broken copy (`facts.py`) |
+| `python docs/rag/world/check.py` | runs every example, task, right and wrong answer and project step in the grammar of the final book, compares each reply, and proves 67 facts about the data (`tests/rag_world.py`; the gate shows each one red on a broken copy) |
 | `python docs/rag/world/check.py --only words.hits` | one chapter or one section |
 | `py -3.12 docs/rag/world/embed.py MODEL_FOLDER` | makes the vectors again. Needs NumPy, SciPy and a copy of the model that is there already; downloads nothing |
 | `py -3.12 docs/rag/world/compare.py MODEL_FOLDER` | proves that `embed.py` works the model out rightly: against the network as its makers exported it |
@@ -84,7 +84,7 @@ In `world/files/`, 63 KB, 22 KB gzipped. Each file is small enough to read.
 
 ### 3.1 What the data has to prove
 
-`facts.py` works each of these out from the files. A broken copy for each shows that the check can fail.
+`tests/rag_world.py` works each of these out from the files. A broken copy for each shows that the check can fail.
 
 | Lesson | Shown by |
 |---|---|
@@ -344,6 +344,6 @@ One file for each chapter in `src/content/glossary/rag/`. `world/terms.json` hol
 - **The target is the running text alone**, within a fifth for a section and a tenth for a chapter. The words of the widgets come on top, and must stay below those of the text (B3). `check.py --words` prints the widget words of each section and counts 95 for a checkpoint. No section is tight in the sense that its text must be short.
 - Short sentences: at most 14 words on average in `why` and `cut`, 18 later. No "simply", "just", "easy", "of course".
 - Show a piece before you talk about it, with ` ```file name=pieces.csv ids=P01,P03 `. Then the page takes it from the file.
-- The numbers in section 4 come from the cells or from `facts.py`. Write no number that neither of them shows.
+- The numbers in section 4 come from the cells or from `tests/rag_world.py`. Write no number that neither of them shows.
 - The answers of Ivy are saved: never write "the model says" without having said so in the chapter.
 - FACTS.md 17 lists what the text must not claim.

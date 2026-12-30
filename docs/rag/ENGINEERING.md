@@ -72,7 +72,16 @@ A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well,
 
 ### Job 3. The facts as a proof of the gate
 
-**Files:** `tests/rag_world.py`, `tests/book_gate.py` (`world_of`, :830), `tests/fixtures/book_replies.rag.json`.
+**Done.** The facts are in `tests/rag_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones on the plan's own files. `facts.py` is gone; `python tests/rag_world.py` writes `hits.csv` anew, in both places, after `embed.py` or a change of `ranks.csv`. There were 49 facts, and there are 67. Each field of each file was changed once to another value of its column, 2,157 copies without the vectors, and 312 of them were seen by no fact: titles, who asks, the kinds, the paper of a piece, most answers, the headings of `rules.txt`, most lines of `heating.txt` and `visit.html`, ids that stand twice. 18 facts came for that, and four old ones became stricter. Four runs, each with other values, now leave these free, and no lesson stands on them:
+
+- the first day of the ten papers that have no year in their title, as long as it is not after 12 April 2026;
+- the wording of an answer, as long as its source, its numbers and the words that the lessons quote stay (two or fewer of 88 in a run, each time another answer about the same piece or with the same words);
+- `proof`, where another part of the same piece is taken for it;
+- one number of a vector, as long as no order of the found pieces changes (about one such change in three; a cosine that a cell prints is compared there). `embed.py` gives both files again byte for byte.
+
+`check.py` wants two or more right answers in other words for each task and step, and all wrong ones of `cells/`, in `tests/fixtures/book_replies.rag.json`: 110 right ones and 226 wrong ones stand there. No task refused a right answer. One hint in 4.7 spoke of a wrong cause when a loop left out the other kinds with `!=`; it now looks at a list only. The programs ran in the page, too (`page.mjs`, Edge): 1,055 in Python and 26 in SQL, 0 differences.
+
+**Files:** `tests/rag_world.py`, `tests/book_gate.py` (`world_of`), `tests/fixtures/book_replies.rag.json`.
 
 1. `docs/rag/world/facts.py` becomes `tests/rag_world.py` with `rules` and `BROKEN`, as `evals_world.py`: 49 facts, a broken copy for each. `full.csv` is no file of the course, so `rag_world.py` reads it from the folder where it lies (`docs/rag/world/`, after job 13 `tools/rag/`), and compares `world.sql` with what `make_sql.py` writes. Add a line to `world_of`.
 2. Then the harder question, which cost the last course a second round: **change each field of each file once** to another value of its column, and see which changes no fact notices. Those that a lesson or a task stands on get a fact. The rest is written down as free. The vectors are checked by their checksum of the text and by `hits.csv`, `ranks.csv` and the found pieces, which are worked out again from them.
@@ -116,7 +125,7 @@ Two fresh readers without the plan do chapter 7 in the page, from the text alone
 
 1. `"final": true`. The course opens from the first screen, the greeting, the palette, help and `book rag`.
 2. README, `CHANGELOG.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/COMMANDS.md`, `docs/v5/RELEASE-NOTES.md`: three courses. No new version number.
-3. `check.py` finds each block of `world/cells/` letter by letter in the chapters (it compares since the first chapter was written). Then `docs/rag/world/` goes, except what makes the vectors: `embed.py`, `compare.py`, `make_sql.py` and `full.csv` move to `tools/rag/`, for without them nobody could change a piece. In the same step their paths change to `src/content/books/rag/` (`files/`, `world.sql`), and one run of each proves it: the files come out byte for byte. The lines in the three documents that name `world/` are changed, and the path in `rag_world.py`.
+3. `check.py` finds each block of `world/cells/` letter by letter in the chapters (it compares since the first chapter was written). Then `docs/rag/world/` goes, except what makes the vectors: `embed.py`, `compare.py`, `make_sql.py` and `full.csv` move to `tools/rag/`, for without them nobody could change a piece. In the same step their paths change to `src/content/books/rag/` (`files/`, `world.sql`), and one run of each proves it: the files come out byte for byte. The lines in the three documents that name `world/` are changed. `rag_world.py` finds `tools/rag/` by itself.
 4. The whole suite (`tools/suite.sh`), Chromium and Firefox, and an old open page beside the new files.
 
 **Proof:** all green; the nine other books byte-identical to the commit before job 1; the check for names and paths over the whole difference. The push is not part of a job: the owner says so.
@@ -125,8 +134,8 @@ Two fresh readers without the plan do chapter 7 in the page, from the text alone
 
 | | Result |
 |---|---|
-| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 102 known mistakes, 233 wrong answers with their replies; 751 rules; 49 facts, each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
-| `page.mjs`, Edge | 897 Python and 20 SQL programs in the page's own engines: the same output and the same errors as here, 0 differences. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
+| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 102 known mistakes, 233 wrong answers with their replies; 1,087 rules, those of the typed answers among them; 67 facts, and the gate shows each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
+| `page.mjs`, Edge | 1,055 Python and 26 SQL programs in the page's own engines: the same output and the same errors as here, 0 differences. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
 | `leak.py` | 180 pieces against the graded questions of both tracks: nothing found; the most alike is at 0.80 |
 | `embed.py`, run again | the three files with numbers come out byte for byte |
 | `compare.py` | `embed.py` against the network that the makers exported (`model.onnx`): 150 texts, lowest cosine 1.000000, largest difference of one number 1.4e-07 |

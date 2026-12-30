@@ -16,12 +16,13 @@ or more programs, and a rule says what each program must do:
   step of a guided project                 docs/data/ENGINEERING.md 11: its answers pass every check, and each known
                                            mistake gets its own cause, and no other (tests/lib/step_checks.py)
   the data of a course (world_proof)       data: its clean tables are made again from the raw files, by the queries that it teaches;
-                                           evals: what the course says about its files is worked out from them (tests/evals_world.py)
+                                           evals: what the course says about its files is worked out from them (tests/evals_world.py);
+                                           rag: the same, and its searches run again on the saved vectors (tests/rag_world.py)
 
   python tests/book_gate.py [--book cpp]                 local g++ (CI job `cpp`)
   python tests/book_gate.py --book rust                  local rustc; cuda: nvcc and g++; hip: amdclang++ and g++
   python tests/book_gate.py --book python                CPython; sql: the page's SQLite on its tables; javascript: Node
-  python tests/book_gate.py --book data                  a course (or evals): its SQL and its Python, each on its own bench
+  python tests/book_gate.py --book data                  a course (or evals, rag): its SQL and its Python, each on its own bench
   python tests/book_gate.py --godbolt [--cache DIR]      Compiler Explorer, gcc 13.3 (or the compiler of the track)
   python tests/book_gate.py --dry-run                    no compiler and no network
 
@@ -834,6 +835,9 @@ def world_of(book):
     if book == 'evals':
         import evals_world
         return evals_world.rules, evals_world.BROKEN, 'work out from its files what it says about them'
+    if book == 'rag':
+        import rag_world
+        return rag_world.rules, rag_world.BROKEN, 'run its searches again and work out from its files what it says about them'
 
 
 def world_proof(dump, bench, show, world):

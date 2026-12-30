@@ -1,12 +1,14 @@
 """Writes world.sql from the files of the gardens, so that a table and a file cannot differ.    python docs/rag/world/make_sql.py"""
 import csv
+import io
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
 
-def world():
-    rows = {n: list(csv.DictReader(open(HERE / 'files' / f'{n}.csv', encoding='utf-8', newline=''))) for n in ('docs', 'pieces', 'questions', 'answers')}
+def world(files):
+    """`files`: {name: text} of the course, as tests/rag_world.py has them."""
+    rows = {n: list(csv.DictReader(io.StringIO(files[f'{n}.csv'], newline=''))) for n in ('docs', 'pieces', 'questions', 'answers')}
     kind = {q['id']: q['kind'] for q in rows['questions']}
     put = lambda v: 'NULL' if v is None else str(v) if isinstance(v, int) else "'" + v.replace("'", "''") + "'"
     table = lambda name, cols, data: f"CREATE TABLE {name} ({cols});\nINSERT INTO {name} VALUES\n" + ',\n'.join('(' + ','.join(map(put, r)) + ')' for r in data) + ';\n'
@@ -22,4 +24,4 @@ def world():
 
 
 if __name__ == '__main__':
-    (HERE / 'world.sql').write_text(world(), encoding='utf-8', newline='\n')
+    (HERE / 'world.sql').write_text(world({f.name: f.read_text(encoding='utf-8') for f in (HERE / 'files').iterdir()}), encoding='utf-8', newline='\n')

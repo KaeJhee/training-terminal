@@ -15,7 +15,9 @@ finished book with terms.json beside it, for only then the build is red on a lon
 As soon as a chapter stands in src/content/books/rag/, each block of its cells must stand there letter by letter. The files, the tables,
 the plan of the sections and the list of the glossary stand there already, and must be the same as here (`twice`).
 One line is added here, and a writer leaves it out: `reply:` below a `reject` is what the reader must see for that wrong answer.
-What the course says about its data is proved in facts.py, and each fact there is red on a broken copy of the data."""
+In tests/fixtures/book_replies.rag.json stand, for each task and step, also right answers that a reader would type in another way.
+They are typed there by hand, with the reply "Yes", and the gate runs them. What the course says about its data is proved in
+tests/rag_world.py, and tests/book_gate.py shows each fact red on a broken copy."""
 import argparse, contextlib, io, json, re, shutil, sys, tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -28,7 +30,7 @@ ROOT = HERE.parents[2]
 sys.path[:0] = [str(HERE), str(ROOT / 'tests'), str(ROOT / 'tests' / 'lib')]
 import book_bench
 import book_gate
-import facts
+import rag_world
 import step_checks
 
 build = book_gate.load_build()
@@ -131,6 +133,16 @@ def written():
     return out
 
 
+def typed_rules(dump, typed, mine):
+    """The file of the replies: two right answers or more for each task and step, all wrong ones of cells/*.md with the reply that stands
+    there, and nothing without a cell. `mine`: the sections that were asked for."""
+    have, cells = book_bench.typed_by_readers('rag'), [w for w in dump['widgets'] if w['kind'] == 'cell' and ('checks' in w['d'] or w['d'].get('expect'))]
+    names = {f"{w['section']}/{w['id']}" for w in cells}
+    return ([f'the replies have {x}, and there is no such task' for x in sorted(set(have) - names) if mine(x.split('/')[0])]
+            + [f'{x}: the replies want two or more right answers in other words' for x in sorted(names) if mine(x.split('/')[0]) and sum(say == 'Yes' for say in have.get(x, {}).values()) < 2]
+            + [f"{x}: the replies lack a wrong answer of the cell, or say something else to it: run check.py --only {x.split('.')[0]} --replies {REPLIES}" for x in sorted(typed) if not typed[x].items() <= have.get(x, {}).items()])
+
+
 def twice():
     """The data and the plan stand in the book, too. The two copies must be one, and none may have a file that the other lacks."""
     content = ROOT / 'src' / 'content'
@@ -167,6 +179,11 @@ def first_cause(bench, w):
         said = step_checks.cause(w['d'].get('known'), error) if error else next((f.get('cause') for f in found if f['state'] == 'fail'), '')
         return None if said else 'the untouched start fails its first check, and no `known` says why'
     return f"{w['section']}/{w['id']} start has a cause", rule
+
+
+def texts():
+    """The files and the tables, as tests/rag_world.py wants them."""
+    return {f.name: f.read_text(encoding='utf-8') for f in sorted((HERE / 'files').iterdir())}, (HERE / 'world.sql').read_text(encoding='utf-8')
 
 
 def links(plan):
@@ -327,6 +344,7 @@ def main():
             both = {at: {**{code: say for code, say in old.get(at, {}).items() if code not in typed.get(at, {})}, **typed.get(at, {})} for at in {*old, *typed}}
             both = {at: both[at] for at in sorted(both, key=lambda at: order.index(at) if at in order else len(order))}
             args.replies.write_text(json.dumps(both, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+        problems += typed_rules(dump, typed, mine)
         for lang, bench in benches.items():
             part = book_bench.by_lang(dump, lang)
             part = {**part, **{k: [x for x in part[k] if mine(x['section'])] for k in ('blocks', 'widgets', 'items')}}
@@ -339,7 +357,7 @@ def main():
         with ThreadPoolExecutor(jobs) as pool:
             problems += [f'{name}: {said}' for (name, _), said in zip(todo, pool.map(lambda x: x[1](), todo)) if said]
         if args.programs:
-            files, world, _ = facts.texts(HERE)
+            files, world = texts()
             course = {'world': world, 'setup': build.python_setup(files), 'programs': ran(dump, benches)}
             args.programs.write_text(json.dumps(course, ensure_ascii=False), encoding='utf-8', newline='\n')
         words = {sid: n for _, sid, _, n, _ in dump['words']}
@@ -348,9 +366,8 @@ def main():
             print('\n'.join(f'{sid}: {words.get(sid, 0)} in widgets, target {n}' for sid, n in target.items()))
         problems += [f'{sid}: {words[sid]} words in its widgets, more than its target of {n} (B3)' for sid, n in target.items() if words.get(sid, 0) > n]
     if not args.only:
-        files, world, full = facts.texts(HERE)
-        proved = [(what, holds()) for what, holds in facts.facts(files, world, full)]
-        problems += [f'not so: {what}' for what, true in proved if not true] + facts.red(files, world, full)
+        proved = [(what, holds()) for what, holds in rag_world.facts(*texts())]
+        problems += [f'not so: {what}' for what, true in proved if not true]
         plan = (HERE.parent / 'COURSE.md').read_text(encoding='utf-8') if (HERE.parent / 'COURSE.md').is_file() else ''
         ids = [x['id'] for x in (dump or {'blocks': [], 'widgets': []})['blocks'] + (dump or {'widgets': []})['widgets']]
         problems += [f'COURSE.md does not name `{x}`' for x in ids if f'`{x}`' not in plan]

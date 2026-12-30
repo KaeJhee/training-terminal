@@ -11,7 +11,7 @@ why. compare.py proves that the lines below work the network out as its makers e
 
     files/vectors.csv        id,crc,vector    a row for each piece and question of the gardens
     files/seed_vectors.csv   the same for the project; rows of the two files cannot be compared, for each was turned by itself
-    full.csv                 world,question,first: the first five pieces by all 1,024 numbers. facts.py compares the short rows with it
+    full.csv                 world,question,first: the first five pieces by all 1,024 numbers. tests/rag_world.py compares the short rows with it
 
 `crc` is the checksum of the text that the row belongs to (zlib.crc32). Change one letter of a text and the check is red until this ran."""
 import csv, hashlib, json, sys, unicodedata, zlib

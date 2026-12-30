@@ -2305,7 +2305,7 @@ expect:
   words 6 of 7 7 of 7
   version 0 of 5 1 of 5
 coach: \]\['(words|meaning)'\] => Both columns look at the same search now. Use `way`.
-coach: !=\s*kind => These are all the other kinds. Compare with `==`.
+coach: !=\s*kind\s*\] => These are all the other kinds. Compare with `==`.
 coach: \[q\['id'\] for => The loop below needs the whole row, not the id alone: `[q for q in asks if ...]`.
 coach: len\(asks\) => All forty questions are counted. Count those of the kind only.
 coach: mine = asks => Every kind gets the same line. Keep only the questions whose `q['kind']` is the `kind` that was given.
