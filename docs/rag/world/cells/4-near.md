@@ -5,7 +5,7 @@ title: Neighbours by meaning
 step: Imagine a map of squares. A program gives each text a place on it. The rule about dogs lands on square 6.
   grid map 5x5 at=1,1
   tile dogs "square 6" new
-step: "Puppy" lands beside it. The two words share no letters in a row, but people use them in the same places.
+step: "Puppy" lands beside it. The two words look nothing alike, but people use them in the same kinds of sentences.
   grid map 5x5 at=1,2 on=6
   tile dogs "square 6"
   tile puppy "square 7" new
@@ -70,6 +70,7 @@ code:
       vec[r['id']] = list(map(
           int, r['vector'].split()))
 
+  # Your part: this function
   def far(a, b):
       steps = [a[0] - b[0]]
       return hypot(*steps)
@@ -427,6 +428,13 @@ expect:
   Q02 86
   Q38 89
   Q23 106
+coach: print\(\s*\*?(steps|x\b|y\b|a\b|b\b|zip|list) => It helps to look. Now take this `print` out again, for the task wants three lines only.
+coach: zip\(\s*\* => `zip` wants the two lists whole, without a star. The star is for `hypot`.
+coach: \{\s*[a-z]\s*-|\bset\( => A set keeps each number only once, but two equal steps are still two steps. Take a list, with square brackets.
+coach: a\[0\]\s*-\s*b\[0\]\s+for => This takes the first pair again and again. Use the names behind `for`: `x - y`.
+coach: \b[ab]\[(\w)\][^\n]*for \1 in [ab]\b => `for x in a` gives the numbers of `a`, and not their places in the list. `zip(a, b)` brings the pairs.
+coach: \b[ab]\[\s*\d*\s*:\s*\d*\s*\] => Not all directions are in it. A place here has 96 numbers, and all of them count.
+coach: for [^\n]*\n[\s\S]*\n {4}steps\.append => `append` stands outside the loop, so it keeps the last step only. Move it in.
 coach: =\s*\[\s*a\[0\]\s*-\s*b\[0\]\s*\]\s*return hypot => That is the way in one direction only. A place here has 96 numbers, and all of them count.
 coach: [\[(=]\s*a\s*-\s*b\b => Python cannot take one whole list away from another. Go pair by pair, with `zip(a, b)`.
 coach: in\s+[(]?\s*a\s*,\s*b\b => A comma does not make pairs. `zip(a, b)` does: the first of each, the second of each, and so on.
@@ -464,27 +472,26 @@ hint: `zip(a, b)` gives pairs of numbers. The list wants `x - y` for each pair.
 ```python body id=three-arrows
 from math import hypot, sumprod
 
-def cosine(a, b):
-    long = hypot(*a) * hypot(*b)
-    return sumprod(a, b) / long
-
 a = [3, 1]
+print(a, round(hypot(*a), 2))
+
 for b in ([6, 2], [1, 3],
           [-1, 3]):
-    print(b, sumprod(a, b),
-          round(cosine(a, b), 2))
+    print(b, round(hypot(*b), 2),
+          sumprod(a, b))
 ```
 
 ```output
-[6, 2] 20 1.0
-[1, 3] 6 0.6
-[-1, 3] 0 0.0
+[3, 1] 3.16
+[6, 2] 6.32 20
+[1, 3] 3.16 6
+[-1, 3] 3.16 0
 ```
 
 ```widget cell id=finish-the-cosine
 lang: python
 title: Finish the cosine
-task: Finish `cosine`: the dot product, `sumprod(a, b)`, divided by the length of `a` and by the length of `b`. The length of `a` is `hypot(*a)`; the star hands over its numbers one by one. The loop asks which piece fits "Can I bring my puppy?". The last line compares two arrows with the same direction, one twice as long as the other.
+task: Finish `cosine`, for any two arrows `a` and `b`. So far it gives only the dot product. The last step is missing: divide by both lengths, as in the text above. The loop asks which piece fits "Can I bring my puppy?". The last line compares two arrows with the same direction, one twice as long as the other.
 code:
   import csv
   from math import hypot, sumprod
@@ -499,6 +506,7 @@ code:
       vec[r['id']] = list(map(
           int, r['vector'].split()))
 
+  # Your part: this function
   def cosine(a, b):
       return sumprod(a, b)
 
@@ -842,6 +850,11 @@ expect:
   P21 0.48
   P37 0.45
   1.0
+coach: return\s+round\( => This rounds to whole numbers, and then most pieces look the same. The program rounds when it prints.
+coach: hypot\(\s*\*\s*[(\[] => That is the way from one place to the other, as on the page before. Here the angle counts: the dot product, divided by both lengths.
+coach: \bsum\(\s*a\s*\)\s*\*\s*sum\(\s*b\s*\)[\s\S]*hypot => For the dot product, first multiply in pairs, and then add. `sumprod(a, b)` does both.
+coach: return sumprod\(a, b\)\s*\n {4}\S => The first `return` ends the function, so nothing below it runs. Take that one out.
+coach: /\s*[(]?\s*\d => A fixed number fits one certain arrow. Measure each one: `hypot(*a)` and `hypot(*b)`.
 coach: sumprod\(\s*\* => `sumprod` wants the two lists whole, without a star. The star is for `hypot`.
 coach: hypot\(\s*[ab]\s*[,)] => `hypot` wants the numbers one by one. A star in front unpacks them: `hypot(*a)`.
 coach: hypot\(\s*\*q\b => `q` is one certain question. Inside the function the two arrows are called `a` and `b`.
@@ -905,7 +918,7 @@ P30 events Flower nights
 ```widget cell id=nearest-pieces
 lang: python
 title: The nearest pieces
-task: Finish `search`: it gives the ids of the `k` pieces whose vectors have the highest cosine with the question, the best one first. The program wants three pieces for the question about a berry, two for the one about lunch, and one for the one about a nappy.
+task: Finish `search`: it gives the ids of the `k` pieces whose vectors have the highest cosine with the question, the best one first. It hands back ids alone, such as `P05`, and not whole rows. The program wants three pieces for the question about a berry, two for the one about lunch, and one for the one about a nappy.
 code:
   import csv
   from math import hypot, sumprod
@@ -927,6 +940,7 @@ code:
   ids = [p['id'] for p
          in load('pieces.csv')]
 
+  # Your part: this function
   def search(question, k):
       return ids[:k]
 
@@ -1322,11 +1336,23 @@ expect:
   Q07 P28 P41 P06
   Q11 P05 P41
   Q15 P36
+coach: def search(?![\s\S]*(load\(|pieces\s*=))[\s\S]*\bpieces\b => There is no list `pieces` in this program. Rank `ids`, with `vec[i]`.
+coach: def search[\s\S]*cosine\([^\n]*[<>] => A fixed limit does not sort the pieces, and it knows nothing about `k`. Sort `ids` by the cosine, then cut.
+coach: \[:\s*k\s*[-+] => `[:k]` stops in front of place `k`. A list begins at 0, so that is `k` pieces already.
+coach: lambda \w+:\s*-?\s*hypot\( => That is the length of a piece, and it knows nothing about the question. Sort by `cosine`.
+coach: \bq\s*=\s*question\b(?![\s\S]*vec\[q\]) => `question` is an id such as `Q07`. Its numbers are `vec[question]`.
+coach: vec\[ids\] => `ids` is the whole list. `lambda` gets one id at a time, so take `vec[i]`.
+coach: (sorted\(\s*ids\b|\bids\.sort\()[^\n]*\n?[^\n]*\n?[^\n]*vec\[\w+\[['\"]id['\"]\]\] => `ids` holds the ids alone, not whole rows. `vec[i]` is enough.
+coach: def search[\s\S]*\[['\"](head|doc|text)['\"]\]\s+for => The program wants the ids. Take `p['id']` of each row.
+coach: def search(?![\s\S]*\breturn\b) => The function hands nothing back. Put `return` in front.
+coach: def search(?![\s\S]*(append\(\s*\w+\[['\"]id['\"]\]|\[['\"]id['\"]\]\s+for\b))[\s\S]*vec\[\w+\[['\"]id['\"]\]\] => These are whole rows, and the program wants ids. Rank `ids`, with `vec[i]`, or take `p['id']` of each row at the end.
+coach: def search[\s\S]*\n {8}return\b => `return` stands in the loop, so the function ends after the first piece. Move it to the left.
+coach: \(\s*\w+\s*,\s*-?\s*cosine\( => In this pair the id stands in front, so the sort goes by the id. Put the cosine in front, or sort `ids` with a `key`.
+coach: def search(?![\s\S]*(for (?!ask\b)\w+, \w+ in|\[1\]))[\s\S]*\(\s*-?\s*cosine\([^\n]*\)\s*,\s*\w+\s*\) => Each thing in this list is a pair: a cosine and an id. Hand back the ids alone: `[i for c, i in ...]`.
 coach: (cosine|sumprod)\(\s*question|,\s*question\s*\)\s*\) => `question` is an id such as `Q07`. Its numbers are `vec[question]`.
-coach: (cosine|sumprod)\([^\n]*,\s*i\s*\) => `i` is an id such as `P05`. Its numbers are `vec[i]`.
-coach: cosine\(\s*q\b|vec\[(q|ask|['\"]\w+['\"])\] => Inside the function the question is called `question`. Its numbers are `vec[question]`.
+coach: (cosine|sumprod)\(([^()\n]*,)?\s*i\s*[,)] => `i` is an id such as `P05`. Its numbers are `vec[i]`.
+coach: ^(?![\s\S]*\bq\s*=)[\s\S]*(cosine\(\s*q\b|vec\[q\])|vec\[(ask|['\"]\w+['\"])\] => Inside the function the question is called `question`. Its numbers are `vec[question]`.
 coach: cosine\(\s*vec\[(\w+)\]\s*,\s*vec\[\1\] => This compares a text with itself. Compare the question with each piece.
-coach: vec\[(?!r\[)\w+\[['\"]id['\"]\]\] => `ids` holds the ids alone, not whole rows. `vec[i]` is enough.
 coach: key\s*=\s*-?\s*cosine => `key` wants a small function that takes one id: `lambda i: ...`.
 coach: sorted\(\s*vec\b|\bin vec\b => `vec` holds the questions and the loose sentences, too. Rank `ids`: these are the pieces alone.
 coach: =\s*ids\.sort\(|return\s+ids\.sort\( => `sort` changes the list and hands nothing back. Use `sorted(...)`, which gives a new list.
@@ -1346,10 +1372,10 @@ coach: sorted\(\s*ids\s*\) => Without a `key`, `sorted` goes by the letters of t
 coach: append\(\s*cosine|\[\s*-?\s*cosine\([^\n]*for\b => A list of cosines does not say which piece each belongs to. Sort the ids, with the cosine as `key`.
 coach: :\s*-?\s*sumprod => That is the dot product. Our vectors are rounded, so their lengths differ a little. Use `cosine`.
 coach: ^(?![\s\S]*\[:k\])(?![\s\S]*nlargest) => Nothing cuts the list yet. Keep the best ones with `[:k]`.
-coach: :\s*cosine(?![\s\S]*reverse\s*=\s*True) => `sorted` puts the smallest first, and that is the piece that fits worst. Put a minus in front.
+coach: :\s*(abs\(\s*)?cosine(?![\s\S]*reverse\s*=\s*True) => `sorted` puts the smallest first, and that is the piece that fits worst. Put a minus in front.
 syntax: vec\[\w+\]\s*\)\s*\[:k\] => A bracket of `sorted` is still open. Close it in front of `[:k]`.
 miss: Three lines, with three pieces, two and one. The best are P28 for the berry, P05 for lunch and P36 for the nappy.
-hint: Like in the example: sort by minus the cosine, then take the first `k`.
+hint: Rank `ids`, not rows: `sorted(ids, key=lambda i: ...)`, with minus the cosine. Then take the first `k`.
 ```
 
 # near.wrong Near is not true (330)
@@ -1372,26 +1398,20 @@ def cosine(a, b):
     long = hypot(*a) * hypot(*b)
     return sumprod(a, b) / long
 
-text = {r['id']: r['text'] for r
-        in load('pairs.csv')}
-for a, b in (('S1', 'S2'),
-             ('S1', 'S3')):
-    print(text[b][:34])
-    c = cosine(vec[a], vec[b])
-    print(round(c, 2))
+for b in ('S2', 'S3'):
+    c = cosine(vec['S1'], vec[b])
+    print('S1', b, round(c, 2))
 ```
 
 ```output
-Dogs are not allowed in the garden
-0.8
-You may bring your puppy to the pa
-0.69
+S1 S2 0.8
+S1 S3 0.69
 ```
 
 ```widget cell id=codes-get-lost
 lang: python
 title: Codes get lost
-task: Eight questions ask about a code, such as QG-1207. Finish the loop: `best` is the nearest piece, and `lost` collects the ids of the questions whose best piece is not the right one.
+task: Eight questions ask about a code, such as QG-1207. Finish the loop. `best` is the nearest piece: the one of `ids` with the highest cosine. The right piece stands in the row of the question, in `q['right']`. `lost` collects the ids of the questions whose best piece is another one.
 code:
   import csv
   from math import hypot, sumprod
@@ -1414,6 +1434,7 @@ code:
          in load('pieces.csv')]
 
   lost = []
+  # Your part: this loop
   for q in load('questions.csv'):
       if q['kind'] != 'code':
           continue
@@ -1800,9 +1821,21 @@ reply: The `if` stands outside the loop, so it comes only once, after the last q
 expect:
   5 lost:
   Q31 Q32 Q33 Q34 Q35
+coach: best\s*=\s*(cosine|sumprod)\( => That is one cosine, a number. `best` is the piece with the highest one: `max(ids, key=...)`.
+coach: \n +break\b => `break` ends the loop too early, and the other questions are never looked at. Take it out.
+coach: \n {4}lost\.append[\s\S]*lost\.append => Two lines with `append` are too many: the first one collects every question. Take it out.
+coach: q\[['\"](?!(id|kind|right|question)['\"])\w+['\"]\]|best\s*(!=|==|not in|in)\s*q\[['\"](question|kind) => The right piece does not stand in that column. It stands in `q['right']`.
+coach: print\(\s*\*?\s*(q\s*[,)]|q\.|list\(\s*q|load) => Good, you looked at the data. The right piece stands in `q['right']`. Now take this `print` out again, for the task wants two lines only.
+coach: ^(?![\s\S]*def search)[\s\S]*\bsearch\( => `search` belongs to another page, and this program does not know it. Here you need one piece only: `max` over `ids`, with the cosine as `key`.
 coach: ^(?![\s\S]*['\"]code['\"]) => The line about `code` is gone. Put it back, for the task is about those eight questions.
 coach: \bmin\( => `min` finds the piece that fits worst. The nearest one has the highest cosine: `max`.
 coach: max\([^\n]*\n?[^\n]*-\s*cosine => The minus turns the order round, so `max` finds the piece that fits worst. Leave the minus out.
+coach: (max|sorted)\(\s*vec\b => `vec` holds the questions, too, and each question is nearest to itself. Look among `ids`: these are the pieces alone.
+coach: lost = \[\](?![\s\S]*(best\[['\"]id['\"]\]|\)\s*\[['\"]id['\"]\]))[\s\S]*(max|sorted)\(\s*(pieces|rows|load)\b => This looks through whole rows, so `best` is a row as well. Look through `ids`, and `best` is an id.
+coach: (!=|==)\s*q\[['\"]right['\"]\]\.split\(\)\s*: => `split` makes a list, and a text is never equal to a list. Compare with `q['right']` as it is.
+coach: \n {4}if [^\n]*best[^\n]*:(?!\s*continue)[\s\S]*\n {4}lost\.append => `append` stands outside the `if`, so every question is collected. Move it in.
+coach: cosine\(\s*q\s*,|cosine\([^()\n]*,\s*q\s*\) => `q` is the whole row of the question. Its numbers are `vec[q['id']]`.
+coach: lambda\s+(\w+)\s*:\s*-?\s*cosine\(([^()]*,)?\s*\1\s*[,)] => The name behind `lambda` stands for an id such as `P25`. Its numbers stand in `vec`, under that id.
 coach: cosine\(\s*q\[ => `q['id']` is an id such as `Q31`. Its numbers are `vec[q['id']]`.
 coach: vec\[(q|['\"]id['\"]|q\[['\"](question|right|kind)['\"]\])\] => The numbers of a question stand under its id: `vec[q['id']]`.
 coach: max\(\s*ids\s*\) => Without a `key`, `max` goes by the letters of the ids. Let it go by the cosine.
@@ -1812,13 +1845,17 @@ coach: sorted\([^\n]*\n?\s*cosine[\s\S]*\[0\] => `sorted` puts the smallest firs
 coach: ^(?![\s\S]*(\[0\]|\[-1\]))[\s\S]*sorted\( => `sorted` gives a whole list. The nearest piece is one id in it, `[0]` or `[-1]`.
 coach: \bis not\b|best is\b => `is` asks whether two names stand for the same thing in memory. Compare two texts with `==`, `!=` or `in`.
 coach: best\s*(!=|==|not in|in)\s*q\[['\"]id => `best` is a piece, and `q['id']` is the question. Compare it with the right piece, `q['right']`.
+coach: (in|==|!=)\s*['\"]right['\"] => In quote marks alone, that is only a word. The right piece is `q['right']`.
+coach: ['\"]right['\"]\]\s*\[ => `q['right']` is one text, so this takes single letters out of it. Compare with the whole of it.
 coach: (in|==|!=)\s*right\b => There is no name `right`. The right piece stands in the row of the question: `q['right']`.
 coach: if (not )?best\s*: => Every question has some nearest piece. Ask whether it is the right one, `q['right']`.
 coach: \n {4}print\(\s*q|\n {8}print\( => Do not print in the loop. Collect the ids in `lost`; the last two lines print them.
 coach: \nif\b => The `if` stands outside the loop, so it comes only once, after the last question. Move it in.
 coach: lost\s*\+?=\s*(?!\s|\[) => Leave `lost` a list. `append` puts one id into it.
 coach: append\((?!\s*q\[['\"]id['\"]\]) => Collect the id of the question, `q['id']`, and nothing else.
-coach: if best (in|==)[^\n]*\s*lost => These are the questions that went well. You want the lost ones: `not in`.
+coach: if (best\s*==|q\[['\"]right['\"]\]\s*==)[^\n]*\s*lost => These are the questions that went well. You want the lost ones, so take `!=` in place of `==`.
+coach: if (best|q\[['\"]right['\"]\]) in[^\n]*\s*lost => These are the questions that went well. You want the lost ones: `not in`.
+coach: for \w+ in ids:(?![\s\S]*\b(max|sorted)\() => A loop can do it, but for each better piece it must keep two things: the cosine and the id. `max(ids, key=...)` does both in one line.
 coach: ^(?![\s\S]*\b(max|sorted)\() => Nobody looks for the nearest piece yet. Find it with `max`, then ask whether it is the right one.
 coach: ^(?![\s\S]*if [^\n]*best) => Nobody asks yet whether `best` is the right piece. Put an `if` in front of `append`.
 syntax: if best\s*=(?!=) => One `=` stores a value. To compare, write two: `==`. And you want the ones that are not right.
@@ -1876,7 +1913,7 @@ P43 10
 ```widget cell id=open-some-groups
 lang: python
 title: Open only some groups
-task: Finish `quick`: it looks at the seven guides only, takes the `many` nearest ones, and gives the ids in their groups. The program prints how often the best of these is the same as the best of all, for 40 questions, and how many pieces were read.
+task: Finish `quick`: it looks at the seven guides only, takes the `many` nearest ones, and gives the ids in their groups. Only the line with `best` needs a change. The program prints how often the best of these is the same as the best of all, for 40 questions, and how many pieces stood in the open groups.
 code:
   import csv
   from math import hypot, sumprod
@@ -1911,10 +1948,13 @@ code:
   asks = [q['id'] for q
           in load('questions.csv')]
 
+  # Your part: this function
   def quick(v, many):
       best = guides[:many]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -1964,8 +2004,10 @@ key:
       best = sorted(guides,
           key=lambda g:
           -cosine(v, vec[g]))[:many]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2062,8 +2104,10 @@ reject:
 
   def quick(v, many):
       best = guides[:many]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2113,8 +2157,10 @@ reject:
   def quick(v, many):
       best = sorted(guides, key=lambda g:
           cosine(v, vec[g]))[:many]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2164,8 +2210,10 @@ reject:
   def quick(v, many):
       best = sorted(guides, key=lambda g:
           -cosine(v, vec[g]))
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2215,8 +2263,10 @@ reject:
   def quick(v, many):
       best = sorted(guides, key=lambda g:
           -cosine(v, vec[g]))[:1]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2315,8 +2365,10 @@ reject:
 
   def quick(v, many):
       best = [near(v, guides)]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2366,8 +2418,10 @@ reject:
   def quick(v, many):
       best = sorted(guides, key=lambda g:
           -cosine(v, vec[g])[:many]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2417,8 +2471,10 @@ reject:
   def quick(v, many):
       best = sorted(ids, key=lambda g:
           -cosine(v, vec[g]))[:many]
-      return [i for g in best
-              for i in groups[g]]
+      found = []
+      for g in best:
+          found += groups[g]
+      return found
 
   for many in (1, 2, 4, 7):
       same, read = 0, 0
@@ -2480,12 +2536,18 @@ reject:
                    == near(v, ids))
       print(many, same,
             round(read / len(asks)))
-reply: That makes a list of lists. You need the ids themselves, in one list: `for i in groups[g]`.
+reply: That makes a list of lists. You need the ids themselves, in one list: `found += groups[g]`.
 expect:
   1 19 7
   2 27 16
   4 36 29
   7 40 49
+coach: for \w+ in best:[\s\S]*\n {8}found\s*=\s*\[ => Each round begins with an empty list again. Make `found` once, above the loop.
+coach: print\(\s*\*?(best|found|groups|g\b|v\b) => It helps to look. Now take this `print` out again, for the task wants four lines only.
+coach: def quick[\s\S]*\bsearch\( => `search` belongs to another page, and this program does not know it. Sort `guides` by minus the cosine with `v`.
+coach: def quick(?![\s\S]*\breturn\b) => The function hands nothing back. End it with `return found`.
+coach: found\s*\+=\s*\[?\s*g\b|(append|extend)\(\s*g\s*\) => `g` is only the name of a group. The ids in it are `groups[g]`.
+coach: def quick[\s\S]*\n {8}return\b => `return` stands in the loop, so only the first group is handed over. Move it to the left.
 coach: best\s*=\s*\[?\s*(near|max)\( => That is one guide only, whatever `many` says. Sort `guides`, and cut with `[:many]`.
 coach: cosine\(\s*v\s*,\s*[a-z]\s*\) => A guide is an id. Its numbers are `vec[g]`.
 coach: vec\[v\] => `v` holds the numbers already. Compare it with `vec[g]`.
@@ -2505,10 +2567,10 @@ coach: def quick[\s\S]*lambda \w+:\s*cosine(?![\s\S]*reverse\s*=\s*True)(?![\s\S
 coach: ^(?![\s\S]*many\])(?![\s\S]*range\(many\)) => Nothing cuts the list of guides yet. Keep the nearest ones with `[:many]`.
 coach: return (best|sorted)|return \[\s*(\w) for \2 in best\s*\] => These are the guides alone. Give all ids that stand in their groups.
 coach: return groups\[ => Only one group is handed over. Go through all guides in `best`.
-coach: \[\s*groups\[\w+\]\s+for|append\(\s*groups => That makes a list of lists. You need the ids themselves, in one list: `for i in groups[g]`.
+coach: \[\s*groups\[\w+\]\s+for|append\(\s*groups => That makes a list of lists. You need the ids themselves, in one list: `found += groups[g]`.
 coach: \n {8}\w+\s*=\s*groups\[ => Each round writes over the group before. Add to the list with `+=`.
 syntax: vec\[\w+\]\s*\)\s*\[:many\] => A bracket of `sorted` is still open. Close it in front of `[:many]`.
-miss: Four lines: how many groups are opened, for how many of 40 questions the best piece is the same, and the pieces read. With all 7 groups, it is 40 of 40.
+miss: Four lines: how many groups are opened, for how many of 40 questions the best piece is the same, and how many pieces stood in them. With all 7 groups, it is 40 of 40.
 hint: Sort `guides` by minus the cosine with `v`, and cut with `[:many]`.
 ```
 
@@ -2530,21 +2592,18 @@ def bits(text):
 def place(b):
     return crc32(b.encode()) % 512
 
-def count(text):
-    v = [0] * 512
-    for b in bits(text):
-        v[place(b)] += 1
-    return v
-
 print(*bits('tripod'))
 print(*bits('tripods'))
-print(sum(count('tripods')))
+for b in bits('tea'):
+    print(b, place(b))
 ```
 
 ```output
 <tr tri rip ipo pod od>
 <tr tri rip ipo pod ods ds>
-7
+<te 195
+tea 434
+ea> 404
 ```
 
 ```widget cell id=own-vectors
@@ -2568,6 +2627,7 @@ code:
   def place(b):
       return crc32(b.encode()) % 512
 
+  # Your part: this function
   def count(text):
       v = [0] * 512
       v[0] = 1
@@ -3032,6 +3092,11 @@ expect:
   0.12 May I use a trypod?
   0.0 And my camera stand?
   2
+coach: bits\(\s*['\"] => That counts one fixed word, whatever the text is. Use `bits(text)`.
+coach: set\(\s*bits\( => A set keeps each bit only once, so a word that stands twice counts once. Go through `bits(text)` itself.
+coach: \[\s*place\(\w+\)\s+for => That is a list of box numbers. The cosine needs all 512 boxes, with the count in each.
+coach: def count(?![\s\S]*\+)[\s\S]*for \w+ in bits\(text\):\s*print\( => This only prints the boxes, and all of them stay empty. Add 1 to `v[place(b)]`.
+coach: def count[\s\S]*\n {8}print\( => Take the `print` in the loop out again, for the task wants four lines only.
 coach: v\[0\] = 1\s*return v => Every text gets the same vector now, so all are equal. Go through `bits(text)`.
 coach: v\[0\] = 1\n[\s\S]*for \w+ in => The line `v[0] = 1` puts a 1 into every text. It was only there to begin with, so take it out.
 coach: in\s+bits\s*: => `bits` alone is the function. Hand it the text: `bits(text)`.
@@ -3089,7 +3154,7 @@ Q05 | P15 P34 | P17 P13
 ```widget cell id=by-kind-of-question
 lang: python
 title: One table for each kind
-task: Finish `share`: how many questions of one kind have the right piece at place 1, and how many such questions are there? At the start, `mine` holds all 40. The table shows words first, then meaning.
+task: Finish `share`: how many questions of one kind have the right piece at place 1, and how many such questions are there? At the start, `mine` holds all 40. In the table, each line is a kind of question. The two columns are the two searches: by words, then by meaning.
 code:
   import csv
 
@@ -3102,6 +3167,7 @@ code:
            in load('ranks.csv')}
   asks = load('questions.csv')
 
+  # Your part: this function
   def share(way, kind):
       mine = asks
       hits = 0
@@ -3113,11 +3179,13 @@ code:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 key:
   import csv
 
@@ -3142,11 +3210,13 @@ key:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 accept:
   import csv
 
@@ -3173,11 +3243,13 @@ accept:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reject:
   import csv
 
@@ -3201,11 +3273,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: Every kind gets the same line. Keep only the questions whose `q['kind']` is the `kind` that was given.
 reject:
   import csv
@@ -3231,11 +3305,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: These are all the other kinds. Compare with `==`.
 reject:
   import csv
@@ -3261,11 +3337,13 @@ reject:
       n = len(asks)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: All forty questions are counted. Count those of the kind only.
 reject:
   import csv
@@ -3291,11 +3369,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: The loop below needs the whole row, `q`, not one part of it.
 reject:
   import csv
@@ -3321,11 +3401,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: Both columns look at the same search now. Use `way`.
 reject:
   import csv
@@ -3351,11 +3433,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: One `=` stores a value. To compare, write two: `==`.
 reject:
   import csv
@@ -3381,11 +3465,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: In a list like this the `if` stands at the end, behind `for q in asks`.
 reject:
   import csv
@@ -3411,11 +3497,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: That is one fixed kind. Compare with `kind`, the one that was handed over.
 reject:
   import csv
@@ -3441,11 +3529,13 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: In quote marks, `'kind'` is only a word. The kind that was handed over is `kind`.
 reject:
   import csv
@@ -3473,19 +3563,31 @@ reject:
       n = len(mine)
       return f'{hits} of {n}'
 
+  print('kind | words | meaning')
   for kind in ('meaning', 'code',
                'words', 'version'):
       print(kind,
             share('words', kind),
-            share('meaning', kind))
+            share('meaning', kind),
+            sep=' | ')
 reply: Each round makes a new list, so only the last question is left. Use `append`.
 expect:
-  meaning 3 of 11 8 of 11
-  code 8 of 8 3 of 8
-  words 6 of 7 7 of 7
-  version 0 of 5 1 of 5
+  kind | words | meaning
+  meaning | 3 of 11 | 8 of 11
+  code | 8 of 8 | 3 of 8
+  words | 6 of 7 | 7 of 7
+  version | 0 of 5 | 1 of 5
+coach: \br\s+in\s+right => `r` holds up to ten ids in one text. Place 1 is the first of them, `r[:3]`.
+coach: \br\[(:\s*(?!3\b)\d+|\d+)\] => An id such as `P09` has three signs, so place 1 is `r[:3]`.
+coach: \[\s*kind\s+for => That fills the list with the name of the kind. The loop below needs the whole row, `q`.
+coach: print\(\s*(mine|q\b|asks|hits|r\b|right|len) => It helps to look. Now take this `print` out again, for the task wants the table only.
+coach: :\s*break\b => `break` ends the loop at the first question of another kind. Build `mine` with the questions of this kind instead.
+coach: \bn\s*=\s*hits\b => That counts the hits only. `n` is the number of questions of this kind, so `len(mine)`.
+coach: \bin\s+r\s*: => That looks at all ten places. Only the first id counts here, and that is `r[:3]`.
 coach: \]\['(words|meaning)'\] => Both columns look at the same search now. Use `way`.
-coach: !=|if\s+not\s+q\[ => These are all the other kinds. Compare with `==`.
+coach: mine = asks\s*\n[\s\S]*for q in mine:[\s\S]*(q\[['\"]kind['\"]\]\s*(!=\s*kind\s*:\s*continue|==\s*kind\s*(:(?!\s*continue)|and\b))|kind\s*==\s*q\[['\"]kind['\"]\]\s*(:(?!\s*continue)|and\b))[\s\S]*hits \+= 1[\s\S]*len\((mine|asks)\) => The hits are right now, but `n` still counts all 40 questions. Keep the questions of this kind in `mine` already, above the loop.
+coach: ==\s*(kind|q\[['\"]kind['\"]\])\s*:\s*continue => This passes over the very kind that you want. `continue` belongs to the others.
+coach: (!=\s*(kind|q\[)|if\s+not\s+q\[)(?![^\n]*:\s*continue) => These are all the other kinds. Compare with `==`.
 coach: \[\s*q\[['\"]\w+['\"]\]\s+for|append\(\s*q\[ => The loop below needs the whole row, `q`, not one part of it.
 coach: \{\s*q\s+for => Python cannot put rows into a set. Make a list, with square brackets.
 coach: \(\s*q\s+for => `len` cannot count that. Make a list, with square brackets.
@@ -3502,12 +3604,12 @@ coach: if\s+['\"]kind['\"] => In quote marks alone that is only a word. The kind
 coach: ==\s*['\"]kind['\"] => In quote marks, `'kind'` is only a word. The kind that was handed over is `kind`.
 coach: ==\s*['\"] => That is one fixed kind. Compare with `kind`, the one that was handed over.
 coach: ==\s*way\b => `way` is the search, words or meaning. Compare with `kind`.
-coach: if[^\n]*q\[['\"](?!kind['\"])\w+['\"]\] => The kind has a column of its own: `q['kind']`.
+coach: for q in asks:?\s*if[^\n]*q\[['\"](?!kind['\"])\w+['\"]\] => The kind has a column of its own: `q['kind']`.
 coach: len\(asks\) => All forty questions are counted. Count those of the kind only.
-coach: mine = asks\s*\n => Every kind gets the same line. Keep only the questions whose `q['kind']` is the `kind` that was given.
+coach: ^(?![\s\S]*for q in mine:[\s\S]*\bkind\s*[:=])(?![\s\S]*for q in mine:[\s\S]*=\s*kind\b)[\s\S]*mine = asks\s*\n => Every kind gets the same line. Keep only the questions whose `q['kind']` is the `kind` that was given.
 coach: ^(?![\s\S]*(==|in)\s*kind)(?![\s\S]*\bkind\s*==) => Nothing compares the kind of a question with `kind` yet.
 syntax: ['\"]\]\s*=\s*kind => One `=` stores a value. To compare, write two: `==`.
 syntax: \[\s*if\b => In a list like this the `if` stands at the end, behind `for q in asks`.
-miss: Four lines, each for another kind. Words win for codes, meaning wins for meaning.
+miss: Below the head of the table stand four lines, each for another kind. Words win for codes, meaning wins for meaning.
 hint: A list with an `if`: `[q for q in asks if ...]`.
 ```

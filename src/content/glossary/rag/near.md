@@ -14,7 +14,7 @@ id: embedding-model
 term: embedding model
 also: embedding models
 section: near.place
-def: A program that turns a text into a row of numbers. It was trained on many pairs of texts that belong together. Each model has a map of its own, so rows of two models must never be compared.
+def: A program that turns a text into a row of numbers. Its training moved texts that belong together closer, and others apart. Never compare rows of two models, unless their maker says that they share one map.
 lang: python
 example:
   row_a = ('model 1', [7, 2])
@@ -59,7 +59,7 @@ id: dense-retrieval
 term: dense retrieval
 also: search by meaning, semantic search
 section: near.search
-def: A search by meaning. The question and all pieces get a vector from the same model, and the pieces with the highest cosine come first. It finds other words for the same thing, but often misses codes.
+def: A search by meaning. The question and all pieces get a vector from the same model, and the nearest pieces come first, mostly by their cosine. It finds other words for the same thing, but often misses codes.
 lang: python
 example:
   score = {'P03': .63, 'P37': .45}
@@ -80,7 +80,7 @@ see: cosine, vector
 id: similar-not-true
 term: similar, not true
 section: near.wrong
-def: Two texts can lie close together and say opposite things. A high cosine shows only that both speak of the same thing. It cannot tell true from false, allowed from forbidden, or a new rule from an old one.
+def: Two texts can lie close together and say opposite things. A high cosine shows at best that both speak of the same thing. It cannot tell true from false, allowed from forbidden, or a new rule from an old one.
 lang: python
 example:
   a = 'Dogs are allowed.'
@@ -123,8 +123,9 @@ see: vector-index, ann, hnsw
 
 id: hnsw
 term: HNSW
+also: hierarchical navigable small world
 section: near.index
-def: An index that links each vector to some of its neighbours. A search jumps along these links, closer each time, and stops when no neighbour is nearer. It is fast, needs more memory than IVF, and can miss the nearest one.
+def: An index that links each vector to some of its neighbours. A search jumps along the links and keeps a short list of the best rows. It stops when nothing left is nearer than the last of them. It needs more memory than IVF.
 lang: python
 example:
   links = {'P01': ['P03', 'P02']}
