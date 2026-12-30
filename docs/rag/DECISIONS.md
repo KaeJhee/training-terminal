@@ -14,17 +14,17 @@ Not open in any job: the id `rag`; a title with RAG in it; one book of about sev
 
 **3. The vectors are real, and saved.** Weighed: numbers made up by hand (they would show what the author wants, and the course would lie about its main point); vectors counted from letters (they hold no meaning, and 4.6 says so); a small model in the page (tens of megabytes, a connection, a library). So a real model ran once. What it finds and misses is what the course teaches, also where that spoils a nice lesson: meaning finds the name Nilufar, three of eight codes come out right all the same, and the mix does not clearly pay.
 
-**4. 96 and 54 numbers, chosen by closeness to the full model.** 1,024 numbers for 96 texts would be about 400 KB. The number of directions was chosen by how well the cosines and the order agree with the full model, **not by the marks of the course**. Choosing the number that makes the lesson look best would be the fault that `e:cases.leak` warns of. All texts of one world are turned together. That is right for a fixed collection and would be wrong for a live one, and 4.1 does not present it as a method.
+**4. 96 and 54 numbers: as many as there are texts.** 1,024 numbers for 96 texts would be about 400 KB. But 96 texts never need more than 96 directions, so turning loses nothing, and only the rounding to whole hundredths costs a little (0.014 at most). An earlier trial (FACTS.md 13) used 64 for 60 texts, by the same rule. Where a number of directions must be chosen, it is chosen by closeness to the full model, **not by the marks of the course**. Choosing the number that makes the lesson look best would be the fault that `e:cases.leak` warns of. All texts of one world are turned together. That is right for a small and fixed collection. With a million texts it would save nothing or lose something, and a new text could not be added. 4.1 says so and does not present it as a method.
 
 **5. The model that is in the cache.** WhereIsAI/UAE-Large-V1, with an MIT licence. Nothing was downloaded. `embed.py` runs it with NumPy alone, checks the file by its checksum, and gives the same bytes again. Another model would give other numbers and the same lessons, probably; that was not tried.
 
 **6. Forty questions, nine kinds.** Enough to show a kind, too few to prove a small gain. The course uses this: 5.5 is about 20 against 22 of 36. The mended search is chosen on the same questions, so 7.4 tests the same idea on ten new ones.
 
-**7. "The mix does not pay here."** Many texts say that mixing always helps. Our numbers do not show it, and the sign test says so. We did not change the data until it did. The text gives both: the reason why it often helps, and the measure that it did not here.
+**7. "The mix does not pay here."** Many texts say that mixing always helps. Our numbers do not show it, and the sign test says so. What is meant is the mix of two *whole* lists. Our code rule is a small search by words, so the mended search is a hybrid as well, and 5.4 says so. Alone, the filter (23 of 36, p 0.25) and the codes (25, p 0.06) do not pass the test either; together they do (28, p 0.008). The filter needs no test: it is a rule about rights and dates. We did not change the data until it did. The text gives both: the reason why it often helps, and the measure that it did not here.
 
 **8. Ties in the mix are broken by the id.** Otherwise the result depends on which list is handed over first, and a learner with a right program gets another number.
 
-**9. No workshops.** The earlier courses have one for each chapter. Here the project repeats every chapter on other papers, with 84 known mistakes and their causes. Seven more tasks would cost about 1,500 words, and the space went to 3.5, 4.4, 5.5 and 6.5.
+**9. No workshops.** The earlier courses have one for each chapter. Here the project repeats every chapter on other papers, with 102 known mistakes and their causes. A workshop of the course on testing has 260 to 350 words of text, so seven would cost about 2,000. With 14,480 words planned and nine percent growth, that is more than the 17,000 allowed.
 
 **10. A plain rule in place of a second model** (5.4). A cross-encoder cannot run in the page, and saved marks from one would be a table to look at. The rule "the asked code is in the piece" is real, can be typed, and mends a real fault. The text says that it only stands in.
 
@@ -61,7 +61,28 @@ Not open in any job: the id `rag`; a title with RAG in it; one book of about sev
 | the names of tools that measure | they define the same word differently; the course prints its formula |
 | a lesson on agents | one short passage in 6.7; it is a subject of its own |
 
+## After the review of the plan: cured in another way than proposed
+
+Three readers looked at the plan: a learner, an expert and a builder. Every finding was tried first. Nearly all held. These were mended in another way, or not at all:
+
+| Finding | What was done, and why |
+|---|---|
+| Q14 is marked right, and part of it is invented | The data stays. Right and backed now have a rule each (6.4): Q14 is the clean case of "right, not backed", for nothing speaks against the addition. Q35 is the lucky one, Q07 the one that goes against a paper. The word "lucky" is gone from the column and from the id |
+| precision divides by what came back | The task divides by 3, as the text says. The other formula is a wrong answer with a reply of its own, for some tools use it |
+| no trial of the size of a piece | One was made, as a second example in 3.5, where the measures are known, and not in 2.3. The result is as it came: 20, 40 and 80 words find about the same once the same number of words is handed over. The questions got a column `proof` for it |
+| no program joins the parts | It is the last example of 7.7, for one guest and one of the staff, and no new task |
+| the leaks in the report are typed in | The given code counts them. A secret told without its piece cannot be counted, and 7.7 says so |
+| A19 is called "missing" though K23 holds it | The cause stays, and its name now says for whom: no paper that *this asker* may read. A cause of its own would need a second list of right pieces |
+| two mistakes in 7.1 get the wrong cause | Both end in the same error message, so the page cannot tell them apart. One cause now names both |
+| `start` cannot be seen in the output of 2.6 | There it is asked for in words (`needs`). 5.3 tries the borders with made-up papers. New papers in the data would have changed every number of the course |
+| 7.1 and 4.1 have room for about 80 or 110 words only | Not so. The targets count the running text alone, and widget words come on top. The note that said otherwise is gone. The two got 30 and 40 words more, for what they now explain |
+| 7.4 accepts a look through the whole library | Two answers: 5.4 has a line in its output that shows it, 7.4 a check of its own |
+| the list of small words should throw "not" away, as many do | The file stays, and 3.2 says that ours differs and why |
+| the vectors were never compared with a second program | Done without a download: the makers' folder also holds their exported network, and `compare.py` works it out step by step. All 150 texts agree. A comparison in a rented or installed package is no longer needed |
+| the card on the home screen would be too full | It has room for five courses. The test shows five of which three are invented, so one of these goes (job 2) |
+| "80 words of text" in job 10 | The same mistake as above, mended in both places |
+
 ## Still open, and not in the way
 
-- **A second run by an independent program.** `embed.py` computes the model itself. That it does so rightly is shown by sensible neighbours and by the trial in FACTS.md 13, not by a second program with the same model. Such a comparison needs a package that is not on this computer, so somebody would have to agree to a download. The lessons do not depend on it: the facts are proved on the numbers as they are.
-- The word count after writing. The plan has 14,240, and the limit of 17,000 leaves room for a growth of nineteen percent.
+- **The cutting into word pieces** in `embed.py` was not run beside another program; its list of pieces and its rules are those of `tokenizer.json`, and the texts are plain English. A mistake there would move a vector a little and no fact of the course, for the facts are proved on the numbers as they are.
+- The word count after writing. The plan has 14,480, and the limit of 17,000 leaves room for a growth of seventeen percent.

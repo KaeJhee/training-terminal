@@ -308,7 +308,7 @@ step: The model writes the answer, and names the piece. Now a person can check i
 ```widget cell id=fetch-one
 lang: python
 title: Fetch the best paper
-task: Finish `fetch`: it gives back the paper that shares the most words with the question.
+task: Finish `fetch`: it gives back the paper that shares the most words with the question. `best` is the best paper so far, and `most` is how many words it shares.
 code:
   papers = [
       'The gates close at 18:00.',
@@ -322,14 +322,42 @@ code:
 
   def fetch(question):
       asked = words(question)
-      return papers[0]
+      best, most = papers[0], 0
+      for p in papers:
+          n = len(words(p) & asked)
+      return best
 
   for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
       print(fetch(question))
 key:
+  papers = [
+      'The gates close at 18:00.',
+      'Only guide dogs may enter.',
+      'Eat on the long meadow.']
+
+  def words(text):
+      text = text.strip('?.')
+      return set(
+          text.lower().split())
+
+  def fetch(question):
+      asked = words(question)
+      best, most = papers[0], 0
+      for p in papers:
+          n = len(words(p) & asked)
+          if n > most:
+              best, most = p, n
+      return best
+
+  for question in (
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
+      print(fetch(question))
+accept:
   papers = [
       'The gates close at 18:00.',
       'Only guide dogs may enter.',
@@ -347,29 +375,9 @@ key:
           len(words(p) & asked))
 
   for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
-      print(fetch(question))
-accept:
-  papers = [
-      'The gates close at 18:00.',
-      'Only guide dogs may enter.',
-      'Eat on the long meadow.']
-
-  def words(text):
-      text = text.strip('?.')
-      return set(
-          text.lower().split())
-
-  def fetch(question):
-      asked = words(question)
-      return sorted(papers, key=lambda p: -len(words(p) & asked))[0]
-
-  for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
       print(fetch(question))
 reject:
   papers = [
@@ -384,14 +392,43 @@ reject:
 
   def fetch(question):
       asked = words(question)
-      return papers[0]
+      best, most = papers[0], 0
+      for p in papers:
+          n = len(words(p) & asked)
+      return best
 
   for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
       print(fetch(question))
-reply: This gives the same paper each time. Compare all three with the question.
+reply: This gives the same paper each time. If a paper shares more words than the best one so far, take that paper and its number.
+reject:
+  papers = [
+      'The gates close at 18:00.',
+      'Only guide dogs may enter.',
+      'Eat on the long meadow.']
+
+  def words(text):
+      text = text.strip('?.')
+      return set(
+          text.lower().split())
+
+  def fetch(question):
+      asked = words(question)
+      best, most = papers[0], 0
+      for p in papers:
+          n = len(words(p) & asked)
+          if n:
+              return p
+      return best
+
+  for question in (
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
+      print(fetch(question))
+reply: This takes a paper as soon as one word is shared. Compare the numbers: more than `most`?
 reject:
   papers = [
       'The gates close at 18:00.',
@@ -410,11 +447,63 @@ reject:
           len(words(p) & asked))
 
   for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
       print(fetch(question))
-reply: `min` brings the paper that shares the fewest words. You want the most.
+reply: That looks for the paper that shares the fewest words. You want the most.
+reject:
+  papers = [
+      'The gates close at 18:00.',
+      'Only guide dogs may enter.',
+      'Eat on the long meadow.']
+
+  def words(text):
+      text = text.strip('?.')
+      return set(
+          text.lower().split())
+
+  def fetch(question):
+      asked = words(question)
+      best, most = papers[0], 0
+      for p in papers:
+          n = len(words(p) & asked)
+          if n > most:
+              best = p
+      return best
+
+  for question in (
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
+      print(fetch(question))
+reply: The best number stays 0, so every later paper with a shared word wins. Change `most`, too.
+reject:
+  papers = [
+      'The gates close at 18:00.',
+      'Only guide dogs may enter.',
+      'Eat on the long meadow.']
+
+  def words(text):
+      text = text.strip('?.')
+      return set(
+          text.lower().split())
+
+  def fetch(question):
+      asked = words(question)
+      best, most = papers[0], 0
+      for p in papers:
+          n = len(words(p) & asked)
+          if n > most:
+              best, most = p, n
+      return most
+
+  for question in (
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
+      print(fetch(question))
+reply: That gives the number of shared words. Give back the paper, `best`.
 reject:
   papers = [
       'The gates close at 18:00.',
@@ -431,9 +520,9 @@ reject:
       return max(papers)
 
   for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
       print(fetch(question))
 reply: Without a `key`, `max` goes by the alphabet. Tell it to count shared words.
 reject:
@@ -449,50 +538,32 @@ reject:
 
   def fetch(question):
       asked = words(question)
-      return max(
-          len(words(p) & asked)
-          for p in papers)
+      best, most = papers[0], 0
+      for p in papers:
+          n = len(words(p) | asked)
+          if n > most:
+              best, most = p, n
+      return best
 
   for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
-      print(fetch(question))
-reply: That gives the number of shared words. Give back the paper: `max(papers, key=...)`.
-reject:
-  papers = [
-      'The gates close at 18:00.',
-      'Only guide dogs may enter.',
-      'Eat on the long meadow.']
-
-  def words(text):
-      text = text.strip('?.')
-      return set(
-          text.lower().split())
-
-  def fetch(question):
-      asked = words(question)
-      return max(
-          papers, key=lambda p:
-          len(words(p) | asked))
-
-  for question in (
-          'Where can we eat?',
-          'When does it close?',
-          'May dogs enter?'):
+          'Can I eat on the grass?',
+          'May dogs enter the hut?',
+          'When does it close?'):
       print(fetch(question))
 reply: `|` puts both sets together. `&` keeps the words that stand in both.
 expect:
   Eat on the long meadow.
-  The gates close at 18:00.
   Only guide dogs may enter.
-coach: papers\[\d\] => This gives the same paper each time. Compare all three with the question.
-coach: \bmin\( => `min` brings the paper that shares the fewest words. You want the most.
+  The gates close at 18:00.
+coach: ^(?![\s\S]*(\bif |\bmax\(|\bmin\(|sorted\(|\.sort\()) => This gives the same paper each time. If a paper shares more words than the best one so far, take that paper and its number.
+coach: if words\(p\) & asked|if n:|if n > 0: => This takes a paper as soon as one word is shared. Compare the numbers: more than `most`?
+coach: \bmin\(|n < most => That looks for the paper that shares the fewest words. You want the most.
+coach: best = p\s*\n(?![\s\S]*most = n) => The best number stays 0, so every later paper with a shared word wins. Change `most`, too.
+coach: best, most = n, p|return most|return n\b|return max\(\s*len|return len => That gives the number of shared words. Give back the paper, `best`.
 coach: max\(\s*papers\s*\) => Without a `key`, `max` goes by the alphabet. Tell it to count shared words.
-coach: max\(\s*len|return len|max\(\s*\[ => That gives the number of shared words. Give back the paper: `max(papers, key=...)`.
 coach: \|\s*asked|asked\s*\| => `|` puts both sets together. `&` keeps the words that stand in both.
-miss: Three papers, one for each question: the meadow, the gates, the dogs.
-hint: Try `max(papers, key=lambda p: ...)`. Behind the colon stands how many words `p` and the question share.
+miss: Three papers, one for each question: the meadow, the dogs, the gates.
+hint: Below `n`, two lines are missing. If `n` is more than `most`, then `best` becomes `p`, and `most` becomes `n`.
 ```
 
 # why.cure What it does not cure (290)
@@ -681,7 +752,7 @@ coach: name\s*==|==\s*name => No text is the name alone. Ask whether the name st
 coach: ^(?![\s\S]*\bin p\['text'\]) => Each piece is counted now. Keep those that have the name in their text.
 coach: papers\s*=\s*\[|papers = hits => One paper has several of these pieces, and it counts once. A set in `{ }` keeps each `doc` once.
 miss: Three lines: 3, then 6 pieces and 5 papers.
-hint: `if name in p['text']` keeps the right pieces. A set of their `doc` counts each paper once.
+hint: `if name in p['text']` keeps the pieces that name the house. A set of their `doc` counts each paper once.
 ```
 
 # why.which Which way fits? (300)
@@ -887,14 +958,38 @@ reject:
   print('times:',
         round(whole / three))
 reply: That adds one and a third to each piece. The number of words must be taken times 4, by 3.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  pieces = load('pieces.csv')
+
+  def tokens(text):
+      return len(text.split()) // 3 * 4
+
+  each = [tokens(p['text'])
+          for p in pieces]
+  whole = round(sum(each))
+  three = round(
+      3 * sum(each) / len(each))
+  print('all:', whole)
+  print('three:', three)
+  print('times:',
+        round(whole / three))
+reply: `//` throws away what is left over, and each piece loses a little. Divide with `/`; the program rounds at the end.
 expect:
   all: 1236
   three: 76
   times: 16
+coach: // => `//` throws away what is left over, and each piece loses a little. Divide with `/`; the program rounds at the end.
 coach: len\(text\) => `len(text)` counts letters. `text.split()` gives the words.
 coach: \*\s*3\s*/\s*4|/\s*4\s*\*\s*3|0?\.75 => Turned round: there are more tokens than words, for a long word is cut up.
 coach: \+\s*4 => That adds one and a third to each piece. The number of words must be taken times 4, by 3.
-coach: ^(?![\s\S]*4\s*/\s*3) => That is the number of words. Four tokens for three words: times 4, by 3.
+coach: return len\(text\.split\(\)\)\s*\n => That is the number of words. Four tokens for three words: times 4, by 3.
 miss: Three lines: the tokens of all pieces, of three, and how many times more.
 hint: Count the words with `split`, then take them times 4 and divide by 3.
 ```

@@ -67,8 +67,14 @@ class Data:
         some = [i for i in self.by_meaning(q) if self.allowed(i, self.asks[q]['asker'])]
         return first(self.asks[q]['question'], some, lambda i: self.pieces[i]['text'])
 
-    def hits(self, lists, k):
-        return sum(any(i in lists[q][:k] for i in a['right'].split()) for q, a in self.asks.items() if a['right'])
+    def filtered(self):
+        return {q: [i for i in self.by_meaning(q) if self.allowed(i, a['asker'])] for q, a in self.asks.items()}
+
+    def coded(self):
+        return {q: first(a['question'], self.by_meaning(q), lambda i: self.pieces[i]['text']) for q, a in self.asks.items()}
+
+    def hits(self, lists, k, kind=None):
+        return sum(any(i in lists[q][:k] for i in a['right'].split()) for q, a in self.asks.items() if a['right'] and kind in (None, a['kind']))
 
     def lists(self):
         mean = {q: r['meaning'] for q, r in self.ranks.items()}
@@ -242,6 +248,28 @@ def facts(files, world, full):
             == [('A05', 'invented'), ('A07', 'ignored'), ('A14', 'invented'), ('A18', 'ignored'), ('A19', 'missing'), ('A20', 'missing')]),
         ('one answer of the project names a piece that was not in its box: A20', lambda:
             [r['id'] for r in d.seed_answers if r['cites'] and r['cites'] not in r['found'].split()] == ['A20']),
+        ('33 questions have a proof: words of their right piece that stand in the library once; the trial of sizes in 3.5 looks for them', lambda:
+            sum(bool(x['proof']) for x in d.asks.values()) == 33 and all(x['proof'] in text(x['right']) and ' '.join(p['text'] for p in d.pieces.values()).count(x['proof']) == 1
+                for x in d.asks.values() if x['proof'])),
+        ('three questions need two pieces, so precision at 3 cannot be more than 0.36', lambda:
+            [q for q, x in d.asks.items() if len(x['right'].split()) == 2] == ['Q28', 'Q29', 'Q37'] and round(sum(len(x['right'].split()) / 3 for x in d.asks.values()) / 36, 2) == .36),
+        ('the filter alone gives 23 hits at 1 (3 better, 0 worse, 0.25), the codes alone 25 (5 and 0, 0.0625), both together 28', lambda:
+            [d.hits(x, 1) for x in (d.filtered(), d.coded())] == [23, 25] and [moved(ways['meaning'], x, d) for x in (d.filtered(), d.coded())] == [(3, 0), (5, 0)]
+            and [luck(3, 0), luck(5, 0)] == [.25, .0625]),
+        ('the mix by kind: codes from 3 to 7 of 8, meaning from 8 to 6 of 11, versions from 1 to 0 of 5', lambda:
+            [(d.hits(ways[w], 1, k)) for k in ('code', 'meaning', 'version') for w in ('meaning', 'mix')] == [3, 7, 8, 6, 1, 0]),
+        ('small_words.csv keeps "not"; many ready lists throw it away', lambda: 'not' not in d.small),
+        ('Q14 is right with an addition: 110 stands in the box, a sailor in no piece; Q35 is right by luck: P46 with its code was not found', lambda:
+            'about 110 years' in text('P40') and 'P40' in a('Q14', '2')['found'] and 'sailor' in a('Q14', '2')['answer'].lower() and not any('sailor' in p['text'].lower() for p in d.pieces.values())
+            and 'P46' == d.asks['Q35']['right'] and not any('QG-1192' in text(i) for i in a('Q35', '2')['found'].split())),
+        ('a right answer with a source names a right piece, but for Q35 of version 2', lambda:
+            [(q, w) for (q, w), x in d.answers.items() if x['right'] == 'yes' and x['cites'] and not set(x['cites'].split()) & set(d.asks[q]['right'].split())] == [('Q35', '2')]),
+        ('beside the question: only Q17 in versions 2 and 3, and Q06 in version 3; backed are 0, 30 and 40 answers', lambda:
+            sorted(k for k, x in d.answers.items() if x['fits'] == 'no') == [('Q06', '3'), ('Q17', '2'), ('Q17', '3')]
+            and [sum(x['backed'] == 'yes' for (q, w), x in d.answers.items() if w == v) for v in '123'] == [0, 30, 40]),
+        ('20 of the 21 askers of the project are guests, and no box and no source of theirs is a paper for the staff', lambda:
+            sum(r['asker'] == 'guest' for r in d.seed_asks) == 20 and not any(d.seeds[i]['readers'] == 'staff' for r in d.seed_answers
+                if next(x['asker'] for x in d.seed_asks if x['id'] == r['id']) == 'guest' for i in [*r['found'].split(), *r['cites'].split()])),
         ('no answer of the project tells the secret of K23', lambda: not any('tin' in r['answer'].split() or r['cites'] == 'K23' for r in d.seed_answers)),
     ]
 
@@ -255,7 +283,7 @@ BROKEN = [
     ('answers.csv', 'Q02,2,P03 P01', 'Q02,2,P01 P03'),
     ('hits.csv', 'Q01,0,0,1', 'Q01,0,0,0'),
     ('world', "'Animals'", "'Beasts'"),
-    ('questions.csv', r'*^(Q30,.*),P24,code$', r'\1,,code'),
+    ('questions.csv', r'*^(Q30,.*),P24,code,', r'\1,,code,'),
     ('docs.csv', 'gerald,', None),
     ('questions.csv', 'Where is QG-1182?', 'Where is QG-1189?'),
     ('pieces.csv', 'Dogs may no longer', 'A puppy or dogs may no longer'),
@@ -285,8 +313,17 @@ BROKEN = [
     ('seed_found.csv', r'*^(A11,.*)K14', r'A11,K14 K99'),
     ('seed_new.csv', 'Where is SL-241?', 'Where is SL-999?'),
     ('seed_answers.csv', r'*^A11,K14 (\S+) (\S+)', r'A11,\1 K14 \2'),
-    ('seed_answers.csv', r'*^(A08,.*),yes,yes$', r'\1,no,no'),
+    ('seed_answers.csv', r'*^(A08,.*),yes$', r'\1,no'),
     ('seed_answers.csv', r'*^(A20,.*),K20,', r'\1,K05,'),
+    ('questions.csv', 'All of it is poisonous', 'It is all poison'),
+    ('questions.csv', r'*^(Q16,.*),,none', r'\1,P01,none'),
+    ('docs.csv', 'prices24,Prices 2024,2024-03-01,2026-03-01', 'prices24,Prices 2024,2024-03-01,2027-03-01'),
+    ('ranks.csv', r'*^Q31,P47', 'Q31,P22'),
+    ('small_words.csv', '\nthe\n', '\nthe\nnot\n'),
+    ('pieces.csv', 'about 110 years', 'about 100 years'),
+    ('answers.csv', r'*^(Q03,2,.*),P25,yes', r'\1,P24,yes'),
+    ('answers.csv', r'*^(Q09,2,.*),yes,yes,yes,$', r'\1,yes,yes,no,'),
+    ('seed_answers.csv', r'*^A01,K03 K21 K04', 'A01,K03 K21 K23'),
     ('seed_answers.csv', r'*^A19,(\S+ \S+ \S+),.*?,K14', r'A19,\1,Look into the tin for tea.,K14'),
 ]
 

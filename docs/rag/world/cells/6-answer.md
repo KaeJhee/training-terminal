@@ -68,12 +68,10 @@ code:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 key:
   import csv
 
@@ -102,12 +100,10 @@ key:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 accept:
   import csv
 
@@ -135,14 +131,10 @@ accept:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
-needs: Two line ends make an empty line. Join the parts with `'\n\n'`.
-  '\n\n'
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 reject:
   import csv
 
@@ -168,12 +160,10 @@ reject:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 reply: No piece is in the box yet. Go through `ids`, and add id and text of each.
 reject:
   import csv
@@ -203,12 +193,10 @@ reject:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 reply: The model cannot name a piece whose id it does not see. Put `[{i}]` in front.
 reject:
   import csv
@@ -238,12 +226,10 @@ reject:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 reply: That is the id alone. The text of the piece belongs behind it.
 reject:
   import csv
@@ -272,12 +258,10 @@ reject:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 reply: The question stands before the pieces here. Put it at the end, where our rule expects it.
 reject:
   import csv
@@ -307,12 +291,10 @@ reject:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
 reply: Only the best piece is in the box. The task wants all pieces of `ids`.
 reject:
   import csv
@@ -342,31 +324,167 @@ reject:
 
   box = prompt('How warm is it?',
                ['P13', 'P14'])
-  print(box.count('[P13]'),
-        box.count('[P14]'))
-  print(box.index('only')
-        < box.index('24 degrees')
-        < box.index('Question'))
-  print(box[-25:])
-reply: Two line ends make an empty line. Join the parts with `'\n\n'`.
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
+reply: An empty line needs two line ends: `'\n\n'`.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  piece = {p['id']: p for p
+           in load('pieces.csv')}
+
+  rule = """Answer from the pieces
+  only. Behind each fact, name the
+  piece like this: [P09]. If the
+  pieces do not hold it, say:
+  I do not know."""
+
+  def prompt(question, ids):
+      parts = [rule]
+      for i in piece:
+          text = piece[i]['text']
+          parts.append(f'[{i}] {text}')
+      parts.append(
+          'Question: ' + question)
+      return '\n\n'.join(parts)
+
+  box = prompt('How warm is it?',
+               ['P13', 'P14'])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
+reply: All pieces of the library are in the box. Only those of `ids` were found, and some others are old, or for the staff.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  piece = {p['id']: p for p
+           in load('pieces.csv')}
+
+  rule = """Answer from the pieces
+  only. Behind each fact, name the
+  piece like this: [P09]. If the
+  pieces do not hold it, say:
+  I do not know."""
+
+  def prompt(question, ids):
+      parts = [rule]
+      for i in ids:
+          text = piece[i]
+          parts.append(f'[{i}] {text}')
+      parts.append(
+          'Question: ' + question)
+      return '\n\n'.join(parts)
+
+  box = prompt('How warm is it?',
+               ['P13', 'P14'])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
+reply: That is the whole row, with its columns. The text alone is `piece[i]['text']`.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  piece = {p['id']: p for p
+           in load('pieces.csv')}
+
+  rule = """Answer from the pieces
+  only. Behind each fact, name the
+  piece like this: [P09]. If the
+  pieces do not hold it, say:
+  I do not know."""
+
+  def prompt(question, ids):
+      parts = [rule]
+      for i in ids:
+          text = piece[i]['text']
+          parts.append(f'{text} [{i}]')
+      parts.append(
+          'Question: ' + question)
+      return '\n\n'.join(parts)
+
+  box = prompt('How warm is it?',
+               ['P13', 'P14'])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
+reply: The id stands behind the text here, and a model may take it for the next piece. Put it in front.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  piece = {p['id']: p for p
+           in load('pieces.csv')}
+
+  rule = """Answer from the pieces
+  only. Behind each fact, name the
+  piece like this: [P09]. If the
+  pieces do not hold it, say:
+  I do not know."""
+
+  def prompt(question, ids):
+      parts = [rule]
+      for i in ids:
+          text = piece[i]['text']
+          parts.append(f'[{i}]')
+          parts.append(text)
+      parts.append(
+          'Question: ' + question)
+      return '\n\n'.join(parts)
+
+  box = prompt('How warm is it?',
+               ['P13', 'P14'])
+  parts = box.split('\n\n')
+  print(parts[0] == rule)
+  for part in parts[1:]:
+      print(part[:26])
+reply: An empty line stands between an id and its text here. Both belong into one part: `f'[{i}] {text}'`.
 expect:
-  1 1
   True
+  [P13] The Palm House is ke
+  [P14] The Desert House is 
   Question: How warm is it?
+coach: \[f?'\[\{i\}\]', |append\(f'\[\{i\}\]'\)\s*\n\s*parts\.append\((text|piece) => An empty line stands between an id and its text here. Both belong into one part: `f'[{i}] {text}'`.
+coach: \{text\} \[\{i\}\]|\{piece\[i\]\['text'\]\} \[\{i\}\] => The id stands behind the text here, and a model may take it for the next piece. Put it in front.
+coach: \{piece\[i\]\}|text = piece\[i\]\s*\n|\+ str\(piece\[i\]\) => That is the whole row, with its columns. The text alone is `piece[i]['text']`.
+coach: for i in (piece|load)\b => All pieces of the library are in the box. Only those of `ids` were found, and some others are old, or for the staff.
 coach: ids\[(:1|0)\] => Only the best piece is in the box. The task wants all pieces of `ids`.
 coach: append\((text|piece\[i\]\['text'\])\) => The model cannot name a piece whose id it does not see. Put `[{i}]` in front.
 coach: append\(f?'\[\{i\}\]'\) => That is the id alone. The text of the piece belongs behind it.
 coach: rule,\s*'Question => The question stands before the pieces here. Put it at the end, where our rule expects it.
 coach: '\\n'\.join => An empty line needs two line ends: `'\n\n'`.
 coach: ^(?![\s\S]*for \w+ in ids) => No piece is in the box yet. Go through `ids`, and add id and text of each.
-miss: Three lines: 1 1, then True, and the end of the box.
+miss: Four lines: True, then the beginnings of the two pieces, each with its id in front, and the question.
 hint: In a loop over `ids`: `parts.append(f'[{i}] {text}')`.
 ```
 
 # answer.cite Which piece says so? (330)
 
 ```python body id=a-source-in-brackets
-import csv, re
+import csv
 
 def load(name):
     with open(name) as f:
@@ -589,16 +707,12 @@ hint: First the empty list, then a loop with `if i not in found`.
 # answer.know I do not know (310)
 
 ```python body id=none-of-our-papers
-import csv, re
+import csv
 
 def load(name):
     with open(name) as f:
         return list(
             csv.DictReader(f))
-
-rows = [r for r
-        in load('answers.csv')
-        if r['version'] == '2']
 
 for r in load('answers.csv'):
     if r['id'] == 'Q24':
@@ -835,7 +949,7 @@ hint: Two `if`s. Both ask for `said_no`; one asks for `in no`, the other for `no
 
 # answer.backed Right is not the same as backed (350)
 
-```sql body id=right-by-luck
+```sql body id=right-and-not-backed
 SELECT question, is_right, backed
 FROM marks
 WHERE version = 2
@@ -855,7 +969,7 @@ Q35      | 1        | 0
 ```widget cell id=three-counts
 lang: sql
 title: Three counts
-task: For each version, count the answers that are right (`good`), those that are backed by the pieces in the box (`backed`), and those that are right but not backed (`lucky`). In this table, 1 means yes and 0 means no.
+task: Make one row for each version. Count the answers that are right (`good`), and those that are backed by the pieces in the box (`backed`). Then count those that are right and not backed (`right_only`). In this table, 1 means yes and 0 means no.
 code:
   SELECT version,
     SUM(is_right = 1) AS good
@@ -867,7 +981,7 @@ key:
     SUM(is_right = 1) AS good,
     SUM(backed = 1) AS backed,
     SUM(is_right = 1
-      AND backed = 0) AS lucky
+      AND backed = 0) AS right_only
   FROM marks
   GROUP BY version
   ORDER BY version;
@@ -876,7 +990,7 @@ accept:
     SUM(CASE WHEN is_right = 1 THEN 1 ELSE 0 END) AS good,
     SUM(backed = 1) AS backed,
     SUM(is_right = 1
-      AND backed = 0) AS lucky
+      AND backed = 0) AS right_only
   FROM marks
   GROUP BY version
   ORDER BY version;
@@ -886,23 +1000,23 @@ reject:
   FROM marks
   GROUP BY version
   ORDER BY version;
-reply: Two columns are missing: `backed` and `lucky`.
+reply: Two columns are missing: `backed` and `right_only`.
 reject:
   SELECT version,
     SUM(is_right = 1) AS good,
     SUM(backed = 1) AS backed,
     SUM(is_right = 1)
-      - SUM(backed = 1) AS lucky
+      - SUM(backed = 1) AS right_only
   FROM marks
   GROUP BY version
   ORDER BY version;
-reply: Some answers are backed and wrong, so taking one number from the other hides the lucky ones. Count them directly.
+reply: Some answers are backed and wrong, so taking one number from the other hides these. Count them directly.
 reject:
   SELECT version,
     COUNT(is_right = 1) AS good,
     SUM(backed = 1) AS backed,
     SUM(is_right = 1
-      AND backed = 0) AS lucky
+      AND backed = 0) AS right_only
   FROM marks
   GROUP BY version
   ORDER BY version;
@@ -912,7 +1026,7 @@ reject:
     SUM(is_right = 1) AS good,
     SUM(backed = 1) AS backed,
     SUM(is_right = 1
-      AND backed = 0) AS lucky
+      AND backed = 0) AS right_only
   FROM marks
   ORDER BY version;
 reply: One row for all: the versions are thrown together. Add `GROUP BY version`.
@@ -921,31 +1035,31 @@ reject:
     SUM(is_right = 1) AS good,
     SUM(backed = 1) AS backed,
     SUM(is_right = 1
-      OR backed = 0) AS lucky
+      OR backed = 0) AS right_only
   FROM marks
   GROUP BY version
   ORDER BY version;
-reply: With `OR`, one of the two is enough. Lucky needs both: `AND`.
+reply: With `OR`, one of the two is enough. This column needs both: `AND`.
 reject:
   SELECT version,
     SUM(is_right = 1) AS good,
     SUM(backed = 1) AS backed,
     SUM(is_right = 0
-      AND backed = 1) AS lucky
+      AND backed = 1) AS right_only
   FROM marks
   GROUP BY version
   ORDER BY version;
-reply: That is the other odd group: backed, and wrong. Lucky is right, and not backed.
+reply: That is the other odd group: backed, and wrong. You want right, and not backed.
 expect:
   2 | 22 | 30 | 2
   3 | 35 | 40 | 0
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*(is_right|backed)\s*= => `COUNT` counts every row, also those where it is not so. `SUM` adds 1 for yes and 0 for no.
 coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => One row for all: the versions are thrown together. Add `GROUP BY version`.
-coach: \)\s*-\s*[Ss][Uu][Mm] => Some answers are backed and wrong, so taking one number from the other hides the lucky ones. Count them directly.
-coach: \b[Oo][Rr]\s+backed|\b[Oo][Rr]\s+is_right => With `OR`, one of the two is enough. Lucky needs both: `AND`.
-coach: is_right = 0\s+AND backed = 1 => That is the other odd group: backed, and wrong. Lucky is right, and not backed.
-coach: ^(?![\s\S]*lucky) => Two columns are missing: `backed` and `lucky`.
-miss: Two rows with four numbers each. The lucky ones are 2 and 0.
+coach: \)\s*-\s*[Ss][Uu][Mm] => Some answers are backed and wrong, so taking one number from the other hides these. Count them directly.
+coach: \b[Oo][Rr]\s+backed|\b[Oo][Rr]\s+is_right => With `OR`, one of the two is enough. This column needs both: `AND`.
+coach: is_right = 0\s+AND backed = 1 => That is the other odd group: backed, and wrong. You want right, and not backed.
+coach: ^(?![\s\S]*right_only) => Two columns are missing: `backed` and `right_only`.
+miss: Two rows with four numbers each. The last ones are 2 and 0.
 hint: `SUM(a = 1 AND b = 0)` counts the rows where both are so.
 ```
 
@@ -970,7 +1084,7 @@ step: Q01 is another case. The new price was in the box, and the model took the 
 ```
 
 ```python body id=one-wrong-answer
-import csv, re
+import csv
 
 def load(name):
     with open(name) as f:
@@ -1209,6 +1323,61 @@ reject:
               and r['id'] < 'Q18'):
           print(r['id'], cause(r))
 reply: Turned round: an answer that names another piece has ignored the right one.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  right = {q['id']: q['right'] for q
+           in load('questions.csv')}
+
+  def cause(r):
+      need = right[r['id']].split()
+      if not need:
+          return 'missing'
+      if not all(i in r['found']
+                 for i in need):
+          return 'search'
+      if r['cites'] != need:
+          return 'ignored'
+      return 'invented'
+
+  for r in load('answers.csv'):
+      if (r['version'] == '2'
+              and r['right'] == 'no'
+              and r['id'] < 'Q18'):
+          print(r['id'], cause(r))
+reply: `need` is a list, and a text is never equal to a list. Ask whether it is `not in need`.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  right = {q['id']: q['right'] for q
+           in load('questions.csv')}
+
+  def cause(r):
+      need = right[r['id']].split()
+      if not need:
+          return 'missing'
+      if need not in r['found']:
+          return 'search'
+      if r['cites'] not in need:
+          return 'ignored'
+      return 'invented'
+
+  for r in load('answers.csv'):
+      if (r['version'] == '2'
+              and r['right'] == 'no'
+              and r['id'] < 'Q18'):
+          print(r['id'], cause(r))
+reply: `need` is a list, for some questions need two pieces. Ask for each of them whether it was found.
 expect:
   Q01 ignored
   Q02 ignored
@@ -1217,6 +1386,8 @@ expect:
   Q10 search
   Q16 missing
   Q17 search
+coach: \bneed (not )?in r\['found'\] => `need` is a list, for some questions need two pieces. Ask for each of them whether it was found.
+coach: r\['cites'\]\s*!=\s*need => `need` is a list, and a text is never equal to a list. Ask whether it is `not in need`.
 coach: 'ignored'[\s\S]*'search'[\s\S]*'invented' => Ask in the order of the work: papers, search, model. A piece that was never found cannot be ignored.
 coach: if all\( => Turned round: it is the search if a needed piece is not among the found ones.
 coach: 'cites'\] in need => Turned round: an answer that names another piece has ignored the right one.
@@ -1238,7 +1409,6 @@ def load(name):
 
 piece = {p['id']: p for p
          in load('pieces.csv')}
-
 
 text = piece['P42']['text']
 for part in text.split('. '):

@@ -231,7 +231,6 @@ hint: Two loops: one over the pieces, and in it one over `set(words(p['text']))`
 
 ```python body id=in-how-many-pieces
 import csv, re
-from math import log
 
 def words(text):
     t = text.lower()
@@ -1268,7 +1267,7 @@ miss: Two lines: how many words stand nowhere, and how many questions are lost.
 hint: A set can take another one away: `mine - known`.
 ```
 
-# words.hits Was the right one among them? (350)
+# words.hits Was the right one among them? (450)
 
 ```python body id=hit-or-miss
 import csv
@@ -1306,7 +1305,7 @@ for k in (1, 3, 10):
 ```widget cell id=recall-and-precision
 lang: python
 title: Found, and worth reading
-task: `n` is how many right pieces are among the first three. Finish the two functions. Recall: which share of the right pieces was found? Precision: which share of the found pieces is right? Word search sometimes finds nothing at all; then precision is 0.
+task: `n` is how many right pieces are among the first three. Finish the two functions. Recall: which share of the right pieces was found? Precision: which share of the three places holds a right piece? An empty place counts as well, for word search sometimes finds fewer than three.
 code:
   import csv
 
@@ -1363,7 +1362,7 @@ key:
 
   def precision(top, right):
       n = len(set(top) & set(right))
-      return n / len(top) if top else 0
+      return n / 3
 
   for way in ('words', 'meaning'):
       r, p = [], []
@@ -1398,7 +1397,7 @@ accept:
 
   def precision(top, right):
       n = len(set(top) & set(right))
-      return n / len(top) if top else 0
+      return n / 3
 
   for way in ('words', 'meaning'):
       r, p = [], []
@@ -1487,7 +1486,7 @@ reject:
       print(way,
             round(sum(r) / n, 2),
             round(sum(p) / n, 2))
-reply: The two are swapped. Recall asks about the right pieces, precision about the found ones.
+reply: The two are swapped. Recall divides by the right pieces, precision by the three places.
 reject:
   import csv
 
@@ -1524,7 +1523,7 @@ reject:
       print(way,
             round(sum(r) / n, 2),
             round(sum(p) / n, 2))
-reply: Precision asks about the pieces that were found, so divide by `len(top)`.
+reply: Precision asks about the three places, so divide by 3.
 reject:
   import csv
 
@@ -1545,7 +1544,7 @@ reject:
 
   def precision(top, right):
       n = len(set(top) & set(right))
-      return n / len(top) if top else 0
+      return n / 3
 
   for way in ('words', 'meaning'):
       r, p = [], []
@@ -1561,7 +1560,7 @@ reject:
       print(way,
             round(sum(r) / n, 2),
             round(sum(p) / n, 2))
-reply: Three is how many were found. Recall asks how many right ones there are: `len(right)`.
+reply: Three is the number of places. Recall asks how many right ones there are: `len(right)`.
 reject:
   import csv
 
@@ -1582,6 +1581,43 @@ reject:
 
   def precision(top, right):
       n = len(set(top) & set(right))
+      return n / 3
+
+  for way in ('words', 'meaning'):
+      r, p = [], []
+      for q in asks:
+          top = ranks[q['id']][way]
+          top = top.split()[:3]
+          right = q['right'].split()
+          r.append(
+              recall(top, right))
+          p.append(
+              precision(top, right))
+      n = len(asks)
+      print(way,
+            round(sum(r) / n, 2),
+            round(sum(p) / n, 2))
+reply: That is a hit: is at least one there? Recall is a share, for three of our questions need two pieces.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def recall(top, right):
+      n = len(set(top) & set(right))
+      return n / len(right)
+
+  def precision(top, right):
+      n = len(set(top) & set(right))
       return n / len(top) if top else 0
 
   for way in ('words', 'meaning'):
@@ -1598,17 +1634,83 @@ reject:
       print(way,
             round(sum(r) / n, 2),
             round(sum(p) / n, 2))
-reply: That is a hit: is at least one there? Recall is a share, for two of our questions need two pieces.
+reply: Some tools divide by the pieces that came back. Then a search looks precise because it found little. Divide by the 3 places.
 expect:
-  words 0.62 0.3
+  words 0.62 0.21
   meaning 0.83 0.3
-coach: def recall[\s\S]*?/ len\(top\)[\s\S]*?def precision => The two are swapped. Recall asks about the right pieces, precision about the found ones.
-coach: def recall[\s\S]*?/ 3[\s\S]*?def precision => Three is how many were found. Recall asks how many right ones there are: `len(right)`.
-coach: n > 0|bool\(n\)|min\( => That is a hit: is at least one there? Recall is a share, for two of our questions need two pieces.
-coach: def precision[\s\S]*?/ len\(right\) => Precision asks about the pieces that were found, so divide by `len(top)`.
+coach: def recall[\s\S]*?/ (3|len\(top\))[\s\S]*?def precision[\s\S]*?/ len\(right\) => The two are swapped. Recall divides by the right pieces, precision by the three places.
+coach: def recall[\s\S]*?/ (3|len\(top\))[\s\S]*?def precision => Three is the number of places. Recall asks how many right ones there are: `len(right)`.
+coach: n > 0|bool\(n\)|min\( => That is a hit: is at least one there? Recall is a share, for three of our questions need two pieces.
+coach: def precision[\s\S]*?/ len\(right\) => Precision asks about the three places, so divide by 3.
 coach: return n\s*\n => `n` is a number of pieces. A share needs something to divide by.
-miss: Two lines: words 0.62 and 0.3, meaning 0.83 and 0.3.
-hint: Recall divides by the right pieces, precision by the found ones.
+coach: def precision[\s\S]*?/ (len\(top\)|max\() => Some tools divide by the pieces that came back. Then a search looks precise because it found little. Divide by the 3 places.
+miss: Two lines: words 0.62 and 0.21, meaning 0.83 and 0.3.
+hint: Recall divides by the right pieces, precision by the three places.
+```
+
+```python body id=which-size-finds-more
+import csv, re
+from math import log
+
+def load(name):
+    with open(name) as f:
+        return list(
+            csv.DictReader(f))
+
+small = {r['word'] for r in
+         load('small_words.csv')}
+
+def words(text):
+    t = text.lower()
+    found = re.findall(r'\w+', t)
+    return {w for w in found
+            if w not in small}
+
+text = ' '.join(
+    p['text'] for p in
+    load('pieces.csv')).split()
+asks = [q for q
+        in load('questions.csv')
+        if q['proof']]
+
+def first(ask, size):
+    cuts = [
+        ' '.join(text[i:i+size])
+        for i in range(
+            0, len(text), size)]
+    bags = list(map(words, cuts))
+    mine = words(ask)
+    def weigh(w):
+        n = sum(w in b
+                for b in bags)
+        return log(len(bags) / n)
+    def fit(c):
+        both = mine & words(c)
+        return sum(map(
+            weigh, sorted(both)))
+    cuts.sort(key=fit,
+              reverse=True)
+    return cuts
+
+for size in (10, 20, 40, 80):
+    one, same = 0, 0
+    for q in asks:
+        top = first(
+            q['question'], size)
+        some = top[:160 // size]
+        in_it = [q['proof'] in c
+                 for c in some]
+        one += in_it[0]
+        same += any(in_it)
+    print(size, len(top),
+          one, same)
+```
+
+```output
+10 93 10 15
+20 47 13 22
+40 24 17 23
+80 12 21 23
 ```
 
 # words.place How far up? (290)
@@ -1638,7 +1740,7 @@ for found in ([2, 0, 1],
 ```widget cell id=one-over-the-place
 lang: python
 title: One over the place
-task: Finish `first`: if the first right piece stands at place 1, it gives 1; at place 2 a half; at place 3 a third; and 0 if no right piece is there. The mean of these is the MRR.
+task: Finish `first`. If the first right piece stands at place 1, it gives 1, at place 2 a half, at place 3 a third. If no right piece is there, it gives 0. The mean of these is the MRR.
 code:
   import csv
 
@@ -1869,9 +1971,40 @@ reject:
       print(way, round(
           total / len(asks), 2))
 reply: Only the first right piece counts here. Give the number back as soon as you meet it.
+reject:
+  import csv
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  ranks = {r['id']: r for r
+           in load('ranks.csv')}
+  asks = [q for q
+          in load('questions.csv')
+          if q['right']]
+
+  def first(top, right):
+      for place, p in enumerate(top, 1):
+          if p == right:
+              return 1 / place
+      return 0
+
+  for way in ('words', 'meaning'):
+      total = 0
+      for q in asks:
+          top = ranks[q['id']][way]
+          total += first(
+              top.split(),
+              q['right'].split())
+      print(way, round(
+          total / len(asks), 2))
+reply: `right` is a list, because some questions need two pieces. Ask whether `p` is `in right`.
 expect:
   words 0.6
   meaning 0.72
+coach: \bright in top\b|\bp == right|\bright == p\b => `right` is a list, because some questions need two pieces. Ask whether `p` is `in right`.
 coach: top\[:1\] == right => That is 1 for the first place and 0 for all others. A right piece at place 2 is worth a half.
 coach: enumerate\(\s*top\s*\)|index\([^)]*\)(?!\s*\+) => Python counts from 0, so place 2 gets the number 1. Start at 1: `enumerate(top, 1)`.
 coach: \n        return 0 => `return 0` stands in the loop, so only the first piece is looked at. Move it to the left.

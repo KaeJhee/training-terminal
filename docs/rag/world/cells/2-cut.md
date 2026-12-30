@@ -30,30 +30,33 @@ count('visit')
 ```widget cell id=only-what-people-see
 lang: python
 title: Only what people see
-task: Finish `seen`. It gets the name of a tag and its attributes, and says whether a visitor sees what stands inside: nothing in the tags of `OUT`, and nothing that has the attribute `hidden`. The class below it is finished; it asks `seen` about each tag.
+task: Finish `seen`. It gets the name of a tag and its attributes, and says whether a visitor sees what stands inside. Nobody sees the tags of `OUT`, nor a tag that has the attribute `hidden`. The class below is finished; it asks `seen` about each tag that has an end.
 code:
   from html.parser import (
       HTMLParser)
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return True
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -64,24 +67,27 @@ key:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return (tag not in OUT
               and 'hidden' not in attrs)
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -92,6 +98,8 @@ accept:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       if tag in OUT or 'hidden' in attrs:
@@ -99,18 +107,19 @@ accept:
       return True
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -121,23 +130,26 @@ reject:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return True
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -149,23 +161,26 @@ reject:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return tag not in OUT
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -177,23 +192,26 @@ reject:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return 'hidden' not in attrs
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -205,24 +223,27 @@ reject:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return (tag not in OUT
               or 'hidden' not in attrs)
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -234,24 +255,27 @@ reject:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return (tag in OUT
               and 'hidden' not in attrs)
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
@@ -263,36 +287,105 @@ reject:
 
   OUT = ('title', 'style',
          'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
 
   def seen(tag, attrs):
       return (tag not in OUT
               and tag != 'hidden')
 
   class Page(HTMLParser):
-      open = []
+      show = []
 
       def handle_starttag(s, t, a):
-          s.open.append(
-              seen(t, dict(a)))
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
 
       def handle_endtag(s, tag):
-          s.open.pop()
+          s.show.pop()
 
       def handle_data(s, data):
           for x in data.split('\n'):
-              if x and all(s.open):
+              if x and all(s.show):
                   print(x)
 
   with open('visit.html') as f:
       Page().feed(f.read())
 reply: `hidden` is no tag. It stands inside one, as in `<p hidden>`. Look for it in `attrs`.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag not in OUT
+              and not attrs.get('hidden'))
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reply: `hidden` stands there without a value, so `get` gives None, and `[ ]` stops where it is missing. Ask whether the name is `in attrs`.
+reject:
+  from html.parser import (
+      HTMLParser)
+
+  OUT = ('title', 'style',
+         'script', 'nav')
+  ALONE = ('br', 'hr', 'img',
+           'input', 'link', 'meta')
+
+  def seen(tag, attrs):
+      return (tag not in OUT
+              and attrs != 'hidden')
+
+  class Page(HTMLParser):
+      show = []
+
+      def handle_starttag(s, t, a):
+          if t not in ALONE:
+              s.show.append(
+                  seen(t, dict(a)))
+
+      def handle_endtag(s, tag):
+          s.show.pop()
+
+      def handle_data(s, data):
+          for x in data.split('\n'):
+              if x and all(s.show):
+                  print(x)
+
+  with open('visit.html') as f:
+      Page().feed(f.read())
+reply: `attrs` is a dict of all attributes, and it is never equal to one word. Ask whether the name is `in attrs`.
 expect:
   Gates
   The gates open at 9:00 and
   close at 18:00.
   Bus and car
   Bus 12 stops at the gate.
+coach: attrs\.get\(\s*['\"]hidden|attrs\[\s*['\"]hidden => `hidden` stands there without a value, so `get` gives None, and `[ ]` stops where it is missing. Ask whether the name is `in attrs`.
 coach: def seen\(tag, attrs\):\s*\n\s*return True => `seen` says True to all of it, also to the style and the script.
+coach: attrs\s*(!=|==)|(!=|==)\s*attrs => `attrs` is a dict of all attributes, and it is never equal to one word. Ask whether the name is `in attrs`.
 coach: tag\s*(!=|==)\s*['\"]hidden => `hidden` is no tag. It stands inside one, as in `<p hidden>`. Look for it in `attrs`.
 coach: \bor 'hidden' not|\bor not 'hidden' => With `or`, one good sign is enough. Here both must hold: join them with `and`.
 coach: (?<!not )(?<!if )\btag in OUT => Turned round: `OUT` holds the tags that nobody reads.
@@ -1091,7 +1184,8 @@ code:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(rest)
       return out
 
@@ -1107,7 +1201,8 @@ key:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(
               head + '. ' + rest)
       return out
@@ -1124,7 +1219,8 @@ accept:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(
               f'{head}. {rest}')
       return out
@@ -1141,7 +1237,8 @@ reject:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(rest)
       return out
 
@@ -1158,7 +1255,8 @@ reject:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(
               head)
       return out
@@ -1176,7 +1274,8 @@ reject:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(
               head + rest)
       return out
@@ -1194,7 +1293,8 @@ reject:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(
               rest + ' ' + head + '.')
       return out
@@ -1212,7 +1312,8 @@ reject:
       for part in parts:
           head, rest = part.split(
               '\n', 1)
-          rest = rest.strip()
+          rest = ' '.join(
+              rest.split())
           out.append(
               head + '. ' + rest)
           return out
@@ -1220,17 +1321,57 @@ reject:
   for p in pieces(text):
       print(p[:26], len(p.split()))
 reply: `return` stands in the loop, so you get the first piece only.
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head + ' ' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reply: The dot behind the heading is missing: `Animals.` and then the text.
+reject:
+  with open('rules.txt') as f:
+      text = f.read()
+
+  def pieces(text):
+      out = []
+      parts = text.split('# ')[1:]
+      for part in parts:
+          head, rest = part.split(
+              '\n', 1)
+          rest = ' '.join(
+              rest.split())
+          out.append(
+              head + '.' + rest)
+      return out
+
+  for p in pieces(text):
+      print(p[:26], len(p.split()))
+reply: A space is missing behind the dot.
 expect:
   Animals. Dogs may no longe 22
   Photos. Photos are free ev 17
   Food. You may eat what you 23
   Children. Children under 1 17
+coach: head\s*\+\s*'\.'\s*\+\s*rest|\{head\}\.\{rest\} => A space is missing behind the dot.
+coach: head\s*\+\s*' '\s*\+\s*rest|\{head\} \{rest\} => The dot behind the heading is missing: `Animals.` and then the text.
 coach: \n        return out => `return` stands in the loop, so you get the first piece only.
 coach: rest\s*\+ => The heading comes first, then the text.
 coach: head\s*\+\s*rest => `Animals` and `Dogs` grow together. Put a dot and a space between them.
 coach: append\(\s*head\s*\) => That is the heading alone. The text belongs to it.
 coach: append\(\s*rest\s*\) => The heading is lost. A piece about tripods may never say that it is about photos.
-miss: Four lines. Each begins with its heading: Animals, Photos, Food, Children.
+miss: Four lines. Each begins with its heading, a dot and a space: Animals, Photos, Food, Children.
 hint: Join three things: `head`, a dot with a space, and `rest`.
 ```
 
@@ -1284,6 +1425,8 @@ accept:
     AND COALESCE(d.until, '9999') > '2026-04-12'
     AND d.readers = 'all'
   ORDER BY p.id;
+needs: A paper may be written before it counts. Look at its first day, `start`, too.
+  start
 reject:
   SELECT p.id, d.title
   FROM pieces p
@@ -1348,11 +1491,34 @@ reject:
     AND d.readers = 'all'
   ORDER BY p.id;
 reply: Papers of 2024 are still there. Look at `until`.
+reject:
+  SELECT p.id, d.title
+  FROM pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND d.start <= '2026-04-12'
+    AND d.until > '2026-04-12'
+      OR d.until IS NULL
+    AND d.readers = 'all'
+  ORDER BY p.id;
+reply: Without brackets, the `OR` reaches too far. Put `( )` around the two lines about `until`.
+reject:
+  SELECT p.id, d.title
+  FROM pieces p
+  JOIN docs d ON d.id = p.doc
+  WHERE p.head IN ('Animals',
+    'Day ticket', 'Alarm')
+    AND (d.until IS NULL
+      OR d.until > '2026-04-12')
+    AND d.readers = 'all'
+  ORDER BY p.id;
+reply: A paper may be written before it counts. Look at its first day, `start`, too.
 expect:
   P03 | House rules 2026
   P09 | Prices 2026
 coach: (=|<>|!=)\s*NULL => Nothing is equal to NULL, not even NULL. Write `IS NULL`.
-coach: AND\s+d?\.?until IS NULL => Without brackets, the `OR` reaches too far. Put `( )` around the two lines about `until`.
+coach: AND\s+(d\.)?until IS NULL|AND\s+(d\.)?until\s*>[^()]*?\bOR\s+(d\.)?until IS NULL => Without brackets, the `OR` reaches too far. Put `( )` around the two lines about `until`.
 coach: ^(?![\s\S]*IS NULL)[\s\S]*until\s*> => A paper that counts today has no `until` at all, and NULL is not greater than a day. Add `d.until IS NULL OR`.
 coach: ^(?![\s\S]*until)(?![\s\S]*readers\s*=) => Old papers and those for staff are still there. Look at `until` and at `readers`.
 coach: ^(?![\s\S]*until) => Papers of 2024 are still there. Look at `until`.

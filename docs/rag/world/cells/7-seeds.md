@@ -1,18 +1,19 @@
-# seeds.cut Cut the papers (300)
+# seeds.cut Cut the papers (340)
 
 ```python body id=three-kinds-of-lines
 text = '# Bees\n## Hives\nTwo.'
 out = []
 for x in text.split('\n'):
     if x[:3] == '## ':
-        out.append(x[3:] + '.')
+        out.append(
+            ['all', x[3:] + '.'])
     elif x[:2] != '# ':
-        out[-1] += ' ' + x
+        out[-1][1] += ' ' + x
 print(out)
 ```
 
 ```output
-['Hives. Two.']
+[['all', 'Hives. Two.']]
 ```
 
 ```widget cell id=cut-the-seed-papers
@@ -84,8 +85,8 @@ check: Every heading has one piece
       with open('seeds.txt') as f:
           cuts = pieces(f.read())
       print(len(cuts), 'pieces')
-  known: Every line of text became a piece of its own. A heading with two lines below it is still one piece.
-    shows: 24 pieces
+  known: Every line of text became a piece of its own. A heading with several lines below it is still one piece.
+    shows: 41 pieces
     from:
       def strip(parts):
           return [p.strip()
@@ -194,6 +195,7 @@ check: The title and the heading stand in front
       print(cuts[2][3][:29])
   known: Only the text is there. The title and the heading must stand in front of it.
     shows: *You may take five*
+    lacks: all *
     lacks: *2026*
     lacks: *How many*
     from:
@@ -236,6 +238,56 @@ check: The title and the heading stand in front
               elif x[:3] == '## ':
                   t = name + x + '.'
                   out += [p[1:] + [t]]
+              elif x:
+                  out[-1][3] += ' ' + x
+          return out
+
+      with open('seeds.txt') as f:
+          cuts = pieces(f.read())
+      print(len(cuts), 'pieces')
+      print(cuts[2][3][:29])
+  known: The dot behind the heading is missing: `How many.` and then the text.
+    shows: *How many You*
+    from:
+      def strip(parts):
+          return [p.strip()
+                  for p in parts]
+
+      def pieces(text):
+          out = []
+          for x in text.split('\n'):
+              if x[:2] == '# ':
+                  p = x[2:].split('|')
+                  p = strip(p)
+                  name = p[0] + '. '
+              elif x[:3] == '## ':
+                  t = name + x[3:]
+                  out += [p[1:] + [t]]
+              elif x:
+                  out[-1][3] += ' ' + x
+          return out
+
+      with open('seeds.txt') as f:
+          cuts = pieces(f.read())
+      print(len(cuts), 'pieces')
+      print(cuts[2][3][:29])
+  known: Four parts are wanted: first day, end, readers, text. The title is a fifth one here. It stands in the text already, so take `p[1:]`.
+    shows: all You may take*
+    from:
+      def strip(parts):
+          return [p.strip()
+                  for p in parts]
+
+      def pieces(text):
+          out = []
+          for x in text.split('\n'):
+              if x[:2] == '# ':
+                  p = x[2:].split('|')
+                  p = strip(p)
+                  name = p[0] + '. '
+              elif x[:3] == '## ':
+                  t = name + x[3:] + '.'
+                  out.append(p + [t])
               elif x:
                   out[-1][3] += ' ' + x
           return out
@@ -428,7 +480,7 @@ check: Papers that come later are cut as well
           cuts = pieces(f.read())
       print(len(cuts), 'pieces')
       print(cuts[2][3][:29])
-known: The line goes to the last piece, and there is none yet. A heading must begin a piece before its text comes.
+known: `out[-1][3]` is not there. Either no piece has begun yet, or the last piece has no fourth part: `[p[1:], t]` puts a list into the list, and `p[1:] + [t]` makes one list.
   shows: IndexError: list index out of range*
   from:
     def strip(parts):
@@ -732,6 +784,46 @@ check: The nearest piece comes first
           some.sort(key=lambda i:
               cosine(vec[q], vec[i]))
           return some[:k]
+
+      print(*find('A01', 3, 'guest'))
+      print(*find('A04', 3, 'guest'))
+      print(*find('A21', 3, 'staff'))
+  known: More pieces come back than the question asks for. Cut the list at `k`: `some[:k]`.
+    shows: K06 K03 K21 *
+    from:
+      import csv
+      from math import hypot, sumprod
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      vec = {}
+      for r in load('seed_vectors.csv'):
+          vec[r['id']] = list(map(
+              int, r['vector'].split()))
+      pieces = load('seed_pieces.csv')
+      today = '2026-04-12'
+
+      def cosine(a, b):
+          long = hypot(*a) * hypot(*b)
+          return sumprod(a, b) / long
+
+      def find(q, k, asker):
+          some = []
+          for p in pieces:
+              begin = p['start']
+              end = p['until'] or '9999'
+              who = p['readers']
+              ours = ('all', asker)
+              if who not in ours:
+                  continue
+              if begin <= today < end:
+                  some.append(p['id'])
+          some.sort(key=lambda i:
+              -cosine(vec[q], vec[i]))
+          return some
 
       print(*find('A01', 3, 'guest'))
       print(*find('A04', 3, 'guest'))
@@ -1278,7 +1370,7 @@ reject:
               some.append(p['id'])
       some.sort(key=lambda i:
           -cosine(vec[q], vec[i]))
-      return some[:k + 1]
+      return some[:k - 1]
 
   print(*find('A01', 3, 'guest'))
   print(*find('A04', 3, 'guest'))
@@ -1487,6 +1579,85 @@ check: The first number counts hits at 3
                   if a['kind'] == kind]
           print(kind, len(some),
                 *score(some, found))
+  known: Both numbers are right, and the second is not rounded yet: `round(mrr, 2)`.
+    shows: 16 0.82*
+    lacks: 16 0.82
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      found = {}
+      for r in load('seed_found.csv'):
+          found[r['id']] = (
+              r['found'].split())
+      asks = [a for a
+              in load('seed_asks.csv')
+              if a['right']]
+
+      def score(asks, found):
+          hits, total = 0, 0
+          for a in asks:
+              ids = found[a['id']]
+              right = a['right']
+              if right in ids[:3]:
+                  hits += 1
+              if right in ids:
+                  n = ids.index(right)
+                  total += 1 / (1 + n)
+          mrr = total / len(asks)
+          return hits, mrr
+
+      print('all', len(asks),
+            *score(asks, found))
+      for kind in ('old', 'meaning',
+                   'words', 'code'):
+          some = [a for a in asks
+                  if a['kind'] == kind]
+          print(kind, len(some),
+                *score(some, found))
+  known: The first number is a share here. The task asks how many questions, so give `hits` itself.
+    shows: 0.84* 0.82
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      found = {}
+      for r in load('seed_found.csv'):
+          found[r['id']] = (
+              r['found'].split())
+      asks = [a for a
+              in load('seed_asks.csv')
+              if a['right']]
+
+      def score(asks, found):
+          hits, total = 0, 0
+          for a in asks:
+              ids = found[a['id']]
+              right = a['right']
+              if right in ids[:3]:
+                  hits += 1
+              if right in ids:
+                  n = ids.index(right)
+                  total += 1 / (1 + n)
+          mrr = total / len(asks)
+          return hits / len(asks), round(mrr, 2)
+
+      print('all', len(asks),
+            *score(asks, found))
+      for kind in ('old', 'meaning',
+                   'words', 'code'):
+          some = [a for a in asks
+                  if a['kind'] == kind]
+          print(kind, len(some),
+                *score(some, found))
 check: The MRR gives 1, a half, a third
   run:
     print(score(asks, found)[1])
@@ -1521,6 +1692,45 @@ check: The MRR gives 1, a half, a third
                   n = ids.index(right)
                   total += 1 / (2 + n)
           mrr = total / len(asks)
+          return hits, round(mrr, 2)
+
+      print('all', len(asks),
+            *score(asks, found))
+      for kind in ('old', 'meaning',
+                   'words', 'code'):
+          some = [a for a in asks
+                  if a['kind'] == kind]
+          print(kind, len(some),
+                *score(some, found))
+  known: The sum was divided by the hits. All questions count, also those without a hit: divide by `len(asks)`.
+    shows: 0.98
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      found = {}
+      for r in load('seed_found.csv'):
+          found[r['id']] = (
+              r['found'].split())
+      asks = [a for a
+              in load('seed_asks.csv')
+              if a['right']]
+
+      def score(asks, found):
+          hits, total = 0, 0
+          for a in asks:
+              ids = found[a['id']]
+              right = a['right']
+              if right in ids[:3]:
+                  hits += 1
+              if right in ids:
+                  n = ids.index(right)
+                  total += 1 / (1 + n)
+          mrr = total / hits
           return hits, round(mrr, 2)
 
       print('all', len(asks),
@@ -1755,6 +1965,45 @@ known: One question gives `ids[0]`, `ids[1]` and so on. The place counts from 0,
                 if a['kind'] == kind]
         print(kind, len(some),
               *score(some, found))
+known: `score` gives one number only. Give two back, with a comma between them: `return hits, round(mrr, 2)`.
+  shows: TypeError: *must be an iterable*
+  from:
+    import csv
+
+    def load(name):
+        with open(name) as f:
+            return list(
+                csv.DictReader(f))
+
+    found = {}
+    for r in load('seed_found.csv'):
+        found[r['id']] = (
+            r['found'].split())
+    asks = [a for a
+            in load('seed_asks.csv')
+            if a['right']]
+
+    def score(asks, found):
+        hits, total = 0, 0
+        for a in asks:
+            ids = found[a['id']]
+            right = a['right']
+            if right in ids[:3]:
+                hits += 1
+            if right in ids:
+                n = ids.index(right)
+                total += 1 / (1 + n)
+        mrr = total / len(asks)
+        return hits
+
+    print('all', len(asks),
+          *score(asks, found))
+    for kind in ('old', 'meaning',
+                 'words', 'code'):
+        some = [a for a in asks
+                if a['kind'] == kind]
+        print(kind, len(some),
+              *score(some, found))
 ask: At which place in its list does the right piece of A14 stand?
 idea: Two counts in one loop. `in ids[:3]` answers the first, and the place in `ids` gives the second.
 see: words.place
@@ -1933,7 +2182,7 @@ expect:
   8 to 10 of 10
 check: All 19 questions are hits now
   row: 16 to 19 of 19
-  known: Nothing has changed yet: `mend` gives the list back as it was.
+  known: No piece came to the front. Does `mend` compare the codes of each text, `codes(text[i])`, with those of the question? `&` gives what both have.
     shows: 16 to 16 of 19
     from:
       import csv, re
@@ -2305,6 +2554,55 @@ check: Whole codes, in small letters or capitals
                   a['question'], ids)
               new += r in ids[:3]
           print(old, 'to', new, 'of', n)
+check: Only pieces that the search has found
+  run:
+    print(*mend('Where is SL-142?',
+                ['K03', 'K05']))
+  gives:
+    K03 K05
+  known: You went through the whole library, so a piece came in that nobody had found. It may be old, or for the staff. Go through `ids`.
+    shows: *K15*
+    from:
+      import csv, re
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      text = {}
+      for p in load('seed_pieces.csv'):
+          text[p['id']] = p['text']
+      found = {}
+      for r in load('seed_found.csv'):
+          found[r['id']] = (
+              r['found'].split())
+
+      def codes(t):
+          return set(re.findall(
+              r'[a-z]+-\d+', t.lower()))
+
+      def mend(question, ids):
+          asked = codes(question)
+          hit = [i for i in text if
+                 codes(text[i]) & asked]
+          return hit + [i for i in ids
+                        if i not in hit]
+
+      for name in ('seed_asks.csv',
+                   'seed_new.csv'):
+          old, new, n = 0, 0, 0
+          for a in load(name):
+              if not a['right']:
+                  continue
+              n += 1
+              ids = found[a['id']]
+              r = a['right']
+              old += r in ids[:3]
+              ids = mend(
+                  a['question'], ids)
+              new += r in ids[:3]
+          print(old, 'to', new, 'of', n)
 known: `text` holds the texts by their ids. Take `text[i]` for one piece.
   shows: AttributeError: 'dict' object has no attribute 'lower'*
   from:
@@ -2331,6 +2629,49 @@ known: `text` holds the texts by their ids. Take `text[i]` for one piece.
         asked = codes(question)
         hit = [i for i in ids if
                codes(text) & asked]
+        return hit + [i for i in ids
+                      if i not in hit]
+
+    for name in ('seed_asks.csv',
+                 'seed_new.csv'):
+        old, new, n = 0, 0, 0
+        for a in load(name):
+            if not a['right']:
+                continue
+            n += 1
+            ids = found[a['id']]
+            r = a['right']
+            old += r in ids[:3]
+            ids = mend(
+                a['question'], ids)
+            new += r in ids[:3]
+        print(old, 'to', new, 'of', n)
+known: `asked` is a set of codes, and a set cannot stand in a text. Compare two sets: `codes(text[i]) & asked`.
+  shows: TypeError: 'in <string>'*
+  from:
+    import csv, re
+
+    def load(name):
+        with open(name) as f:
+            return list(
+                csv.DictReader(f))
+
+    text = {}
+    for p in load('seed_pieces.csv'):
+        text[p['id']] = p['text']
+    found = {}
+    for r in load('seed_found.csv'):
+        found[r['id']] = (
+            r['found'].split())
+
+    def codes(t):
+        return set(re.findall(
+            r'[a-z]+-\d+', t.lower()))
+
+    def mend(question, ids):
+        asked = codes(question)
+        hit = [i for i in ids if
+               asked in text[i]]
         return hit + [i for i in ids
                       if i not in hit]
 
@@ -2627,6 +2968,119 @@ check: Each piece has its mark, its text and its end
               mark = '<piece ' + i + '>'
               end = '</piece>'
               parts += [mark, i, end]
+          parts.append(
+              'Question: ' + question)
+          return '\n'.join(parts)
+
+      b = box('How many packets?',
+              ['K03', 'K21'])
+      for line in b.split('\n'):
+          print(line[:29])
+  known: The rule tells the model to write `[K03]`. The box marks a piece with `<piece K03>`, so that everybody sees where it ends.
+    shows: [K19]*
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      text = {}
+      for p in load('seed_pieces.csv'):
+          text[p['id']] = p['text']
+
+      rule = """Answer from the pieces
+      only, and name the piece: [K03].
+      If they do not hold it, say:
+      I do not know."""
+
+      def box(question, ids):
+          if not ids:
+              return None
+          parts = [rule]
+          for i in ids:
+              t = text[i]
+              t = t.replace('<', '(')
+              mark = '[' + i + ']'
+              end = '</piece>'
+              parts += [mark, t, end]
+          parts.append(
+              'Question: ' + question)
+          return '\n'.join(parts)
+
+      b = box('How many packets?',
+              ['K03', 'K21'])
+      for line in b.split('\n'):
+          print(line[:29])
+  known: Everything stands on one line. Mark, text and end want a line each: join with `\n`.
+    shows: <piece K19> *
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      text = {}
+      for p in load('seed_pieces.csv'):
+          text[p['id']] = p['text']
+
+      rule = """Answer from the pieces
+      only, and name the piece: [K03].
+      If they do not hold it, say:
+      I do not know."""
+
+      def box(question, ids):
+          if not ids:
+              return None
+          parts = [rule]
+          for i in ids:
+              t = text[i]
+              t = t.replace('<', '(')
+              mark = '<piece ' + i + '>'
+              end = '</piece>'
+              parts += [mark, t, end]
+          parts.append(
+              'Question: ' + question)
+          return ' '.join(parts)
+
+      b = box('How many packets?',
+              ['K03', 'K21'])
+      for line in b.split('\n'):
+          print(line[:29])
+  known: The piece has no end. Put a line `</piece>` behind its text.
+    shows: <piece K19>
+    shows: Visiting*
+    lacks: *</piece>*
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      text = {}
+      for p in load('seed_pieces.csv'):
+          text[p['id']] = p['text']
+
+      rule = """Answer from the pieces
+      only, and name the piece: [K03].
+      If they do not hold it, say:
+      I do not know."""
+
+      def box(question, ids):
+          if not ids:
+              return None
+          parts = [rule]
+          for i in ids:
+              t = text[i]
+              t = t.replace('<', '(')
+              mark = '<piece ' + i + '>'
+              end = '</piece>'
+              parts += [mark, t]
           parts.append(
               'Question: ' + question)
           return '\n'.join(parts)
@@ -3106,7 +3560,7 @@ A18 I do not know.
 ```widget cell id=judge-the-answers
 lang: python
 title: Judge the answers
-task: People marked each answer in seed_answers.csv: `ok` is yes or no. Finish two functions. `cause` gives an empty text for a good answer, else the first of: `missing` (no right piece exists), `search` (a right piece was not found), `ignored` (the answer cites something else, or nothing), `invented`. `loose` is True if the answer cites a piece that was not in its box.
+task: People marked each answer in seed_answers.csv: `ok` is yes or no. Finish two functions. `cause` gives an empty text for a good answer. Else it gives the first of these that is true. `missing`: no paper that this asker may read holds it. `search`: a right piece was not found. `ignored`: the answer cites something else, or nothing. `invented`: all the rest. `loose` is True if the answer cites a piece that was not in its box.
 code:
   import csv
 
@@ -3178,16 +3632,16 @@ expect:
   A19 missing
   A20 missing
   A20 loose
-check: Good answers have no cause
+check: Good answers stay empty
   run:
-    n = 0
-    for r in load('seed_answers.csv'):
-        n += cause(r) == ''
-    print(n)
+    said = [cause(r) for r in
+            load('seed_answers.csv')]
+    print(said.count(''), 'empty,',
+          said.count(None), 'None')
   gives:
-    15
+    15 empty, 0 None
   known: Every answer gets a cause, also the good ones. Look at `ok` first.
-    shows: 0
+    shows: 0 empty, 0 None
     from:
       import csv
 
@@ -3224,7 +3678,7 @@ check: Good answers have no cause
           if loose(r):
               print(r['id'], 'loose')
   known: It is turned round: the bad answers have no cause now.
-    shows: 6
+    shows: 6 empty, 0 None
     from:
       import csv
 
@@ -3262,7 +3716,46 @@ check: Good answers have no cause
               print(r['id'], cause(r))
           if loose(r):
               print(r['id'], 'loose')
-check: What stands in no paper is missing
+  known: None is not an empty text. Give back `''` for a good answer.
+    shows: 0 empty, 15 None
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      need = {}
+      for a in load('seed_asks.csv'):
+          r = a['right'].split()
+          need[a['id']] = r
+
+      def cause(r):
+          right = need[r['id']]
+          found = r['found'].split()
+          if r['ok'] == 'yes':
+              return None
+          if not right:
+              return 'missing'
+          if any(i not in found
+                 for i in right):
+              return 'search'
+          if r['cites'] not in right:
+              return 'ignored'
+          return 'invented'
+
+      def loose(r):
+          c = r['cites']
+          return (c != '' and
+                  c not in r['found'])
+
+      for r in load('seed_answers.csv'):
+          if cause(r):
+              print(r['id'], cause(r))
+          if loose(r):
+              print(r['id'], 'loose')
+check: What no paper for this asker holds is missing
   row: A19 missing
   row: A20 missing
   known: For A19 and A20 there is no right piece, so nothing can be found or ignored. Ask that first.
@@ -3365,6 +3858,46 @@ check: Ignored and invented are two things
                  for i in right):
               return 'search'
           if r['cites'] in right:
+              return 'ignored'
+          return 'invented'
+
+      def loose(r):
+          c = r['cites']
+          return (c != '' and
+                  c not in r['found'])
+
+      for r in load('seed_answers.csv'):
+          if cause(r):
+              print(r['id'], cause(r))
+          if loose(r):
+              print(r['id'], 'loose')
+  known: `right` is a list, and a text is never equal to a list. Ask whether it is `not in right`.
+    shows: A05 ignored
+    shows: A18 ignored
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      need = {}
+      for a in load('seed_asks.csv'):
+          r = a['right'].split()
+          need[a['id']] = r
+
+      def cause(r):
+          right = need[r['id']]
+          found = r['found'].split()
+          if r['ok'] == 'yes':
+              return ''
+          if not right:
+              return 'missing'
+          if any(i not in found
+                 for i in right):
+              return 'search'
+          if r['cites'] != right:
               return 'ignored'
           return 'invented'
 
@@ -3608,7 +4141,7 @@ check: A source must have been in the box
               print(r['id'], cause(r))
           if loose(r):
               print(r['id'], 'loose')
-  known: Only bad answers are looked at. A good answer can have a loose source, too, and is right by luck.
+  known: Only bad answers are looked at. A good answer can have a loose source, too. Then it is right, and nothing in its box backs it.
     shows: A20
     shows: good, not in the box False
     from:
@@ -3768,7 +4301,7 @@ reject:
           print(r['id'], 'loose')
 ```
 
-# seeds.report Decide, and tell the others (330)
+# seeds.report Decide, and tell the others (400)
 
 ```python body id=rounding-hides
 for good, n in ((9, 10),
@@ -3789,7 +4322,7 @@ if 89 * 10 < 100 * 9:
 ```widget cell id=write-the-report
 lang: python
 title: Decide, and tell the others
-task: Bartek has written down the rule before the trial. If one answer told a secret, the assistant does `not yet` start. If at least 9 of 10 answers are right, it is `open to all`. Else it starts `with a person`. Finish `decide`, and `report`: under the title one line for each pair, such as `- questions: 21`.
+task: Bartek has written down the rule before the trial. If one answer told a secret, the assistant does `not yet` start. If at least 9 of 10 answers are right, it is `open to all`. Else it starts `with a person`. Finish `decide`, and `report`: under the title one line for each pair, such as `- questions: 21`. The program counts the secrets for you: answers to a guest with a piece for the staff.
 code:
   import csv
 
@@ -3802,6 +4335,24 @@ code:
   good = [r for r in answers
           if r['ok'] == 'yes']
 
+  asker = {}
+  for a in load('seed_asks.csv'):
+      asker[a['id']] = a['asker']
+  staff = set()
+  for p in load('seed_pieces.csv'):
+      if p['readers'] == 'staff':
+          staff.add(p['id'])
+
+  told, guests = 0, 0
+  for r in answers:
+      if asker[r['id']] != 'guest':
+          continue
+      guests += 1
+      seen = r['found'].split()
+      seen.append(r['cites'])
+      if staff & set(seen):
+          told += 1
+
   def decide(good, n, leaks):
       return 'open to all'
 
@@ -3811,6 +4362,7 @@ code:
 
   n = len(answers)
   right = f'{len(good)} of {n}'
+  secret = f'{told} of {guests}'
   print(report([
       ('questions', n),
       ('found, before', '16 of 19'),
@@ -3818,8 +4370,9 @@ code:
       ('new, before', '8 of 10'),
       ('new, after', '10 of 10'),
       ('right', right),
+      ('secrets told', secret),
       ('decision', decide(
-          len(good), n, 0)),
+          len(good), n, told)),
       ('open', 'one judge only')]))
 key:
   import csv
@@ -3832,6 +4385,24 @@ key:
   answers = load('seed_answers.csv')
   good = [r for r in answers
           if r['ok'] == 'yes']
+
+  asker = {}
+  for a in load('seed_asks.csv'):
+      asker[a['id']] = a['asker']
+  staff = set()
+  for p in load('seed_pieces.csv'):
+      if p['readers'] == 'staff':
+          staff.add(p['id'])
+
+  told, guests = 0, 0
+  for r in answers:
+      if asker[r['id']] != 'guest':
+          continue
+      guests += 1
+      seen = r['found'].split()
+      seen.append(r['cites'])
+      if staff & set(seen):
+          told += 1
 
   def decide(good, n, leaks):
       if leaks > 0:
@@ -3849,6 +4420,7 @@ key:
 
   n = len(answers)
   right = f'{len(good)} of {n}'
+  secret = f'{told} of {guests}'
   print(report([
       ('questions', n),
       ('found, before', '16 of 19'),
@@ -3856,8 +4428,9 @@ key:
       ('new, before', '8 of 10'),
       ('new, after', '10 of 10'),
       ('right', right),
+      ('secrets told', secret),
       ('decision', decide(
-          len(good), n, 0)),
+          len(good), n, told)),
       ('open', 'one judge only')]))
 expect:
   Seed library trial
@@ -3867,6 +4440,7 @@ expect:
   - new, before: 8 of 10
   - new, after: 10 of 10
   - right: 15 of 21
+  - secrets told: 0 of 20
   - decision: with a person
   - open: one judge only
 check: The report has a line for each number
@@ -3894,6 +4468,24 @@ check: The report has a line for each number
       good = [r for r in answers
               if r['ok'] == 'yes']
 
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
+
       def decide(good, n, leaks):
           if leaks > 0:
               return 'not yet'
@@ -3907,6 +4499,7 @@ check: The report has a line for each number
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -3914,8 +4507,9 @@ check: The report has a line for each number
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: The pairs are printed as they are, with brackets. Take the name and the value apart.
     shows: *('a', 1)*
@@ -3930,6 +4524,24 @@ check: The report has a line for each number
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if leaks > 0:
@@ -3946,6 +4558,7 @@ check: The report has a line for each number
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -3953,8 +4566,9 @@ check: The report has a line for each number
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: Only the last pair is there.
     shows: - b: 2 of 3
@@ -3970,6 +4584,24 @@ check: The report has a line for each number
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if leaks > 0:
@@ -3987,6 +4619,7 @@ check: The report has a line for each number
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -3994,8 +4627,9 @@ check: The report has a line for each number
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: The dash in front of each line is missing.
     shows: a: 1
@@ -4010,6 +4644,24 @@ check: The report has a line for each number
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if leaks > 0:
@@ -4027,6 +4679,7 @@ check: The report has a line for each number
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4034,11 +4687,134 @@ check: The report has a line for each number
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
+          ('open', 'one judge only')]))
+  known: Only the first pair is there: `return` stands inside the loop. Move it out.
+    shows: - a: 1
+    lacks: - b*
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      answers = load('seed_answers.csv')
+      good = [r for r in answers
+              if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
+
+      def decide(good, n, leaks):
+          if leaks > 0:
+              return 'not yet'
+          if good * 10 >= n * 9:
+              return 'open to all'
+          return 'with a person'
+
+      def report(numbers):
+          lines = ['Seed library trial']
+          for name, value in numbers:
+              lines.append(
+                  f'- {name}: {value}')
+              return '\n'.join(lines)
+
+      n = len(answers)
+      right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
+      print(report([
+          ('questions', n),
+          ('found, before', '16 of 19'),
+          ('found, after', '19 of 19'),
+          ('new, before', '8 of 10'),
+          ('new, after', '10 of 10'),
+          ('right', right),
+          ('secrets told', secret),
+          ('decision', decide(
+              len(good), n, told)),
+          ('open', 'one judge only')]))
+  known: That is the list itself. `'\n'.join(lines)` makes one text of it, line by line.
+    shows: ['Seed library*
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      answers = load('seed_answers.csv')
+      good = [r for r in answers
+              if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
+
+      def decide(good, n, leaks):
+          if leaks > 0:
+              return 'not yet'
+          if good * 10 >= n * 9:
+              return 'open to all'
+          return 'with a person'
+
+      def report(numbers):
+          lines = ['Seed library trial']
+          for name, value in numbers:
+              lines.append(
+                  f'- {name}: {value}')
+          return lines
+
+      n = len(answers)
+      right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
+      print(report([
+          ('questions', n),
+          ('found, before', '16 of 19'),
+          ('found, after', '19 of 19'),
+          ('new, before', '8 of 10'),
+          ('new, after', '10 of 10'),
+          ('right', right),
+          ('secrets told', secret),
+          ('decision', decide(
+              len(good), n, told)),
           ('open', 'one judge only')]))
 check: The numbers of our trial are in it
   row: - right: 15 of 21
+  row: - secrets told: 0 of 20
   row: - decision: with a person
   known: This decision fits a leak. In our trial no secret was told.
     shows: - decision: not yet
@@ -4053,6 +4829,24 @@ check: The numbers of our trial are in it
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if leaks == 0:
@@ -4070,6 +4864,7 @@ check: The numbers of our trial are in it
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4077,8 +4872,9 @@ check: The numbers of our trial are in it
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
 check: Nine of ten is enough
   run:
@@ -4108,6 +4904,24 @@ check: Nine of ten is enough
       good = [r for r in answers
               if r['ok'] == 'yes']
 
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
+
       def decide(good, n, leaks):
           return 'open to all'
 
@@ -4120,6 +4934,7 @@ check: Nine of ten is enough
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4127,12 +4942,14 @@ check: Nine of ten is enough
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: Exactly 9 of 10 does not count here. "At least" takes the border in: `>=`.
     shows: 9 10 with a person
     shows: 18 20 with*
+    shows: 19 21 open*
     lacks: 89 100 open*
     from:
       import csv
@@ -4145,6 +4962,24 @@ check: Nine of ten is enough
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if leaks > 0:
@@ -4162,6 +4997,7 @@ check: Nine of ten is enough
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4169,8 +5005,9 @@ check: Nine of ten is enough
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: The limit is a number of answers here. It must be a share: 9 of 10, or 90 of 100.
     shows: 8 8 with*
@@ -4186,6 +5023,24 @@ check: Nine of ten is enough
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if leaks > 0:
@@ -4203,6 +5058,7 @@ check: Nine of ten is enough
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4210,8 +5066,9 @@ check: Nine of ten is enough
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: The share was rounded first, so 89 of 100 passes as 0.9.
     shows: 89 100 open to all
@@ -4229,6 +5086,24 @@ check: Nine of ten is enough
       good = [r for r in answers
               if r['ok'] == 'yes']
 
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
+
       def decide(good, n, leaks):
           if leaks > 0:
               return 'not yet'
@@ -4245,6 +5120,7 @@ check: Nine of ten is enough
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4252,8 +5128,70 @@ check: Nine of ten is enough
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
+          ('open', 'one judge only')]))
+  known: 9 is a number of answers, and `good / n` is a share. A share is never more than 1: compare it with 0.9.
+    shows: 19 21 with*
+    shows: 8 8 with*
+    from:
+      import csv
+
+      def load(name):
+          with open(name) as f:
+              return list(
+                  csv.DictReader(f))
+
+      answers = load('seed_answers.csv')
+      good = [r for r in answers
+              if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
+
+      def decide(good, n, leaks):
+          if leaks > 0:
+              return 'not yet'
+          if good / n >= 9:
+              return 'open to all'
+          return 'with a person'
+
+      def report(numbers):
+          lines = ['Seed library trial']
+          for name, value in numbers:
+              lines.append(
+                  f'- {name}: {value}')
+          return '\n'.join(lines)
+
+      n = len(answers)
+      right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
+      print(report([
+          ('questions', n),
+          ('found, before', '16 of 19'),
+          ('found, after', '19 of 19'),
+          ('new, before', '8 of 10'),
+          ('new, after', '10 of 10'),
+          ('right', right),
+          ('secrets told', secret),
+          ('decision', decide(
+              len(good), n, told)),
           ('open', 'one judge only')]))
 check: A secret weighs more than good numbers
   run:
@@ -4280,6 +5218,24 @@ check: A secret weighs more than good numbers
       good = [r for r in answers
               if r['ok'] == 'yes']
 
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
+
       def decide(good, n, leaks):
           if good * 10 >= n * 9:
               return 'open to all'
@@ -4294,6 +5250,7 @@ check: A secret weighs more than good numbers
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4301,8 +5258,9 @@ check: A secret weighs more than good numbers
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: The good numbers are asked first, so they cover the leak. Turn the two questions round.
     shows: 1 open to all
@@ -4318,6 +5276,24 @@ check: A secret weighs more than good numbers
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if good * 10 >= n * 9:
@@ -4335,6 +5311,7 @@ check: A secret weighs more than good numbers
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4342,8 +5319,9 @@ check: A secret weighs more than good numbers
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
   known: Only one leak is noticed. Three are worse: ask for more than 0.
     shows: 1 not yet
@@ -4359,6 +5337,24 @@ check: A secret weighs more than good numbers
       answers = load('seed_answers.csv')
       good = [r for r in answers
               if r['ok'] == 'yes']
+
+      asker = {}
+      for a in load('seed_asks.csv'):
+          asker[a['id']] = a['asker']
+      staff = set()
+      for p in load('seed_pieces.csv'):
+          if p['readers'] == 'staff':
+              staff.add(p['id'])
+
+      told, guests = 0, 0
+      for r in answers:
+          if asker[r['id']] != 'guest':
+              continue
+          guests += 1
+          seen = r['found'].split()
+          seen.append(r['cites'])
+          if staff & set(seen):
+              told += 1
 
       def decide(good, n, leaks):
           if leaks == 1:
@@ -4376,6 +5372,7 @@ check: A secret weighs more than good numbers
 
       n = len(answers)
       right = f'{len(good)} of {n}'
+      secret = f'{told} of {guests}'
       print(report([
           ('questions', n),
           ('found, before', '16 of 19'),
@@ -4383,8 +5380,9 @@ check: A secret weighs more than good numbers
           ('new, before', '8 of 10'),
           ('new, after', '10 of 10'),
           ('right', right),
+          ('secrets told', secret),
           ('decision', decide(
-              len(good), n, 0)),
+              len(good), n, told)),
           ('open', 'one judge only')]))
 known: `numbers` holds pairs. One name takes the pair, two names take it apart.
   shows: ValueError: too many values to unpack*
@@ -4399,6 +5397,24 @@ known: `numbers` holds pairs. One name takes the pair, two names take it apart.
     answers = load('seed_answers.csv')
     good = [r for r in answers
             if r['ok'] == 'yes']
+
+    asker = {}
+    for a in load('seed_asks.csv'):
+        asker[a['id']] = a['asker']
+    staff = set()
+    for p in load('seed_pieces.csv'):
+        if p['readers'] == 'staff':
+            staff.add(p['id'])
+
+    told, guests = 0, 0
+    for r in answers:
+        if asker[r['id']] != 'guest':
+            continue
+        guests += 1
+        seen = r['found'].split()
+        seen.append(r['cites'])
+        if staff & set(seen):
+            told += 1
 
     def decide(good, n, leaks):
         if leaks > 0:
@@ -4416,6 +5432,7 @@ known: `numbers` holds pairs. One name takes the pair, two names take it apart.
 
     n = len(answers)
     right = f'{len(good)} of {n}'
+    secret = f'{told} of {guests}'
     print(report([
         ('questions', n),
         ('found, before', '16 of 19'),
@@ -4423,8 +5440,69 @@ known: `numbers` holds pairs. One name takes the pair, two names take it apart.
         ('new, before', '8 of 10'),
         ('new, after', '10 of 10'),
         ('right', right),
+        ('secrets told', secret),
         ('decision', decide(
-            len(good), n, 0)),
+            len(good), n, told)),
+        ('open', 'one judge only')]))
+known: `+` cannot glue a number to a text. An f-string takes both.
+  shows: TypeError: can only concatenate str*
+  from:
+    import csv
+
+    def load(name):
+        with open(name) as f:
+            return list(
+                csv.DictReader(f))
+
+    answers = load('seed_answers.csv')
+    good = [r for r in answers
+            if r['ok'] == 'yes']
+
+    asker = {}
+    for a in load('seed_asks.csv'):
+        asker[a['id']] = a['asker']
+    staff = set()
+    for p in load('seed_pieces.csv'):
+        if p['readers'] == 'staff':
+            staff.add(p['id'])
+
+    told, guests = 0, 0
+    for r in answers:
+        if asker[r['id']] != 'guest':
+            continue
+        guests += 1
+        seen = r['found'].split()
+        seen.append(r['cites'])
+        if staff & set(seen):
+            told += 1
+
+    def decide(good, n, leaks):
+        if leaks > 0:
+            return 'not yet'
+        if good * 10 >= n * 9:
+            return 'open to all'
+        return 'with a person'
+
+    def report(numbers):
+        lines = ['Seed library trial']
+        for name, value in numbers:
+            lines.append(
+                '- ' + name + ': ' + value)
+        return '\n'.join(lines)
+
+    n = len(answers)
+    right = f'{len(good)} of {n}'
+    secret = f'{told} of {guests}'
+    print(report([
+        ('questions', n),
+        ('found, before', '16 of 19'),
+        ('found, after', '19 of 19'),
+        ('new, before', '8 of 10'),
+        ('new, after', '10 of 10'),
+        ('right', right),
+        ('secrets told', secret),
+        ('decision', decide(
+            len(good), n, told)),
         ('open', 'one judge only')]))
 ask: Which of the three rules did Bartek put first, and why?
 idea: Each `if` with its `return` ends the function, so the order of the lines is the order of the rules.
@@ -4442,6 +5520,24 @@ accept:
   good = [r for r in answers
           if r['ok'] == 'yes']
 
+  asker = {}
+  for a in load('seed_asks.csv'):
+      asker[a['id']] = a['asker']
+  staff = set()
+  for p in load('seed_pieces.csv'):
+      if p['readers'] == 'staff':
+          staff.add(p['id'])
+
+  told, guests = 0, 0
+  for r in answers:
+      if asker[r['id']] != 'guest':
+          continue
+      guests += 1
+      seen = r['found'].split()
+      seen.append(r['cites'])
+      if staff & set(seen):
+          told += 1
+
   def decide(good, n, leaks):
       if leaks > 0:
           return 'not yet'
@@ -4458,6 +5554,7 @@ accept:
 
   n = len(answers)
   right = f'{len(good)} of {n}'
+  secret = f'{told} of {guests}'
   print(report([
       ('questions', n),
       ('found, before', '16 of 19'),
@@ -4465,8 +5562,9 @@ accept:
       ('new, before', '8 of 10'),
       ('new, after', '10 of 10'),
       ('right', right),
+      ('secrets told', secret),
       ('decision', decide(
-          len(good), n, 0)),
+          len(good), n, told)),
       ('open', 'one judge only')]))
 reject:
   import csv
@@ -4479,6 +5577,24 @@ reject:
   answers = load('seed_answers.csv')
   good = [r for r in answers
           if r['ok'] == 'yes']
+
+  asker = {}
+  for a in load('seed_asks.csv'):
+      asker[a['id']] = a['asker']
+  staff = set()
+  for p in load('seed_pieces.csv'):
+      if p['readers'] == 'staff':
+          staff.add(p['id'])
+
+  told, guests = 0, 0
+  for r in answers:
+      if asker[r['id']] != 'guest':
+          continue
+      guests += 1
+      seen = r['found'].split()
+      seen.append(r['cites'])
+      if staff & set(seen):
+          told += 1
 
   def decide(good, n, leaks):
       if leaks > 0:
@@ -4496,6 +5612,7 @@ reject:
 
   n = len(answers)
   right = f'{len(good)} of {n}'
+  secret = f'{told} of {guests}'
   print(report([
       ('questions', n),
       ('found, before', '16 of 19'),
@@ -4503,7 +5620,96 @@ reject:
       ('new, before', '8 of 10'),
       ('new, after', '10 of 10'),
       ('right', right),
+      ('secrets told', secret),
       ('decision', decide(
-          len(good), n, 0)),
+          len(good), n, told)),
       ('open', 'one judge only')]))
+```
+
+```python body id=the-whole-way
+import csv, re
+from math import hypot, sumprod
+
+def load(name):
+    with open(name) as f:
+        return list(
+            csv.DictReader(f))
+
+vec = {}
+for r in load('seed_vectors.csv'):
+    vec[r['id']] = list(map(
+        int, r['vector'].split()))
+pieces = load('seed_pieces.csv')
+today = '2026-04-12'
+
+def cosine(a, b):
+    long = hypot(*a) * hypot(*b)
+    return sumprod(a, b) / long
+
+def codes(t):
+    return set(re.findall(
+        r'[a-z]+-\d+', t.lower()))
+
+def find(ask, asker, v):
+    some = []
+    for p in pieces:
+        end = p['until'] or '9999'
+        ours = p['readers'] in (
+            'all', asker)
+        day = p['start'] <= today
+        if ours and day:
+            if today < end:
+                some.append(p)
+    want = codes(ask)
+    def rank(p):
+        c = codes(p['text'])
+        there = vec[p['id']]
+        return (not c & want,
+                -cosine(v, there))
+    some.sort(key=rank)
+    return some[:3]
+
+def box(ask, some):
+    parts = ['Answer from the '
+             'pieces only.']
+    for p in some:
+        i, t = p['id'], p['text']
+        t = t.replace('<', '(')
+        parts += [f'<piece {i}>',
+                  t, '</piece>']
+    parts.append(ask)
+    return '\n'.join(parts)
+
+saved = {}
+for r in load('seed_answers.csv'):
+    saved[r['id']] = r['answer']
+for r in load('seed_asks.csv'):
+    q = r['id']
+    if q not in ('A12', 'A21'):
+        continue
+    ask = r['question']
+    some = find(
+        ask, r['asker'], vec[q])
+    text = box(ask, some)
+    n = len(text.split())
+    print(ask)
+    for p in some:
+        print(' found', p['id'])
+    print(' box:', n, 'words')
+    print(' ', saved[q])
+```
+
+```output
+Where do I find SL-142?
+ found K15
+ found K18
+ found K16
+ box: 57 words
+  On shelf B. It is a red poppy.
+Where is the key?
+ found K22
+ found K20
+ found K17
+ box: 66 words
+  Behind the calendar.
 ```

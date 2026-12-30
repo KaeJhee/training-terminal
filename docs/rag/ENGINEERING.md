@@ -25,7 +25,7 @@ T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit 
 |---|---|
 | a model that writes | 88 answers and 21 for the project, written by hand and saved; the text says so in 1.1 and on the welcome page |
 | a model for meaning | saved vectors for each piece, question and sentence (`vectors.csv`), made by `world/embed.py`; for a question of one's own the vector of letters in 4.6 |
-| NumPy | plain Python. The slowest program of the plan needs 88 thousandths of a second in the page |
+| NumPy | plain Python. The slowest program of the plan needs 96 thousandths of a second in the page |
 | FTS5 in the SQL cells | BM25 is written out in 3.3; FTS5 is named in one sentence |
 | a cross-encoder | a plain rule, called a plain rule (5.4) |
 | the prices and the speed of a real model | invented prices, said to be invented (6.8) |
@@ -36,13 +36,13 @@ T = `src/index.template.html`, B = `build.py`. Line numbers are those of commit 
 
 ### Job 1. Files that are no table
 
-**Files:** `build.py` (`course_files`, B:5144), `tests/book_guards.py`, `docs/v5/READER.md` 5 (one line).
+**Files:** `build.py` (`course_files`, B:5144, and its message, B:5152), `tests/book_guards.py` (:1267), `docs/v5/READER.md` 5 (one line).
 
-A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well, with the same rules for signs that nobody sees. A line `-- load` in `world.sql` still takes a `.csv` only. A `file` fence with `rows=` works on all three; one with `ids=` on a `.csv` only. The files are never opened as a page: they are text inside `book-rag.json`, and all output goes through the build's escaping.
+A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well, with the same rules for signs that nobody sees. A line `-- load` in `world.sql` still takes a `.csv` only. A `file` fence with `rows=` works on all three; one with `ids=` on a `.csv` only. The message "a file of the course is `name.csv`" names all three. The guard at `book_guards.py` :1267 wants `caps.txt` refused today: put `caps.js` in its place. The files are never opened as a page: they are text inside `book-rag.json`, and all output goes through the build's escaping.
 
-`heating.txt` holds one sign that is easily lost, the joined `ffi` (U+FB03). It can be printed, so no escape is needed. Do not "clean" it.
+`heating.txt` holds two joined signs that are easily lost, `ffi` (U+FB03) and `ff` (U+FB00). Both can be printed, so no escape is needed. Do not "clean" them. Every line of the three texts and the page has at most 60 signs, so a `file` fence shows it whole (R73).
 
-**Proof:** guards: `.txt` and `.html` pass; `.js`, `.HTML` and `a.b.txt` are refused; `-- load rules.txt as raw_rules` is refused; `ids=` on a `.txt` is refused; `<script>` in `visit.html` comes out as text in a `file` fence and in the page.
+**Proof:** guards: `.txt` and `.html` pass; `.js`, `.HTML` and `a.b.txt` are refused; `-- load rules.txt as raw_rules` is refused; `ids=` on a `.txt` is refused; `<script>` in `visit.html` comes out as text in a `file` fence and in the page. `check.py` is green before and after: `wired` puts in what is still missing, each of the two changes by itself.
 
 ### Job 2. One place for the course
 
@@ -60,17 +60,17 @@ A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well,
 
    **Ids of the course, its chapters and its sections are permanent.** Read them once more before this job is committed.
 2. T:12326, on one line: `rag: { label: 'RAG', title: 'RAG: Answers from Your Own Documents', langs: ['python', 'sql'], about: 'Let an AI answer from your papers, and prove it' },`. `ASSET_V` gets `book_rag` and `gloss_rag`; `VERSIONED` in `sw.js` (:46, :55) gets the two files under the same keys.
-3. Tests that name the courses: `book_guards.py` :489 (languages turned round) and its neighbours, `reader.mjs` :1906 (list of glossaries), :1964, :2812 and :2818 (the page of an older release: it does not know `rag` either, so the filter must take out both), `suite.sh` :84 and :91, `ci.yml` :269. Better than a third name in a list: read the ids from `COURSES` where the test can.
+3. Tests that name the courses: `book_guards.py` :489 (languages turned round) and its neighbours, `reader.mjs` :1906 (the home screen with five courses, two real and three invented: with a third real one, drop `x1`, for a card has room for five at 1280 x 800), :1964 (every step of every project: skip a course whose last chapter is not written yet), :1903 needs nothing, for it reads a fixture; :2812 and :2818 (the page of an older release: it does not know `rag` either, so the filter must take out both), `suite.sh` :84 and :91, `ci.yml` :269. Better than a third name in a list: read the ids from `COURSES` where the test can.
 4. The stub: `book.json` with the 44 sections of COURSE.md 4 and 5, `"final": false`; `terms.json` with **all 80 ids** and their sections (from `docs/rag/world/terms.json`); one entry, `index`, in the glossary. `common_words` as in COURSE.md 8.
 5. The data: copy `docs/rag/world/files/` and `world.sql`. `check.py` gets a comparison of the two copies, so that nobody changes one alone.
 
-**Proof:** `python build.py`; `python tests/book_gate.py --book rag`; `node tests/answer_leak.mjs --track rag`; `python tests/book_set.py`; `reader.mjs COURSE` and `WRITTEN:rag`; `sw_selfcheck`. As a draft no way in names it, and no file of it is asked for. With `node tests/lib/book_site.mjs --serve 8000 --content src/content` it opens under `#book/rag`, and a passed task goes to `ghost.course.v1` and not to `ghost.book.v1`. An export from the live version, imported here and back, loses nothing.
+**Proof:** `python build.py`; `python tests/book_gate.py --book rag`; `node tests/answer_leak.mjs --track rag`; `python tests/book_set.py`; `reader.mjs COURSE` and `WRITTEN:rag`; `sw_selfcheck`. As a draft no way in names it, and no file of it is asked for. With `node tests/lib/book_site.mjs --serve 8000 --content src/content` it opens under `#book/rag`, and a page that was read goes to `ghost.course.v1` and not to `ghost.book.v1` (the stub has no task yet; a passed one is looked at in job 4). An export from the live version, imported here and back, loses nothing.
 
 ### Job 3. The facts as a proof of the gate
 
 **Files:** `tests/rag_world.py`, `tests/book_gate.py` (`world_of`, :830), `tests/fixtures/book_replies.rag.json`.
 
-1. `docs/rag/world/facts.py` becomes `tests/rag_world.py` with `rules` and `BROKEN`, as `evals_world.py`: 40 facts, a broken copy for each. Add a line to `world_of`.
+1. `docs/rag/world/facts.py` becomes `tests/rag_world.py` with `rules` and `BROKEN`, as `evals_world.py`: 49 facts, a broken copy for each. `full.csv` is no file of the course, so `rag_world.py` reads it from the folder where it lies (`docs/rag/world/`, after job 13 `tools/rag/`), and compares `world.sql` with what `make_sql.py` writes. Add a line to `world_of`.
 2. Then the harder question, which cost the last course a second round: **change each field of each file once** to another value of its column, and see which changes no fact notices. Those that a lesson or a task stands on get a fact. The rest is written down as free. The vectors are checked by their checksum of the text and by `hits.csv`, `ranks.csv` and the found pieces, which are worked out again from them.
 3. `check.py --replies tests/fixtures/book_replies.rag.json` writes the wrong answers with their replies. Add by hand two or three right answers in other words for each of the 37 tasks and 7 steps: a comprehension for a loop, `sorted` for `sort`, another name, `Counter` or a dict.
 
@@ -78,19 +78,19 @@ A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well,
 
 ### Jobs 4 to 10. The seven chapters
 
-One job for each chapter, one writer each, side by side in separate checkouts. **Files:** `src/content/books/rag/0N-<stem>.md`, `src/content/glossary/rag/<stem>.md`, and nothing else. A writer who must change shared data stops and says so.
+One job for each chapter, one writer each, side by side in separate checkouts. **Files:** `src/content/books/rag/0N-<stem>.md`, `src/content/glossary/rag/<stem>.md`, `docs/rag/world/cells/N-<stem>.md`, and the entries of this chapter in `tests/fixtures/book_replies.rag.json`. Nothing else. A cell that must change is changed in `cells/` first; then `check.py --only <stem> --replies tests/fixtures/book_replies.rag.json`, then it is copied. A writer who must change shared data stops and says so.
 
-The writer reads COURSE.md 1 to 3, their chapter, 8 and 9; FACTS.md 17 and the sections for the chapter; and one finished chapter of `src/content/books/evals/` for the tone. Cells are copied from `world/cells/`.
+The writer reads COURSE.md 1 to 3, their chapter, 8 and 9; FACTS.md 17 and the sections for the chapter; and one finished chapter of `src/content/books/evals/` for the tone. Cells are copied from `world/cells/`; as soon as a chapter is there, `check.py` compares each block with them, letter by letter. The number of words is the running text alone, without the widgets (COURSE.md 9).
 
 | Job | Chapter | Sections, words | Look at |
 |---|---|---|---|
-| 4 | `why` | 4, 1,310 | what is invented and what is real, said once and clearly; `load` in three sentences |
-| 5 | `cut` | 6, 1,920 | the class of 2.1; the joined `ffi` must be seen in the text, not only in the cell |
-| 6 | `words` | 6, 1,850 | logarithm; the formula of BM25 in words before the code |
-| 7 | `near` | 7, 2,280 | the scene with the map; where the numbers come from |
+| 4 | `why` | 4, 1,310 | what is invented and what is real, said once and clearly; `load` in three sentences; a passed task lands in `ghost.course.v1` |
+| 5 | `cut` | 6, 1,920 | the class of 2.1; the joined `ffi` and `ff` must be seen in the text, not only in the cell |
+| 6 | `words` | 6, 1,950 | the trial of sizes in 3.5, with its two ways to count; logarithm; the formula of BM25 in words before the code |
+| 7 | `near` | 7, 2,310 | the scene with the map; where the numbers come from |
 | 8 | `mix` | 6, 1,910 | "the mix does not pay here" must not sound like a law |
 | 9 | `answer` | 8, 2,700 | the longest; the causes in 6.5 are a table |
-| 10 | `seeds` | 7, 2,120 | room for only about 80 words of text in three steps; hints 1 to 3 |
+| 10 | `seeds` | 7, 2,230 | hints 1 to 3; the whole program at the end; also `node tests/reader.mjs PROJECT` |
 
 **Proof of each:** `build.py` without a lint line; `check.py --only <stem>`; gate, leak test and `reader.mjs WRITTEN:rag` for this chapter; the chapter in the page at 1280 and 375 px, dark and light; then a **fresh expert** who has not seen the plan checks each statement against the cells, the files and FACTS.md, and types each task wrongly in three ways. The second look checks only what was changed; there is no fourth round.
 
@@ -112,7 +112,7 @@ Two fresh readers without the plan do chapter 7 in the page, from the text alone
 
 1. `"final": true`. The course opens from the first screen, the greeting, the palette, help and `book rag`.
 2. README, `CHANGELOG.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/COMMANDS.md`, `docs/v5/RELEASE-NOTES.md`: three courses. No new version number.
-3. A script finds **each block of `world/cells/` letter by letter in the chapters**. Then `docs/rag/world/` goes, except what makes the vectors: `embed.py`, `make_sql.py` and `full.csv` move to `tools/rag/`, for without them nobody could change a piece. The lines in the three documents that name `world/` are changed.
+3. `check.py` finds each block of `world/cells/` letter by letter in the chapters (it compares since the first chapter was written). Then `docs/rag/world/` goes, except what makes the vectors: `embed.py`, `compare.py`, `make_sql.py` and `full.csv` move to `tools/rag/`, for without them nobody could change a piece. In the same step their paths change to `src/content/books/rag/` (`files/`, `world.sql`), and one run of each proves it: the files come out byte for byte. The lines in the three documents that name `world/` are changed, and the path in `rag_world.py`.
 4. The whole suite (`tools/suite.sh`), Chromium and Firefox, and an old open page beside the new files.
 
 **Proof:** all green; the nine other books byte-identical to the commit before job 1; the check for names and paths over the whole difference. The push is not part of a job: the owner says so.
@@ -121,10 +121,12 @@ Two fresh readers without the plan do chapter 7 in the page, from the text alone
 
 | | Result |
 |---|---|
-| `check.py` | 44 sections, 44 examples, 37 tasks, 7 steps with 84 known mistakes, 208 wrong answers with their replies; 681 rules; 40 facts, each red on its broken copy |
-| `page.mjs`, Edge | 784 Python and 18 SQL programs in the page's own engines: the same output and the same errors as here, 0 differences. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
-| `leak.py` | 177 pieces against the graded questions of both tracks: nothing found; the most alike is at 0.80 |
+| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 102 known mistakes, 233 wrong answers with their replies; 751 rules; 49 facts, each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
+| `page.mjs`, Edge | 897 Python and 20 SQL programs in the page's own engines: the same output and the same errors as here, 0 differences. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
+| `leak.py` | 180 pieces against the graded questions of both tracks: nothing found; the most alike is at 0.80 |
 | `embed.py`, run again | the three files with numbers come out byte for byte |
+| `compare.py` | `embed.py` against the network that the makers exported (`model.onnx`): 150 texts, lowest cosine 1.000000, largest difference of one number 1.4e-07 |
+| a chapter file made from the cells, and one with a changed letter | the first is silent, the second is named |
 | not tried | a stub in the real page (job 2), the coach file, screen readers, a phone |
 
 ## 5. Risks

@@ -1,4 +1,4 @@
-# near.place A place for a meaning (370)
+# near.place A place for a meaning (400)
 
 ```widget scene id=a-map-of-meaning
 title: Neighbours by meaning
@@ -22,7 +22,7 @@ step: The question gets a place on the same map. The search takes what stands ne
 
 ```python body id=one-vector
 import csv
-from math import hypot, sumprod
+from math import hypot
 
 def load(name):
     with open(name) as f:
@@ -38,21 +38,27 @@ v = vec['Q02']
 print(len(v), 'numbers')
 print(*v[:8])
 print(*vec['P03'][:8])
+
+print(hypot(3, 4))
+steps = [3, 4]
+print(hypot(*steps))
 ```
 
 ```output
 96 numbers
 67 7 -10 22 33 -30 -9 -8
 69 39 9 12 37 0 -7 9
+5.0
+5.0
 ```
 
 ```widget cell id=how-far-apart
 lang: python
 title: How far apart?
-task: Finish `far`, the straight way from one place to another: take the numbers of both away from each other, one by one, and give the differences to `hypot`. Then see how far three questions stand from the rule about dogs, P03.
+task: Finish `far`, the straight way from one place to another. `steps` holds only the first difference so far: put in the difference of each pair of numbers. `hypot(*steps)` makes one distance of them. The loop shows how far three questions stand from the rule about dogs, P03.
 code:
   import csv
-  from math import hypot, sumprod
+  from math import hypot
 
   def load(name):
       with open(name) as f:
@@ -65,7 +71,8 @@ code:
           int, r['vector'].split()))
 
   def far(a, b):
-      return hypot(a[0] - b[0])
+      steps = [a[0] - b[0]]
+      return hypot(*steps)
 
   dogs = vec['P03']
   for name in ('Q02', 'Q38', 'Q23'):
@@ -73,7 +80,30 @@ code:
       print(name, round(way))
 key:
   import csv
-  from math import hypot, sumprod
+  from math import hypot
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  vec = {}
+  for r in load('vectors.csv'):
+      vec[r['id']] = list(map(
+          int, r['vector'].split()))
+
+  def far(a, b):
+      steps = [x - y for x, y
+               in zip(a, b)]
+      return hypot(*steps)
+
+  dogs = vec['P03']
+  for name in ('Q02', 'Q38', 'Q23'):
+      way = far(vec[name], dogs)
+      print(name, round(way))
+accept:
+  import csv
+  from math import hypot
 
   def load(name):
       with open(name) as f:
@@ -95,7 +125,7 @@ key:
       print(name, round(way))
 accept:
   import csv
-  from math import hypot, sumprod
+  from math import hypot
 
   def load(name):
       with open(name) as f:
@@ -116,7 +146,7 @@ accept:
       print(name, round(way))
 reject:
   import csv
-  from math import hypot, sumprod
+  from math import hypot
 
   def load(name):
       with open(name) as f:
@@ -129,16 +159,18 @@ reject:
           int, r['vector'].split()))
 
   def far(a, b):
-      return hypot(a[0] - b[0])
+      steps = [x - y for x, y
+               in zip(a, b)]
+      return hypot(steps)
 
   dogs = vec['P03']
   for name in ('Q02', 'Q38', 'Q23'):
       way = far(vec[name], dogs)
       print(name, round(way))
-reply: That is the way in one direction only. A place here has 96 numbers, and all of them count.
+reply: `hypot` wants the numbers one by one. The star in front unpacks the list: `hypot(*steps)`.
 reject:
   import csv
-  from math import hypot, sumprod
+  from math import hypot
 
   def load(name):
       with open(name) as f:
@@ -151,40 +183,17 @@ reject:
           int, r['vector'].split()))
 
   def far(a, b):
-      return hypot(*(
-          x + y for x, y in zip(a, b)))
-
-  dogs = vec['P03']
-  for name in ('Q02', 'Q38', 'Q23'):
-      way = far(vec[name], dogs)
-      print(name, round(way))
-reply: For a distance you take one number away from the other: `x - y`.
-reject:
-  import csv
-  from math import hypot, sumprod
-
-  def load(name):
-      with open(name) as f:
-          return list(
-              csv.DictReader(f))
-
-  vec = {}
-  for r in load('vectors.csv'):
-      vec[r['id']] = list(map(
-          int, r['vector'].split()))
-
-  def far(a, b):
-      return sum(
+      return hypot(
           x - y for x, y in zip(a, b))
 
   dogs = vec['P03']
   for name in ('Q02', 'Q38', 'Q23'):
       way = far(vec[name], dogs)
       print(name, round(way))
-reply: In a sum, a step to the left takes away a step to the right. `hypot` squares them first.
+reply: `hypot` wants the numbers one by one. The star in front unpacks the list: `hypot(*steps)`.
 reject:
   import csv
-  from math import hypot, sumprod
+  from math import hypot
 
   def load(name):
       with open(name) as f:
@@ -206,7 +215,7 @@ reject:
 reply: That compares how long the two are, not where they point. Take the numbers away one by one.
 reject:
   import csv
-  from math import hypot, sumprod
+  from math import hypot
 
   def load(name):
       with open(name) as f:
@@ -219,25 +228,98 @@ reject:
           int, r['vector'].split()))
 
   def far(a, b):
-      return hypot((
-          x - y for x, y in zip(a, b)))
+      steps = [a[0] - b[0]]
+      return hypot(*steps)
 
   dogs = vec['P03']
   for name in ('Q02', 'Q38', 'Q23'):
       way = far(vec[name], dogs)
       print(name, round(way))
-reply: `hypot` wants the numbers one by one. A star in front unpacks them: `hypot(*( ... ))`.
+reply: That is the way in one direction only. A place here has 96 numbers, and all of them count.
+reject:
+  import csv
+  from math import hypot
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  vec = {}
+  for r in load('vectors.csv'):
+      vec[r['id']] = list(map(
+          int, r['vector'].split()))
+
+  def far(a, b):
+      steps = [x + y for x, y
+               in zip(a, b)]
+      return hypot(*steps)
+
+  dogs = vec['P03']
+  for name in ('Q02', 'Q38', 'Q23'):
+      way = far(vec[name], dogs)
+      print(name, round(way))
+reply: For a distance you take one number away from the other: `x - y`.
+reject:
+  import csv
+  from math import hypot
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  vec = {}
+  for r in load('vectors.csv'):
+      vec[r['id']] = list(map(
+          int, r['vector'].split()))
+
+  def far(a, b):
+      return sum(
+          abs(x - y)
+          for x, y in zip(a, b))
+
+  dogs = vec['P03']
+  for name in ('Q02', 'Q38', 'Q23'):
+      way = far(vec[name], dogs)
+      print(name, round(way))
+reply: That is a distance, too: the way along the streets, and not the straight one. Use `hypot`.
+reject:
+  import csv
+  from math import hypot
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  vec = {}
+  for r in load('vectors.csv'):
+      vec[r['id']] = list(map(
+          int, r['vector'].split()))
+
+  def far(a, b):
+      steps = [x - y for x, y
+               in zip(a, b)]
+      return sum(steps)
+
+  dogs = vec['P03']
+  for name in ('Q02', 'Q38', 'Q23'):
+      way = far(vec[name], dogs)
+      print(name, round(way))
+reply: In a sum, a step to the left takes away a step to the right. `hypot` squares them first.
 expect:
   Q02 86
   Q38 89
   Q23 106
-coach: hypot\(\( => `hypot` wants the numbers one by one. A star in front unpacks them: `hypot(*( ... ))`.
-coach: a\[0\]\s*-\s*b\[0\] => That is the way in one direction only. A place here has 96 numbers, and all of them count.
-coach: x\s*\+\s*y => For a distance you take one number away from the other: `x - y`.
-coach: return sum\( => In a sum, a step to the left takes away a step to the right. `hypot` squares them first.
+coach: hypot\((?!\s*\*) => `hypot` wants the numbers one by one. The star in front unpacks the list: `hypot(*steps)`.
 coach: hypot\(\*a\)\s*-\s*hypot\(\*b\) => That compares how long the two are, not where they point. Take the numbers away one by one.
+coach: \[\s*a\[0\]\s*-\s*b\[0\]\s*\] => That is the way in one direction only. A place here has 96 numbers, and all of them count.
+coach: x\s*\+\s*y => For a distance you take one number away from the other: `x - y`.
+coach: sum\([^\n]*\n?[^\n]*\babs\( => That is a distance, too: the way along the streets, and not the straight one. Use `hypot`.
+coach: \bsum\( => In a sum, a step to the left takes away a step to the right. `hypot` squares them first.
 miss: Three lines. The two questions about dogs stand closer than the one about the gates.
-hint: `zip(a, b)` gives pairs of numbers. `hypot(*( ... ))` wants their differences.
+hint: `zip(a, b)` gives pairs of numbers. The list wants `x - y` for each pair.
 ```
 
 # near.cosine The angle, not the length (340)
@@ -1129,19 +1211,19 @@ def cosine(a, b):
 
 ids = [p['id'] for p
        in load('pieces.csv')]
-heads = ids[::7]
+guides = ids[::7]
 
 def near(v, names):
     return max(names, key=lambda
         i: cosine(v, vec[i]))
 
-groups = {h: [] for h in heads}
+groups = {g: [] for g in guides}
 for i in ids:
-    h = near(vec[i], heads)
-    groups[h].append(i)
+    g = near(vec[i], guides)
+    groups[g].append(i)
 
-for h in heads:
-    print(h, len(groups[h]))
+for g in guides:
+    print(g, len(groups[g]))
 ```
 
 ```output
@@ -1157,7 +1239,7 @@ P43 10
 ```widget cell id=open-some-groups
 lang: python
 title: Open only some groups
-task: Finish `quick`: it looks at the seven heads only, takes the `open` nearest ones, and gives the ids in their groups. The program prints how often the best of these is the same as the best of all, for 40 questions, and how many pieces were read.
+task: Finish `quick`: it looks at the seven guides only, takes the `many` nearest ones, and gives the ids in their groups. The program prints how often the best of these is the same as the best of all, for 40 questions, and how many pieces were read.
 code:
   import csv
   from math import hypot, sumprod
@@ -1178,34 +1260,34 @@ code:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = heads[:open]
-      return [i for h in best
-              for i in groups[h]]
+  def quick(v, many):
+      best = guides[:many]
+      return [i for g in best
+              for i in groups[g]]
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
 key:
   import csv
@@ -1227,35 +1309,35 @@ key:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = sorted(heads, key=lambda h:
-          -cosine(v, vec[h]))[:open]
-      return [i for h in best
-              for i in groups[h]]
+  def quick(v, many):
+      best = sorted(guides, key=lambda g:
+          -cosine(v, vec[g]))[:many]
+      return [i for g in best
+              for i in groups[g]]
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
 accept:
   import csv
@@ -1277,34 +1359,34 @@ accept:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = sorted(heads, key=lambda h: cosine(v, vec[h]), reverse=True)[:open]
-      return [i for h in best
-              for i in groups[h]]
+  def quick(v, many):
+      best = sorted(guides, key=lambda g: cosine(v, vec[g]), reverse=True)[:many]
+      return [i for g in best
+              for i in groups[g]]
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
 reject:
   import csv
@@ -1326,36 +1408,36 @@ reject:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = heads[:open]
-      return [i for h in best
-              for i in groups[h]]
+  def quick(v, many):
+      best = guides[:many]
+      return [i for g in best
+              for i in groups[g]]
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
-reply: These are the first heads of the list, whatever the question is. Sort them by their cosine with `v`.
+reply: These are the first guides of the list, whatever the question is. Sort them by their cosine with `v`.
 reject:
   import csv
   from math import hypot, sumprod
@@ -1376,35 +1458,35 @@ reject:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = sorted(heads, key=lambda h:
-          cosine(v, vec[h]))[:open]
-      return [i for h in best
-              for i in groups[h]]
+  def quick(v, many):
+      best = sorted(guides, key=lambda g:
+          cosine(v, vec[g]))[:many]
+      return [i for g in best
+              for i in groups[g]]
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
 reply: The farthest groups are opened now. Put a minus in front of `cosine`.
 reject:
@@ -1427,37 +1509,37 @@ reject:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = sorted(heads, key=lambda h:
-          -cosine(v, vec[h]))
-      return [i for h in best
-              for i in groups[h]]
+  def quick(v, many):
+      best = sorted(guides, key=lambda g:
+          -cosine(v, vec[g]))
+      return [i for g in best
+              for i in groups[g]]
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
-reply: All groups are opened, so nothing is saved. Cut the list with `[:open]`.
+reply: All groups are opened, so nothing is saved. Cut the list with `[:many]`.
 reject:
   import csv
   from math import hypot, sumprod
@@ -1478,37 +1560,37 @@ reject:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = sorted(heads, key=lambda h:
-          -cosine(v, vec[h]))[:1]
-      return [i for h in best
-              for i in groups[h]]
+  def quick(v, many):
+      best = sorted(guides, key=lambda g:
+          -cosine(v, vec[g]))[:1]
+      return [i for g in best
+              for i in groups[g]]
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
-reply: One group is opened each time. Take as many as `open` says.
+reply: One group is opened each time. Take as many as `many` says.
 reject:
   import csv
   from math import hypot, sumprod
@@ -1529,48 +1611,99 @@ reject:
 
   ids = [p['id'] for p
          in load('pieces.csv')]
-  heads = ids[::7]
+  guides = ids[::7]
 
   def near(v, names):
       return max(names, key=lambda
           i: cosine(v, vec[i]))
 
-  groups = {h: [] for h in heads}
+  groups = {g: [] for g in guides}
   for i in ids:
-      h = near(vec[i], heads)
-      groups[h].append(i)
+      g = near(vec[i], guides)
+      groups[g].append(i)
 
   asks = [q['id'] for q
           in load('questions.csv')]
 
-  def quick(v, open):
-      best = sorted(heads, key=lambda h:
-          -cosine(v, vec[h]))[:open]
+  def quick(v, many):
+      best = sorted(guides, key=lambda g:
+          -cosine(v, vec[g]))[:many]
       return best
 
-  for open in (1, 2, 4, 7):
+  for many in (1, 2, 4, 7):
       same, read = 0, 0
       for q in asks:
           v = vec[q]
-          some = quick(v, open)
+          some = quick(v, many)
           read += len(some)
           same += (near(v, some)
                    == near(v, ids))
-      print(open, same,
+      print(many, same,
             round(read / len(asks)))
-reply: These are the heads alone. Give all ids that stand in their groups.
+reply: These are the guides alone. Give all ids that stand in their groups.
+reject:
+  import csv
+  from math import hypot, sumprod
+
+  def load(name):
+      with open(name) as f:
+          return list(
+              csv.DictReader(f))
+
+  vec = {}
+  for r in load('vectors.csv'):
+      vec[r['id']] = list(map(
+          int, r['vector'].split()))
+
+  def cosine(a, b):
+      long = hypot(*a) * hypot(*b)
+      return sumprod(a, b) / long
+
+  ids = [p['id'] for p
+         in load('pieces.csv')]
+  guides = ids[::7]
+
+  def near(v, names):
+      return max(names, key=lambda
+          i: cosine(v, vec[i]))
+
+  groups = {g: [] for g in guides}
+  for i in ids:
+      g = near(vec[i], guides)
+      groups[g].append(i)
+
+  asks = [q['id'] for q
+          in load('questions.csv')]
+
+  def quick(v, many):
+      best = [near(v, guides)]
+      return [i for g in best
+              for i in groups[g]]
+
+  for many in (1, 2, 4, 7):
+      same, read = 0, 0
+      for q in asks:
+          v = vec[q]
+          some = quick(v, many)
+          read += len(some)
+          same += (near(v, some)
+                   == near(v, ids))
+      print(many, same,
+            round(read / len(asks)))
+reply: Only one group is opened, whatever `many` says. Sort `guides`, and cut with `[:many]`.
 expect:
   1 19 7
   2 27 16
   4 36 29
   7 40 49
-coach: best = heads\[:open\] => These are the first heads of the list, whatever the question is. Sort them by their cosine with `v`.
-coach: lambda h:\s*cosine(?![\s\S]*reverse=True) => The farthest groups are opened now. Put a minus in front of `cosine`.
-coach: \[:1\] => One group is opened each time. Take as many as `open` says.
-coach: return best\s*\n => These are the heads alone. Give all ids that stand in their groups.
-coach: ^(?![\s\S]*\[:open\]) => All groups are opened, so nothing is saved. Cut the list with `[:open]`.
-miss: Four lines: the open groups, how many of 40 have the same best piece, and the pieces read. With all 7 groups, it is 40 of 40.
-hint: Sort `heads` by minus the cosine with `v`, and cut with `[:open]`.
+coach: \[\s*near\( => Only one group is opened, whatever `many` says. Sort `guides`, and cut with `[:many]`.
+coach: best = guides\[:many\] => These are the first guides of the list, whatever the question is. Sort them by their cosine with `v`.
+coach: lambda g:\s*cosine(?![\s\S]*reverse=True) => The farthest groups are opened now. Put a minus in front of `cosine`.
+coach: \[:1\] => One group is opened each time. Take as many as `many` says.
+coach: return best\s*\n => These are the guides alone. Give all ids that stand in their groups.
+coach: ^(?![\s\S]*\[:many\]) => All groups are opened, so nothing is saved. Cut the list with `[:many]`.
+miss: Four lines: how many groups are opened, for how many of 40 questions the best piece is the same, and the pieces read. With all 7 groups, it is 40 of 40.
+hint: Sort `guides` by minus the cosine with `v`, and cut with `[:many]`.
 ```
 
 # near.own Count your own numbers (300)
@@ -1578,7 +1711,6 @@ hint: Sort `heads` by minus the cosine with `v`, and cut with `[:open]`.
 ```python body id=three-letters-each
 import re
 from zlib import crc32
-from math import hypot, sumprod
 
 def bits(text):
     out = []
@@ -1641,7 +1773,7 @@ code:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1676,7 +1808,7 @@ key:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1712,7 +1844,7 @@ accept:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1746,7 +1878,7 @@ reject:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1782,7 +1914,7 @@ reject:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1818,7 +1950,7 @@ reject:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1854,7 +1986,7 @@ reject:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1890,7 +2022,7 @@ reject:
 
   rule = 'Tripods are not allowed.'
   asks = ['May I use a tripod?',
-          'Is a TRYPOD allowed?',
+          'May I use a trypod?',
           'And my camera stand?']
   for text in asks:
       c = cosine(count(rule),
@@ -1899,14 +2031,14 @@ reject:
 reply: `return` stands in the loop: only the first bit is counted.
 expect:
   0.3 May I use a tripod?
-  0.5 Is a TRYPOD allowed?
+  0.12 May I use a trypod?
   0.0 And my camera stand?
 coach: v\[0\] = 1 => Every text gets the same vector now, so all are equal. Go through `bits(text)`.
 coach: \n        return v => `return` stands in the loop: only the first bit is counted.
 coach: in text\.split\(\)|in text\.lower\(\)\.split => These are whole words. Then `tripod` and `Tripods` share nothing. Use `bits(text)`.
 coach: for \w+ in text: => That goes letter by letter, and all texts share letters. Use `bits(text)`.
 coach: v\[len\( => All bits have three letters, so they all land in one place. Use `place(b)`.
-miss: Three lines. The mistake costs little, and the camera stand gets nothing.
+miss: Three lines: 0.3, 0.12 and 0.0. The spelling mistake costs more than half, but something is left. The camera stand gets nothing.
 hint: A loop over `bits(text)`; in it, one line with `+= 1`.
 ```
 

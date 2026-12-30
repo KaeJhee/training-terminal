@@ -10,8 +10,10 @@
 
 How it works: the snippets stand in the grammar of the book (docs/v5/READER.md 5, docs/data/ENGINEERING.md 3 and 11), so a writer can copy
 them. This script puts them into a throw-away book, reads it with the real parser of build.py, and runs it on the real benches of
-tests/book_bench.py: SQL in the page's own SQLite, Python in this Python. Until job 1 of docs/rag/ENGINEERING.md is done, `wired` puts the
-course into a copy of build.py in memory; afterwards that does nothing.
+tests/book_bench.py: SQL in the page's own SQLite, Python in this Python. Until jobs 1 and 2 of docs/rag/ENGINEERING.md are done, `wired`
+puts what they bring into a copy of build.py in memory; afterwards that does nothing. The book is read twice: as a draft, and once as a
+finished book with terms.json beside it, for only then the build is red on a long sentence (B10) and on a word before its page (B11).
+As soon as a chapter stands in src/content/books/rag/, each block of its cells must stand there letter by letter.
 One line is added here, and a writer leaves it out: `reply:` below a `reject` is what the reader must see for that wrong answer.
 What the course says about its data is proved in facts.py, and each fact there is red on a broken copy of the data."""
 import argparse, contextlib, io, json, re, shutil, sys, tempfile, types
@@ -43,9 +45,10 @@ COURSE = '''    "rag": {"langs": ("python", "sql"), "words": (12_500, 17_000), "
 def wired():
     """build.py as a module, with this course in it."""
     text = (ROOT / 'build.py').read_text(encoding='utf-8')
-    if '"rag": {"langs"' not in text:
-        for old, new in (('"The project: may the office use Scribe?")}}}', '"The project: may the office use Scribe?")}},\n' + COURSE),
-                         (r'[a-z0-9_]+\.csv", f.name', r'[a-z0-9_]+\.(?:csv|txt|html)", f.name')):
+    # Each of the two by itself: job 1 brings the second, job 2 the first.
+    for there, old, new in (('"rag": {"langs"', '"The project: may the office use Scribe?")}}}', '"The project: may the office use Scribe?")}},\n' + COURSE),
+                            ('txt|html', r'[a-z0-9_]+\.csv", f.name', r'[a-z0-9_]+\.(?:csv|txt|html)", f.name')):
+        if there not in text:
             assert text.count(old) == 1, old
             text = text.replace(old, new)
     module = types.ModuleType('ghost_build')
@@ -59,6 +62,7 @@ build = wired()
 CHAPTERS = [*build.COURSES['rag']['chapters']]
 HEAD = re.compile(r'^# ([a-z]+\.[a-z-]+) (.+?) \((\d+)\)$', re.M)
 PHONE = 34
+COMMON = ['token', 'vector', 'agent', 'overlap', 'citation', 'baseline']      # `common_words` of book.json, COURSE.md 8
 REPLIES = 'tests/fixtures/book_replies.rag.json'
 # As long as a real checkpoint: those of the finished books have 94 words in the mean.
 STUB = """
@@ -120,7 +124,38 @@ def read(build, parts, folder):
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         build.dump_book(ROOT, 'rag', folder)
     raw = out.buffer.getvalue().decode('utf-8')
-    return json.loads(raw) if raw else None, [x for x in err.getvalue().split('\n') if x], says
+    errors = [x for x in err.getvalue().split('\n') if x]
+    return json.loads(raw) if raw else None, errors + (finished(build, book, plan, folder) if not errors else []), says
+
+
+def finished(build, book, plan, folder):
+    """What the build says about the widgets' own text as soon as the book is `final`: B10 (a sentence of more than 30 words)
+    and B11 (a word of the glossary before its page). What it says about the missing text of the chapters is left out."""
+    (book / 'book.json').write_text(json.dumps({'title': 'RAG', 'final': True, 'common_words': COMMON, 'chapters': plan}), encoding='utf-8')
+    (folder / 'glossary' / 'rag').mkdir(parents=True)
+    (book / '00-welcome.md').write_text('This text stands here for the welcome page.\n', encoding='utf-8')
+    terms = json.loads((HERE / 'terms.json').read_text(encoding='utf-8'))
+    (folder / 'glossary' / 'rag' / 'terms.json').write_text(json.dumps({s: {t: [] for t in ids} for s, ids in terms.items()}), encoding='utf-8')
+    out, err = io.TextIOWrapper(io.BytesIO(), encoding='utf-8'), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        build.dump_book(ROOT, 'rag', folder)
+    said = [x for x in err.getvalue().split('\n') if x]
+    if not any('[B2]' in x for x in said):
+        return ['the second reading, as a finished book, did not happen: ' + '; '.join(said[:3])]
+    return [x for x in said if '[B10]' in x and 'a sentence of' in x or '[B11]' in x and 'never shows' not in x]
+
+
+def written():
+    """Each block of cells/ stands letter by letter in its chapter, as soon as the chapter is there."""
+    out = []
+    for k, stem in enumerate(CHAPTERS, 1):
+        f = ROOT / 'src' / 'content' / 'books' / 'rag' / f'{k:02d}-{stem}.md'
+        text = f.read_text(encoding='utf-8') if f.is_file() else ''
+        for sid, _, _, body in sections() if text else ():
+            if sid.startswith(stem + '.') and f'{{#{sid}}}' in text:
+                blocks = re.findall(r'^```(?:(?:python|sql) body|widget) .*?^```$', replies(body)[0], re.M | re.S)
+                out += [f'{f.name} and cells/{k}-{stem}.md differ in {sid}: {b.split(chr(10))[0][3:]}' for b in blocks if b not in text]
+    return out
 
 
 def reply_rule(bench, w, k, code, want):
@@ -281,8 +316,11 @@ def main():
                 b.meet(dump)
             write(dump, benches)
             dump, errors, says = read(build, sections(), Path(d) / 'two')
-    problems += errors
+    problems += errors + written()
     if dump:
+        # tests/reader.mjs takes these words in the reply to a right answer for a failure, and the names of the checks stand there.
+        problems += [f"{w['section']}/{w['id']}: the name of a check holds a word of a failure: {c['name']}" for w in dump['widgets']
+                     for c in w['d'].get('checks', []) if re.search(r'Failed|Not checked|cause', c['name'])]
         mine = lambda sid: not args.only or sid == args.only or sid.startswith(args.only + '.')
         problems += [x for x in wide(dump) if mine(x.split('/')[0])]
         todo, typed = [], {}

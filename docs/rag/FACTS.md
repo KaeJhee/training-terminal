@@ -22,7 +22,7 @@ A study shows what happened with *its* models, documents and questions. So say "
 3. Near in meaning is not the same as right. In our own trial a sentence and its opposite scored **higher** than a sentence and its paraphrase (section 4).
 4. RAG lowers the number of invented answers. It does not end them (section 8).
 5. The right to read is checked *before* the pieces reach the prompt, in code. No sentence in a prompt does that job, and none stops an order hidden in a document (section 11).
-6. Embeddings: a real model ran once on a computer, 64 numbers a text, 2 decimals (section 13).
+6. Embeddings: a real model ran once on a computer. The trial of section 13 kept 64 numbers a text, the course keeps 96 (gardens) and 54 (seeds): as many as there are texts, 2 decimals.
 
 ## 1. Why a model needs your documents, and what RAG cannot cure
 
@@ -113,6 +113,7 @@ Number of pieces = round up (n - o) / (s - o), for n words, size s, overlap o. T
 
 - **Give the piece its surroundings back.** Put title and heading in front of it. A maker let a model write a short context for each piece and saw failed searches (right piece not among the first 20) fall from 5.7 % to 3.7 %, with word search added to 2.9 %, with a second ranking to 1.9 % [S13]. *Its own* tests; the order of the steps is plausible, the size is theirs.
 - **Search small, hand over large** [practice]: find by the small piece, put the whole section into the prompt.
+- **Our own trial** (COURSE.md 3.5; 33 questions, 927 words of papers, search by words): cut into 10, 20, 40 and 80 words, the best piece alone holds the whole answer for 10, 13, 17 and 21 questions; with 160 words handed over each time it is 15, 22, 23 and 23. A long piece wins the first count because it hands over more. True for this small world only.
 
 ### Beside each piece
 
@@ -507,7 +508,7 @@ a cache that is hit in 30 % of the questions, 2.0 s without and 0.1 s with it: 1
 
 - **Where the money goes:** embedding the pieces: once, cheap; each question: mostly the *input* tokens of the pieces, then the output. Never teach a price; teach the sum with invented prices.
 - **Where the time goes:** the search takes milliseconds, a re-ranker some tenths of a second, the writing seconds [practice].
-- **Three caches:** (1) the same beginning of a prompt, kept by the maker. One maker's rules [lately]: writing costs 1.25 times the input price, reading a tenth or less, 5 minutes' life, and the beginning must be *identical* [S58]. So fixed rules go to the front, changing pieces behind. (2) Vectors of texts already seen, keyed by hash and model. (3) Whole answers: only for the same rights and the same version of the store.
+- **Three caches:** (1) the same beginning of a prompt, kept by the maker. One maker's rules [lately]: writing costs 1.25 times the input price, reading a tenth or less, 5 minutes' life, and the beginning must be *identical* [S58]. It must also be long enough: the same page names 512, 1,024, 2,048 or 4,096 tokens, by model, and a shorter one is worked through without being kept and without an error (read again on 2026-12-30). Our rule has fewer than 40 words, so this would save nothing here. So fixed rules go to the front, changing pieces behind. (2) Vectors of texts already seen, keyed by hash and model. (3) Whole answers: only for the same rights and the same version of the store.
 
 ### When something else is better
 
@@ -530,7 +531,7 @@ No model runs in the page. So vectors are computed once and saved.
 
 - It is *not small* (335 million numbers, 1.34 GB). It was chosen because a copy was at hand: **nothing was downloaded or installed.** Size does not matter for vectors that are saved.
 - The file is the official one: SHA-256 `8ac0e0e2eb9f5371c528f5269876e33b298790699ddf3b824efeef9ded542e24`, equal to the model's page.
-- **No code of the model ran.** The weights (`safetensors`, plain numbers) were read by about 60 lines of NumPy: word pieces, 24 layers, first position ("CLS"), length 1. Not compared with the makers' own program; the evidence that it is right are the results below. *Before the vectors are published, compare a few with an independent program.*
+- **No code of the model ran.** The weights (`safetensors`, plain numbers) were read by about 60 lines of NumPy: word pieces, 24 layers, first position ("CLS"), length 1. Compared on 2026-12-30 with the network that the makers exported beside it (`onnx/model.onnx`), worked out step by step by `world/compare.py`: for all 150 texts of the course the cosine between the two is 1.000000, and no number differs by more than 1.4e-07. Not compared: the cutting into word pieces (same list and rules as `tokenizer.json`).
 - The question gets the sentence `Represent this sentence for searching relevant passages: ` in front, the pieces nothing [S22]. In the trial it made no difference to the marks.
 - The model's page does not name all its training data. Its licence puts no condition on what it computes. Not legal advice.
 - **Not tried** (each needs a download): `all-MiniLM-L6-v2` (Apache 2.0, 384 numbers, cut at 256 word pieces) [S6], `bge-small-en-v1.5` (MIT, 384 numbers) [S21]. Both would do if a smaller model is wanted.
@@ -559,7 +560,7 @@ Three ways: **cut** = keep the first numbers; **SVD** = turn the axes so that th
 (The paragraphs come from two finished courses. In the first column SVD was fitted to the 40 pieces, so 64 means 40 axes: more do not exist.)
 
 - **Simply cutting this model's rows is not honest search any more.** SVD is the way.
-- **As many axes as texts lose nothing.** That is arithmetic: 60 texts lie in a space of at most 60 directions.
+- **As many axes as texts lose nothing.** That is arithmetic: 60 texts lie in a space of at most 60 directions. The course uses exactly this (96 texts, 96 numbers; 54 and 54), so its only loss is the rounding: 0.014 in a cosine at most. It is no way to shrink a large store: a million texts in 1,024 directions stay 1,024 numbers each, or lose something.
 - **Two decimals are enough.** From 32 numbers on, 2 instead of 3 decimals changed "same first" and the overlap by 0.05 at most in all our runs, now up, now down. One decimal costs much more.
 - **Fit pieces and questions together.** Then the cosines are right, too, not only the order:
 
@@ -589,7 +590,7 @@ Three ways: **cut** = keep the first numbers; **SVD** = turn the axes so that th
 2. After rounding, the rows are no longer exactly 1 long: the course's cosine divides by the lengths.
 3. The program that computes them states its texts. If a piece changes by one letter, its row is wrong. Save a hash of each text beside its row, and let a test compare.
 4. A test holds the true ranking: same first piece as the full model for every question used in a lesson, and same marks.
-5. The page says: "A model called UAE-Large-V1 gave each text 1,024 numbers. We turned and shortened them to 64. The numbers are real; the island is not."
+5. The page says: "A model called UAE-Large-V1 gave each text 1,024 numbers. We have 96 texts, and 96 texts never need more than 96 directions, so we turned them and kept 96. With a million texts that would not work. The numbers are real; the gardens are not."
 
 ### The learner's own question
 

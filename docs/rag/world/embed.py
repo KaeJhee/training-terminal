@@ -4,8 +4,10 @@
 
 The model is WhereIsAI/UAE-Large-V1 (MIT licence): English, 1,024 numbers a text. No code that comes with it runs. Its weights are plain
 numbers in `model.safetensors`, and the lines below do what a model of this kind (BERT) does with them: word pieces, 24 layers, the first
-place, length 1. Then all texts of one world, pieces and questions together, are turned so that at most 96 numbers carry nearly all of the
-distances between them (SVD), made 1 long again, and rounded to whole hundredths. docs/rag/FACTS.md 13 says why.
+place, length 1. Then all texts of one world, pieces and questions together, are turned (SVD) so that no more numbers are left than there are
+texts: 96 for the gardens, 54 for the seeds. That loses nothing, for 96 texts never need more than 96 directions; it works for a small fixed
+collection only. Then each row is made 1 long and rounded to whole hundredths, the one step that costs something. docs/rag/FACTS.md 13 says
+why. compare.py proves that the lines below work the network out as its makers exported it.
 
     files/vectors.csv        id,crc,vector    a row for each piece and question of the gardens
     files/seed_vectors.csv   the same for the project; rows of the two files cannot be compared, for each was turned by itself
