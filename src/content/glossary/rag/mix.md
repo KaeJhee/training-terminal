@@ -82,7 +82,7 @@ see: bi-encoder, reranker
 id: sign-test
 term: sign test
 section: mix.luck
-def: It treats each question that changed as a coin: better or worse. It says how often fair coins split at least as unevenly. Questions that stayed as they were do not count. The course on testing builds it: type `glossary evals sign-test`.
+def: It treats each question that changed as a coin: better or worse. It says how often fair coins split at least as unevenly. It takes for granted that no question hangs on another. The course on testing builds it: type `glossary evals sign-test`.
 lang: python
 example:
   # Eight changes, all better.
