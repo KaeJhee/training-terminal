@@ -1,0 +1,41 @@
+id,asker,question,right,kind
+Q01,guest,What does a day ticket cost for an adult?,P09,version
+Q02,guest,Can I bring my puppy?,P03,version
+Q03,staff,What does E71 mean?,P25,code
+Q04,guest,What is QG-1187?,P22,code
+Q05,guest,Which glasshouse is not heated?,P15,not
+Q06,guest,My mother cannot walk far. Is there something for her?,P34,meaning
+Q07,guest,My son has swallowed a berry. What now?,P28,meaning
+Q08,guest,How late can we stay when the smelly giant blooms?,P30,meaning
+Q09,guest,Do I get my money back in bad weather?,P12,meaning
+Q10,guest,May I use a tripod in the Palm House?,P04,version
+Q11,guest,Where can we have the lunch that we brought?,P05,meaning
+Q12,guest,Who shows people around?,P32,meaning
+Q13,guest,How do I get there without driving?,P35,meaning
+Q14,guest,How old is the tortoise?,P40,words
+Q15,guest,Where can I change a nappy?,P36,meaning
+Q16,guest,Is there a swimming pool?,,none
+Q17,guest,May I take a rose home?,P06,meaning
+Q18,guest,A leaf stung me and now it itches.,P27,meaning
+Q19,guest,Is it cheaper if I study?,P11,meaning
+Q20,guest,Where does the ghost orchid stand?,,secret
+Q21,guest,Which plant here is poisonous?,P19,words
+Q22,guest,How warm is it in the Palm House?,P13,words
+Q23,guest,When do the gates close in December?,P37,words
+Q24,guest,What does Gerald weigh?,,none
+Q25,staff,How do I stop the alarm?,P39,words
+Q26,guest,Do you have wifi?,,none
+Q27,guest,What do my plants in pots need?,P42,words
+Q28,guest,"When does the Palm House open, and how warm is it?",P13 P17,two
+Q29,guest,We come with a baby. What should we know?,P07 P36,two
+Q30,staff,What does E17 mean?,P24,code
+Q31,guest,Where is QG-1182?,P47,code
+Q32,guest,Where is QG-1208?,P48,code
+Q33,guest,What is QG-1207?,P46,code
+Q34,guest,What is QG-1129?,P47,code
+Q35,guest,Where is QG-1192?,P46,code
+Q36,staff,Who is Nilufar?,P39,words
+Q37,guest,Which glasshouse is heated?,P13 P14,two
+Q38,guest,"I have a small dog, may it come with me?",P03,version
+Q39,guest,What does it cost to take photos with a stand?,P04,version
+Q40,guest,What would you charge to marry us in July?,P49,cut
