@@ -1724,7 +1724,8 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   // The sample has no files of its own: tables and a file as build.py writes them, and lines of the file on the page.
   data.world = 'DROP TABLE work_orders;\nDROP TABLE vehicles;\nDROP TABLE mechanics;\nDROP TABLE customers;\nCREATE TABLE hooks (hook INTEGER, coat TEXT);\nINSERT INTO hooks VALUES (1, \'red\'), (2, NULL);';
   data.setup = 'def _start():\n    import os\n    for x in os.listdir():\n        os.remove(x)\n    with open("coats.csv", "wb") as f:\n        f.write(b"\\xef\\xbb\\xbfticket;name\\r\\n007;Zo\\xc3\\xab \\r\\n")\n_start()\ndel _start';
-  data.chapters[1].sections[0].blocks.splice(1, 0, { t: 'text', h: 'ticket;name<span class="cs-dim">\u21b5</span>', name: 'coats.csv, line 1 of 2 (\u21b5 carriage return)' });
+  data.chapters[1].sections[0].blocks.splice(1, 0, { t: 'text', h: 'ticket;name<span class="cs-dim">\u21b5</span>', name: 'coats.csv, line 1 of 2 (\u21b5 carriage return)' },
+    { t: 'text', h: '&lt;script&gt;window.visited = 1&lt;/script&gt;\n&lt;p hidden&gt;Bus 7&lt;/p&gt;', name: 'visit.html, lines 1 to 2 of 2' });
   at.files.set('/books/book-data.json', JSON.stringify(data));
   // A word of the course that is called as the second half of "data race".
   const gloss = JSON.parse(at.files.get('/books/glossary-data.json')); gloss.entries.find((e) => e.id === 'ticket').keys.push('race'); at.files.set('/books/glossary-data.json', JSON.stringify(gloss));
@@ -1841,6 +1842,9 @@ await part('COURSE', 'a course: two languages on one page, its own record, and e
   check(await app(p, (a, g) => g.Achievements.has('chapter_done') && !g.Achievements.has('bookworm')), 'a chapter of the course counts for the badge of a chapter');
   await p.click('.rd-head [aria-pressed]'); await p.click('.rd-next a[data-r-next]'); await title(p, 'Blanks at both ends');
   check(flat(await p.locator('.rd-codebox').first().innerText()) === 'The file coats.csv, line 1 of 2 (\u21b5 carriage return): ticket;name\u21b5', 'the caption of a file, and what nobody sees', await p.locator('.rd-codebox').first().innerText());
+  const asText = p.locator('.rd-codebox').nth(1);
+  check(flat(await asText.innerText()) === 'The file visit.html, lines 1 to 2 of 2: <script>window.visited = 1</script> <p hidden>Bus 7</p>' && !await asText.locator('script, [hidden]').count() && !await p.evaluate(() => 'visited' in window),
+    'a page among the files of a course is text: nothing of it is opened or run', await asText.innerHTML());
   if (kind === 'chromium') { const see = await p.evaluate(contrast); check(!see.bad.length && !see.small.length, 'and both can be read', see); }
   const spots = box(p, 'Find the mistake', 1); await spots.locator('input').nth(0).check(); await button(spots, 'Check').click(); check(/^It is line 2\. .*One bracket never closes\. Put right: WHERE/.test(await res(spots)), 'a mistake to find in SQL', await res(spots));
   // After a reload it is all there, and Escape and `book data` know the place.

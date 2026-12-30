@@ -1264,9 +1264,32 @@ def world_cases() -> None:
           and [x["text"] for x in listed["texts"] if x.get("name") == "sheet.csv"] == ["A coat <b>costs</b> two pence.", "No umbrellas, please."]
           and next(r[2] for r in listed["words"] if r[1] == "load.blanks") - words(change(LOAD, SAVED, "")) == 8,
           "R177: a whole file as a list: its numbers, no HTML of its own, its words count, and the leak test reads it", str(errors or told))
-    for name in ("Caps.csv", "caps.txt"):
+    # A text and a page are files of a course too (docs/rag/ENGINEERING.md, job 1): shown as text, opened by a cell, and no table.
+    rules, visit = "# Animals\nDogs stay out.\n\ufb03 and \ufb00 are one sign each.\n", "<html><script>count('visit')</script>\n<p hidden>Bus 7 & more</p></html>\n"
+    more = {"books/data/files/rules.txt": rules, "books/data/files/visit.html": visit}
+    errors, _, texts = course_lint({**COURSE, **more})
+    check(not errors and (texts["dump"]["files"]["rules.txt"], texts["dump"]["files"]["visit.html"]) == (rules, visit) and ascii(rules.encode("utf-8")) in texts["page"]["setup"]
+          and ascii(visit.encode("utf-8")) in texts["page"]["setup"], "B81: name.txt and name.html are files of a course, and a cell finds them letter by letter", "\n".join(errors))
+    for fence, want in (("name=visit.html", ("&lt;html&gt;&lt;script&gt;count(&#x27;visit&#x27;)&lt;/script&gt;\n&lt;p hidden&gt;Bus 7 &amp; more&lt;/p&gt;&lt;/html&gt;", "visit.html")),
+                        ("name=rules.txt rows=2-3", ("Dogs stay out.\n\ufb03 and \ufb00 are one sign each.", "rules.txt, lines 2 to 3 of 3"))):
+        errors, now, one = course_lint({**change(LOAD, "name=coats.csv rows=1-3 marks", fence), **more})
+        shown = blocks((one or out)["page"])["text"]
+        check(not errors and (html.unescape(shown["h"]), shown["name"]) == (html.unescape(want[0]), want[1]) and "<" not in shown["h"] and not [n for n in now if "[B81]" in n],
+              f"`file`: {fence} is shown as text, and nothing in it is HTML", str(errors or shown))
+    for what, texts, says in (
+            ("a load line with a .txt", change(WORLD, "-- load coats.csv", "-- load rules.txt as raw_rules\n-- load coats.csv"), "world.sql:1: [B81] a table from a file is `-- load <name>.csv"),
+            ("a load line with a .html", change(WORLD, "-- load coats.csv", "-- load visit.html as raw_visit\n-- load coats.csv"), "world.sql:1: [B81] a table from a file is `-- load <name>.csv"),
+            ("a load line with a .txt that looks like a table", {**change(WORLD, "-- load coats.csv", "-- load rules.txt as raw_rules\n-- load coats.csv"), "books/data/files/rules.txt": "a,b\n1,2\n"}, "world.sql:1: [B81] a table from a file is"),
+            ("`ids=` on a .txt", {**change(LOAD, "name=answers.csv", "name=rules.txt"), "books/data/files/rules.txt": COURSE[ANSWERS]}, "rules.txt is no table"),
+            ("`with=` on a .txt", {**change(LOAD, "with=cases.csv", "with=rules.txt"), "books/data/files/rules.txt": COURSE[CASES]}, "rules.txt is no table"),
+            ("`list=` on a .html", {**change(LOAD, SAVED, "```file name=visit.html list=fact\n```\n"), "books/data/files/visit.html": "no,fact\n1,One.\n"}, "visit.html is no table"),
+            ("a tab as it is in a .txt", {"books/data/files/rules.txt": "a\tb\n"}, "files/rules.txt:1: [B81] holds U+0009"),
+            ("a backslash in a .html", {"books/data/files/visit.html": "<p>\\n</p>\n"}, "files/visit.html:1: [B81] a backslash")):
+        errors, _, _ = course_lint({**COURSE, **more, **texts} if len(texts) == 1 else {**more, **texts})
+        check(any(says in e for e in errors), f"B81: {what} is red", "\n".join(errors) or "no error")
+    for name in ("Caps.csv", "caps.js", "caps.HTML", "a.b.txt", "caps.htm", "caps.txt.js"):
         errors, _, _ = course_lint({**COURSE, f"books/data/files/{name}": "a,b\n1,2\n"})
-        check(any("[B81]" in e and "with a-z" in e for e in errors), f"B81: a file named {name} is red", "\n".join(errors))
+        check(any("[B81]" in e and "`name.csv`, `name.txt` or `name.html`, with a-z" in e for e in errors), f"B81: a file named {name} is red", "\n".join(errors))
     root = bg.TREE / write_book(COURSE)
     (root / COATS).write_bytes("id\nZo\u00eb\n".encode("cp1252"))
     b.course_files(b.BookLint("x", True, errors := [], []), root / "books" / "data" / "files")

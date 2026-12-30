@@ -3389,7 +3389,7 @@ FILE_HIDDEN_RE = re.compile(r"[\ufeff\t\u00a0\r]| (?=[ \u00a0\t\r]*$)")
 # A `file` fence with these keys shows records of the file as text, not its lines (R176).
 RECORD_KEYS = ("ids", "version", "fields", "with")
 RECORDS_MOST = 5
-WORLD_LOAD_RE = re.compile(r"-- load (\S+) as (raw_[a-z0-9_]+)(?: delimiter=(\S))?")
+WORLD_LOAD_RE = re.compile(r"-- load (\S+\.csv) as (raw_[a-z0-9_]+)(?: delimiter=(\S))?")
 PYODIDE_HOME = "/home/pyodide"          # where the page's Python starts
 # The page runs the code of these tracks itself: a cell has a Run button (READER.md 5.2).
 BOOK_RUN_TRACKS = ("python", "sql", "javascript")
@@ -4173,6 +4173,13 @@ class BookParser:
             self.l("B81", at, f"no file {BOOK_FILES}/{which} (there are: {', '.join(self.files) or 'none'})")
         return which in self.files
 
+    def has_table(self, at: str, which: str) -> bool:
+        """The same for a fence that shows fields: only a `.csv` has them."""
+        if self.has_file(at, which) and not which.endswith(".csv"):
+            self.l("B81", at, f"{which} is no table: `ids=` and `list=` take a `.csv`, and `rows=` shows the lines of any file")
+            return False
+        return which in self.files
+
     def records(self, sec: dict, name: str, n: int, attrs: dict[str, str]) -> dict | None:
         """Records of a file of the course as paragraphs that wrap, for a text that is longer than a line of code (R176).
         They are found by the column `id`; `with` names a second file, for the fields that the first has not got. A file with
@@ -4186,7 +4193,7 @@ class BookParser:
             l("R176", at, f"{len(ids) * max(1, len(versions))} records, at most {RECORDS_MOST}")
 
         def table(which: str) -> tuple[list[str], list[dict[str, str]]]:
-            if not self.has_file(at, which):
+            if not self.has_table(at, which):
                 return [], []
             try:
                 head, rows = csv_records(self.files[which], ",")
@@ -4248,7 +4255,7 @@ class BookParser:
     def listing(self, sec: dict, name: str, n: int, attrs: dict[str, str]) -> dict | None:
         """One field of all records of a file as a numbered list that wraps (R177). The number is that of the column `no`."""
         l, at, which, field, before = self.l, f"{name}:{n}", attrs.get("name", ""), attrs["list"], len(self.l.errors)
-        if not self.has_file(at, which):
+        if not self.has_table(at, which):
             return None
         try:
             head, rows = csv_records(self.files[which], ",")
@@ -5143,13 +5150,14 @@ def lint_world(l: BookLint, text: str, most: int) -> None:
 
 
 def course_files(l: BookLint, folder: Path) -> dict[str, str]:
-    """{name: text} of files/*.csv, as a cell finds them (docs/data/ENGINEERING.md 4). A sign that nobody sees stands
+    """{name: text} of the files of a course, as a cell finds them (docs/data/ENGINEERING.md 4): tables, and texts and pages,
+    which are never opened as a page (docs/rag/ENGINEERING.md, job 1). A sign that nobody sees stands
     there as `\\r`, `\\t`, `\\ufeff` or `\\u00a0`: git changes line ends, and nobody would notice the others in a review."""
     out: dict[str, str] = {}
     for f in sorted(folder.iterdir()) if folder.is_dir() else []:
         at = f"{BOOK_FILES}/{f.name}"
-        if not f.is_file() or not re.fullmatch(r"[a-z0-9_]+\.csv", f.name):
-            l("B81", at, "a file of the course is `name.csv`, with a-z, 0-9 and _")
+        if not f.is_file() or not re.fullmatch(r"[a-z0-9_]+\.(?:csv|txt|html)", f.name):
+            l("B81", at, "a file of the course is `name.csv`, `name.txt` or `name.html`, with a-z, 0-9 and _")
             continue
         try:
             text = f.read_bytes().decode("utf-8")

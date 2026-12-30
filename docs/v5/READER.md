@@ -331,7 +331,7 @@ fill: Fill the gap so the box named buns holds 8.
 
 ### 5.8 Files and saved answers of a course
 
-Only the book of a course has files (`src/content/books/<course>/files/`), and only it knows the fence `file`. The fence is empty: the build fills it, so what a reader sees cannot differ from what a cell opens. It has three forms.
+Only the book of a course has files (`src/content/books/<course>/files/`), and only it knows the fence `file`. A file is `name.csv`, or `name.txt` or `name.html` for a text and a page, which are shown as text and never opened as a page; the second and the third form below and a `-- load` line in `world.sql` take a `.csv` only. The fence is empty: the build fills it, so what a reader sees cannot differ from what a cell opens. It has three forms.
 
 **The lines of a file**, as code: ` ```file name=till.csv rows=1-6 marks `. See [ENGINEERING.md](../data/ENGINEERING.md) 4.4.
 
