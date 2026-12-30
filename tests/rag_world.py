@@ -16,6 +16,8 @@ import sys
 import unicodedata
 import zlib
 from collections import Counter
+from datetime import date
+from itertools import pairwise
 from math import comb, hypot, log, sumprod
 from pathlib import Path
 
@@ -27,6 +29,16 @@ import make_sql  # noqa: E402
 
 TODAY = '2026-04-12'
 CODE = re.compile(r'\b(?:qg|sl)-\d+|\be\d+\b')
+# The columns of each table. Only one with a question mark may have an empty field.
+FORM = {f'{name}.csv': columns.split() for name, columns in {
+    'docs': 'id title start until? readers', 'pieces': 'id doc head? text', 'questions': 'id asker question right? kind proof?', 'pairs': 'id text',
+    'answers': 'id version found? answer cites? right backed fits cause?', 'ranks': 'id words? meaning', 'hits': 'id meaning mix mended',
+    'vectors': 'id crc vector', 'seed_vectors': 'id crc vector', 'seed_pieces': 'id start until? readers text', 'seed_asks': 'id asker question right? kind',
+    'seed_new': 'id asker question right kind', 'seed_found': 'id found', 'seed_answers': 'id found answer cites? ok', 'small_words': 'word'}.items()}
+# The words that a column of marks knows.
+MARKS = {f'{name}.csv': {c: words.split(',') for c, words in columns.items()} for name, columns in {
+    'answers': {'version': '1,2,3', 'right': 'yes,no', 'backed': 'yes,no', 'fits': 'yes,no'}, 'seed_answers': {'ok': 'yes,no'},
+    'docs': {'readers': 'all,staff'}, 'seed_pieces': {'readers': 'all,staff'}, **{x: {'asker': 'guest,staff'} for x in ('questions', 'seed_asks', 'seed_new')}}.items()}
 
 
 class Data:
@@ -145,6 +157,20 @@ def mended_page(text):
     """heating.txt after the steps of 2.2: letters apart, no page lines, a broken word in one piece, one line."""
     lines = [x for x in unicodedata.normalize('NFKC', text).split('\n') if not re.search(r' page \d+$', x)]
     return ' '.join('\n'.join(lines).replace('-\n', '').split())
+
+
+def clean(text, columns):
+    """Is it a table with these columns, where no row is too short, too long or blank, and no field has a space too many or nothing at all?"""
+    head, *rows = csv.reader(io.StringIO(text, newline=''))
+    return (head == [c.rstrip('?') for c in columns] and all(len(r) == len(head) for r in rows) and '\r' not in text and text.endswith('\n')
+            and all(x == ' '.join(x.split()) and (x or c.endswith('?')) for r in rows for x, c in zip(r, columns)))
+
+
+def real_day(text):
+    try:
+        return date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
 
 
 def digits(text):
@@ -286,7 +312,8 @@ def facts(files, world):
         ('the boxes of the project come from the mended search', lambda: all(r['found'].split() == seed_mended[r['id']][:3] for r in d.seed_answers)),
         ('15 of 21 answers of the project are right; the six others are invented, ignored or missing, and none is a fault of the search', lambda:
             [(r['id'], cause(next(x['right'] for x in d.seed_asks if x['id'] == r['id']).split(), r['found'].split(), r['cites'])) for r in d.seed_answers if r['ok'] == 'no']
-            == [('A05', 'invented'), ('A07', 'ignored'), ('A14', 'invented'), ('A18', 'ignored'), ('A19', 'missing'), ('A20', 'missing')]),
+            == [('A05', 'invented'), ('A07', 'ignored'), ('A14', 'invented'), ('A18', 'ignored'), ('A19', 'missing'), ('A20', 'missing')]
+            and (len(d.seed_answers), sum(r['ok'] == 'yes' for r in d.seed_answers)) == (21, 15)),
         ('one answer of the project names a piece that was not in its box: A20', lambda:
             [r['id'] for r in d.seed_answers if r['cites'] and r['cites'] not in r['found'].split()] == ['A20']),
         ('33 questions have a proof: words of their right piece that stand in the library once; the trial of sizes in 3.5 looks for them', lambda:
@@ -361,6 +388,23 @@ def facts(files, world):
             all(set(CODE.findall(r['question'].lower())) & set(CODE.findall(d.seeds[r['right']]['text'].lower())) for r in seed_ask if r['kind'] == 'code')),
         ('the last of the new questions comes from the staff; without the codes, the right pieces stand at places 5 2 4 1 1 1 2 1 3 1 of the found', lambda:
             [r['id'] for r in d.seed_new if r['asker'] == 'staff'] == ['N10'] and [d.seed_found[r['id']].index(r['right']) + 1 for r in d.seed_new] == [5, 2, 4, 1, 1, 1, 2, 1, 3, 1]),
+        # And from here on: what no fact noticed when a row was taken away or written twice, or a field was emptied.
+        ('each table has its columns and nothing else, and a field is empty only where that says something', lambda:
+            {n for n in files if n.endswith('.csv')} == set(FORM) and all(clean(files[n], columns) for n, columns in FORM.items())),
+        ('each mark is one of the words that its column knows: yes or no, guest or staff, all or staff, version 1, 2 or 3', lambda:
+            all(r[c] in words for n, columns in MARKS.items() for r in d.rows(n) for c, words in columns.items())),
+        ('files about the same things have the same ids, each once and in one order: a row for each question, each text and each paper', lambda:
+            all([r['id'] for r in d.rows(f'{n}.csv')] == [r['id'] for x in of.split() for r in d.rows(f'{x}.csv')] for n, of in {
+                'ranks': 'questions', 'seed_answers': 'seed_asks', 'seed_found': 'seed_asks seed_new', 'vectors': 'pieces questions pairs', 'seed_vectors': 'seed_pieces seed_asks seed_new'}.items())
+            and [r['id'] for r in d.rows('docs.csv')] == [*dict.fromkeys(p['doc'] for p in d.pieces.values())]),
+        ('only the rules and the prices of 2024 have an end, 1 March 2026, and the first day of each paper is a real day, not after today', lambda:
+            {i: x['until'] for i, x in d.docs.items() if x['until']} == dict(rules24='2026-03-01', prices24='2026-03-01')
+            and all(real_day(x['start']) and x['start'] <= TODAY for x in d.docs.values())),
+        ('each piece but P49 has a heading', lambda: [i for i, p in d.pieces.items() if not p['head']] == ['P49']),
+        ('the three texts and the page have no blank line and none of more than 60 signs; in seeds.txt a heading follows each title, and in heating.txt lines 1 and 6 are the page lines', lambda:
+            all(0 < len(x.strip()) <= len(x) <= 60 for n, t in files.items() if not n.endswith('.csv') for x in t.removesuffix('\n').split('\n'))
+            and all(b.startswith('## ') for a, b in pairwise(files['seeds.txt'].split('\n')) if a.startswith('# '))
+            and [n for n, x in enumerate(files['heating.txt'].split('\n'), 1) if re.search(r' page \d+$', x)] == [1, 6]),
     ]
 
 
@@ -513,6 +557,37 @@ BROKEN = [
      'seed_asks.csv', 'Where is SL-741?,K18', 'Where is SL-741?,K16'),
     ('the last of the new questions comes from the staff; without the codes, the right pieces stand at places 5 2 4 1 1 1 2 1 3 1 of the found',
      'seed_new.csv', 'K05,meaning', 'K12,meaning'),
+    ('15 of 21 answers of the project are right; the six others are invented, ignored or missing, and none is a fault of the search',
+     'seed_answers.csv', 'A01,K03 K21 K04,"You may take five packets a year, one of each kind.",K03,yes\n', ''),
+    *[('each table has its columns and nothing else, and a field is empty only where that says something', *change) for change in (
+        ('answers.csv', 'Q03,2,P25 P24 P23,', 'Q03,2,P25 P24 P23 ,'),
+        ('answers.csv', 'on again.",P25,yes,yes,yes,', 'on again.",P25,yes,yes,yes,,'),
+        ('docs.csv', 'id,title,start,until,readers', 'id,title,start,until,readers,note'),
+        ('questions.csv', 'Where can I change a nappy?', ''),
+        ('seed_found.csv', 'id,found\n', 'id,found\n\n'))],
+    *[('each mark is one of the words that its column knows: yes or no, guest or staff, all or staff, version 1, 2 or 3', *change) for change in (
+        ('answers.csv', 'opens at noon.",,no,no,yes,', 'opens at noon.",,,no,yes,'),
+        ('answers.csv', 'opens at noon.",,no,no,yes,', 'opens at noon.",,no,,yes,'),
+        ('answers.csv', 'on again.",P25,yes,yes,yes,', 'on again.",P25,yes,yes,,'),
+        ('seed_answers.csv', 'K03,yes\n', 'K03,\n'),
+        ('questions.csv', 'Q01,guest', 'Q01,visitor'))],
+    *[('files about the same things have the same ids, each once and in one order: a row for each question, each text and each paper', *change) for change in (
+        ('ranks.csv', 'Q16,,P36 P07 P13 P31 P34 P16 P14 P04 P35 P03\n', ''),
+        ('seed_answers.csv', 'A01,K03 K21 K04,"You may take five packets a year, one of each kind.",K03,yes\n', ''),
+        ('seed_found.csv', 'A01,K03 K21', 'A01,K03\nA01,K03 K21'),
+        ('vectors.csv', 'P01,2278084408,', 'P01,2278084408,1\nP01,2278084408,'),
+        ('seed_vectors.csv', 'K01,1816009378,', 'K01,1816009378,1\nK01,1816009378,'),
+        ('docs.csv', 'staff,Notes for staff,2025-11-20,,staff\ngerald,About Gerald,2019-05-05,,all', 'gerald,About Gerald,2019-05-05,,all\nstaff,Notes for staff,2025-11-20,,staff'))],
+    *[('only the rules and the prices of 2024 have an end, 1 March 2026, and the first day of each paper is a real day, not after today', *change) for change in (
+        ('docs.csv', 'Events,2026-01-15,,', 'Events,2026-01-15,2026-12-31,'),
+        ('docs.csv', 'Events,2026-01-15,', 'Events,2026-02-30,'))],
+    ('each piece but P49 has a heading',
+     'pieces.csv', 'P06,rules26,Picking,', 'P06,rules26,,'),
+    *[('the three texts and the page have no blank line and none of more than 60 signs; in seeds.txt a heading follows each title, and in heating.txt lines 1 and 6 are the page lines', *change) for change in (
+        ('visit.html', '<h2>Bus', '\n<h2>Bus'),
+        ('rules.txt', 'glasshouses, for', 'glasshouses, ' + ' ' * 40 + 'for'),
+        ('seeds.txt', '# Sowing | 2025-01-20 | | all\n', '# Sowing | 2025-01-20 | | all\n' * 2),
+        ('heating.txt', 'stands at 2.\nHeating panel            page 2\n', 'Heating panel            page 2\nstands at 2.\n'))],
 ]
 
 

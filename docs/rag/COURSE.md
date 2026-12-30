@@ -6,7 +6,7 @@ The plan of the third course beside the books. Its place, its plan and its data 
 
 | Command | Does |
 |---|---|
-| `python docs/rag/world/check.py` | runs every example, task, right and wrong answer and project step in the grammar of the final book, compares each reply, and proves 67 facts about the data (`tests/rag_world.py`; the gate shows each one red on a broken copy) |
+| `python docs/rag/world/check.py` | runs every example, task, right and wrong answer and project step in the grammar of the final book, compares each reply, and proves 73 facts about the data (`tests/rag_world.py`; the gate shows each one red on a broken copy) |
 | `python docs/rag/world/check.py --only words.hits` | one chapter or one section |
 | `py -3.12 docs/rag/world/embed.py MODEL_FOLDER` | makes the vectors again. Needs NumPy, SciPy and a copy of the model that is there already; downloads nothing |
 | `py -3.12 docs/rag/world/compare.py MODEL_FOLDER` | proves that `embed.py` works the model out rightly: against the network as its makers exported it |

@@ -72,12 +72,15 @@ A course file may be `name.csv` today. Allow `name.txt` and `name.html` as well,
 
 ### Job 3. The facts as a proof of the gate
 
-**Done.** The facts are in `tests/rag_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones on the plan's own files. `facts.py` is gone; `python tests/rag_world.py` writes `hits.csv` anew, in both places, after `embed.py` or a change of `ranks.csv`. There were 49 facts, and there are 67. Each field of each file was changed once to another value of its column, 2,157 copies without the vectors, and 312 of them were seen by no fact: titles, who asks, the kinds, the paper of a piece, most answers, the headings of `rules.txt`, most lines of `heating.txt` and `visit.html`, ids that stand twice. 18 facts came for that, and four old ones became stricter. Four runs, each with other values, now leave these free, and no lesson stands on them:
+**Done.** The facts are in `tests/rag_world.py`, each with its broken copy (`BROKEN`), and `check.py` proves the same ones on the plan's own files. `facts.py` is gone; `python tests/rag_world.py` writes `hits.csv` anew, in both places, after `embed.py` or a change of `ranks.csv`. There were 49 facts, and there are 73. Each field of each file was changed once to another value of its column, 2,157 copies without the vectors, and 312 of them were seen by no fact: titles, who asks, the kinds, the paper of a piece, most answers, the headings of `rules.txt`, most lines of `heating.txt` and `visit.html`, ids that stand twice. 18 facts came for that, and four old ones became stricter. Four runs, each with other values, now leave these free, and no lesson stands on them:
 
 - the first day of the ten papers that have no year in their title, as long as it is not after 12 April 2026;
 - the wording of an answer, as long as its source, its numbers and the words that the lessons quote stay (two or fewer of 88 in a run, each time another answer about the same piece or with the same words);
 - `proof`, where another part of the same piece is taken for it;
+- the order of the words in `small_words.csv`;
 - one number of a vector, as long as no order of the found pieces changes (about one such change in three; a cosine that a cell prints is compared there). `embed.py` gives both files again byte for byte.
+
+A second look then took each row away, wrote it twice, moved it, emptied each field, put a wrong word into each column of marks and changed the form of each file, 8,800 copies with checksums, `hits.csv` and `world.sql` made anew. 2,651 of them were seen by no fact, among them any one of the 15 right answers of the project taken away, and an empty `fits`. Six facts came for that: the columns and what may be empty, the words of the marks, the same ids in files that belong together, the end of a paper, the headings, the lines of the texts; and the fact on the 15 of 21 counts them now. What stays unseen is the order of the small words.
 
 `check.py` wants two or more right answers in other words for each task and step, and all wrong ones of `cells/`, in `tests/fixtures/book_replies.rag.json`: 110 right ones and 226 wrong ones stand there. No task refused a right answer. One hint in 4.7 spoke of a wrong cause when a loop left out the other kinds with `!=`; it now looks at a list only. The programs ran in the page, too (`page.mjs`, Edge): 1,055 in Python and 26 in SQL, 0 differences.
 
@@ -134,7 +137,7 @@ Two fresh readers without the plan do chapter 7 in the page, from the text alone
 
 | | Result |
 |---|---|
-| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 102 known mistakes, 233 wrong answers with their replies; 1,087 rules, those of the typed answers among them; 67 facts, and the gate shows each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
+| `check.py` | 44 sections, 46 examples, 37 tasks, 7 steps with 102 known mistakes, 233 wrong answers with their replies; 1,087 rules, those of the typed answers among them; 73 facts, and the gate shows each red on its broken copy. It reads the book twice, the second time as a finished one with the glossary, for a draft hides a long sentence in a task (B10) and a word before its page (B11) |
 | `page.mjs`, Edge | 1,055 Python and 26 SQL programs in the page's own engines: the same output and the same errors as here, 0 differences. Python 3.14.2, SQLite 3.54.1 in the SQL cells |
 | `leak.py` | 180 pieces against the graded questions of both tracks: nothing found; the most alike is at 0.80 |
 | `embed.py`, run again | the three files with numbers come out byte for byte |
