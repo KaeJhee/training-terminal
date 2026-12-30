@@ -33,7 +33,7 @@ function check(ok, name, detail) {
 async function part(id, title, fn) {
   if (only.length && !only.some((x) => x.split(':')[0] === id)) return;
   const before = failed;
-  try { await fn(); } catch (e) { check(false, `${id} stopped`, String(e.stack || e).slice(0, 900)); }
+  try { await fn(); } catch (e) { const st = String(e.stack || e), at = (st.match(/reader\.mjs:\d+(:\d+)?/g) || []).join(' < '); check(false, `${id} stopped at ${at || 'an unknown line'}`, st.slice(0, 900)); }
   for (const s of [site, begSite, widgets]) { s.fail.clear(); s.wait.clear(); s.type.clear(); }   // a part that stopped leaves nothing to the next
   console.log(`${failed === before ? 'PASS' : 'FAIL'} ${id} ${title}`);
 }
